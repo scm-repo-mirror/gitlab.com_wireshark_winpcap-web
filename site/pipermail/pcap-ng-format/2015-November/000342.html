@@ -1,0 +1,182 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] [tcpdump-workers]  comments/edits on pcapng
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20%20comments/edits%20on%20pcapng&In-Reply-To=%3C29455.1447345596%40sandelman.ca%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000341.html">
+   <LINK REL="Next"  HREF="000344.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] [tcpdump-workers]  comments/edits on pcapng</H1>
+    <B>Michael Richardson</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20%20comments/edits%20on%20pcapng&In-Reply-To=%3C29455.1447345596%40sandelman.ca%3E"
+       TITLE="[pcap-ng-format] [tcpdump-workers]  comments/edits on pcapng">mcr+ietf at sandelman.ca
+       </A><BR>
+    <I>Thu Nov 12 16:26:36 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000341.html">[pcap-ng-format] comments/edits on pcapng
+</A></li>
+        <LI>Next message: <A HREF="000344.html">[pcap-ng-format] [tcpdump-workers]  comments/edits on pcapng
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#342">[ date ]</a>
+              <a href="thread.html#342">[ thread ]</a>
+              <a href="subject.html#342">[ subject ]</a>
+              <a href="author.html#342">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+    &gt; Well, one change that would be that drastic would be changing it from a
+    &gt; format in which each block type has its own name space for options to a
+    &gt; format in which there's a single global name space for options, and
+    &gt; thus changing the option numbers.  That change would not only mean that
+    &gt; old code would no longer be able to read the new files, it would also
+    &gt; mean that code that handles the new files would need a different code
+    &gt; path to handle the old files.
+
+Well, I don't feel too strongly about changing this.
+I would suggest that we could leave values &lt; 256 as &quot;local&quot;, and provide new
+numbers which were globally unique as aliases.  But that still leaves code
+that is needed to read old files which likely never goes away, and so what's
+the point.
+
+    &gt;&gt; So I think that we should simply turn this into a 4-byte int32 field.
+    &gt;&gt; Let's just put the highest *RFC* number that must be understood in
+    &gt;&gt; order to comprehend all the blocks present.  At approx. 3500 RFCs/10
+    &gt;&gt; years, 32-bits will last a long long long time... We could even do
+    &gt;&gt; this with just the Minor Version and be good until rfc65535, which
+    &gt;&gt; might be by oh year 2265 assuming the IETF continues at it's present
+    &gt;&gt; rate.
+
+    &gt; So are you suggesting that updates to the format, such as the addition
+    &gt; of new blocks, new options, new link-layer types, etc. would be done
+    &gt; with RFCs?
+
+To the extent that they would be &quot;standards&quot;, yes.
+If someone wants to allocate a block type for their own use, that would be
+fine, it would just be RFCXXXX + extension.
+
+    &gt; That would fit with the use of IANA registries for block types/option
+    &gt; values/link-layer header types/etc..
+
+    &gt;&gt; On the Interface Description Block, (section: 4.2), the table shown
+    &gt;&gt; should be an IANA controlled registry.
+
+    &gt; I.e., replace <A HREF="http://www.tcpdump.org/linktypes.html">http://www.tcpdump.org/linktypes.html</A> with an IANA
+    &gt; registry?
+
+Yes, I think that this is reasonable.
+
+    &gt;&gt; The reference to section 3.5 is initially confusing when reading.  I
+    &gt;&gt; think that there should be a single table (in section 3.5).  I see
+    &gt;&gt; that the Section Header Block also reuses codes used in the IDB: I
+    &gt;&gt; think that this is a mistake, the codes in a comment block should not
+    &gt;&gt; be context dependant.  My pull request takes care of all of them, I
+    &gt;&gt; hope.
+
+    &gt; Does your pull request also bump the current major version number?
+
+Fair point, it should do that too if we were to accept this change.
+
+    &gt; I don't see what the problem is with different block types having
+    &gt; different option name spaces.  Common code to handle options in all
+    &gt; block types wouldn't be that useful - that code wouldn't, for example,
+    &gt; be able to do anything useful with the interface speed option in a Name
+    &gt; Resolution Block.  (And what do you mean by a &quot;comment block&quot;; we don't
+    &gt; have blocks whose sole purpose is to contain comments, we have a
+    &gt; comment option that can be used in any block, the content of which is
+    &gt; solely intended for display to humans.)
+
+Perhaps I've mis-understood how these suboptions work.
+
+    &gt;&gt; On the subject of the Encryption Block.  In discussion on the list
+    &gt;&gt; many asked if we needed it.  Let me suggest that we do, but that yes,
+    &gt;&gt; we need more information in it.
+
+    &gt; Well, the first question is what sort of information would be put in
+    &gt; it.  The current spec just says it &quot;is used to store encrypted data&quot;
+    &gt; and says of the data in it that &quot;Once decrypted, it originates other
+    &gt; blocks.&quot;, but it doesn't say what sort of stuff is being encrypted!
+    &gt; Lists of credit card numbers? :-)
+
+I think that essentially, it encrypts other blocks, such as captures, etc.
+
+    &gt;&gt; Now, about LinkType: I suggest that having libpcap/tcpdump continue to
+    &gt;&gt; maintain the table is not ideal.  Instead, let's create an IANA
+    &gt;&gt; registry for it, populate it with existing values, and make the
+    &gt;&gt; libpcap group the Expert Review.
+
+    &gt; So where would the actual formats be made available?
+
+We'd have to include a few key ones into this document, and the rest would
+continue to have the rather loose references that the web site has now.
+
+    &gt; I don't think an RFC is required as a reference, so we wouldn't have to
+    &gt; wait for an RFC to percolate through the process before making a new
+    &gt; link-layer header type available, but that would leave open the
+    &gt; question of what to use as a reference until the RFC comes out, and if
+    &gt; you don't want www.tcpdump.org to store the description until it shows
+    &gt; up in an RFC...
+
+So, what happens right now is that we do Expert Review.  People ask us for a
+link type, and we beat on them a bit to give a slightly stable document to
+point at, or at least to argue why no existing type works for them.
+Then they get the number, and if we are lucky, we also have a stable link to
+their format.  With IANA Expert Review, we could essentially do exactly the
+same thing --- just that IANA would write down the result.
+
+Numbers can be assigned by RFC as well, and can be assigned early, and IANA
+is happy to change the reference from draft-foo-bar to RFCxyaz as the
+document progresses.
+But, it can also just be a link to <A HREF="http://www.company.com/technote/foo.html,">http://www.company.com/technote/foo.html,</A>
+or it can, as it says now, say, &quot;Used by Company XYZ for Proprietary FOO&quot;
+
+--
+Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr+IETF at sandelman.ca</A>&gt;, Sandelman Software Works
+ -= IPv6 IoT consulting =-
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 481 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20151112/b7431bc1/attachment.pgp">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20151112/b7431bc1/attachment.pgp</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000341.html">[pcap-ng-format] comments/edits on pcapng
+</A></li>
+	<LI>Next message: <A HREF="000344.html">[pcap-ng-format] [tcpdump-workers]  comments/edits on pcapng
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#342">[ date ]</a>
+              <a href="thread.html#342">[ thread ]</a>
+              <a href="subject.html#342">[ subject ]</a>
+              <a href="author.html#342">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

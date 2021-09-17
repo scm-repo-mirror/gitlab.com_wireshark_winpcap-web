@@ -1,0 +1,181 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] can not get any captured package when
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20can%20not%20get%20any%20captured%20package%20when&In-Reply-To=647047.87204.qm%40web32106.mail.mud.yahoo.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002676.html">
+   <LINK REL="Next"  HREF="002678.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] can not get any captured package when</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20can%20not%20get%20any%20captured%20package%20when&In-Reply-To=647047.87204.qm%40web32106.mail.mud.yahoo.com"
+       TITLE="[Winpcap-users] can not get any captured package when">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Mon Aug 11 14:56:27 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002676.html">[Winpcap-users] can not get any captured package when
+</A></li>
+        <LI>Next message: <A HREF="002678.html">[Winpcap-users] pcap_loop function problem
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2677">[ date ]</a>
+              <a href="thread.html#2677">[ thread ]</a>
+              <a href="subject.html#2677">[ subject ]</a>
+              <a href="author.html#2677">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+Lin George wrote:
+&gt;<i> You mean ping does not have the responsibility and function to 
+</I>&gt;<i> resolve related IP address to name, and its function is just to send 
+</I>&gt;<i> ICMP to test connectivity?
+</I>
+Well, mostly.  Since you're giving ping a name and not an IP address, it
+has to resolve that name to a (single) IP address.  But it uses the
+resolver library to do that; it does not send or parse DNS packets on
+its own.
+
+&gt;<i> And since we send name other than IP to ping, and ping will first
+</I>&gt;<i> delegate the work of name resolution to name resolution library,
+</I>
+Yes.
+
+&gt;<i> since ping only recognize IP address, other than name.
+</I>
+The ICMP echo-request packets that ping sends (and waits for a response
+to) must be sent to an IP address.  (*All* packets must be sent to an IP
+address, not a name.  Ping is no different from any other program.  They
+all use a resolver of some sort to translate a name to an IP address.)
+
+&gt;<i> You mentioned two terms in your reply, &quot;The local name server&quot; and 
+</I>&gt;<i> &quot;local resolver library&quot;, my question is, does the local name server 
+</I>&gt;<i> you mean the one which is displayed as DNS when we type ipconfig 
+</I>&gt;<i> command?
+</I>
+Probably.  I'm not sure because it's been a while since I used Windows,
+and I don't remember for sure what ipconfig shows.  But that sounds right.
+
+&gt;<i> And what is &quot;local resolver library&quot;?
+</I>
+On Linux, it's the gethostbyname() or getaddrinfo() functions in the
+name-resolution add-on to the C library.  On Windows, I don't know what
+the function names are for sure, but getaddrinfo() might be available
+from the Winsock DLL.
+
+&gt;<i> Does &quot;local resolver library&quot; always use &quot;the local name server&quot; to
+</I>&gt;<i> resolve address?
+</I>
+Generally, yes.  But not necessarily always -- the interface to the
+local resolver library is &quot;get me the list of IP addresses for the name
+xxxx.yyyy.zzzz&quot;, and you get a list of IP addresses back.  It might use
+the hosts file, or it might use the local name server, or it might use a
+hardcoded public name server.  (Though I doubt anything exists that uses
+this last option.)
+
+&gt;&gt;<i> The local name server, whatever it is, is returning a semi-valid 
+</I>&gt;&gt;<i> result for www.google.com, or at least that's what it looks like.
+</I>&gt;<i> 
+</I>&gt;<i> In my network environment, the result of ping www.google.com is the 
+</I>&gt;<i> same address of proxy server.
+</I>
+Um, whoa, that's wrong.  Well, it's probably what's expected by whoever
+set up your network (and therefore not really &quot;wrong&quot;), but it looks
+like they set it up strangely.
+
+&gt;<i> Do you think it is what you called &quot;semi-valid&quot; result?
+</I>
+No.
+
+&gt;<i> If not, what do you mean a &quot;semi-valid&quot; result (sorry my English is
+</I>&gt;<i> not very good)?
+</I>
+By semi-valid I meant something that looked like a public IP address
+that Google probably owned.  If you're getting your proxy's IP address,
+then it's not valid.  It does look like it's a public IP address, but it
+looks like Google doesn't own it.
+
+That also may explain why it never changes in your environment: Your DNS
+server isn't returning the expected data.  It's returning your proxy
+address (and it's probably returning that single address no matter what
+name you ask for).
+
+&gt;<i> you mean the local resolver library picks up or the ping utility
+</I>&gt;<i> picks up?
+</I>
+Well, not &quot;picks up&quot;; &quot;picks&quot; -- as in &quot;chooses&quot;.  :-)  Let me explain:
+
+As above, the interface to the resolver library is &quot;give me the list of
+IP addresses for the name xxxx.yyyy.zzzz&quot;.  The important part is that
+it returns a list.  Most programs need a single address, so when they
+get the list, they find the first address on the list and use it; they
+ignore the rest of the list.
+
+&gt;<i> And no matter how many real IP address does a web server have (e.g.
+</I>&gt;<i> www.google.com has a lot of IP address), but local resolver library
+</I>&gt;<i> only keeps 3 at most?
+</I>
+When the local resolver library is doing the work to translate the name
+to the list of IP addresses, it (usually) asks the local name server
+what the name server thinks the list should be.  This may end up
+involving lots of requests to other name servers, etc., but eventually
+the local name server will return some answer.  The answer will have a
+list of IP addresses, and a time-to-live (how long the response may be
+cached).
+
+And this is not a guarantee, but the local resolver library *may* store
+away this answer somewhere locally, for up to the time-to-live.  So if
+the response TTL is, say, 3600 (units are seconds), then the local
+library can store that answer away for up to an hour.  The advantage to
+doing it this way is that if the same program (or another one) asks for
+the same name again, then the local resolver library doesn't have to
+send another request to the local name server.  The name resolution
+process will operate faster if the request is satisfied locally, because
+the network is slow.  (Well, it's fast, but its latency is higher than
+getting the answer locally.  And if you have to ask a DNS server that
+isn't on your local network, then it's always slow.)
+
+- ----
+
+In any case, if you capture all the traffic to and from your proxy, that
+should work.  :-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - <A HREF="http://enigmail.mozdev.org">http://enigmail.mozdev.org</A>
+
+iD8DBQFIoFMZS5vET1Wea5wRA+/bAJ9ybVv/gwoTvfIKpaCA0W5dtkdjDwCg18ln
+X0DKZREIAOrfPSI4SM6PV6k=
+=O7cP
+-----END PGP SIGNATURE-----
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002676.html">[Winpcap-users] can not get any captured package when
+</A></li>
+	<LI>Next message: <A HREF="002678.html">[Winpcap-users] pcap_loop function problem
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2677">[ date ]</a>
+              <a href="thread.html#2677">[ thread ]</a>
+              <a href="subject.html#2677">[ subject ]</a>
+              <a href="author.html#2677">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

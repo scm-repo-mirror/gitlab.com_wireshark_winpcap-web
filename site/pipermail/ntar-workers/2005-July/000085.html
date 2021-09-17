@@ -1,0 +1,135 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=00a801c583d5%24cc5a7480%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000076.html">
+   <LINK REL="Next"  HREF="000087.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Christian Kreibich</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=00a801c583d5%24cc5a7480%241a4da8c0%40NELSON2"
+       TITLE="[ntar-workers] On Markers and Bookmarks">christian at whoop.org
+       </A><BR>
+    <I>Tue Jul 12 01:14:13 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000076.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000087.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#85">[ date ]</a>
+              <a href="thread.html#85">[ thread ]</a>
+              <a href="subject.html#85">[ subject ]</a>
+              <a href="author.html#85">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Fri, 2005-07-08 at 08:57 -0700, Gianluca Varenni wrote:
+&gt;<i>
+</I>&gt;<i> &gt; mhmm unfortunately I cannot recall that discussion any more. Note though
+</I>&gt;<i> &gt; that I don't mean arbitrary recursive nesting -- just packet blocks
+</I>&gt;<i> &gt; contained in a grouping block. This was on the assumption that it might
+</I>&gt;<i> &gt; be useful to have a grouping mechanism for a bunch of packets on a finer
+</I>&gt;<i> &gt; granularity than sections. So in a sense a GoPBlock is similar to a
+</I>&gt;<i> &gt; marker block that is valid until the next marker, with GoPBlocks having
+</I>&gt;<i> &gt; the added benefit that you can potentially have end-of-GoP content more
+</I>&gt;<i> &gt; naturally.
+</I>&gt;<i> 
+</I>&gt;<i> ...and the disadvantage that if the capture file is truncated, the entire 
+</I>&gt;<i> GoPBlock can be almost unusable (since you don't have the GoPBlock trailer).
+</I>
+I think you would be in no worse a situation than without the GoP block
+trailer. Corruption yields a broken final block, whatever it is, likely
+a packet block. Corrupted blocks will have to be detected at a &quot;low&quot;
+level in the library anyway. I wouldn't put vital information in the
+trailer, only stats or whatever your app might willingly put there. Same
+for the Section End Block, btw. If it has stats and indexing structures,
+yay; if not, too bad, you'll have to seek.
+
+Reconstruction of corrupted files will involve a re-scan of the last
+section (as the baseline granularity of the file) anyway. This will be
+sped up while valid GoP blocks exist because they can be skipped as a
+whole, and slower for the last GoP. Packet counters could be re-
+established on the fly there.
+
+Would you feel better about optional end-of-GoP bocks? That might be an
+option, though I think Section End Blocks should be required.
+
+I do agree btw that in-situ file restoration is made harder by end-of-
+{GoP,Section} blocks. It's still doable though -- you overwrite a bit
+more at the end with new valid blocks (needn't be more than 12 bytes
+each -- a type and two null length fields) and mark the last block
+before that as unusable.
+
+&gt;<i> &gt; Isn't that just the indexing we're discussing here (including Chema's
+</I>&gt;<i> &gt; navigation blocks proposal)?
+</I>&gt;<i> 
+</I>&gt;<i> Not exactly. It's a (missing) feature by which you can
+</I>&gt;<i> - ask the offset of a block relative to the section/file
+</I>&gt;<i> - reuse such offset to open a specified block (something like 
+</I>&gt;<i> &quot;ntar_open_block_at_offset()&quot;)
+</I>
+Ah, I see. Thanks.
+
+&gt;<i> I'm still thinking on how to implement it with a clean and yet powerful 
+</I>&gt;<i> inteface (one of the problems is trying to open a block in a section that 
+</I>&gt;<i> it's different from the one you are actually in. Is it allowed? What are the 
+</I>&gt;<i> implications?).
+</I>
+You could wrap the concept of an offset in an opaque handle. In the
+handle implementation, include a pointer to the section it belongs to,
+and in the function abort if an offset handle is passed in that doesn't
+match the session handle. Would that work? Kind of a poor-man's type
+checking?
+
+&gt;<i> &gt; I think it doesn't matter too much as long as comparison operations work
+</I>&gt;<i> &gt; universally.
+</I>&gt;<i> 
+</I>&gt;<i> Yes, provided that the user does not try to compare indexing timestamps with 
+</I>&gt;<i> the packet timestamps directly...
+</I>
+Yeah, that's true.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+
+
+</PRE>
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000076.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000087.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#85">[ date ]</a>
+              <a href="thread.html#85">[ thread ]</a>
+              <a href="subject.html#85">[ subject ]</a>
+              <a href="author.html#85">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

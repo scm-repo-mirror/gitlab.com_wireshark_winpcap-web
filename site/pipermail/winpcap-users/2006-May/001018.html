@@ -1,0 +1,292 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Network crash when sending a certain amount of
+	packets with pcap_sendpacket
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Network%20crash%20when%20sending%20a%20certain%20amount%20of%0A%09packets%20with%20pcap_sendpacket&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001017.html">
+   <LINK REL="Next"  HREF="001022.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Network crash when sending a certain amount of
+	packets with pcap_sendpacket</H1>
+    <B>RJ</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Network%20crash%20when%20sending%20a%20certain%20amount%20of%0A%09packets%20with%20pcap_sendpacket&In-Reply-To="
+       TITLE="[Winpcap-users] Network crash when sending a certain amount of
+	packets with pcap_sendpacket">RJdaMasterOfDesaster at t-online.de
+       </A><BR>
+    <I>Wed May 17 13:28:09 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001017.html">*****SPAM***** [Winpcap-users] RE: Winpcap-users Digest, Vol 14,
+	Issue 19
+</A></li>
+        <LI>Next message: <A HREF="001022.html">[Winpcap-users] Network crash when sending a certain amount
+	ofpackets with pcap_sendpacket
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1018">[ date ]</a>
+              <a href="thread.html#1018">[ thread ]</a>
+              <a href="subject.html#1018">[ subject ]</a>
+              <a href="author.html#1018">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello erverybody,
+
+today I got myself back to examine a strange problem in WinPcap. It started
+a year or so ago when I wrote some programs which sent some network traffic
+with WinPcap / Packet.dll. It worked fine with WinPCap 3.0 and 3.1 under
+Win2k SP4 on an old AMD Duron machine with an realtek adapter.
+ In between, I got myself a centrino notebook with WinXP Pro SP1, and it
+didn't work. The use of my programs on the laptop even caused a crash of the
+network system of WinXP, that is windows could not send or receive any
+packets any more and had to be rebooted to fix.
+
+I could not see the problem with my laptop and programs and thought it
+refused to work because I used the Packet.dll interface and not pcap. But
+then my desktop machine went to computer heaven because of an processor
+fault, and I had to focus on the laptop.
+Since in that time I was not motivated to rewrite my programs to test, I
+left it aside.
+But now I am motivated, and started to test for the possible errors. I found
+some very strange things:
+I used the sendpack example from the wpdpack and modified it to be able to
+send a couple of packets to the net. I compiled it with Visual Studio, and
+for test purposes with lcc too. The thing I got is the following:
+When starting the laptop and sending less than 15 packets over the ethernet
+adapter, all kept alright. The packets could also be seen with windump, all
+sent correctly.
+But if I try to send more packets, so that the total amount of packets sent
+by sendpack since starting the system reaches 15, the network system crashes
+in the above described manner. Deactivation of the npf driver after that
+changed nothing.
+This was with WinPcap 4.0 alpha, with 3.1 and 3.2 beta it were less packets
+(6 - 10), but the same effect. The problem also  persists on WinXP SP2.
+Because of this, I think there is some fault in the npf driver or windows
+xp, since it worked under Win2K.
+Any suggestions?
+
+Thanks for your efforts
+Roger John
+
+PS: Following is the code of the modified sendpack program. Some code is
+from WpdPack, some from me, just to mention it.
+
+-------------------code sendpack.c start-------------------
+
+#include &lt;stdlib.h&gt;
+#include &lt;stdio.h&gt;
+
+#include &lt;pcap.h&gt;
+
+int npacks = 1,if_num = 1,timeout = 1000;
+
+int list_devs(void) {
+	pcap_if_t *alldevs;
+	pcap_if_t *d;
+	char errbuf[PCAP_ERRBUF_SIZE+1];
+	int n = 0;
+	printf(&quot;This is a test file for libpcap, version
+%s\r\n&quot;,pcap_lib_version);
+	printf(&quot;Listing devices...\r\n&quot;);
+	/* Retrieve the device list */
+	if(pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+	{
+		fprintf(stderr,&quot;Error while listing devices:
+pcap_findalldevs: %s\r\n&quot;, errbuf);
+		return(-1);
+	}
+	/* Scan the list printing every entry */
+	for(d=alldevs;d;d=d-&gt;next)
+	{
+		n++;
+		printf(&quot;%d. &quot;,n);
+		if(d-&gt;name) {
+			printf(&quot;%s: &quot;,d-&gt;name);
+			if(d-&gt;description)
+				printf(&quot;%s\r\n&quot;,d-&gt;description);
+			else
+				printf(&quot;&lt;no description available&gt;\r\n&quot;);
+		} else
+			printf(&quot;&lt;no name available&gt;\r\n&quot;);
+	}
+	/* Free the device list */
+	pcap_freealldevs(alldevs);
+	return(n);
+}
+pcap_t *open_dev_by_number(unsigned int num,int snap_len,int promisc,int
+to_ms) {
+	pcap_t *fp;
+	pcap_if_t *alldevs;
+	pcap_if_t *d;
+	char errbuf[PCAP_ERRBUF_SIZE+1];
+	int n = num;
+	fp = NULL;
+	if(!num)
+		return(fp);
+	/* Retrieve the device list */
+	if(pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+	{
+		fprintf(stderr,&quot;Error while opening device:
+pcap_findalldevs: %s\r\n&quot;, errbuf);
+		return(fp);
+	}
+	/* Scan the list for the entry */
+	d=alldevs;
+	while(d&amp;&amp;(--n))	d = d-&gt;next;
+	if(d) {
+		/* Open the adapter */
+		if (!(fp =
+pcap_open_live(d-&gt;name,snap_len,promisc,to_ms,errbuf)))
+			fprintf(stderr,&quot;Error while opening device %u:
+\r\n&quot;,num,errbuf);
+	} else	{
+		fprintf(stderr,&quot;Error while opening device %u: device not
+found\r\n&quot;,num);
+	}
+	/* Free the device list */
+	pcap_freealldevs(alldevs);
+	return(fp);
+}
+void Usage(void)
+{
+	fprintf(stderr,&quot;sendpack: testing the sending capabilities of
+WinPcap\r\n&quot;);
+	fprintf(stderr,&quot;usage: send_pack [-l] [-n&lt;n_packs&gt;] [-i&lt;if_num&gt;]
+[-t&lt;timeout&gt;] \r\n&quot;);
+	fprintf(stderr,&quot;       -n : number of packets to send\r\n&quot;);
+	fprintf(stderr,&quot;       -i : select interface to use (default is
+first found)\r\n&quot;);
+	fprintf(stderr,&quot;       -l : list available interfaces and
+exit\r\n&quot;);
+	fprintf(stderr,&quot;       -t : specify the timeout value in
+milliseconds, default is 1000\r\n&quot;);
+}
+int handle_options(int argc,char **argv)
+{
+	int i,firstnonoption=0;
+
+	for (i=1; i&lt; argc;i++) {
+		if (argv[i][0] == '-') {
+			switch (argv[i][1]) {
+				case '?':	Usage();
+							exit(0);
+				case 'i':	if_num = atoi(argv[i]+2);
+							break;
+				case 'l':	list_devs();
+							exit(0);
+				case 'n':	npacks = atoi(argv[i]+2);
+							break;
+				case 't':	timeout = atoi(argv[i]+2);
+							break;
+				case 'h':
+				case 'H':	if
+(!stricmp(argv[i]+1,&quot;help&quot;)) {
+								Usage();
+								exit(0);
+							}
+				default:
+					fprintf(stderr,&quot;unknown option
+\&quot;%s\&quot;\n&quot;,argv[i]);
+					break;
+			}
+		}
+		else {
+			firstnonoption = i;
+			break;
+		}
+	}
+	return(firstnonoption);
+}
+int main(int argc, char **argv)
+{
+	pcap_t *adap;
+	u_char packet[100];
+	int i;
+	i = handle_options(argc,argv);
+/* If no arguments we call the Usage routine and exit */
+/*	if (argc &lt;= 1)
+	{
+		Usage();
+		return(1);
+	}
+*/   
+	/* Open adapter */
+	if(!(adap = open_dev_by_number(if_num,65536,1,timeout))) {
+		printf(&quot;Now exiting...\r\n&quot;);
+		return(2);
+	}
+	/* Supposing to be on ethernet, set mac destination to 1:1:1:1:1:1
+*/
+	packet[0]=1;
+	packet[1]=1;
+	packet[2]=1;
+	packet[3]=1;
+	packet[4]=1;
+	packet[5]=1;
+	
+	/* set mac source to 2:2:2:2:2:2 */
+	packet[6]=2;
+	packet[7]=2;
+	packet[8]=2;
+	packet[9]=2;
+	packet[10]=2;
+	packet[11]=2;
+	
+	/* Fill the rest of the packet */
+	for(i=12;i&lt;100;i++)
+	{
+		packet[i]=i%256;
+	}
+
+	/* Send down the packet */
+	for(i=1;i&lt;=npacks;i++)
+		if (pcap_sendpacket(adap,	// Adapter
+			packet,				// buffer with the
+packet
+			100					// size
+			) != 0)
+		{
+			fprintf(stderr,&quot;\nError sending packet %d:
+\n&quot;,i,pcap_geterr(adap));
+			return(3);
+		}
+
+	pcap_close(adap);	
+	return(0);
+}
+-------------------code sendpack.c end-------------------
+
+
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001017.html">*****SPAM***** [Winpcap-users] RE: Winpcap-users Digest, Vol 14,
+	Issue 19
+</A></li>
+	<LI>Next message: <A HREF="001022.html">[Winpcap-users] Network crash when sending a certain amount
+	ofpackets with pcap_sendpacket
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1018">[ date ]</a>
+              <a href="thread.html#1018">[ thread ]</a>
+              <a href="subject.html#1018">[ subject ]</a>
+              <a href="author.html#1018">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

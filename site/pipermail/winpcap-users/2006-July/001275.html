@@ -1,0 +1,124 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%0A%09the%09length/type%20field%20of%20mac%20frames&In-Reply-To=4261cf5b0607301520y73d666f4xf5c03e2617a444dd%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001274.html">
+   <LINK REL="Next"  HREF="001277.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%0A%09the%09length/type%20field%20of%20mac%20frames&In-Reply-To=4261cf5b0607301520y73d666f4xf5c03e2617a444dd%40mail.gmail.com"
+       TITLE="[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames">guy at alum.mit.edu
+       </A><BR>
+    <I>Mon Jul 31 02:05:22 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001274.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+        <LI>Next message: <A HREF="001277.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1275">[ date ]</a>
+              <a href="thread.html#1275">[ thread ]</a>
+              <a href="subject.html#1275">[ subject ]</a>
+              <a href="author.html#1275">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Eduardo Escudero S&#225;nchez wrote:
+&gt;<i> The problem is that i dont use the winpcap library to send packets, i 
+</I>&gt;<i> use packet.dll.
+</I>
+...the API for which is *NOT* guaranteed to remain the same between 
+WinPcap releases, so be aware that a future WinPcap release could break 
+your program.
+
+&gt;<i> To be more precise, i use the packetsendpacket function 
+</I>
+So does pcap_inject_win32(), called both by pcap_inject() and 
+pcap_sendpacket().  It does
+
+	PacketToSend=PacketAllocatePacket();
+
+	if (PacketToSend == NULL)
+	{
+		snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;send error: 
+PacketAllocatePacket failed&quot;);
+		return -1;
+	}
+
+	PacketInitPacket(PacketToSend,(PVOID)buf,size);
+	if(PacketSendPacket(p-&gt;adapter,PacketToSend,TRUE) == FALSE){
+		snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;send error: PacketSendPacket 
+failed&quot;);
+		PacketFreePacket(PacketToSend);
+		return -1;
+	}
+
+	PacketFreePacket(PacketToSend);
+
+&gt;<i> and i pass to it the frame already set up as an array of bytes.
+</I>
+So do you use PacketAllocatePacket() and PacketInitPacket()?
+
+If so, what size value do you pass PacketInitPacket()?
+
+You should be passing it the *actual* length of the packet, *NOT* 
+including the length of the padding (let the OS add the padding!).  That 
+length should, of course, include the length of the 802.3 header (but, 
+as the CRC is added by the network adapter, the length, and the data, 
+shouldn't include the CRC).
+
+&gt;<i> I've 
+</I>&gt;<i> seen the code of PacketSendPacket and its only an invocation of 
+</I>&gt;<i> kernel32.dll WriteFile function so it should be something with 
+</I>&gt;<i> relationship of teh operative system maybe,what do you think? i really 
+</I>&gt;<i> need to get this problem solved , can you imagine what could be happening?
+</I>
+WriteFile() ends up calling the WinPcap driver in kernel mode.  That 
+ends up with the packet being queued up to be sent, via a call to 
+NdisSend().
+
+Something in between the WriteFile() call and the network adapter is 
+adding the padding.  As I've already indicated, it's probably the driver 
+code (or common 802.3 code - the driver's probably a miniport driver, 
+but I don't know what the architecture of any code surrounding it would 
+be, e.g. whether there's any code that would be shared by all Ethernet 
+miniport drivers).
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001274.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+	<LI>Next message: <A HREF="001277.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1275">[ date ]</a>
+              <a href="thread.html#1275">[ thread ]</a>
+              <a href="subject.html#1275">[ subject ]</a>
+              <a href="author.html#1275">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

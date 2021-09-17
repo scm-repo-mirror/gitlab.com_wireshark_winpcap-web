@@ -1,0 +1,100 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: reducing dropped packets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20reducing%20dropped%20packets&In-Reply-To=00ab01c6f2e8%2488937f20%246933a8c0%40oklahoma">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001515.html">
+   <LINK REL="Next"  HREF="001521.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: reducing dropped packets</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20reducing%20dropped%20packets&In-Reply-To=00ab01c6f2e8%2488937f20%246933a8c0%40oklahoma"
+       TITLE="[Winpcap-users] Re: reducing dropped packets">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Oct 19 07:06:04 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001515.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+        <LI>Next message: <A HREF="001521.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1518">[ date ]</a>
+              <a href="thread.html#1518">[ thread ]</a>
+              <a href="subject.html#1518">[ subject ]</a>
+              <a href="author.html#1518">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>David Chang wrote:
+&gt;<i> When you say 'the buffer size needs to specified at open time.'  When is 
+</I>&gt;<i> the open time ? (i.e.  pcap_open_live)
+</I>
+Yes.  You can't change the buffer size (it's done with the BIOCSBLEN 
+ioctl) once the BPF device has been bound to a network interface, and 
+the open routine binds the BPF device to the interface you're opening 
+(as that's part of what an open is).
+
+&gt;<i> Is it easy to change the libpcap source to increase the buffer?
+</I>
+If you want to wire in a particular bigger size, yes.  The current 
+version tries to set it to 32768, and if that fails with ENOBUFS 
+(meaning &quot;that's too big&quot;, it tries again with 16384, and keeps shrinking).
+
+It will not, however, set it to a smaller value than the default.
+
+You could, on most BSDs (including OS X), try setting debug.bpf_bufsize 
+to a larger value with the sysctl command.  Note, however, that
+
+	1) the buffer is wired-down kernel memory, so it consumes a 
+relatively-scarce kernel resource
+
+and
+
+	2) the default is used for *all* BPF where the application doesn't 
+explicitly change it, so this might affect, for example, system daemons
+
+so such a daemon could end up chewing up a significant amount of a 
+kernel resource.  This is not a hypothetical example - I once made my 
+Mac incapable of re-DHCPing for its network parameters after waking up 
+by boosting debug.bpf_bufsize, as the DHCP client uses BPF, it's run 
+after waking up from a sleep (at least on a notebook, it needs to do 
+that because it might be waking up on a completely different network), 
+and, in this case, I was either running some libpcap-based application 
+or some other daemon also had a BPF device open, as the BPF open by the 
+DHCP client failed.
+
+On other platforms, you'd make some other changes.  On Linux, I *think* 
+the equivalent would be to crank up the socket receive buffer size on 
+the PF_PACKET socket.  Check out, I think, the bufmod man page on 
+Solaris to determine the equivalent there; I think the man page for 
+Digital/Tru64 UNIX would be the packetfilter man page.  On other OSes 
+using sockets, it'd probably again be the socket receive buffer size.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001515.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+	<LI>Next message: <A HREF="001521.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1518">[ date ]</a>
+              <a href="thread.html#1518">[ thread ]</a>
+              <a href="subject.html#1518">[ subject ]</a>
+              <a href="author.html#1518">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

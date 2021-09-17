@@ -1,0 +1,190 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] RE: first ethernet pkt gobbled by the next
+	one...solved
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20first%20ethernet%20pkt%20gobbled%20by%20the%20next%0A%09one...solved&In-Reply-To=9A42B16CBB815A4790B607652CD2DCB301F9FB4F79%40noidahub1.bbnet.ad">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002404.html">
+   <LINK REL="Next"  HREF="002412.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] RE: first ethernet pkt gobbled by the next
+	one...solved</H1>
+    <B>Har Yash Bahadur</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20first%20ethernet%20pkt%20gobbled%20by%20the%20next%0A%09one...solved&In-Reply-To=9A42B16CBB815A4790B607652CD2DCB301F9FB4F79%40noidahub1.bbnet.ad"
+       TITLE="[Winpcap-users] RE: first ethernet pkt gobbled by the next
+	one...solved">har.bahadur at conexant.com
+       </A><BR>
+    <I>Tue Apr  8 07:59:01 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002404.html">[Winpcap-users] first ethernet pkt gobbled by the next one...
+</A></li>
+        <LI>Next message: <A HREF="002412.html">[Winpcap-users] RE: first ethernet pkt gobbled by the
+	nextone...solved
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2410">[ date ]</a>
+              <a href="thread.html#2410">[ thread ]</a>
+              <a href="subject.html#2410">[ subject ]</a>
+              <a href="author.html#2410">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi All,
+
+I found that WinPcap is not able to send or receive Ethernet packets of size &gt;1514 bytes (inclusive of 14 byte MAC header). The packet lost was of 1518 bytes which is the standard size in case of Ethernet packets. It means the payload cannot be more than 1500 (=1514 - 14) bytes.
+
+I tried the same thing while sending a packet and I got an error from function &quot;pcap_sendpacket&quot;. When I reduced the total size to 1514 it works fine!
+
+Anybody has any idea why this LIMIT? Ahs anybody else faced this issue?
+
+Regards,
+Har Yash
+
+-------------------------------------------------------------
+
+-----Original Message-----
+From: Har Yash Bahadur
+Sent: Monday, April 07, 2008 6:42 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Cc: Har Yash Bahadur
+Subject: first ethernet pkt gobbled by the next one...
+
+
+Hi Maria and everybody,
+
+Thanks for your feedback. I am facing another very interesting issue in the same setup and this is more like what you have reported.
+
+The scenario:
+Win-XP-PC host application sends a special request to the device. This request requires the device to send back two Ethernet packets as the length of the response is around 2K bytes (and we limit the Ethernet payload to less than &lt;1518 bytes). So the device firmware splits the payload and forms two Ethernet packets and sends them one after another, back to the PC host.
+What I observe is, that, the first packet is over-written by the one that follows it. Even Ethereal doesn't show two packets coming back on the interface!!!!
+(I believe Ethereal also uses WinPcap)
+
+I know for sure that the device IS sending two packets in succession, because I have a similar application running on a Linux host which works correctly. The Ethereal running on Linux host also shows two responses for such special request.
+
+Who is gobbling up the packet? And why? And how? Surely there must be sufficient memory in Network adaptor Card.
+I have played with the params of &quot;pcap_open_live&quot; but to no success.
+
+I hope to get some inputs on this very interesting race condition.
+
+Regards,
+Har Yash
+
+-------------------------------------------------------------
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Maria de Fatima Requena
+Sent: Friday, April 04, 2008 12:14 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: RE: [Winpcap-users] FW: problem with WinPcap... stops working!
+
+I think some of us are suffering from the same problem. Someone suggested me from wireshark list that the issue must be NIC working faster than what disk can read/write
+
+Im trying to 'tune' the application changing flag in pcap_open to 16 (max_responsiveness), and playing with the value of read timeout, but I don't get much
+
+Let's see if we get to a solution amongst all.
+
+
+Mar&#237;a de F&#225;tima Requena Cabot (2488)
++34 91 787 23 00 alhambra-eidos.es
+
+________________________________________________________________________________________
+De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] En nombre de Har Yash Bahadur
+Enviado el: viernes, 04 de abril de 2008 8:22
+Para: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Asunto: [Winpcap-users] FW: problem with WinPcap... stops working!
+
+I am attaching the ethereal log. After the first NBNS query is intercepted by the handler it stops getting other packets, even though the packets of the last two request-response pairs are seen by ethereal.
+
+The WinPcap version we have used is 4.0.3 and the APIs used in application are:
+1.     pcap_findalldevs
+2.             if ((adhandle = pcap_open_live(d-&gt;name,           // name of the device
+                              1530,  //65536,  portion of the packet to capture.
+                          // 65536 grants that the whole packet will be captured on all the MACs.
+                              1,// promiscuous mode (nonzero means promiscuous)
+                              1000,// read timeout
+                              errbuf// error buffer
+                              )) == NULL)
+* pcap_breakloop
+* pcap_close
+* pcap_sendpacket
+* pcap_loop
+
+-------------------------------------------------------------
+________________________________________
+From: Har Yash Bahadur
+Sent: Friday, April 04, 2008 11:29 AM
+To: '<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>'
+Subject: RE: problem with WinPcap... stops working!
+
+For the 2nd point on Problem Description:
+Another point to note is that I can see the traffic on Ethereal, both the request and response are taking place, but the handler registered by the application with WinPcap is not getting invoked after it was invoked due to a &quot;spurious&quot; pkt.
+
+________________________________________
+From: Har Yash Bahadur
+Sent: Friday, April 04, 2008 11:18 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: problem with WinPcap... stops working!
+
+Hi! All,
+
+I have written a simple application using WinPcap to send and receive L2-level (MAC) packets to a hardware device connected to my PC through Ethernet. The details of the setup are as follows:
+
+1. The device runs software which sends back the packets received through the RJ-45 cable. The device has an integrated VMAC and its MAC address is known to the application running on PC beforehand.
+2. The host (Windows PC running XP) has a Network adaptor card and its MAC address is known to the application.
+3. The Application on PC-host prepares L2 packets in the following format:    | Dest MAC Addr | Src MAC addr | Protocol Type=0x88e1|&#160; PAYLOAD |
+4. The application then uses WinPcap APIs to send and receive packets to the hardware device; on a Request - Response basis.
+5. The host is not connected to any LAN. It has been assigned a static IP, but it has other services running which keep sending out queries as if the PC were on a LAN.
+
+Problem Description:
+1. The packets which are sent out for the device are also received by the handler registered with WinPcap. This was mitigated by putting a filter in the handler using the protocol type (0x88e1) and the source Mac address as criteria-so that application gets only those packets which are SENT by the device to the PC.
+2. A bigger problem is that sometimes, after some &quot;other&quot; packets are received (and duly rejected by the handler), the communication seems to stop/hang. There is no crash as such, but the packet handler seems stop working.
+
+I am new to WinPcap; if you guys had a similar experience then please give me some clues.  Thanks!
+
+Regards,
+Har Yash
+
+
+Conexant E-mail Firewall (Conexant.Com) made the following annotations
+---------------------------------------------------------------------
+********************** Legal Disclaimer ****************************
+
+&quot;This email may contain confidential and privileged material for the sole use of the intended recipient. Any unauthorized review, use or distribution by others is strictly prohibited. If you have received the message in error, please advise the sender by reply email and delete the message. Thank you.&quot;
+
+**********************************************************************
+---------------------------------------------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002404.html">[Winpcap-users] first ethernet pkt gobbled by the next one...
+</A></li>
+	<LI>Next message: <A HREF="002412.html">[Winpcap-users] RE: first ethernet pkt gobbled by the
+	nextone...solved
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2410">[ date ]</a>
+              <a href="thread.html#2410">[ thread ]</a>
+              <a href="subject.html#2410">[ subject ]</a>
+              <a href="author.html#2410">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] TCP Checksum Calculation
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20TCP%20Checksum%20Calculation&In-Reply-To=00bb01c7c502%24de847e60%240b00000a%40IVORYNEW">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001977.html">
+   <LINK REL="Next"  HREF="001978.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] TCP Checksum Calculation</H1>
+    <B>he tao</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20TCP%20Checksum%20Calculation&In-Reply-To=00bb01c7c502%24de847e60%240b00000a%40IVORYNEW"
+       TITLE="[Winpcap-users] TCP Checksum Calculation">hetaozju at gmail.com
+       </A><BR>
+    <I>Sat Jul 14 08:04:32 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001977.html">[Winpcap-users] TCP Checksum Calculation
+</A></li>
+        <LI>Next message: <A HREF="001978.html">[Winpcap-users] compile winpcap with xp ddk
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1984">[ date ]</a>
+              <a href="thread.html#1984">[ thread ]</a>
+              <a href="subject.html#1984">[ subject ]</a>
+              <a href="author.html#1984">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Try this
+
+USHORT CheckSum(USHORT *buffer, int size)
+{
+    unsigned long cksum=0;
+    while(size &gt;1)
+    {
+        cksum+=*buffer++;
+        size -=sizeof(USHORT);
+    }
+    if(size)
+        cksum += *(UCHAR*)buffer;
+
+    cksum = (cksum &gt;&gt; 16) + (cksum &amp; 0xffff);
+    cksum += (cksum &gt;&gt;16);
+    return (USHORT)(~cksum);
+}
+
+USHORT TcpCheckSum(IP* iph,TCP* tcph,char* data,int size)
+{
+	tcph-&gt;Chksum=0;
+	PSD_HEADER psd_header;
+	psd_header.m_daddr=iph-&gt;DstAddr;
+	psd_header.m_saddr=iph-&gt;SrcAddr;
+	psd_header.m_mbz=0;
+	psd_header.m_ptcl=IPPROTO_TCP;
+	psd_header.m_tcpl=htons(sizeof(TCP)+size);
+
+	char tcpBuf[65536];
+	memcpy(tcpBuf,&amp;psd_header,sizeof(PSD_HEADER));
+	memcpy(tcpBuf+sizeof(PSD_HEADER),tcph,sizeof(TCP));
+	memcpy(tcpBuf+sizeof(PSD_HEADER)+sizeof(TCP),data,size);
+	return tcph-&gt;Chksum=CheckSum((USHORT *)tcpBuf,
+		sizeof(PSD_HEADER)+sizeof(TCP)+size);
+}
+
+On 7/13/07, <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ceo at triplebit.com</A> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ceo at triplebit.com</A>&gt; wrote:
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Is there any good C/C++ reference for calculating TCP/IP Checksum?
+</I>&gt;<i>
+</I>&gt;<i> Regards
+</I>&gt;<i>
+</I>&gt;<i> I. Lesher
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I></PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001977.html">[Winpcap-users] TCP Checksum Calculation
+</A></li>
+	<LI>Next message: <A HREF="001978.html">[Winpcap-users] compile winpcap with xp ddk
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1984">[ date ]</a>
+              <a href="thread.html#1984">[ thread ]</a>
+              <a href="subject.html#1984">[ subject ]</a>
+              <a href="author.html#1984">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

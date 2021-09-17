@@ -1,0 +1,127 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Questions about the ISB statistic counter	options
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Questions%20about%20the%20ISB%20statistic%20counter%0A%09options&In-Reply-To=%3CCALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000335.html">
+   <LINK REL="Next"  HREF="000337.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Questions about the ISB statistic counter	options</H1>
+    <B>Hadriel Kaplan</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Questions%20about%20the%20ISB%20statistic%20counter%0A%09options&In-Reply-To=%3CCALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Questions about the ISB statistic counter	options">the.real.hadriel at gmail.com
+       </A><BR>
+    <I>Sun Sep  6 22:36:00 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000335.html">[pcap-ng-format] Questions about the ISB statistic counter options
+</A></li>
+        <LI>Next message: <A HREF="000337.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#336">[ date ]</a>
+              <a href="thread.html#336">[ thread ]</a>
+              <a href="subject.html#336">[ subject ]</a>
+              <a href="author.html#336">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sun, Sep 6, 2015 at 4:16 AM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+&gt;<i> So, while checking to see which ISB statistics options correspond to which statistics various capture mechanisms can provide, some questions came up:
+</I>&gt;<i>
+</I>&gt;<i>         isb_filteraccept: &quot;The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by filter starting from the beginning of the capture.&quot;
+</I>&gt;<i>
+</I>&gt;<i>         Does this include packets accepted but then dropped due to lack of capture buffer space?  I infer from the description of isb_usrdeliver that it does, but we should probably explicitly indicate that.
+</I>
+Yes, I assumed it was purely the number of packets that passed the
+filter. If they got dropped later due to other reasons, they still
+passed the filter and should be counted in this stat.
+
+One would think there should also be a isb_iffilterdrop, to count how
+many did *not* pass the filter, because I'm not sure subtraction of
+other counters safely gets the value - is it 'isb_ifrecv - (isb_ifdrop
++ isb_filteraccept)'? Or is it 'isb_ifrecv - (isb_ifdrop +
+isb_filteraccept + isb_osdrop)'? Wouldn't you have to know how/where
+the filter was implemented to know which one?
+
+
+&gt;<i>         isb_osdrop: &quot;The isb_osdrop option specifies the 64-bit unsigned integer number of packets dropped by the operating system starting from the beginning of the capture.&quot;
+</I>&gt;<i>
+</I>&gt;<i>         What if packets were dropped by OS code *before* being handed to the capture mechanism?  If those are counted, most if not all packet capture mechanisms would be incapable of providing that statistic - those capture mechanisms *do* count packets *they* dropped because the capture buffer was too small, but don't count packets dropped by the OS before they even got to see them.
+</I>
+I have no idea what this counter means. The wording later in the doc
+implies if_osdrop is somewhere above/after the filters, like maybe the
+pipe between dumpcap and an application using it - like for example if
+packets got dropped between dumpcap and tshark/wireshark?
+
+
+&gt;<i>         isb_ifdrop: &quot;The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface due to lack of resources starting from the beginning of the capture.&quot;
+</I>&gt;<i>
+</I>&gt;<i>         Does this include &quot;dropped because the interface overran the receive ring for the adapter&quot; but not include, for example, &quot;dropped because the CRC was bad&quot;?  And does &quot;resources&quot; include packet capture mechanism buffers?
+</I>
+I assumed it was a low-layer adapter counter - i.e., rx buffer full
+issues, but does not include drops by the capture mechanism. But I
+guess there are NICs with hardware specifically made for the sole
+purpose of capturing, for which this counter might be very confusing.
+
+I would not expect CRC errors to count for this stat, since they are
+not due to a lack of resources.
+
+
+&gt;<i> The packet capture mechanisms out there that provide statistics provide some or all of:
+</I>&gt;<i>
+</I>&gt;<i>         the number of packets handed to the packet capture mechanism - there's no ISB statistic for that;
+</I>&gt;<i>
+</I>&gt;<i>         the number of those packets that passed the filter in that mechanism, *even if they were then discarded because there wasn't any space for them in the capture mechanism's buffers* - that sounds like isb_filteraccept;
+</I>&gt;<i>
+</I>&gt;<i>         the number of *those* packets that were discarded because there wasn't space for them in the capture mechanism's buffers - is that what isb_osdrop was intended to be?
+</I>
+I guess so?
+
+
+&gt;<i> There's also
+</I>&gt;<i>
+</I>&gt;<i>         isb_usrdeliv: &quot;The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user            starting from the beginning of the capture.  The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended.&quot;
+</I>&gt;<i>
+</I>&gt;<i> That would presumably maintained by libpcap/WinPcap itself, if by &quot;the user&quot; we mean &quot;the application doing the capture&quot; (rather than &quot;delivered to the user&quot; meaning &quot;provided to userland code by the kernel&quot;).
+</I>
+More confusion - I had assumed it meant the number of packets that
+made it all the way into the pcapng file.
+
+There is also no stat for packets filtered due to something other than
+a BPF filter, like due to a tshark/wireshark read filter for example.
+
+-hadriel
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000335.html">[pcap-ng-format] Questions about the ISB statistic counter options
+</A></li>
+	<LI>Next message: <A HREF="000337.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#336">[ date ]</a>
+              <a href="thread.html#336">[ thread ]</a>
+              <a href="subject.html#336">[ subject ]</a>
+              <a href="author.html#336">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,666 @@
+From gianluca.varenni at cacetech.com  Sun Mar  5 20:07:19 2006
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Mar  5 20:07:30 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>
+	<43FC0432.2080408@juniper.net>
+Message-ID: <061f01c64090$68511390$1a4da8c0@NELSON2>
+
+First of all, sorry for the long delay, I was really busy last weeks at 
+work.
+
+Regarding the extension of timestamps, after I received this mail, I had a 
+quick look at the specification of the current packet block (to make some 
+computations on the largest date we can represent now).
+
+And I discovered a sort of ambiguity: I interpreted the spec in some way, 
+and now I realize that others may have interpreted in a totally different 
+way.
+
+Basically the original version says
+
+...
+Precision of timestamps. If the Most Significant Bit is equal to zero, the 
+remaining bits indicates the accuracy as as a negative power of 10 (e.g. 6 
+means microsecond accuracy). If the Most Significant Bit is equal to zero, 
+the remaining bits indicates the accuracy as as negative power of 2 (e.g. 10 
+means 1/1024 of second). If this option is not present, a precision of 10^-6 
+is assumed.
+...
+
+and then
+
+...
+a.. Timestamp (High): the most significative part of the timestamp. in 
+standard Unix format, i.e. from 1/1/1970.
+a.. Timestamp (Low): the less significative part of the timestamp. The way 
+to interpret this field is specified by the 'ts_accur' option (see Figure 
+4Interface Description Block format.) of the Interface Description block 
+referenced by this packet. If the Interface Description block does not 
+contain a 'ts_accur' option, then this field is expressed in microseconds.
+...
+
+Then there was a fix last summer to the first paragraph, so now it says:
+
+....
+Precision of timestamps (fraction of seconds). Bla bla bla
+                        ^^^^^^^^^^^^^^^^^^^^^
+....
+
+Basically I interpreted the sentence "in standard unix format, i.e. from 
+1/1/1970" as "ok, the origin is 1/1/1970, AND most 
+Timestamp(low)/timestamp(high) represent the low/high 32 bits of a 64bit 
+timestamp, with the precision specified in the interface description block" 
+(the spec does not say "in standard unix format, i.e. seconds and subseconds 
+from 1/1/1970").
+
+As a consequence, when I used NTAR within the Cpcap library (Cpcap is the 
+avionics library using NTAR) I saved timestamps as low/high 32bits of a 
+64bit word representing nanoseconds.
+
+>From the last mails instead it seems to me that the "common belief" was that 
+timestamps(high) meant seconds, and timestamps(low) meant subseconds (ms, 
+us, ns, depending on the precision in the IDB).
+
+The first question is "what is the right interpretation for the current 
+Packet Block timestamps?"
+
+Second, you Hannes were proposing to extend timestamp(high) to 64 bits 
+(assuming that they represent seconds since 1/1/1970)  in order to overcome 
+the y2038 issue. This is acceptable to me.
+But for the same reason, maybe we should extend timestamp(low) to 64 bits, 
+as 32 bits allow us a precision of about 1/4ns. Will 1/4ns be enough in the 
+next couple of years, when we will have 100Gbps/1Tbps networks? Maybe no. 
+This means that we actually reserve 128 bits for timestamps (too many bits 
+for a single packet?). Is it too much? 128bit means that you can probably 
+store timestamps with sub-picosecond precision for the next thousands of 
+years without wrap around. Do we really need it? Moreover, is the 
+seconds/sub-seconds representation the best one? I'm not an expert, but I 
+can imagine that for a HW device maybe maintaining a single 64/128 counter 
+of nanoseconds (or whatever other precision) is easier than maintaining 
+seconds+subseconds. And this is without considering the waste in bits that 
+we usually have storing seconds+subseconds.
+
+Do you think it's acceptable to reserve 128 bits per packet for the 
+timestamps? I'm thinking about the overhead...
+
+Since captures do not span years (I think they span hours, days), an 
+approach that came to my mind, *if* we want to use 64bit instead of 128 bits 
+for timestamps, is:
+
+1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 64 
+bit counter
+2. maintain the spec of the precision of this timestamp as it is now in the 
+IDB
+3. add an option in the IDB that specifies an (optional) offset for the 
+timestamps of packets related to that interface
+
+In this way you can for example store a capture with picosecond precision, 
+with a maximum length of about 5000 hours (if my computations are not 
+wrong).
+
+Any opinions on this?
+
+GV
+
+
+
+----- Original Message ----- 
+From: "Hannes Gredler" <hannes@juniper.net>
+To: "Guy Harris" <guy@alum.mit.edu>
+Cc: <risso@polito.it>; <ntar-workers@winpcap.org>
+Sent: Tuesday, February 21, 2006 10:26 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+>
+>
+> Guy Harris wrote:
+>> (I'm not sure if Hannes is on ntar-workers; if not, he might want to 
+>> join....)
+>
+> just did that - tx for the note;
+>
+>> On Feb 21, 2006, at 2:05 PM, Gianluca Varenni wrote:
+>>
+>>> My opinion is that we should add a new packet block to the spec, 
+>>> similar to the current packet block:
+>>>
+>>>    0                   1                   2                   3
+>>>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                          Interface ID                         |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                        Timestamp (High)                       |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                        Timestamp (Low)                        |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>
+>>
+>>     ...
+>>
+>> If we're adding a new packet block to the spec, should the Timestamp 
+>> (High) field be extended to 64 bits, or do we expect that this file 
+>> format won't still be used in 2038?
+>
+> makes sense - or at least reserve 32-bits ahead of the Timestamp high.
+>
+> /hannes
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+
+From gianluca.varenni at cacetech.com  Sun Mar  5 20:07:19 2006
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Mar  5 20:07:31 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>
+	<43FC0432.2080408@juniper.net>
+Message-ID: <061f01c64090$68511390$1a4da8c0@NELSON2>
+
+First of all, sorry for the long delay, I was really busy last weeks at 
+work.
+
+Regarding the extension of timestamps, after I received this mail, I had a 
+quick look at the specification of the current packet block (to make some 
+computations on the largest date we can represent now).
+
+And I discovered a sort of ambiguity: I interpreted the spec in some way, 
+and now I realize that others may have interpreted in a totally different 
+way.
+
+Basically the original version says
+
+...
+Precision of timestamps. If the Most Significant Bit is equal to zero, the 
+remaining bits indicates the accuracy as as a negative power of 10 (e.g. 6 
+means microsecond accuracy). If the Most Significant Bit is equal to zero, 
+the remaining bits indicates the accuracy as as negative power of 2 (e.g. 10 
+means 1/1024 of second). If this option is not present, a precision of 10^-6 
+is assumed.
+...
+
+and then
+
+...
+a.. Timestamp (High): the most significative part of the timestamp. in 
+standard Unix format, i.e. from 1/1/1970.
+a.. Timestamp (Low): the less significative part of the timestamp. The way 
+to interpret this field is specified by the 'ts_accur' option (see Figure 
+4Interface Description Block format.) of the Interface Description block 
+referenced by this packet. If the Interface Description block does not 
+contain a 'ts_accur' option, then this field is expressed in microseconds.
+...
+
+Then there was a fix last summer to the first paragraph, so now it says:
+
+....
+Precision of timestamps (fraction of seconds). Bla bla bla
+                        ^^^^^^^^^^^^^^^^^^^^^
+....
+
+Basically I interpreted the sentence "in standard unix format, i.e. from 
+1/1/1970" as "ok, the origin is 1/1/1970, AND most 
+Timestamp(low)/timestamp(high) represent the low/high 32 bits of a 64bit 
+timestamp, with the precision specified in the interface description block" 
+(the spec does not say "in standard unix format, i.e. seconds and subseconds 
+from 1/1/1970").
+
+As a consequence, when I used NTAR within the Cpcap library (Cpcap is the 
+avionics library using NTAR) I saved timestamps as low/high 32bits of a 
+64bit word representing nanoseconds.
+
+>From the last mails instead it seems to me that the "common belief" was that 
+timestamps(high) meant seconds, and timestamps(low) meant subseconds (ms, 
+us, ns, depending on the precision in the IDB).
+
+The first question is "what is the right interpretation for the current 
+Packet Block timestamps?"
+
+Second, you Hannes were proposing to extend timestamp(high) to 64 bits 
+(assuming that they represent seconds since 1/1/1970)  in order to overcome 
+the y2038 issue. This is acceptable to me.
+But for the same reason, maybe we should extend timestamp(low) to 64 bits, 
+as 32 bits allow us a precision of about 1/4ns. Will 1/4ns be enough in the 
+next couple of years, when we will have 100Gbps/1Tbps networks? Maybe no. 
+This means that we actually reserve 128 bits for timestamps (too many bits 
+for a single packet?). Is it too much? 128bit means that you can probably 
+store timestamps with sub-picosecond precision for the next thousands of 
+years without wrap around. Do we really need it? Moreover, is the 
+seconds/sub-seconds representation the best one? I'm not an expert, but I 
+can imagine that for a HW device maybe maintaining a single 64/128 counter 
+of nanoseconds (or whatever other precision) is easier than maintaining 
+seconds+subseconds. And this is without considering the waste in bits that 
+we usually have storing seconds+subseconds.
+
+Do you think it's acceptable to reserve 128 bits per packet for the 
+timestamps? I'm thinking about the overhead...
+
+Since captures do not span years (I think they span hours, days), an 
+approach that came to my mind, *if* we want to use 64bit instead of 128 bits 
+for timestamps, is:
+
+1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 64 
+bit counter
+2. maintain the spec of the precision of this timestamp as it is now in the 
+IDB
+3. add an option in the IDB that specifies an (optional) offset for the 
+timestamps of packets related to that interface
+
+In this way you can for example store a capture with picosecond precision, 
+with a maximum length of about 5000 hours (if my computations are not 
+wrong).
+
+Any opinions on this?
+
+GV
+
+
+
+----- Original Message ----- 
+From: "Hannes Gredler" <hannes@juniper.net>
+To: "Guy Harris" <guy@alum.mit.edu>
+Cc: <risso@polito.it>; <ntar-workers@winpcap.org>
+Sent: Tuesday, February 21, 2006 10:26 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+>
+>
+> Guy Harris wrote:
+>> (I'm not sure if Hannes is on ntar-workers; if not, he might want to 
+>> join....)
+>
+> just did that - tx for the note;
+>
+>> On Feb 21, 2006, at 2:05 PM, Gianluca Varenni wrote:
+>>
+>>> My opinion is that we should add a new packet block to the spec, 
+>>> similar to the current packet block:
+>>>
+>>>    0                   1                   2                   3
+>>>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                          Interface ID                         |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                        Timestamp (High)                       |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>>   |                        Timestamp (Low)                        |
+>>>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>>
+>>
+>>     ...
+>>
+>> If we're adding a new packet block to the spec, should the Timestamp 
+>> (High) field be extended to 64 bits, or do we expect that this file 
+>> format won't still be used in 2038?
+>
+> makes sense - or at least reserve 32-bits ahead of the Timestamp high.
+>
+> /hannes
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+
+From hannes at juniper.net  Mon Mar  6 06:41:16 2006
+From: hannes at juniper.net (Hannes Gredler)
+Date: Mon Mar  6 06:41:41 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+In-Reply-To: <061f01c64090$68511390$1a4da8c0@NELSON2>
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>	<43FC0432.2080408@juniper.net>
+	<061f01c64090$68511390$1a4da8c0@NELSON2>
+Message-ID: <440BD98C.6010004@juniper.net>
+
+
+
+Gianluca Varenni wrote:
+> First of all, sorry for the long delay, I was really busy last weeks at 
+> work.
+> Since captures do not span years (I think they span hours, days), an 
+> approach that came to my mind, *if* we want to use 64bit instead of 128 
+> bits for timestamps, is:
+> 
+> 1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 
+> 64 bit counter
+> 2. maintain the spec of the precision of this timestamp as it is now in 
+> the IDB
+> 3. add an option in the IDB that specifies an (optional) offset for the 
+> timestamps of packets related to that interface
+> 
+> In this way you can for example store a capture with picosecond 
+> precision, with a maximum length of about 5000 hours (if my computations 
+> are not wrong).
+> 
+> Any opinions on this?
+
+gianluca,
+
+i do think this is a nice tradeoff b/w overhead and extensibility and looks
+good to me. - another question: did you have a look at the 16-bit vs 32-bit counter/index
+issues that i was talking about earlier - any bright ideas would be welcome.
+
+tx,
+
+/hannes
+From gianluca.varenni at cacetech.com  Wed Mar  8 23:38:02 2006
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Mar  8 23:38:14 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>	<43FC0432.2080408@juniper.net><061f01c64090$68511390$1a4da8c0@NELSON2>
+	<440BD98C.6010004@juniper.net>
+Message-ID: <014901c64309$57c32010$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Hannes Gredler" <hannes@juniper.net>
+To: <ntar-workers@winpcap.org>
+Cc: <risso@polito.it>
+Sent: Sunday, March 05, 2006 10:41 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+>
+>
+> Gianluca Varenni wrote:
+>> First of all, sorry for the long delay, I was really busy last weeks at 
+>> work.
+>> Since captures do not span years (I think they span hours, days), an 
+>> approach that came to my mind, *if* we want to use 64bit instead of 128 
+>> bits for timestamps, is:
+>>
+>> 1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 64 
+>> bit counter
+>> 2. maintain the spec of the precision of this timestamp as it is now in 
+>> the IDB
+>> 3. add an option in the IDB that specifies an (optional) offset for the 
+>> timestamps of packets related to that interface
+>>
+>> In this way you can for example store a capture with picosecond 
+>> precision, with a maximum length of about 5000 hours (if my computations 
+>> are not wrong).
+>>
+>> Any opinions on this?
+>
+> gianluca,
+>
+> i do think this is a nice tradeoff b/w overhead and extensibility and 
+> looks
+> good to me.
+
+Since noone else objected to my proposal (well, noone else replied...), I'll 
+add a new option within the IDB to account for this timestamp offset.
+
+It should be something like (it does not take into account the 
+representation of timestamps in blocks different from packet blocks):
+
+Option name:  if_tsoffset
+Code:         14
+Length:       8 (bytes)
+Description:  a 64bit integer that specifies an offset (in seconds) that 
+must be added to the
+              timestamp of each packet to obtain the absolute timestamp of a 
+packet. If the
+              option is missing, the timestamps stored in the packet must be 
+considered absolute
+              timestamps.
+
+The question that still remains open is "what is the correct way to 
+interpret the timestamps in the current packet block? Seconds/sub-seconds or 
+high/low part of sub-seconds??" I'd prefer the latter.
+
+> - another question: did you have a look at the 16-bit vs 32-bit 
+> counter/index
+> issues that i was talking about earlier - any bright ideas would be 
+> welcome.
+
+I still think the best idea is to define a new IDB (Enhanced IDB??) with the 
+layout I proposed in my other mail two weeks ago:
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Interface ID                         |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                         Captured Len                          |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Packet Len                           |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   /                                                               /
+   /                          Packet Data                          /
+   /          /* variable length, aligned to 32 bits */            /
+   /                                                               /
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   /                                                               /
+   /                      Options (variable)                       /
+   /                                                               /
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+The drop count will be saved as a 64 bit value in an option.
+
+I'd prefer to have the dropped packet count as an option in order to reduce
+the block headers overhead in case the user does not want to save this
+information.
+
+Does it sound reasonable to you?
+
+If noone objects on such approach, I'll amend the specification with this 
+new block. (BTW, I think I should find a way to track reviews the "spec" so 
+that anyone can see the changes...).
+
+Have a nice day
+GV
+
+>
+> tx,
+>
+> /hannes
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+
+From hannes at juniper.net  Wed Mar  8 23:43:36 2006
+From: hannes at juniper.net (Hannes Gredler)
+Date: Wed Mar  8 23:43:44 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+In-Reply-To: <014901c64309$57c32010$1a4da8c0@NELSON2>
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>	<43FC0432.2080408@juniper.net><061f01c64090$68511390$1a4da8c0@NELSON2>	<440BD98C.6010004@juniper.net>
+	<014901c64309$57c32010$1a4da8c0@NELSON2>
+Message-ID: <440F6C28.7070609@juniper.net>
+
+> If noone objects on such approach, I'll amend the specification with 
+> this new block. (BTW, I think I should find a way to track reviews the 
+> "spec" so that anyone can see the changes...).
+
+perfect - just use cvsweb for highlighting the diffs ... - /hannes
+From gianluca.varenni at cacetech.com  Wed Mar 22 06:55:33 2006
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Mar 22 06:55:42 2006
+Subject: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+References: <43EF96FF.3020602@juniper.net><00c001c63732$fe17c160$1a4da8c0@NELSON2><F3AE4E50-BF8C-4BBA-8FFC-C5F82C1CCBF7@alum.mit.edu>	<43FC0432.2080408@juniper.net><061f01c64090$68511390$1a4da8c0@NELSON2><440BD98C.6010004@juniper.net>
+	<014901c64309$57c32010$1a4da8c0@NELSON2>
+Message-ID: <04be01c64d7d$9dd858d0$0300a8c0@NELSON2>
+
+Tonight I played a bit with the specification, the result is available at
+
+http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html (or .xml, if you 
+prefer).
+
+Here is a quick list of the things I changed/fixed/...
+
+- Added a preliminary version of Appendix C, detailing the Standardized Link 
+Types.
+- Added a preliminary version of Appendix B, detailing the Standardized 
+Block Type codes.
+- Added the Enhanced Packet Block in section 2.2. Fixed a typo in the list: 
+it's Interface Statistics Block, and not Capture Statistics Block.
+- Fixed some minor typos in the document.
+- Fixed an error in Packet Block: option pack_hash should have code 3.
+- Added the definition of the Enhanced Packet Block.
+- Added option if_tsoffset in the Interface Description Block.
+
+The most important things are the definition of the Enhanced Packet Block 
+(in the previous mail I think I was drunk, as I wrote "Enhanced Interface 
+Description Block", while the block that needed to be "patched" was the 
+packet one), and a rather incomplete definition of Appendix B and C related 
+to link type codes and Block Type Codes.
+
+Big open issues:
+- what is the correct way to interpret the timestamps in the current packet 
+block? Seconds/sub-seconds or high/low part of sub-seconds??. Noone seems to 
+have a clue, and the spec is quite vague on this in both the PacketBlock and 
+the EnhancedPacketBlock
+- better definition of the Link types in appendix C. Probably we should work 
+on the link types using the DLT_xxx values used by libpcap (the current list 
+in appendix C is an attempt towards that, I was lazy enough to put only the 
+first 10 values).
+- other things that do not come to my mind tonight...
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+To: <ntar-workers@winpcap.org>
+Cc: <risso@polito.it>
+Sent: Wednesday, March 08, 2006 3:38 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+>
+> ----- Original Message ----- 
+> From: "Hannes Gredler" <hannes@juniper.net>
+> To: <ntar-workers@winpcap.org>
+> Cc: <risso@polito.it>
+> Sent: Sunday, March 05, 2006 10:41 PM
+> Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter 
+> size ?
+>
+>
+>>
+>>
+>> Gianluca Varenni wrote:
+>>> First of all, sorry for the long delay, I was really busy last weeks at 
+>>> work.
+>>> Since captures do not span years (I think they span hours, days), an 
+>>> approach that came to my mind, *if* we want to use 64bit instead of 128 
+>>> bits for timestamps, is:
+>>>
+>>> 1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 
+>>> 64 bit counter
+>>> 2. maintain the spec of the precision of this timestamp as it is now in 
+>>> the IDB
+>>> 3. add an option in the IDB that specifies an (optional) offset for the 
+>>> timestamps of packets related to that interface
+>>>
+>>> In this way you can for example store a capture with picosecond 
+>>> precision, with a maximum length of about 5000 hours (if my computations 
+>>> are not wrong).
+>>>
+>>> Any opinions on this?
+>>
+>> gianluca,
+>>
+>> i do think this is a nice tradeoff b/w overhead and extensibility and 
+>> looks
+>> good to me.
+>
+> Since noone else objected to my proposal (well, noone else replied...), 
+> I'll add a new option within the IDB to account for this timestamp offset.
+>
+> It should be something like (it does not take into account the 
+> representation of timestamps in blocks different from packet blocks):
+>
+> Option name:  if_tsoffset
+> Code:         14
+> Length:       8 (bytes)
+> Description:  a 64bit integer that specifies an offset (in seconds) that 
+> must be added to the
+>              timestamp of each packet to obtain the absolute timestamp of 
+> a packet. If the
+>              option is missing, the timestamps stored in the packet must 
+> be considered absolute
+>              timestamps.
+>
+> The question that still remains open is "what is the correct way to 
+> interpret the timestamps in the current packet block? Seconds/sub-seconds 
+> or high/low part of sub-seconds??" I'd prefer the latter.
+>
+>> - another question: did you have a look at the 16-bit vs 32-bit 
+>> counter/index
+>> issues that i was talking about earlier - any bright ideas would be 
+>> welcome.
+>
+> I still think the best idea is to define a new IDB (Enhanced IDB??) with 
+> the layout I proposed in my other mail two weeks ago:
+>
+>    0                   1                   2                   3
+>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                          Interface ID                         |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (High)                       |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (Low)                        |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                         Captured Len                          |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                          Packet Len                           |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   /                                                               /
+>   /                          Packet Data                          /
+>   /          /* variable length, aligned to 32 bits */            /
+>   /                                                               /
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   /                                                               /
+>   /                      Options (variable)                       /
+>   /                                                               /
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>
+> The drop count will be saved as a 64 bit value in an option.
+>
+> I'd prefer to have the dropped packet count as an option in order to 
+> reduce
+> the block headers overhead in case the user does not want to save this
+> information.
+>
+> Does it sound reasonable to you?
+>
+> If noone objects on such approach, I'll amend the specification with this 
+> new block. (BTW, I think I should find a way to track reviews the "spec" 
+> so that anyone can see the changes...).
+>
+> Have a nice day
+> GV
+>
+>>
+>> tx,
+>>
+>> /hannes
+>> _______________________________________________
+>> ntar-workers mailing list
+>> ntar-workers@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/ntar-workers
+>>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+

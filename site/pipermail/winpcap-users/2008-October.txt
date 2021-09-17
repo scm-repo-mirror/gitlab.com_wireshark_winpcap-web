@@ -1,0 +1,4322 @@
+From guy at alum.mit.edu  Wed Oct  1 05:18:48 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Oct  1 05:18:57 2008
+Subject: [Winpcap-users] Filtering expression syntax
+In-Reply-To: <BLU120-W4414C848C5E7B027F6A2A982430@phx.gbl>
+References: <BLU120-W4414C848C5E7B027F6A2A982430@phx.gbl>
+Message-ID: <C463723D-34AA-4C69-AEB1-25AFD349F752@alum.mit.edu>
+
+
+On Sep 30, 2008, at 9:18 AM, Ziara . wrote:
+
+> I'm using filtering expression syntax. And I was wondering why if a  
+> write: ip proto icmp in:
+>
+> pcap_compile(adhandle, &fcode, "ip proto icmp", 1, netmask)
+>
+> is a invalid expression syntax.
+
+Because, to quote the tcpdump man page:
+
+               ip proto protocol
+                      True if the packet is an IPv4 packet (see  
+ip(4P)) of pro-
+                      tocol  type protocol.  Protocol can be a number  
+or one of
+                      the names icmp, icmp6, igmp, igrp, pim,  ah,   
+esp,  vrrp,
+                      udp,  or  tcp.   Note  that the identifiers tcp,  
+udp, and
+                      icmp are also keywords and must be escaped via   
+backslash
+                      (\) ...
+
+The last sentence is the key - you'd need
+
+	pcap_compile(adhandle, &fcode, "ip proto \\icmp", 1, netmask)
+
+("\\" because, in C strings, "\" is an escape character, so "\icmp"  
+would be "\i" followed by "cmp" - you need to escape the escape  
+character).
+
+>  Which one is the correct form to filter icmp packets?
+
+"icmp", as per Gianluca's mail.  "icmp", "ip and icmp", and "ip proto \ 
+\icmp" all generate the same filter, which checks for IPv4's ICMP (to  
+check for ICMPv6, use "icmp6").
+From carlomedas at gmail.com  Wed Oct  1 07:44:58 2008
+From: carlomedas at gmail.com (Carlo Medas)
+Date: Wed Oct  1 07:45:01 2008
+Subject: [Winpcap-users] pcap_sendpacket async or sync behaviour?
+In-Reply-To: <B9EFA6F9CDFD446FA29698ADAE3736A1@nelson2>
+References: <f06276380809241009r33db6c29x51e33b998010dd28@mail.gmail.com>
+	<34D634D91B33434CB173342D450DE959@nelson2>
+	<f06276380809260000l1ef28b9eya8dbc0c2ff0ae192@mail.gmail.com>
+	<f06276380809280645w5f54821fjd440cc68b0a8ecbc@mail.gmail.com>
+	<B9EFA6F9CDFD446FA29698ADAE3736A1@nelson2>
+Message-ID: <f06276380810010044o461b25a0q3b11cef2bc880a81@mail.gmail.com>
+
+Dear Gianluca,
+thank you very much.
+But does this also means that it could be dangerous to have a pcap session
+used concurrently by one thread which is running pcap_loop(...,-1...); and
+another thread which is periodically doing pcap_sendpacket ?
+
+Ciao and thanks for your precious support,
+
+\Carlo
+
+On Wed, Oct 1, 2008 at 12:40 AM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  Not completely. The problem is that the error buffer used internally in
+> the pcap_t handle is not per_thread. So if two threads try to transmit on
+> the same pcap_t handle and they both fail, you might get garbage in the
+> error message string returned by pcap_geterror.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> *From:* Carlo Medas <carlomedas@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Sunday, September 28, 2008 6:45 AM
+> *Subject:* Re: [Winpcap-users] pcap_sendpacket async or sync behaviour?
+>
+> Dear Gianluca,
+> another question regarding pcap_sendpacket: is it multithread safe?
+> I mean, can I concurrently call pcap_sendpacket on a same capture session
+> handle from multiple threads without the need of external synchronisation?
+>
+> Thanks in advance, your advices are very precious.
+>
+> Ciao,
+>
+> \Carlo
+>
+> On Fri, Sep 26, 2008 at 9:00 AM, Carlo Medas <carlomedas@gmail.com> wrote:
+>
+>> Dear Gianluca,
+>> thanks for your more than exaustive answer. The way it works sounds great
+>> for any need, moreover for my needs (network monitoring).
+>>
+>> Thanks and ciao,
+>>
+>> \Carlo
+>>
+>>
+>> On Thu, Sep 25, 2008 at 8:30 PM, Gianluca Varenni <
+>> gianluca.varenni@cacetech.com> wrote:
+>>
+>>>  Carlo,
+>>> pcap_sendpacket is basically sync, i.e. it passes the packet to be
+>>> transmitted to the underlying miniport controlling the NIC, and it waits for
+>>> such miniport to return. However, the miniport might decide to return
+>>> success even if the packet has been scheduled to be transmitted (i.e. it's
+>>> in some transmit queue) but has not actually been transmitted yet.
+>>>
+>>> Does it make any sense to you?
+>>>
+>>> Have a nice day
+>>> GV
+>>>
+>>>   ----- Original Message -----
+>>> *From:* Carlo Medas <carlomedas@gmail.com>
+>>> *To:* winpcap-users@winpcap.org
+>>> *Sent:* Wednesday, September 24, 2008 10:09 AM
+>>> *Subject:* [Winpcap-users] pcap_sendpacket async or sync behaviour?
+>>>
+>>> Dear all,
+>>> sorry for newbie question but... I was wondering if pcap_sendpacket is
+>>> sync or async.
+>>>
+>>> If it's async, do I get a special error reported?
+>>> If it's sync, I suppose that it would block until my packet has been
+>>> sent?
+>>>
+>>> Thank you in advance.
+>>>
+>>> Best regards,
+>>>
+>>> \Carlo Medas
+>>>
+>>> ------------------------------
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/6e07391e/attachment.htm
+From arunperi at gmail.com  Wed Oct  1 17:40:37 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Wed Oct  1 17:40:41 2008
+Subject: [Winpcap-users] Using Winpcap
+Message-ID: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com>
+
+Hi All,
+
+I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's Pack
+) <install/bin/WpdPack_4_0_2.zip>
+
+In a sample application when I use winpcap dll's (Packet.dll, WanPacket.dll,
+wpcap.dll) I am able to detect the network adapters.
+
+But with the downloaded and the latest source code I am unable to detect the
+n/w adapters with the message
+"Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed
+successfully. (0)"
+
+Can anyone please suggest where I'm going wrong.
+
+Thanks,
+Subbu.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/ee6c3a8b/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct  1 19:54:32 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct  1 19:54:57 2008
+Subject: [Winpcap-users] Using Winpcap
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com>
+Message-ID: <0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+
+The developer's pack doesn't contain the sources of WinPcap. It's a developer's pack to create WinPcap based applications. 
+In order to use WinPcap, you always need to install it on the target machine with the installer, you cannot just use the developer's pack and copy the DLLs.
+
+Let me know if this answers your question.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Subrahmanyam (Arun) 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, October 01, 2008 10:40 AM
+  Subject: [Winpcap-users] Using Winpcap
+
+
+  Hi All,
+
+  I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's Pack )
+
+  In a sample application when I use winpcap dll's (Packet.dll, WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+
+  But with the downloaded and the latest source code I am unable to detect the n/w adapters with the message
+  "Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed successfully. (0)"
+
+  Can anyone please suggest where I'm going wrong.
+
+  Thanks,
+  Subbu.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/833480f6/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct  1 19:59:16 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct  1 19:59:33 2008
+Subject: [Winpcap-users] (no subject)
+References: <242911.40705.qm@web50206.mail.re2.yahoo.com>
+Message-ID: <3D782E180FCB4694AA2BF2C815C40AD2@nelson2>
+
+There is no way to know that. Basically, if such request fails, you know that promiscuous mode is not supported. If the request succeeds, the miniport is *supposed* to support promiscuous mode.
+
+What is the exact traffic that you capture when you go into promiscuous mode with your card? Which packets are missing? Please consider that in the best case you will be able to see the packets sent on the specific channel your wireless network card is currently using (i.e. the channel used by the AP you are associated to). If for example your network card is not associated to any AP, I don't have a clear idea what you will be able to capture in promiscuous mode, as the card is probably hopping among channel to do network scanning, or even in low power mode.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Tassadaque Zia 
+  To: Gianluca Varenni 
+  Sent: Wednesday, October 01, 2008 12:45 PM
+  Subject: Re: [Winpcap-users] (no subject)
+
+
+        HI
+        Thanks for reply. Can you please tell me a way to check either my device card driver is supporting promiscuous mode
+
+
+          Muhammad Tassadaque Zia
+
+
+        --- On Wed, 10/1/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+          From: Gianluca Varenni <gianluca.varenni@cacetech.com>
+          Subject: Re: [Winpcap-users] (no subject)
+          To: tassadaque@yahoo.com, winpcap-users@winpcap.org
+          Date: Wednesday, October 1, 2008, 3:36 AM
+
+
+          The card (i.e. the hardware) supports promiscuous mode, but probably the driver (provided by the card manufacturer) doesn't. WinPcap just sends a request to the NIC driver to enable promiscuous mode. It's entirely possible that the NIC driver returns success, but fails to deliver all the packets anyway.
+
+          Have a nice day
+          GV
+
+            ----- Original Message ----- 
+            From: Tassadaque Zia 
+            To: Gianluca Varenni ; winpcap-users@winpcap.org 
+            Sent: Monday, September 29, 2008 1:28 PM
+            Subject: Re: [Winpcap-users] (no subject)
+
+
+                  Hi
+
+                  Thanks for reply My wifi card is DWL-G122 and it supports promiscuous mode. but it is not capturing packets in promiscuos mode
+
+
+                    Muhammad Tassadaque Zia
+
+
+                  --- On Thu, 9/25/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+                    From: Gianluca Varenni <gianluca.varenni@cacetech.com>
+                    Subject: Re: [Winpcap-users] (no subject)
+                    To: tassadaque@yahoo.com, winpcap-users@winpcap.org
+                    Date: Thursday, September 25, 2008, 11:26 PM
+
+
+                    Most of the wireless network cards do not support promiscuous mode, i.e. even when they accept the request to go into promiscuous mode, they will just capture to/from the machine.
+
+                    Also, your problem seem to be related to fedora 7, this mailing list is mainly related to the windows port of libpcap. For more detailed answers, I would suggest you to send your questions to the tcpdump-workers mailing list.
+
+                    Have a nice day
+                    GV
+                      ----- Original Message ----- 
+                      From: Tassadaque Zia 
+                      To: winpcap-users@winpcap.org ; gianluca.varenni@cacetech.com 
+                      Sent: Saturday, September 20, 2008 4:00 AM
+                      Subject: [Winpcap-users] (no subject)
+
+
+                            HI
+                            Thanks for reply. I have solved the previous problem by adding static MAC Address in arp talble. now the problem is that my wifi card in not capturing packets in promiscusous mode my wifi card is DWLG122(D link) and it support promiscuous mode when i see the log the card goes into promiscuous mode but it is not capturing packets that are not destined to it. Any help in this regard i have open the card using pcap_open_live(). I am using fedora 7
+
+
+                              Muhammad Tassadaque Zia 
+
+
+
+----------------------------------------------------------
+
+                      _______________________________________________
+                      Winpcap-users mailing list
+                      Winpcap-users@winpcap.org
+                      https://www.winpcap.org/mailman/listinfo/winpcap-users
+                 
+
+
+
+
+--------------------------------------------------------------------
+
+
+            _______________________________________________
+            Winpcap-users mailing list
+            Winpcap-users@winpcap.org
+            https://www.winpcap.org/mailman/listinfo/winpcap-users
+       
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/c0eab9e2/attachment.htm
+From johnb at sisconet.com  Wed Oct  1 20:33:41 2008
+From: johnb at sisconet.com (John Bruder)
+Date: Wed Oct  1 20:34:18 2008
+Subject: [Winpcap-users] pcap_findalldevs returns empty list on Vista
+In-Reply-To: <48E27BC7.9070902@wireshark.org>
+References: <48E2700F.9040507@sisconet.com>	<f06276380809301141y607bf438s67511a1957b67c1b@mail.gmail.com>
+	<48E27BC7.9070902@wireshark.org>
+Message-ID: <48E3DEA5.9050706@sisconet.com>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/88f54264/attachment-0001.htm
+From arunperi at gmail.com  Wed Oct  1 21:13:13 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Wed Oct  1 21:13:17 2008
+Subject: [Winpcap-users] Using Winpcap
+In-Reply-To: <0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com>
+	<0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+Message-ID: <3db702e70810011413we6bdf0cj8cc38a4f1c4b8509@mail.gmail.com>
+
+Hi,
+
+I'm sorry for the discrepancy in my earlier mail.
+
+Firstly, I used the developers pack and could detect my network devices.
+
+Then I downloaded the source code of winpcap from
+http://www.winpcap.org/devel.htm, i.e Download WinPcap 4.0.2 Source
+Code<http://www.winpcap.org/install/bin/WpcapSrc_4_0_2.zip>which is
+the latest version. I compiled the code and from these DLL's I'm
+unable to detect any of the network devices.
+
+It fails in "PacketGetAdapterNames" which actually looks for a registry
+entry. But I'm surpised how the binaries are working, is there any
+difference between the installer and the binaries I built.
+
+I have WinPCap installed also.
+
+Thanks,
+Subbu.
+
+
+On Wed, Oct 1, 2008 at 2:54 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  The developer's pack doesn't contain the sources of WinPcap. It's a
+> developer's pack to create WinPcap based applications.
+> In order to use WinPcap, you always need to install it on the target
+> machine with the installer, you cannot just use the developer's pack and
+> copy the DLLs.
+>
+> Let me know if this answers your question.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Wednesday, October 01, 2008 10:40 AM
+> *Subject:* [Winpcap-users] Using Winpcap
+>
+> Hi All,
+>
+> I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's
+> Pack ) <http://install/bin/WpdPack_4_0_2.zip>
+>
+> In a sample application when I use winpcap dll's (Packet.dll,
+> WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+>
+> But with the downloaded and the latest source code I am unable to detect
+> the n/w adapters with the message
+> "Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed
+> successfully. (0)"
+>
+> Can anyone please suggest where I'm going wrong.
+>
+> Thanks,
+> Subbu.
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081001/029aa392/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Oct  2 17:19:40 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Oct  2 17:20:07 2008
+Subject: [Winpcap-users] Using Winpcap
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com><0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+	<3db702e70810011413we6bdf0cj8cc38a4f1c4b8509@mail.gmail.com>
+Message-ID: <B33E67CC62584819A6172E8EBA66BBBF@nelson2>
+
+Which DLLs did you compile?
+
+There is just one version of wpcap.dll, but there are multiple versions of packet.dll, depending on the OS you are running on. Apart from that, there is no difference (apart from the fact that the DLLs we provide are authenticode signed). during our build process, we compile the official DLLs and at the same time we create the ZIP with the official sources.
+
+Which OS are you running on?
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Subrahmanyam (Arun) 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, October 01, 2008 2:13 PM
+  Subject: Re: [Winpcap-users] Using Winpcap
+
+
+  Hi,
+
+  I'm sorry for the discrepancy in my earlier mail.
+
+  Firstly, I used the developers pack and could detect my network devices.
+
+  Then I downloaded the source code of winpcap from http://www.winpcap.org/devel.htm, i.e Download WinPcap 4.0.2 Source Code which is the latest version. I compiled the code and from these DLL's I'm unable to detect any of the network devices.
+
+  It fails in "PacketGetAdapterNames" which actually looks for a registry entry. But I'm surpised how the binaries are working, is there any difference between the installer and the binaries I built.
+
+  I have WinPCap installed also.
+
+  Thanks,
+  Subbu.
+
+
+
+  On Wed, Oct 1, 2008 at 2:54 PM, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+    The developer's pack doesn't contain the sources of WinPcap. It's a developer's pack to create WinPcap based applications. 
+    In order to use WinPcap, you always need to install it on the target machine with the installer, you cannot just use the developer's pack and copy the DLLs.
+
+    Let me know if this answers your question.
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: Subrahmanyam (Arun) 
+      To: winpcap-users@winpcap.org 
+      Sent: Wednesday, October 01, 2008 10:40 AM
+      Subject: [Winpcap-users] Using Winpcap
+
+
+      Hi All,
+
+      I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's Pack )
+
+      In a sample application when I use winpcap dll's (Packet.dll, WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+
+      But with the downloaded and the latest source code I am unable to detect the n/w adapters with the message
+      "Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed successfully. (0)"
+
+      Can anyone please suggest where I'm going wrong.
+
+      Thanks,
+      Subbu.
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081002/d46fc33d/attachment.htm
+From arunperi at gmail.com  Fri Oct  3 16:09:51 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Fri Oct  3 16:10:08 2008
+Subject: [Winpcap-users] Using Winpcap
+In-Reply-To: <B33E67CC62584819A6172E8EBA66BBBF@nelson2>
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com>
+	<0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+	<3db702e70810011413we6bdf0cj8cc38a4f1c4b8509@mail.gmail.com>
+	<B33E67CC62584819A6172E8EBA66BBBF@nelson2>
+Message-ID: <3db702e70810030909o2e234c0fh5d8a3aced79397df@mail.gmail.com>
+
+Thank you very much for the response.
+
+I am using Packet32.c file(which is part of Packet9x DLL). In that file the
+execution flow comes to function "PacketGetAdapterNames" where it checks for
+certain registry entries,
+
+Status=RegOpenKeyEx(HKEY_LOCAL_MACHINE,"SYSTEM\\CurrentControlSet\\Services\\class\\net",0,KEY_READ,&Key);
+
+here it fails, I've no such entries in my registry either.
+
+However I found another version of the same file which looks for:
+
+Status = RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+
+TEXT("SYSTEM\\ControlSet001\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002BE10318}"),
+                                                   0, KEY_READ, &AdapKey);
+
+but as the execution flow comes down to other functions RegEnumKey fails and
+it too returns FALSE,
+
+I guess I'm missing something crucial,
+Thanks,
+Subbu.
+
+
+On Thu, Oct 2, 2008 at 12:19 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  Which DLLs did you compile?
+>
+> There is just one version of wpcap.dll, but there are multiple versions of
+> packet.dll, depending on the OS you are running on. Apart from that, there
+> is no difference (apart from the fact that the DLLs we provide are
+> authenticode signed). during our build process, we compile the official DLLs
+> and at the same time we create the ZIP with the official sources.
+>
+> Which OS are you running on?
+>
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message -----
+> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Wednesday, October 01, 2008 2:13 PM
+> *Subject:* Re: [Winpcap-users] Using Winpcap
+>
+> Hi,
+>
+> I'm sorry for the discrepancy in my earlier mail.
+>
+> Firstly, I used the developers pack and could detect my network devices.
+>
+> Then I downloaded the source code of winpcap from
+> http://www.winpcap.org/devel.htm, i.e Download WinPcap 4.0.2 Source Code<http://www.winpcap.org/install/bin/WpcapSrc_4_0_2.zip>which is the latest version. I compiled the code and from these DLL's I'm
+> unable to detect any of the network devices.
+>
+> It fails in "PacketGetAdapterNames" which actually looks for a registry
+> entry. But I'm surpised how the binaries are working, is there any
+> difference between the installer and the binaries I built.
+>
+> I have WinPCap installed also.
+>
+> Thanks,
+> Subbu.
+>
+>
+> On Wed, Oct 1, 2008 at 2:54 PM, Gianluca Varenni <
+> gianluca.varenni@cacetech.com> wrote:
+>
+>>  The developer's pack doesn't contain the sources of WinPcap. It's a
+>> developer's pack to create WinPcap based applications.
+>> In order to use WinPcap, you always need to install it on the target
+>> machine with the installer, you cannot just use the developer's pack and
+>> copy the DLLs.
+>>
+>> Let me know if this answers your question.
+>>
+>> Have a nice day
+>> GV
+>>
+>>   ----- Original Message -----
+>> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+>> *To:* winpcap-users@winpcap.org
+>> *Sent:* Wednesday, October 01, 2008 10:40 AM
+>> *Subject:* [Winpcap-users] Using Winpcap
+>>
+>> Hi All,
+>>
+>> I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's
+>> Pack ) <http://install/bin/WpdPack_4_0_2.zip>
+>>
+>> In a sample application when I use winpcap dll's (Packet.dll,
+>> WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+>>
+>> But with the downloaded and the latest source code I am unable to detect
+>> the n/w adapters with the message
+>> "Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed
+>> successfully. (0)"
+>>
+>> Can anyone please suggest where I'm going wrong.
+>>
+>> Thanks,
+>> Subbu.
+>>
+>> ------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081003/3e82c6d5/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Oct  3 20:33:46 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Oct  3 20:34:20 2008
+Subject: [Winpcap-users] Using Winpcap
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com><0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2><3db702e70810011413we6bdf0cj8cc38a4f1c4b8509@mail.gmail.com><B33E67CC62584819A6172E8EBA66BBBF@nelson2>
+	<3db702e70810030909o2e234c0fh5d8a3aced79397df@mail.gmail.com>
+Message-ID: <4233D5AB1FFE48D48A4C3DCECC22DEFF@nelson2>
+
+That is for windows 9x. You need to compile the version under packetntx for windows NT4/2000/XP/2003/Vista/2008.
+
+GV
+  ----- Original Message ----- 
+  From: Subrahmanyam (Arun) 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 03, 2008 9:09 AM
+  Subject: Re: [Winpcap-users] Using Winpcap
+
+
+  Thank you very much for the response.
+
+  I am using Packet32.c file(which is part of Packet9x DLL). In that file the execution flow comes to function "PacketGetAdapterNames" where it checks for certain registry entries,
+
+  Status=RegOpenKeyEx(HKEY_LOCAL_MACHINE,"SYSTEM\\CurrentControlSet\\Services\\class\\net",0,KEY_READ,&Key);
+
+  here it fails, I've no such entries in my registry either.
+
+  However I found another version of the same file which looks for:
+
+  Status = RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+                                     TEXT("SYSTEM\\ControlSet001\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002BE10318}"),
+                                                     0, KEY_READ, &AdapKey);
+
+  but as the execution flow comes down to other functions RegEnumKey fails and it too returns FALSE,
+
+  I guess I'm missing something crucial,
+  Thanks,
+  Subbu.
+
+
+
+  On Thu, Oct 2, 2008 at 12:19 PM, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+    Which DLLs did you compile?
+
+    There is just one version of wpcap.dll, but there are multiple versions of packet.dll, depending on the OS you are running on. Apart from that, there is no difference (apart from the fact that the DLLs we provide are authenticode signed). during our build process, we compile the official DLLs and at the same time we create the ZIP with the official sources.
+
+    Which OS are you running on?
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: Subrahmanyam (Arun) 
+      To: winpcap-users@winpcap.org 
+      Sent: Wednesday, October 01, 2008 2:13 PM
+      Subject: Re: [Winpcap-users] Using Winpcap
+
+
+      Hi,
+
+      I'm sorry for the discrepancy in my earlier mail.
+
+      Firstly, I used the developers pack and could detect my network devices.
+
+      Then I downloaded the source code of winpcap from http://www.winpcap.org/devel.htm, i.e Download WinPcap 4.0.2 Source Code which is the latest version. I compiled the code and from these DLL's I'm unable to detect any of the network devices.
+
+      It fails in "PacketGetAdapterNames" which actually looks for a registry entry. But I'm surpised how the binaries are working, is there any difference between the installer and the binaries I built.
+
+      I have WinPCap installed also.
+
+      Thanks,
+      Subbu.
+
+
+
+      On Wed, Oct 1, 2008 at 2:54 PM, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+        The developer's pack doesn't contain the sources of WinPcap. It's a developer's pack to create WinPcap based applications. 
+        In order to use WinPcap, you always need to install it on the target machine with the installer, you cannot just use the developer's pack and copy the DLLs.
+
+        Let me know if this answers your question.
+
+        Have a nice day
+        GV
+
+          ----- Original Message ----- 
+          From: Subrahmanyam (Arun) 
+          To: winpcap-users@winpcap.org 
+          Sent: Wednesday, October 01, 2008 10:40 AM
+          Subject: [Winpcap-users] Using Winpcap
+
+
+          Hi All,
+
+          I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's Pack )
+
+          In a sample application when I use winpcap dll's (Packet.dll, WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+
+          But with the downloaded and the latest source code I am unable to detect the n/w adapters with the message
+          "Error in pcap_findalldevs: PacketGetAdapterNames: The operation completed successfully. (0)"
+
+          Can anyone please suggest where I'm going wrong.
+
+          Thanks,
+          Subbu.
+
+
+
+----------------------------------------------------------------------
+
+
+          _______________________________________________
+          Winpcap-users mailing list
+          Winpcap-users@winpcap.org
+          https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users@winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081003/850e1aa8/attachment-0001.htm
+From Ed.Sassone at autonomy.com  Mon Oct  6 21:15:22 2008
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Mon Oct  6 21:15:30 2008
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com>
+
+Hi
+
+ 
+
+Every so often in our application during startup, the pcap_setbuff call
+will fail.  We are unable to re-create the problem but it seems to
+happen after the application has been stopped and started a number of
+times.  Once the failure occurs it will continue to occur, until a
+reboot.  Our app is multithreaded with two threads starting per
+interface card, and we can have more than one interface card configured.
+The buffer size specified can vary but it's usually around 5-10 MB.  I
+have recently put in some changes to serialize the command in case there
+is a timing issue, as I'm not sure if the call is thread safe.  I
+remember there was thread issue with the filter command.  This is on
+Windows 2003.  Any other ideas?  
+
+ 
+
+thanks
+
+ 
+
+Ed Sassone
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081006/1e05d011/attachment.htm
+From arunperi at gmail.com  Tue Oct  7 15:07:56 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Tue Oct  7 15:08:09 2008
+Subject: [Winpcap-users] Using Winpcap
+In-Reply-To: <4233D5AB1FFE48D48A4C3DCECC22DEFF@nelson2>
+References: <3db702e70810011040ve8cf53byf079742cc3b46556@mail.gmail.com>
+	<0AA0FC20E30047E8AC0E68E1F8A72FE9@nelson2>
+	<3db702e70810011413we6bdf0cj8cc38a4f1c4b8509@mail.gmail.com>
+	<B33E67CC62584819A6172E8EBA66BBBF@nelson2>
+	<3db702e70810030909o2e234c0fh5d8a3aced79397df@mail.gmail.com>
+	<4233D5AB1FFE48D48A4C3DCECC22DEFF@nelson2>
+Message-ID: <3db702e70810070807i12455cd2n77d302b9b01f1138@mail.gmail.com>
+
+Thank you very much GV for the help.
+
+On Fri, Oct 3, 2008 at 3:33 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  That is for windows 9x. You need to compile the version under packetntx
+> for windows NT4/2000/XP/2003/Vista/2008.
+>
+> GV
+>
+> ----- Original Message -----
+> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Friday, October 03, 2008 9:09 AM
+> *Subject:* Re: [Winpcap-users] Using Winpcap
+>
+> Thank you very much for the response.
+>
+> I am using Packet32.c file(which is part of Packet9x DLL). In that file the
+> execution flow comes to function "PacketGetAdapterNames" where it checks for
+> certain registry entries,
+>
+>
+> Status=RegOpenKeyEx(HKEY_LOCAL_MACHINE,"SYSTEM\\CurrentControlSet\\Services\\class\\net",0,KEY_READ,&Key);
+>
+> here it fails, I've no such entries in my registry either.
+>
+> However I found another version of the same file which looks for:
+>
+> Status = RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+>
+> TEXT("SYSTEM\\ControlSet001\\Control\\Class\\{4D36E972-E325-11CE-BFC1-08002BE10318}"),
+>                                                    0, KEY_READ, &AdapKey);
+>
+> but as the execution flow comes down to other functions RegEnumKey fails
+> and it too returns FALSE,
+>
+> I guess I'm missing something crucial,
+> Thanks,
+> Subbu.
+>
+>
+> On Thu, Oct 2, 2008 at 12:19 PM, Gianluca Varenni <
+> gianluca.varenni@cacetech.com> wrote:
+>
+>>  Which DLLs did you compile?
+>>
+>> There is just one version of wpcap.dll, but there are multiple versions of
+>> packet.dll, depending on the OS you are running on. Apart from that, there
+>> is no difference (apart from the fact that the DLLs we provide are
+>> authenticode signed). during our build process, we compile the official DLLs
+>> and at the same time we create the ZIP with the official sources.
+>>
+>> Which OS are you running on?
+>>
+>> Have a nice day
+>> GV
+>>
+>>
+>>  ----- Original Message -----
+>> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+>> *To:* winpcap-users@winpcap.org
+>>   *Sent:* Wednesday, October 01, 2008 2:13 PM
+>> *Subject:* Re: [Winpcap-users] Using Winpcap
+>>
+>> Hi,
+>>
+>> I'm sorry for the discrepancy in my earlier mail.
+>>
+>> Firstly, I used the developers pack and could detect my network devices.
+>>
+>> Then I downloaded the source code of winpcap from
+>> http://www.winpcap.org/devel.htm, i.e Download WinPcap 4.0.2 Source Code<http://www.winpcap.org/install/bin/WpcapSrc_4_0_2.zip>which is the latest version. I compiled the code and from these DLL's I'm
+>> unable to detect any of the network devices.
+>>
+>> It fails in "PacketGetAdapterNames" which actually looks for a registry
+>> entry. But I'm surpised how the binaries are working, is there any
+>> difference between the installer and the binaries I built.
+>>
+>> I have WinPCap installed also.
+>>
+>> Thanks,
+>> Subbu.
+>>
+>>
+>> On Wed, Oct 1, 2008 at 2:54 PM, Gianluca Varenni <
+>> gianluca.varenni@cacetech.com> wrote:
+>>
+>>>  The developer's pack doesn't contain the sources of WinPcap. It's a
+>>> developer's pack to create WinPcap based applications.
+>>> In order to use WinPcap, you always need to install it on the target
+>>> machine with the installer, you cannot just use the developer's pack and
+>>> copy the DLLs.
+>>>
+>>> Let me know if this answers your question.
+>>>
+>>> Have a nice day
+>>> GV
+>>>
+>>>   ----- Original Message -----
+>>> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+>>> *To:* winpcap-users@winpcap.org
+>>> *Sent:* Wednesday, October 01, 2008 10:40 AM
+>>> *Subject:* [Winpcap-users] Using Winpcap
+>>>
+>>> Hi All,
+>>>
+>>> I've downloaded winpcap source code( Download WinPcap 4.0.2 Developer's
+>>> Pack ) <http://install/bin/WpdPack_4_0_2.zip>
+>>>
+>>> In a sample application when I use winpcap dll's (Packet.dll,
+>>> WanPacket.dll, wpcap.dll) I am able to detect the network adapters.
+>>>
+>>> But with the downloaded and the latest source code I am unable to detect
+>>> the n/w adapters with the message
+>>> "Error in pcap_findalldevs: PacketGetAdapterNames: The operation
+>>> completed successfully. (0)"
+>>>
+>>> Can anyone please suggest where I'm going wrong.
+>>>
+>>> Thanks,
+>>> Subbu.
+>>>
+>>> ------------------------------
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>  ------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081007/aea4579a/attachment.htm
+From arunperi at gmail.com  Tue Oct  7 15:11:21 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Tue Oct  7 15:11:25 2008
+Subject: [Winpcap-users] Understanding winpcap source code
+Message-ID: <3db702e70810070811t3bb7b1d8mb0921440158a6f23@mail.gmail.com>
+
+Hi All,
+
+Can anyone pls. suggest how to start about, understanding winpcap source
+code.
+
+Thanks,
+Subbu.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081007/45fa9386/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Oct  7 16:20:26 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Oct  7 16:20:56 2008
+Subject: [Winpcap-users] Understanding winpcap source code
+References: <3db702e70810070811t3bb7b1d8mb0921440158a6f23@mail.gmail.com>
+Message-ID: <9CCE124B8E174247A483ECB1A880FC1A@nelson2>
+
+Which part of the WinPcap are you exactly looking at? wpcap.dll, packet.dll or the driver (npf.sys)?
+
+I would probably start here
+
+http://www.winpcap.org/docs/docs_41b4/html/group__internals.html
+
+to understand the WinPcap internal structure.
+
+GV
+
+  ----- Original Message ----- 
+  From: Subrahmanyam (Arun) 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, October 07, 2008 8:11 AM
+  Subject: [Winpcap-users] Understanding winpcap source code
+
+
+  Hi All,
+
+  Can anyone pls. suggest how to start about, understanding winpcap source code.
+
+  Thanks,
+  Subbu.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081007/19440903/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Wed Oct  8 19:05:21 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct  8 19:05:35 2008
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2>
+
+Serializing pcap_setbuff should not be necessary (serializing against what? multiple calls on the same adapter? on the same pcap_t handle?).
+
+Expecially considering that the only solution is a reboot, I would think that there is some sort of leak either in the WinPcap driver or in some other driver in the system. What's the exact error message returned by pcap_setbuff?
+Also, after the problem occurs and before rebooting, open Task Manager, go to the Performance Tab and send me a screenshot of it, if possible.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Sassone, Ed 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 06, 2008 2:15 PM
+  Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+
+  Hi
+
+
+
+  Every so often in our application during startup, the pcap_setbuff call will fail.  We are unable to re-create the problem but it seems to happen after the application has been stopped and started a number of times.  Once the failure occurs it will continue to occur, until a reboot.  Our app is multithreaded with two threads starting per interface card, and we can have more than one interface card configured.  The buffer size specified can vary but it's usually around 5-10 MB.  I have recently put in some changes to serialize the command in case there is a timing issue, as I'm not sure if the call is thread safe.  I remember there was thread issue with the filter command.  This is on Windows 2003.  Any other ideas?  
+
+
+
+  thanks
+
+
+
+  Ed Sassone
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081008/b499f8ca/attachment.htm
+From Ed.Sassone at autonomy.com  Wed Oct  8 20:11:47 2008
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Wed Oct  8 20:11:56 2008
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+In-Reply-To: <3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2>
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com>
+	<3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2>
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com>
+
+Essentially a critical section around all the adapter initialization
+calls so it will only be in one set a time, across all threads and
+adapters.  Unfortunately I didn't have it print the pcap_geterr string.
+I just put that in.  It may be awhile until we catch it in the act.
+
+ 
+
+thanks
+
+ 
+
+Ed Sassone
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, October 08, 2008 2:05 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+ 
+
+Serializing pcap_setbuff should not be necessary (serializing against
+what? multiple calls on the same adapter? on the same pcap_t handle?).
+
+ 
+
+Expecially considering that the only solution is a reboot, I would think
+that there is some sort of leak either in the WinPcap driver or in some
+other driver in the system. What's the exact error message returned by
+pcap_setbuff?
+
+Also, after the problem occurs and before rebooting, open Task Manager,
+go to the Performance Tab and send me a screenshot of it, if possible.
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+	----- Original Message ----- 
+
+	From: Sassone, Ed <mailto:Ed.Sassone@autonomy.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Monday, October 06, 2008 2:15 PM
+
+	Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	Hi
+
+	 
+
+	Every so often in our application during startup, the
+pcap_setbuff call will fail.  We are unable to re-create the problem but
+it seems to happen after the application has been stopped and started a
+number of times.  Once the failure occurs it will continue to occur,
+until a reboot.  Our app is multithreaded with two threads starting per
+interface card, and we can have more than one interface card configured.
+The buffer size specified can vary but it's usually around 5-10 MB.  I
+have recently put in some changes to serialize the command in case there
+is a timing issue, as I'm not sure if the call is thread safe.  I
+remember there was thread issue with the filter command.  This is on
+Windows 2003.  Any other ideas?  
+
+	 
+
+	thanks
+
+	 
+
+	Ed Sassone
+
+	 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081008/66d5a48c/attachment.htm
+From jhgraves at ddi-wans.com  Thu Oct  9 18:14:11 2008
+From: jhgraves at ddi-wans.com (DDI Mail)
+Date: Thu Oct  9 18:14:25 2008
+Subject: [Winpcap-users] unable to install current version of WinPCap
+Message-ID: <48EE49F3.2030505@ddi-wans.com>
+
+
+I am trying to install the current version of WinPCap.  Every time I do, 
+it fails with a message that it sees an earlier version and stops.  I 
+cannot find any earlier version.  I have uninstalled all signs of any in 
+my directory.  Is there someplace in the registry that I should be looking?
+
+-- 
+John Graves
+Dynamic Devices, Inc.
+Your source for security and networking - installation and support!
+781-245-9100
+
+From gianluca.varenni at cacetech.com  Thu Oct  9 19:35:38 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Oct  9 19:35:58 2008
+Subject: [Winpcap-users] unable to install current version of WinPCap
+References: <48EE49F3.2030505@ddi-wans.com>
+Message-ID: <E08CEF5DCC644A4F8DFC0F3C4D3A6D9D@nelson2>
+
+Please check if you have a file named "packet.dll" in c:\windows\system32 
+and rename it.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "DDI Mail" <jhgraves@ddi-wans.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, October 09, 2008 11:14 AM
+Subject: [Winpcap-users] unable to install current version of WinPCap
+
+
+>
+> I am trying to install the current version of WinPCap.  Every time I do, 
+> it fails with a message that it sees an earlier version and stops.  I 
+> cannot find any earlier version.  I have uninstalled all signs of any in 
+> my directory.  Is there someplace in the registry that I should be 
+> looking?
+>
+> -- 
+> John Graves
+> Dynamic Devices, Inc.
+> Your source for security and networking - installation and support!
+> 781-245-9100
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From Tony.Ballardie at global-mix.com  Fri Oct 10 11:21:28 2008
+From: Tony.Ballardie at global-mix.com (Tony Ballardie)
+Date: Fri Oct 10 11:21:41 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+Message-ID: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local>
+
+Hi,
+
+ 
+
+Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture
+UDP-tunnelled streaming media (IP multicast) packets and then present
+de-capsulated/original multicasts for playback in windows media player
+on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+ 
+
+The underlying multicast packets are being IP fragmented at source, so
+each fragment is UDP-tunnelled so arrives as its own UDP packet,
+becoming an IP fragment after tunnel decapsulation. 
+
+ 
+
+I'm not the developer here but I'm presuming once the tunnelled packets
+are decapsulated they are written back to NPF for subsequent
+presentation to the IP layer and normal IP processing.
+
+ 
+
+The on-box media player is showing up to 40% packet loss and wonder if
+this could be due to the NPF not being capable somehow of processing
+packets under these higher bitrate conditions? The path between source
+and receiver is just a single-hop LAN and I'm confident the packet loss
+is not happening in the network.
+
+ 
+
+Or perhaps certain parameters need setting accordingly?
+
+ 
+
+The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+ 
+
+Any suggestions would be greatly appreciated.
+
+ 
+
+Thanks
+
+ 
+
+Tony
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081010/292bdff5/attachment.htm
+From Tony.Ballardie at global-mix.com  Fri Oct 10 20:43:48 2008
+From: Tony.Ballardie at global-mix.com (Tony Ballardie)
+Date: Fri Oct 10 20:43:59 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+In-Reply-To: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local>
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local>
+Message-ID: <7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local>
+
+Some more information on this issue...
+
+ 
+
+The function 'pcap_sendpacket' is failing up to 40% of the time when
+sending the streaming multicast packets to the kernel.
+
+ 
+
+Is this a known issue, and is there a fix??
+
+ 
+
+Tony
+
+ 
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+Sent: 10 October 2008 12:21
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+ 
+
+Hi,
+
+ 
+
+Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture
+UDP-tunnelled streaming media (IP multicast) packets and then present
+de-capsulated/original multicasts for playback in windows media player
+on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+ 
+
+The underlying multicast packets are being IP fragmented at source, so
+each fragment is UDP-tunnelled so arrives as its own UDP packet,
+becoming an IP fragment after tunnel decapsulation. 
+
+ 
+
+I'm not the developer here but I'm presuming once the tunnelled packets
+are decapsulated they are written back to NPF for subsequent
+presentation to the IP layer and normal IP processing.
+
+ 
+
+The on-box media player is showing up to 40% packet loss and wonder if
+this could be due to the NPF not being capable somehow of processing
+packets under these higher bitrate conditions? The path between source
+and receiver is just a single-hop LAN and I'm confident the packet loss
+is not happening in the network.
+
+ 
+
+Or perhaps certain parameters need setting accordingly?
+
+ 
+
+The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+ 
+
+Any suggestions would be greatly appreciated.
+
+ 
+
+Thanks
+
+ 
+
+Tony
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081010/0e30c0db/attachment.htm
+From arunperi at gmail.com  Sat Oct 11 22:48:54 2008
+From: arunperi at gmail.com (Subrahmanyam (Arun))
+Date: Sun Oct 12 15:19:25 2008
+Subject: [Winpcap-users] Understanding winpcap source code
+In-Reply-To: <9CCE124B8E174247A483ECB1A880FC1A@nelson2>
+References: <3db702e70810070811t3bb7b1d8mb0921440158a6f23@mail.gmail.com>
+	<9CCE124B8E174247A483ECB1A880FC1A@nelson2>
+Message-ID: <3db702e70810111548h63c0e3a0x6e557351a04925a4@mail.gmail.com>
+
+Thanks GV, yes will start off from there. I wish to understand the whole
+functionality of winpcap.
+
+Subbu.
+
+On Tue, Oct 7, 2008 at 11:20 AM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  Which part of the WinPcap are you exactly looking at? wpcap.dll,
+> packet.dll or the driver (npf.sys)?
+>
+> I would probably start here
+>
+> http://www.winpcap.org/docs/docs_41b4/html/group__internals.html
+>
+> to understand the WinPcap internal structure.
+>
+> GV
+>
+> ----- Original Message -----
+> *From:* Subrahmanyam (Arun) <arunperi@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Tuesday, October 07, 2008 8:11 AM
+> *Subject:* [Winpcap-users] Understanding winpcap source code
+>
+> Hi All,
+>
+> Can anyone pls. suggest how to start about, understanding winpcap source
+> code.
+>
+> Thanks,
+> Subbu.
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081012/bdac446e/attachment.htm
+From gianluca.varenni at cacetech.com  Mon Oct 13 20:20:04 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 13 20:20:23 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local>
+	<7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local>
+Message-ID: <2506FBFC9801479CB5962CAB6F3BEA3A@nelson2>
+
+Do you have more details on the network card you are using (brand and model)?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Tony Ballardie 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 10, 2008 1:43 PM
+  Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+
+  Some more information on this issue...
+
+   
+
+  The function 'pcap_sendpacket' is failing up to 40% of the time when sending the streaming multicast packets to the kernel.
+
+   
+
+  Is this a known issue, and is there a fix??
+
+   
+
+  Tony
+
+   
+
+   
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+  Sent: 10 October 2008 12:21
+  To: winpcap-users@winpcap.org
+  Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+   
+
+  Hi,
+
+   
+
+  Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture UDP-tunnelled streaming media (IP multicast) packets and then present de-capsulated/original multicasts for playback in windows media player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+   
+
+  The underlying multicast packets are being IP fragmented at source, so each fragment is UDP-tunnelled so arrives as its own UDP packet, becoming an IP fragment after tunnel decapsulation. 
+
+   
+
+  I'm not the developer here but I'm presuming once the tunnelled packets are decapsulated they are written back to NPF for subsequent presentation to the IP layer and normal IP processing.
+
+   
+
+  The on-box media player is showing up to 40% packet loss and wonder if this could be due to the NPF not being capable somehow of processing packets under these higher bitrate conditions? The path between source and receiver is just a single-hop LAN and I'm confident the packet loss is not happening in the network.
+
+   
+
+  Or perhaps certain parameters need setting accordingly?
+
+   
+
+  The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+   
+
+  Any suggestions would be greatly appreciated.
+
+   
+
+  Thanks
+
+   
+
+  Tony
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081013/36250994/attachment.htm
+From Tony.Ballardie at global-mix.com  Mon Oct 13 20:48:34 2008
+From: Tony.Ballardie at global-mix.com (Tony Ballardie)
+Date: Mon Oct 13 20:48:47 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+In-Reply-To: <2506FBFC9801479CB5962CAB6F3BEA3A@nelson2>
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local><7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local>
+	<2506FBFC9801479CB5962CAB6F3BEA3A@nelson2>
+Message-ID: <7B03AAA733079E4385DDF15952A6DE7F343BEF@pegasus.global-mix.local>
+
+Well the issue *may* be a red-herring. I was using a Microsoft Remote
+Desktop connection and monitoring packet receive statistics in the
+Windows media player. Apparently WM player stats viewed over RDP can be
+misleading.
+
+ 
+
+Although the problem seemed to manifest itself on Win Server 2003 and
+Server 2008 Enterprise Edition, on both occasions the issue was only
+seen over Remote Desktop connections. So far nobody was able to test it
+on the respective consoles. The network card on both machines is a
+Broadcom NetXtreme Gigabit Ethernet.
+
+ 
+
+Today I ran the same app on my local XP PC and experienced zero packet
+loss. 
+
+ 
+
+So perhaps this wasn't an issue after all? I will continue testing on XP
+and move onto other Microsoft platforms in due course, when the issue
+*may* re-appear. Until then I'm parking the issue, unless someone knows
+that it is a problem and can suggest a fix?
+
+ 
+
+Thanks
+
+ 
+
+Tony
+
+ 
+
+Ps.which version of winpcap should I use on Vista? I downloaded 4.0.2
+and installed it but the app that's using it "failed to initialize
+pcap".
+
+ 
+
+ 
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: 13 October 2008 21:20
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+ 
+
+Do you have more details on the network card you are using (brand and
+model)?
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Tony Ballardie <mailto:Tony.Ballardie@global-mix.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Friday, October 10, 2008 1:43 PM
+
+	Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+	 
+
+	Some more information on this issue...
+
+	 
+
+	The function 'pcap_sendpacket' is failing up to 40% of the time
+when sending the streaming multicast packets to the kernel.
+
+	 
+
+	Is this a known issue, and is there a fix??
+
+	 
+
+	Tony
+
+	 
+
+	 
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+	Sent: 10 October 2008 12:21
+	To: winpcap-users@winpcap.org
+	Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+	 
+
+	Hi,
+
+	 
+
+	Winpcap 4.0.2 is being used on a Windows Server 2008 box to
+capture UDP-tunnelled streaming media (IP multicast) packets and then
+present de-capsulated/original multicasts for playback in windows media
+player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+	 
+
+	The underlying multicast packets are being IP fragmented at
+source, so each fragment is UDP-tunnelled so arrives as its own UDP
+packet, becoming an IP fragment after tunnel decapsulation. 
+
+	 
+
+	I'm not the developer here but I'm presuming once the tunnelled
+packets are decapsulated they are written back to NPF for subsequent
+presentation to the IP layer and normal IP processing.
+
+	 
+
+	The on-box media player is showing up to 40% packet loss and
+wonder if this could be due to the NPF not being capable somehow of
+processing packets under these higher bitrate conditions? The path
+between source and receiver is just a single-hop LAN and I'm confident
+the packet loss is not happening in the network.
+
+	 
+
+	Or perhaps certain parameters need setting accordingly?
+
+	 
+
+	The network adapter is a Broadcom NetXtreme Gigabit Ethernet
+adapter.
+
+	 
+
+	Any suggestions would be greatly appreciated.
+
+	 
+
+	Thanks
+
+	 
+
+	Tony
+
+	 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081013/525a103d/attachment-0001.htm
+From mwse at gmx.de  Mon Oct 13 22:21:28 2008
+From: mwse at gmx.de (Marc Wetzel)
+Date: Mon Oct 13 22:21:41 2008
+Subject: [Winpcap-users] Why does WinPCap misses the netmonitor under Vista?
+Message-ID: <48F3C9E8.4090103@gmx.de>
+
+Hi,
+
+I'd like to ask, why winpcap does not support the netmonitor under vista?
+I tried to use the netmonitor executables (V3.2) and they just worked 
+fine. But using windump or wireshark, there seems no "generic dialup 
+adapter" available.
+
+I hope somebody can give me a clue whats missing here and if somebody 
+might be able to speed up development (if something is missing)
+
+BR
+Marc
+From gianluca.varenni at cacetech.com  Mon Oct 13 23:13:40 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 13 23:14:09 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local><7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local><2506FBFC9801479CB5962CAB6F3BEA3A@nelson2>
+	<7B03AAA733079E4385DDF15952A6DE7F343BEF@pegasus.global-mix.local>
+Message-ID: <928B29F74F3A4FD8AEC180345E989C19@nelson2>
+
+WinPcap 4.0.2 works on Vista, but you need to run the application elevated if you have UAC active. Right-click on the application link and choose "Run as administrator" to run it with elevated privileges.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Tony Ballardie 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 13, 2008 1:48 PM
+  Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+
+  Well the issue *may* be a red-herring. I was using a Microsoft Remote Desktop connection and monitoring packet receive statistics in the Windows media player. Apparently WM player stats viewed over RDP can be misleading.
+
+   
+
+  Although the problem seemed to manifest itself on Win Server 2003 and Server 2008 Enterprise Edition, on both occasions the issue was only seen over Remote Desktop connections. So far nobody was able to test it on the respective consoles. The network card on both machines is a Broadcom NetXtreme Gigabit Ethernet.
+
+   
+
+  Today I ran the same app on my local XP PC and experienced zero packet loss. 
+
+   
+
+  So perhaps this wasn't an issue after all? I will continue testing on XP and move onto other Microsoft platforms in due course, when the issue *may* re-appear. Until then I'm parking the issue, unless someone knows that it is a problem and can suggest a fix?
+
+   
+
+  Thanks
+
+   
+
+  Tony
+
+   
+
+  Ps.which version of winpcap should I use on Vista? I downloaded 4.0.2 and installed it but the app that's using it "failed to initialize pcap".
+
+   
+
+   
+
+   
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: 13 October 2008 21:20
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+   
+
+  Do you have more details on the network card you are using (brand and model)?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Tony Ballardie 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Friday, October 10, 2008 1:43 PM
+
+    Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Some more information on this issue...
+
+     
+
+    The function 'pcap_sendpacket' is failing up to 40% of the time when sending the streaming multicast packets to the kernel.
+
+     
+
+    Is this a known issue, and is there a fix??
+
+     
+
+    Tony
+
+     
+
+     
+
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+    Sent: 10 October 2008 12:21
+    To: winpcap-users@winpcap.org
+    Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Hi,
+
+     
+
+    Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture UDP-tunnelled streaming media (IP multicast) packets and then present de-capsulated/original multicasts for playback in windows media player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+     
+
+    The underlying multicast packets are being IP fragmented at source, so each fragment is UDP-tunnelled so arrives as its own UDP packet, becoming an IP fragment after tunnel decapsulation. 
+
+     
+
+    I'm not the developer here but I'm presuming once the tunnelled packets are decapsulated they are written back to NPF for subsequent presentation to the IP layer and normal IP processing.
+
+     
+
+    The on-box media player is showing up to 40% packet loss and wonder if this could be due to the NPF not being capable somehow of processing packets under these higher bitrate conditions? The path between source and receiver is just a single-hop LAN and I'm confident the packet loss is not happening in the network.
+
+     
+
+    Or perhaps certain parameters need setting accordingly?
+
+     
+
+    The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+     
+
+    Any suggestions would be greatly appreciated.
+
+     
+
+    Thanks
+
+     
+
+    Tony
+
+     
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081013/3d57ce28/attachment.htm
+From gianluca.varenni at cacetech.com  Mon Oct 13 23:25:01 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 13 23:25:25 2008
+Subject: [Winpcap-users] Why does WinPCap misses the netmonitor under
+	Vista?
+References: <48F3C9E8.4090103@gmx.de>
+Message-ID: <15286260A8EF4396A883ABCA01964FCB@nelson2>
+
+NetMon 3.x is not compatible with NetMon 2.x and NPPtools which were shipped 
+with 2000/XP/2003.
+The only way to use NetMon 3.x within WinPcap would be to integrate WinPcap 
+with the new NetMon 3.x APIs. And I'm scared of working with NetMon again: 
+2.x was at best poorly documented and extremely buggy. I have no idea if the 
+new one is any better. Also, you would need to install NetMon 3.x on the 
+machine in order to use it. NetMon 3.x is not inbox on Vista (like it was 
+for 2000/XP).
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Marc Wetzel" <mwse@gmx.de>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, October 13, 2008 3:21 PM
+Subject: [Winpcap-users] Why does WinPCap misses the netmonitor under Vista?
+
+
+> Hi,
+>
+> I'd like to ask, why winpcap does not support the netmonitor under vista?
+> I tried to use the netmonitor executables (V3.2) and they just worked 
+> fine. But using windump or wireshark, there seems no "generic dialup 
+> adapter" available.
+>
+> I hope somebody can give me a clue whats missing here and if somebody 
+> might be able to speed up development (if something is missing)
+>
+> BR
+> Marc
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From mwaynewalter at gmail.com  Tue Oct 14 21:52:12 2008
+From: mwaynewalter at gmail.com (Wayne Walter)
+Date: Tue Oct 14 21:52:16 2008
+Subject: [Winpcap-users] Virtual Private Server?
+Message-ID: <b99eafc90810141452p7399ef63y71aeac57e76b4801@mail.gmail.com>
+
+Several applications I would like to use (WireShark, IPtunnel.exe, etc) fail
+to find interfaces to connect to.
+
+The administrators say that the Virtual Private Server has different
+routines to access the "virtual hardware" since the real hardware is
+inaccessible.
+
+Is there a driver or different build of WinPCap that can handle VPS?
+
+Specifically, this is a Windows 2003 server.
+
+Thanks,
+Wayne
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081014/443390c2/attachment.htm
+From ceo at triplebit.com  Wed Oct 15 12:00:12 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Wed Oct 15 12:00:15 2008
+Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+References: <b99eafc90810141452p7399ef63y71aeac57e76b4801@mail.gmail.com>
+Message-ID: <00ca01c92ebd$97803bf0$0b00000a@IVORYNEW>
+
+I use pcap_findalldevs_ex from Dot Net application with Interoperability. I use it in different cases-
+1. In one case I use it from a Winform which is the main thread object and I get 3 network devices.
+2. In a second case I use it from a WorkerThread and I get only 2 network devices.
+Is that normal and is there a way to eliminate the difference?
+
+Regards
+I. lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081015/29186222/attachment.htm
+From uhcops at gmail.com  Thu Oct 16 05:57:01 2008
+From: uhcops at gmail.com (arun chhetri)
+Date: Thu Oct 16 05:57:07 2008
+Subject: [Winpcap-users] pcap 802.11 header format
+In-Reply-To: <560daff30810152254s72c43c2cn5e30ec0bf94cb45d@mail.gmail.com>
+References: <560daff30810152254s72c43c2cn5e30ec0bf94cb45d@mail.gmail.com>
+Message-ID: <560daff30810152257jeddb630o28f77d353707dd70@mail.gmail.com>
+
+Hi friends,
+I am new to this group and also pcap programming.
+The problem is I want to parse some pcap dump file. This dump file contains
+802.11 data. I am using pcap library for that. The main problem is i am not
+able to find the structure of 802.11 headers in C
+i am using this structure
+
+
+typedef struct wi_frame {
+        u_int16_t wi_frameControl;
+        u_int16_t wi_duration;
+        u_int16_t wi_add1[3];
+        u_int16_t wi_add2[3];
+        u_int16_t wi_add3[3];
+        u_int16_t wi_sequenceControl;
+        u_int16_t wi_add4[3];
+};
+
+
+with this structure i am able to find frame control sequence control and
+duration easily but the problem is with add1,2,3 and 4. Can anybody please
+give me some pointer on this.
+Thanks in advance
+Arun
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081016/351a9782/attachment.htm
+From guy at alum.mit.edu  Thu Oct 16 21:59:57 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Oct 16 22:00:09 2008
+Subject: [Winpcap-users] pcap 802.11 header format
+In-Reply-To: <560daff30810152257jeddb630o28f77d353707dd70@mail.gmail.com>
+References: <560daff30810152254s72c43c2cn5e30ec0bf94cb45d@mail.gmail.com>
+	<560daff30810152257jeddb630o28f77d353707dd70@mail.gmail.com>
+Message-ID: <00BF9710-C556-4CD0-B48F-F410B23175FF@alum.mit.edu>
+
+
+On Oct 15, 2008, at 10:57 PM, arun chhetri wrote:
+
+> I am new to this group and also pcap programming.
+> The problem is I want to parse some pcap dump file. This dump file  
+> contains 802.11 data. I am using pcap library for that. The main  
+> problem is i am not able to find the structure of 802.11 headers in C
+> i am using this structure
+>
+>
+> typedef struct wi_frame {
+>         u_int16_t wi_frameControl;
+>         u_int16_t wi_duration;
+>         u_int16_t wi_add1[3];
+>         u_int16_t wi_add2[3];
+>         u_int16_t wi_add3[3];
+>         u_int16_t wi_sequenceControl;
+>         u_int16_t wi_add4[3];
+> };
+>
+>
+> with this structure i am able to find frame control sequence control  
+> and duration easily but the problem is with add1,2,3 and 4. Can  
+> anybody please give me some pointer on this.
+
+See
+
+	http://standards.ieee.org/getieee802/download/802.11-2007.pdf
+
+section 7.  Note that it says
+
+	The fields Address 2, Address 3, Sequence Control, Address 4, QoS  
+Control, and Frame Body are present only in certain frame types and  
+subtypes.
+
+which means that you *CANNOT* use a single C structure to analyze the  
+headers of all 802.11 frames - for example, as per 7.2.1.1, an RTS  
+frame has only the RA and TA fields, so the header is more like
+
+	struct rts_frame {
+		u_int16_t wi_frameControl;
+		u_int16_t wi_duration;
+		u_int16_t wi_ra[3];
+		u_int16_t wi_ta[3];
+	};
+
+(BTW, the word "typedef" in your example doesn't do anything useful -  
+you'd have to put a name after the } for it to be useful), whereas  
+7.2.2 indicates that the header for a data frame might, or might not,  
+include a QoS control field, and also indicates that some frames might  
+not have the "wi_add4" field (see table 7-7).
+
+(Also, I'd make the MAC addresses "u_int8_t xxx[6]" rather than  
+"u_int16_t xxx[3]".)
+From ceo at triplebit.com  Fri Oct 17 08:35:24 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Fri Oct 17 08:35:40 2008
+Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+Message-ID: <013c01c93033$4f6208e0$0b00000a@IVORYNEW>
+
+Hi all,
+Since no one answered my quetstion I'll do it again...
+
+I use pcap_findalldevs_ex from Dot Net application with Interoperability. I use it in different cases-
+1. In one case I use it from a Winform which is the main thread object and I get 3 network devices.
+2. In a second case I use it from a WorkerThread and I get only 2 network devices.
+Is that normal and is there a way to eliminate the difference?
+
+Regards
+I. lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081017/c863d6dc/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Oct 17 21:03:39 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Oct 17 21:04:15 2008
+Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+References: <013c01c93033$4f6208e0$0b00000a@IVORYNEW>
+Message-ID: <F4D5C633271943F58881C747F7544EC1@nelson2>
+
+What's the adapter which is missing?
+Are you calling/initializing any other component in that thread before calling pcap_findalldevs?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+  From: ceo@triplebit.com 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 17, 2008 1:35 AM
+  Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+
+
+  Hi all,
+  Since no one answered my quetstion I'll do it again...
+
+  I use pcap_findalldevs_ex from Dot Net application with Interoperability. I use it in different cases-
+  1. In one case I use it from a Winform which is the main thread object and I get 3 network devices.
+  2. In a second case I use it from a WorkerThread and I get only 2 network devices.
+  Is that normal and is there a way to eliminate the difference?
+
+  Regards
+  I. lesher
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081017/12b9cd71/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Oct 17 21:10:50 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Oct 17 21:11:33 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local><7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local><2506FBFC9801479CB5962CAB6F3BEA3A@nelson2>
+	<7B03AAA733079E4385DDF15952A6DE7F343BEF@pegasus.global-mix.local>
+Message-ID: <54609A5DDAED489AA5B7940718032D5D@nelson2>
+
+The only thing I can think of is that you were trying to transmit packets that were too big. Otherwise I don't know exactly why it might be failing. Are you sending the packets from multiple threads on the same pcap_t handle?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Tony Ballardie 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 13, 2008 1:48 PM
+  Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+
+  Well the issue *may* be a red-herring. I was using a Microsoft Remote Desktop connection and monitoring packet receive statistics in the Windows media player. Apparently WM player stats viewed over RDP can be misleading.
+
+   
+
+  Although the problem seemed to manifest itself on Win Server 2003 and Server 2008 Enterprise Edition, on both occasions the issue was only seen over Remote Desktop connections. So far nobody was able to test it on the respective consoles. The network card on both machines is a Broadcom NetXtreme Gigabit Ethernet.
+
+   
+
+  Today I ran the same app on my local XP PC and experienced zero packet loss. 
+
+   
+
+  So perhaps this wasn't an issue after all? I will continue testing on XP and move onto other Microsoft platforms in due course, when the issue *may* re-appear. Until then I'm parking the issue, unless someone knows that it is a problem and can suggest a fix?
+
+   
+
+  Thanks
+
+   
+
+  Tony
+
+   
+
+  Ps.which version of winpcap should I use on Vista? I downloaded 4.0.2 and installed it but the app that's using it "failed to initialize pcap".
+
+   
+
+   
+
+   
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: 13 October 2008 21:20
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+   
+
+  Do you have more details on the network card you are using (brand and model)?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Tony Ballardie 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Friday, October 10, 2008 1:43 PM
+
+    Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Some more information on this issue...
+
+     
+
+    The function 'pcap_sendpacket' is failing up to 40% of the time when sending the streaming multicast packets to the kernel.
+
+     
+
+    Is this a known issue, and is there a fix??
+
+     
+
+    Tony
+
+     
+
+     
+
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+    Sent: 10 October 2008 12:21
+    To: winpcap-users@winpcap.org
+    Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Hi,
+
+     
+
+    Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture UDP-tunnelled streaming media (IP multicast) packets and then present de-capsulated/original multicasts for playback in windows media player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+     
+
+    The underlying multicast packets are being IP fragmented at source, so each fragment is UDP-tunnelled so arrives as its own UDP packet, becoming an IP fragment after tunnel decapsulation. 
+
+     
+
+    I'm not the developer here but I'm presuming once the tunnelled packets are decapsulated they are written back to NPF for subsequent presentation to the IP layer and normal IP processing.
+
+     
+
+    The on-box media player is showing up to 40% packet loss and wonder if this could be due to the NPF not being capable somehow of processing packets under these higher bitrate conditions? The path between source and receiver is just a single-hop LAN and I'm confident the packet loss is not happening in the network.
+
+     
+
+    Or perhaps certain parameters need setting accordingly?
+
+     
+
+    The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+     
+
+    Any suggestions would be greatly appreciated.
+
+     
+
+    Thanks
+
+     
+
+    Tony
+
+     
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081017/8b1bc2f7/attachment.htm
+From Tony.Ballardie at global-mix.com  Fri Oct 17 22:54:18 2008
+From: Tony.Ballardie at global-mix.com (Tony Ballardie)
+Date: Fri Oct 17 22:54:29 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+In-Reply-To: <54609A5DDAED489AA5B7940718032D5D@nelson2>
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local><7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local><2506FBFC9801479CB5962CAB6F3BEA3A@nelson2><7B03AAA733079E4385DDF15952A6DE7F343BEF@pegasus.global-mix.local>
+	<54609A5DDAED489AA5B7940718032D5D@nelson2>
+Message-ID: <7B03AAA733079E4385DDF15952A6DE7F343CDB@pegasus.global-mix.local>
+
+No multiple threads being used.
+
+ 
+
+What size of packet would be "too big"?
+
+ 
+
+Thanks
+
+ 
+
+Tony
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: 17 October 2008 22:11
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+ 
+
+The only thing I can think of is that you were trying to transmit
+packets that were too big. Otherwise I don't know exactly why it might
+be failing. Are you sending the packets from multiple threads on the
+same pcap_t handle?
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Tony Ballardie <mailto:Tony.Ballardie@global-mix.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Monday, October 13, 2008 1:48 PM
+
+	Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+	 
+
+	Well the issue *may* be a red-herring. I was using a Microsoft
+Remote Desktop connection and monitoring packet receive statistics in
+the Windows media player. Apparently WM player stats viewed over RDP can
+be misleading.
+
+	 
+
+	Although the problem seemed to manifest itself on Win Server
+2003 and Server 2008 Enterprise Edition, on both occasions the issue was
+only seen over Remote Desktop connections. So far nobody was able to
+test it on the respective consoles. The network card on both machines is
+a Broadcom NetXtreme Gigabit Ethernet.
+
+	 
+
+	Today I ran the same app on my local XP PC and experienced zero
+packet loss. 
+
+	 
+
+	So perhaps this wasn't an issue after all? I will continue
+testing on XP and move onto other Microsoft platforms in due course,
+when the issue *may* re-appear. Until then I'm parking the issue, unless
+someone knows that it is a problem and can suggest a fix?
+
+	 
+
+	Thanks
+
+	 
+
+	Tony
+
+	 
+
+	Ps.which version of winpcap should I use on Vista? I downloaded
+4.0.2 and installed it but the app that's using it "failed to initialize
+pcap".
+
+	 
+
+	 
+
+	 
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: 13 October 2008 21:20
+	To: winpcap-users@winpcap.org
+	Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+	 
+
+	Do you have more details on the network card you are using
+(brand and model)?
+
+	 
+
+	Have a nice day
+
+	GV
+
+		----- Original Message ----- 
+
+		From: Tony Ballardie
+<mailto:Tony.Ballardie@global-mix.com>  
+
+		To: winpcap-users@winpcap.org 
+
+		Sent: Friday, October 10, 2008 1:43 PM
+
+		Subject: RE: [Winpcap-users] winpcap 4.0.2 possible
+packet loss?
+
+		 
+
+		Some more information on this issue...
+
+		 
+
+		The function 'pcap_sendpacket' is failing up to 40% of
+the time when sending the streaming multicast packets to the kernel.
+
+		 
+
+		Is this a known issue, and is there a fix??
+
+		 
+
+		Tony
+
+		 
+
+		 
+
+		From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+		Sent: 10 October 2008 12:21
+		To: winpcap-users@winpcap.org
+		Subject: [Winpcap-users] winpcap 4.0.2 possible packet
+loss?
+
+		 
+
+		Hi,
+
+		 
+
+		Winpcap 4.0.2 is being used on a Windows Server 2008 box
+to capture UDP-tunnelled streaming media (IP multicast) packets and then
+present de-capsulated/original multicasts for playback in windows media
+player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+		 
+
+		The underlying multicast packets are being IP fragmented
+at source, so each fragment is UDP-tunnelled so arrives as its own UDP
+packet, becoming an IP fragment after tunnel decapsulation. 
+
+		 
+
+		I'm not the developer here but I'm presuming once the
+tunnelled packets are decapsulated they are written back to NPF for
+subsequent presentation to the IP layer and normal IP processing.
+
+		 
+
+		The on-box media player is showing up to 40% packet loss
+and wonder if this could be due to the NPF not being capable somehow of
+processing packets under these higher bitrate conditions? The path
+between source and receiver is just a single-hop LAN and I'm confident
+the packet loss is not happening in the network.
+
+		 
+
+		Or perhaps certain parameters need setting accordingly?
+
+		 
+
+		The network adapter is a Broadcom NetXtreme Gigabit
+Ethernet adapter.
+
+		 
+
+		Any suggestions would be greatly appreciated.
+
+		 
+
+		Thanks
+
+		 
+
+		Tony
+
+		 
+
+		
+________________________________
+
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users@winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081017/9b40defb/attachment-0001.htm
+From ceo at triplebit.com  Sat Oct 18 04:45:13 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Sat Oct 18 04:45:22 2008
+Subject: Fw: [Winpcap-users] Different results of pcap_findalldevs_ex
+Message-ID: <02b701c930dc$51edd810$0b00000a@IVORYNEW>
+
+
+
+Thanks GV,
+Here is a device list of all adapters. When using from the thread I miss the first one which is "...dialup and VPN...". 
+I do almost nothing that I attached later after the device list.
+Regards
+I. lesher
+device list
+1.Adapter for generic dialup and VPN capture
+2.CNet PRO200 PCI Fast Ethernet Adapter
+3. Realtek RTLB139 Family Fast Ethernet Adapter
+4. Realtek RTLB139 Family Fast Ethernet Adapter
+
+the code before pcap_findalldevs -
+void CDllPcapApp::Obtain_Device_List(void)
+
+{
+
+pcap_if_t *alldevs;
+
+pcap_if_t *d;
+
+int i=0;
+
+char errbuf[PCAP_ERRBUF_SIZE];
+
+pcap_t *adhandle;
+
+u_int netmask;
+
+char packet_filter[] = "ip";
+
+struct bpf_program fcode;
+
+/* Retrieve the device list from the local machine */
+
+if (pcap_findalldevs_ex(PCAP_SRC_IF_STRING, NULL /* auth is not needed */, &alldevs, errbuf) == -1)
+
+{
+
+fprintf(stderr,"Error in pcap_findalldevs_ex: %s\n", errbuf);
+
+exit(1);
+
+}
+
+.
+
+.
+
+
+  What's the adapter which is missing?
+  Are you calling/initializing any other component in that thread before calling pcap_findalldevs?
+
+  Have a nice day
+  GV
+
+  ----- Original Message ----- 
+    From: ceo@triplebit.com 
+    To: winpcap-users@winpcap.org 
+    Sent: Friday, October 17, 2008 1:35 AM
+    Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+
+
+    Hi all,
+    Since no one answered my quetstion I'll do it again...
+
+    I use pcap_findalldevs_ex from Dot Net application with Interoperability. I use it in different cases-
+    1. In one case I use it from a Winform which is the main thread object and I get 3 network devices.
+    2. In a second case I use it from a WorkerThread and I get only 2 network devices.
+    Is that normal and is there a way to eliminate the difference?
+
+    Regards
+    I. lesher
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081018/a82862dd/attachment.htm
+From gianluca.varenni at cacetech.com  Sat Oct 18 05:59:56 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Oct 18 06:00:24 2008
+Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+References: <7B03AAA733079E4385DDF15952A6DE7F343AD8@pegasus.global-mix.local><7B03AAA733079E4385DDF15952A6DE7F343B1A@pegasus.global-mix.local><2506FBFC9801479CB5962CAB6F3BEA3A@nelson2><7B03AAA733079E4385DDF15952A6DE7F343BEF@pegasus.global-mix.local><54609A5DDAED489AA5B7940718032D5D@nelson2>
+	<7B03AAA733079E4385DDF15952A6DE7F343CDB@pegasus.global-mix.local>
+Message-ID: <0581B05418D647BE863FC49EFFD420F6@nelson2>
+
+1514 bytes on 10/100Mbit networks. On gigabit network, it can be bigger, due to jumbo frames.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Tony Ballardie 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 17, 2008 3:54 PM
+  Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+
+  No multiple threads being used.
+
+   
+
+  What size of packet would be "too big"?
+
+   
+
+  Thanks
+
+   
+
+  Tony
+
+   
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: 17 October 2008 22:11
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+   
+
+  The only thing I can think of is that you were trying to transmit packets that were too big. Otherwise I don't know exactly why it might be failing. Are you sending the packets from multiple threads on the same pcap_t handle?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Tony Ballardie 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Monday, October 13, 2008 1:48 PM
+
+    Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Well the issue *may* be a red-herring. I was using a Microsoft Remote Desktop connection and monitoring packet receive statistics in the Windows media player. Apparently WM player stats viewed over RDP can be misleading.
+
+     
+
+    Although the problem seemed to manifest itself on Win Server 2003 and Server 2008 Enterprise Edition, on both occasions the issue was only seen over Remote Desktop connections. So far nobody was able to test it on the respective consoles. The network card on both machines is a Broadcom NetXtreme Gigabit Ethernet.
+
+     
+
+    Today I ran the same app on my local XP PC and experienced zero packet loss. 
+
+     
+
+    So perhaps this wasn't an issue after all? I will continue testing on XP and move onto other Microsoft platforms in due course, when the issue *may* re-appear. Until then I'm parking the issue, unless someone knows that it is a problem and can suggest a fix?
+
+     
+
+    Thanks
+
+     
+
+    Tony
+
+     
+
+    Ps.which version of winpcap should I use on Vista? I downloaded 4.0.2 and installed it but the app that's using it "failed to initialize pcap".
+
+     
+
+     
+
+     
+
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: 13 October 2008 21:20
+    To: winpcap-users@winpcap.org
+    Subject: Re: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+     
+
+    Do you have more details on the network card you are using (brand and model)?
+
+     
+
+    Have a nice day
+
+    GV
+
+      ----- Original Message ----- 
+
+      From: Tony Ballardie 
+
+      To: winpcap-users@winpcap.org 
+
+      Sent: Friday, October 10, 2008 1:43 PM
+
+      Subject: RE: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+       
+
+      Some more information on this issue...
+
+       
+
+      The function 'pcap_sendpacket' is failing up to 40% of the time when sending the streaming multicast packets to the kernel.
+
+       
+
+      Is this a known issue, and is there a fix??
+
+       
+
+      Tony
+
+       
+
+       
+
+      From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Tony Ballardie
+      Sent: 10 October 2008 12:21
+      To: winpcap-users@winpcap.org
+      Subject: [Winpcap-users] winpcap 4.0.2 possible packet loss?
+
+       
+
+      Hi,
+
+       
+
+      Winpcap 4.0.2 is being used on a Windows Server 2008 box to capture UDP-tunnelled streaming media (IP multicast) packets and then present de-capsulated/original multicasts for playback in windows media player on box. Depending on the stream, the bitrate may be 500-600kbps. 
+
+       
+
+      The underlying multicast packets are being IP fragmented at source, so each fragment is UDP-tunnelled so arrives as its own UDP packet, becoming an IP fragment after tunnel decapsulation. 
+
+       
+
+      I'm not the developer here but I'm presuming once the tunnelled packets are decapsulated they are written back to NPF for subsequent presentation to the IP layer and normal IP processing.
+
+       
+
+      The on-box media player is showing up to 40% packet loss and wonder if this could be due to the NPF not being capable somehow of processing packets under these higher bitrate conditions? The path between source and receiver is just a single-hop LAN and I'm confident the packet loss is not happening in the network.
+
+       
+
+      Or perhaps certain parameters need setting accordingly?
+
+       
+
+      The network adapter is a Broadcom NetXtreme Gigabit Ethernet adapter.
+
+       
+
+      Any suggestions would be greatly appreciated.
+
+       
+
+      Thanks
+
+       
+
+      Tony
+
+       
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081018/bb93d018/attachment-0001.htm
+From benpaka.spam at gmail.com  Sun Oct 19 13:43:16 2008
+From: benpaka.spam at gmail.com (Benoit)
+Date: Sun Oct 19 13:43:20 2008
+Subject: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+Message-ID: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com>
+
+Hello,
+
+I'm actually experimenting speed problem with the winpcap 4.0.1
+library. I'm doing a software to control a Camera IP and to receive
+frames from this one.
+The transmission protocol is done at the MAC layer for the moment and
+is the following one:
+
+1. PC_MAC    -> CAM_MAC: Ask for a frame.
+2. CAM_MAC -> PC_MAC   : Send a frame header packet (64 bytes).
+3. CAM_MAC -> PC_MAC   : Send a frame block packet (~1500 bytes).
+   Repeat this operation 150 times until the whole image is
+transmitted, no ACK packet is used.
+4. CAM_MAC -> PC_MAC    : Send a "frame has been sent " packet (32 bytes)
+5. PC_MAC    -> CAM_MAC : Send a ACK packet ("frame has been
+received") packet (32 bytes), and go back to step 1.
+
+Doing this transmission protocol the speed is limited at 40Mbps which
+is very slow for real time video stream.
+I've tried to play with the timeout (pcap_open(...)) and with the size
+of the buffer (pcap_setbuff(...)) but the results are quite similar.
+To capture the packet I'm using the pcap_next_ex().
+
+Finally If i do the same thing with two cameras: The rate is still
+40Mbps but I'm loosing half of the packet. This mean for me that the
+bottleneck is my program in C++, but I don't know how to solve it...
+Maybe if someone has a good sample code with high speed transmission
+(~Gbps) it could be helpful to understand where my application failed.
+
+Thanks for your help
+
+--
+Benoit RAT
+www.neub.co.nr
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081019/5bb97328/attachment.htm
+From zsavas at aselsan.com.tr  Mon Oct 20 06:04:11 2008
+From: zsavas at aselsan.com.tr (=?iso-8859-9?Q?Zafer_SAVA=DE?=)
+Date: Mon Oct 20 06:07:53 2008
+Subject: YNT: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+References: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com>
+Message-ID: <B31A8CB9E7B6204B85FC74C644B0C89A13835F@POSTA.aselsan.com.tr>
+
+The capture speed is highly dependent on your hardware and software. 
+- What is your PC configuration?
+- What are you doing with the captured packets? Store them on a hard-drive? (Because storing them is a bottleneck for the speed)
+ 
+Good luck.
+ 
+Zafer SAVA?
+Aselsan Inc.
+
+________________________________
+
+Kimden: winpcap-users-bounces@winpcap.org bu ki?inin yerine: Benoit
+G?nderilmi?: Paz 19.10.2008 16:43
+Kime: winpcap-users@winpcap.org
+Konu: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+
+
+Hello,
+
+I'm actually experimenting speed problem with the winpcap 4.0.1
+library. I'm doing a software to control a Camera IP and to receive
+frames from this one.
+The transmission protocol is done at the MAC layer for the moment and
+is the following one:
+
+1. PC_MAC    -> CAM_MAC: Ask for a frame.
+2. CAM_MAC -> PC_MAC   : Send a frame header packet (64 bytes).
+3. CAM_MAC -> PC_MAC   : Send a frame block packet (~1500 bytes).
+   Repeat this operation 150 times until the whole image is
+transmitted, no ACK packet is used.
+4. CAM_MAC -> PC_MAC    : Send a "frame has been sent " packet (32 bytes)
+5. PC_MAC    -> CAM_MAC : Send a ACK packet ("frame has been
+received") packet (32 bytes), and go back to step 1.
+
+Doing this transmission protocol the speed is limited at 40Mbps which
+is very slow for real time video stream.
+I've tried to play with the timeout (pcap_open(...)) and with the size
+of the buffer (pcap_setbuff(...)) but the results are quite similar.
+To capture the packet I'm using the pcap_next_ex().
+
+Finally If i do the same thing with two cameras: The rate is still
+40Mbps but I'm loosing half of the packet. This mean for me that the
+bottleneck is my program in C++, but I don't know how to solve it...
+Maybe if someone has a good sample code with high speed transmission
+(~Gbps) it could be helpful to understand where my application failed.
+
+Thanks for your help
+
+--
+Benoit RAT
+www.neub.co.nr <http://www.neub.co.nr/> 
+
+
+######################################################################
+Dikkat:
+
+Bu elektronik posta mesaji kisisel ve ozeldir. Eger size 
+gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz. 
+Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte, 
+guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki 
+gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi 
+gorusu olmak zorunda degildir.
+
+######################################################################
+Attention: 
+
+This e-mail message is privileged and confidential. If you are 
+not the intended recipient please delete the message and notify 
+the sender. E-mails to and from the company are monitored for 
+operational reasons and in accordance with lawful business practices. 
+Any views or opinions presented are solely those of the author and 
+do not necessarily represent the views of the company.
+
+######################################################################
+
+From benpaka.spam at gmail.com  Mon Oct 20 09:45:39 2008
+From: benpaka.spam at gmail.com (Benoit)
+Date: Mon Oct 20 09:45:45 2008
+Subject: YNT: [Winpcap-users] Slow receiving speed (40Mbps),
+	and packet loss.
+In-Reply-To: <B31A8CB9E7B6204B85FC74C644B0C89A13835F@POSTA.aselsan.com.tr>
+References: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com>
+	<B31A8CB9E7B6204B85FC74C644B0C89A13835F@POSTA.aselsan.com.tr>
+Message-ID: <7a761830810200245n2357c8ebpd06e131e9bdfc59c@mail.gmail.com>
+
+I've tried with two different network cards in the 100Mbps mode because the
+camera is set-up to send at 100Mbps:
+
+Marvell Yukon 88E8053 PCI-E Gigabit Ethernet.
+VIA PCI 10/100Mb Fast Ethernet Adapter.
+
+When I reach the 40Mbps is doing nothing on the packet except counting them.
+(If I put them in a buffer and display the frame it seems to slow down a
+little bit at 38Mbps)
+
+As the code is ugly in the email format! I've paste it on:
+http://utilitybase.com/paste/9118
+
+Finally, the EHA32 tag you can find in my code correspond to the 32 last
+byte of the Ethernet Hardware Address (MAC Address)
+
+Thanks for your help
+
+
+2008/10/20 Zafer SAVA? <zsavas@aselsan.com.tr>
+
+> The capture speed is highly dependent on your hardware and software.
+> - What is your PC configuration?
+> - What are you doing with the captured packets? Store them on a hard-drive?
+> (Because storing them is a bottleneck for the speed)
+>
+> Good luck.
+>
+> Zafer SAVA?
+> Aselsan Inc.
+>
+> ________________________________
+>
+> Kimden: winpcap-users-bounces@winpcap.org bu ki?inin yerine: Benoit
+> G?nderilmi?: Paz 19.10.2008 16:43
+> Kime: winpcap-users@winpcap.org
+> Konu: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+>
+>
+> Hello,
+>
+> I'm actually experimenting speed problem with the winpcap 4.0.1
+> library. I'm doing a software to control a Camera IP and to receive
+> frames from this one.
+> The transmission protocol is done at the MAC layer for the moment and
+> is the following one:
+>
+> 1. PC_MAC    -> CAM_MAC: Ask for a frame.
+> 2. CAM_MAC -> PC_MAC   : Send a frame header packet (64 bytes).
+> 3. CAM_MAC -> PC_MAC   : Send a frame block packet (~1500 bytes).
+>   Repeat this operation 150 times until the whole image is
+> transmitted, no ACK packet is used.
+> 4. CAM_MAC -> PC_MAC    : Send a "frame has been sent " packet (32 bytes)
+> 5. PC_MAC    -> CAM_MAC : Send a ACK packet ("frame has been
+> received") packet (32 bytes), and go back to step 1.
+>
+> Doing this transmission protocol the speed is limited at 40Mbps which
+> is very slow for real time video stream.
+> I've tried to play with the timeout (pcap_open(...)) and with the size
+> of the buffer (pcap_setbuff(...)) but the results are quite similar.
+> To capture the packet I'm using the pcap_next_ex().
+>
+> Finally If i do the same thing with two cameras: The rate is still
+> 40Mbps but I'm loosing half of the packet. This mean for me that the
+> bottleneck is my program in C++, but I don't know how to solve it...
+> Maybe if someone has a good sample code with high speed transmission
+> (~Gbps) it could be helpful to understand where my application failed.
+>
+> Thanks for your help
+>
+> --
+> Benoit RAT
+> www.neub.co.nr <http://www.neub.co.nr/>
+>
+>
+> ######################################################################
+> Dikkat:
+>
+> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+> gorusu olmak zorunda degildir.
+>
+> ######################################################################
+> Attention:
+>
+> This e-mail message is privileged and confidential. If you are
+> not the intended recipient please delete the message and notify
+> the sender. E-mails to and from the company are monitored for
+> operational reasons and in accordance with lawful business practices.
+> Any views or opinions presented are solely those of the author and
+> do not necessarily represent the views of the company.
+>
+> ######################################################################
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+
+
+-- 
+Benoit RAT
+www.neub.co.nr
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081020/21d95ab8/attachment.htm
+From per.ellefsen at ericsson.com  Tue Oct 21 13:15:43 2008
+From: per.ellefsen at ericsson.com (Per Ellefsen)
+Date: Tue Oct 21 13:15:50 2008
+Subject: [Winpcap-users] Any way to read MTU from the
+	interface/network-adapter ?
+Message-ID: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+
+Hi !
+
+I am using WinPcap for both send and receive traffic towards the network
+adapter.
+Does anybody know if it is possible to read out the MTU size
+configured for the adapter ?
+....using WinPcap or any system-call ?
+
+BR Per
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081021/c93955bb/attachment.htm
+From xnih13 at gmail.com  Tue Oct 21 14:35:57 2008
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Tue Oct 21 14:36:04 2008
+Subject: [Winpcap-users] Any way to read MTU from the
+	interface/network-adapter ?
+In-Reply-To: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+References: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+Message-ID: <bda0f0a80810210735j132d908dx566185e7f1393c2f@mail.gmail.com>
+
+Not sure about using winpcap or a system call, but it is available in
+the registry to tweak:
+http://www.irongeek.com/i.php?page=security/osfuscate-change-your-windows-os-tcp-ip-fingerprint-to-confuse-p0f-networkminer-ettercap-nmap-and-other-os-detection-tools
+
+You need to know what interface, but it is listed in this key:
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\*\MTU
+where * is the actual interface.
+
+The other option, as I recall, is if the device sends out a MSS value
+in its SYN packet, to take that value and add 40 to it (not sure how
+reliable that is), but that is how I do it in my passive
+identification program if I recall correctly.
+
+Eric
+
+On Tue, Oct 21, 2008 at 7:15 AM, Per Ellefsen <per.ellefsen@ericsson.com> wrote:
+>
+> Hi !
+>
+> I am using WinPcap for both send and receive traffic towards the network adapter.
+> Does anybody know if it is possible to read out the MTU size
+> configured for the adapter ?
+> ....using WinPcap or any system-call ?
+>
+> BR Per
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From xnih13 at gmail.com  Tue Oct 21 14:37:39 2008
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Tue Oct 21 14:37:44 2008
+Subject: [Winpcap-users] Any way to read MTU from the
+	interface/network-adapter ?
+In-Reply-To: <bda0f0a80810210735j132d908dx566185e7f1393c2f@mail.gmail.com>
+References: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+	<bda0f0a80810210735j132d908dx566185e7f1393c2f@mail.gmail.com>
+Message-ID: <bda0f0a80810210737p7597bc55jc12ab65c0cf332fd@mail.gmail.com>
+
+> The other option, as I recall, is if the device sends out a MSS value
+> in its SYN packet, to take that value and add 40 to it (not sure how
+
+Make that SYN or SYN-ACK packets
+From voytechs at yahoo.com  Wed Oct 22 03:21:25 2008
+From: voytechs at yahoo.com (Mark Bednarczyk)
+Date: Wed Oct 22 03:21:34 2008
+Subject: [Winpcap-users] Any way to read MTU from
+	theinterface/network-adapter ?
+In-Reply-To: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+Message-ID: <200810220321.m9M3LVoM062695@staphna2.securesites.net>
+
+You can use Microsoft's Ip Helper API. Basic steps are
+
+1) GetInterfaceInfo() - needs to be called twice per MS documentation
+
+http://msdn.microsoft.com/en-us/library/aa365947(VS.85).aspx
+
+2) iterate over IP_INTERFACE_INFO.Adapter[] member and until you find the
+index of the interface you are looking. You have to compare interfaces names
+as strings :(
+
+3) Once you have the index number do a call to GetIfEntry() to get MIB_IFROW
+structure as a result
+
+http://msdn.microsoft.com/en-us/library/aa365939(VS.85).aspx
+
+and lookup the member MIB_IFROW.dwMtu
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Per Ellefsen
+> Sent: Tuesday, October 21, 2008 9:16 AM
+> To: winpcap-users@winpcap.org
+> Subject: [Winpcap-users] Any way to read MTU from
+> theinterface/network-adapter ?
+>
+> Hi !
+>
+> I am using WinPcap for both send and receive traffic towards
+> the network adapter.
+> Does anybody know if it is possible to read out the MTU size
+> configured for the adapter ?
+> ....using WinPcap or any system-call ?
+>
+> BR Per
+>
+>
+
+
+From per.ellefsen at ericsson.com  Wed Oct 22 06:47:06 2008
+From: per.ellefsen at ericsson.com (Per Ellefsen)
+Date: Wed Oct 22 06:47:12 2008
+Subject: [Winpcap-users] Any way to read MTU from
+	theinterface/network-adapter ?
+In-Reply-To: <bda0f0a80810210735j132d908dx566185e7f1393c2f@mail.gmail.com>
+References: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+	<bda0f0a80810210735j132d908dx566185e7f1393c2f@mail.gmail.com>
+Message-ID: <61D8D34BB13CFE408D154529C120E07902168F2E@eseldmw101.eemea.ericsson.se>
+
+Hi!
+
+Thank you very much for your reply Eric.
+
+I believe the value in the registry is a default value, and
+the actual MTU set for the interface may have been changed by 
+any driver using the interface.
+
+A good idea to use the MSS sent with the SYN.
+The MSS sent in the SYN is really MRU-40, but usually 
+MTU is equal to MRU, so this should work.
+I will look at this !
+
+BR Per
+
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Eric Kollmann
+Sent: 21. oktober 2008 16:36
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Any way to read MTU from
+theinterface/network-adapter ?
+
+Not sure about using winpcap or a system call, but it is available in
+the registry to tweak:
+http://www.irongeek.com/i.php?page=security/osfuscate-change-your-window
+s-os-tcp-ip-fingerprint-to-confuse-p0f-networkminer-ettercap-nmap-and-ot
+her-os-detection-tools
+
+You need to know what interface, but it is listed in this key:
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\In
+terfaces\*\MTU
+where * is the actual interface.
+
+The other option, as I recall, is if the device sends out a MSS value in
+its SYN packet, to take that value and add 40 to it (not sure how
+reliable that is), but that is how I do it in my passive identification
+program if I recall correctly.
+
+Eric
+
+On Tue, Oct 21, 2008 at 7:15 AM, Per Ellefsen
+<per.ellefsen@ericsson.com> wrote:
+>
+> Hi !
+>
+> I am using WinPcap for both send and receive traffic towards the
+network adapter.
+> Does anybody know if it is possible to read out the MTU size 
+> configured for the adapter ?
+> ....using WinPcap or any system-call ?
+>
+> BR Per
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From per.ellefsen at ericsson.com  Wed Oct 22 06:52:25 2008
+From: per.ellefsen at ericsson.com (Per Ellefsen)
+Date: Wed Oct 22 06:52:30 2008
+Subject: [Winpcap-users] Any way to read MTU
+	fromtheinterface/network-adapter ?
+In-Reply-To: <200810220321.m9M3LVoM062695@staphna2.securesites.net>
+References: <61D8D34BB13CFE408D154529C120E07902168D93@eseldmw101.eemea.ericsson.se>
+	<200810220321.m9M3LVoM062695@staphna2.securesites.net>
+Message-ID: <61D8D34BB13CFE408D154529C120E07902168F3D@eseldmw101.eemea.ericsson.se>
+
+ Hi !
+
+Yes, it was something like this I was thinking about.
+Will look into this solution.
+
+Thank you very much Mark !
+
+Cheers, Per
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Mark Bednarczyk
+Sent: 22. oktober 2008 05:21
+To: winpcap-users@winpcap.org
+Subject: RE: [Winpcap-users] Any way to read MTU
+fromtheinterface/network-adapter ?
+
+You can use Microsoft's Ip Helper API. Basic steps are
+
+1) GetInterfaceInfo() - needs to be called twice per MS documentation
+
+http://msdn.microsoft.com/en-us/library/aa365947(VS.85).aspx
+
+2) iterate over IP_INTERFACE_INFO.Adapter[] member and until you find
+the index of the interface you are looking. You have to compare
+interfaces names as strings :(
+
+3) Once you have the index number do a call to GetIfEntry() to get
+MIB_IFROW structure as a result
+
+http://msdn.microsoft.com/en-us/library/aa365939(VS.85).aspx
+
+and lookup the member MIB_IFROW.dwMtu
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org 
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Per Ellefsen
+> Sent: Tuesday, October 21, 2008 9:16 AM
+> To: winpcap-users@winpcap.org
+> Subject: [Winpcap-users] Any way to read MTU from 
+> theinterface/network-adapter ?
+>
+> Hi !
+>
+> I am using WinPcap for both send and receive traffic towards the 
+> network adapter.
+> Does anybody know if it is possible to read out the MTU size 
+> configured for the adapter ?
+> ....using WinPcap or any system-call ?
+>
+> BR Per
+>
+>
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From ceo at triplebit.com  Thu Oct 23 16:33:31 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Thu Oct 23 16:33:33 2008
+Subject: [Winpcap-users] Real time sending packets
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>
+	<003301c91289$22966170$0b00000a@IVORYNEW>
+Message-ID: <029201c9352d$19088900$0b00000a@IVORYNEW>
+
+I want to inject UDP packets to the interface in real time. In other words, 
+the program should run endlessly,capturing  the interface and for every 
+input packet(with the right filter), it should establish a packet from this 
+data and send it again to a third address.
+What is the most aprroprite function for that- the users guide speaks about 
+pcap_sendpacket and pcap_sndqueue_transmit?
+
+Another question-
+Does the open function, pcap_open should be called once or twice(once again 
+for the packet send) for the above procedure?
+
+I. Lesher
+ 
+
+
+From carlomedas at gmail.com  Fri Oct 24 06:41:42 2008
+From: carlomedas at gmail.com (Carlo Medas)
+Date: Fri Oct 24 06:41:46 2008
+Subject: [Winpcap-users] Real time sending packets
+In-Reply-To: <029201c9352d$19088900$0b00000a@IVORYNEW>
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>
+	<003301c91289$22966170$0b00000a@IVORYNEW>
+	<029201c9352d$19088900$0b00000a@IVORYNEW>
+Message-ID: <f06276380810232341j791ffe8dj88b82dd4a8d8ebc9@mail.gmail.com>
+
+Dear Lesher,
+please take my answer until Gianluca or some other guru officially answers
+you.
+
+I've been doing something like you and I use a single pcap session with
+success. Tested on Linux, Windows and Mac.
+
+Br,
+
+\Carlo
+
+On Thu, Oct 23, 2008 at 6:33 PM, <ceo@triplebit.com> wrote:
+
+> I want to inject UDP packets to the interface in real time. In other words,
+> the program should run endlessly,capturing  the interface and for every
+> input packet(with the right filter), it should establish a packet from this
+> data and send it again to a third address.
+> What is the most aprroprite function for that- the users guide speaks about
+> pcap_sendpacket and pcap_sndqueue_transmit?
+>
+> Another question-
+> Does the open function, pcap_open should be called once or twice(once again
+> for the packet send) for the above procedure?
+>
+> I. Lesher
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081024/2ee5743c/attachment.htm
+From ceo at triplebit.com  Fri Oct 24 07:36:12 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Fri Oct 24 07:36:27 2008
+Subject: [Winpcap-users] Real time sending packets
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com><003301c91289$22966170$0b00000a@IVORYNEW><029201c9352d$19088900$0b00000a@IVORYNEW>
+	<f06276380810232341j791ffe8dj88b82dd4a8d8ebc9@mail.gmail.com>
+Message-ID: <039b01c935ab$34b840e0$0b00000a@IVORYNEW>
+
+Thanks,
+Since you probably know better that me, which function did you use- was it pcap_sendpacket ?
+Regards
+I. lesher
+  ----- Original Message ----- 
+  From: Carlo Medas 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 24, 2008 8:41 AM
+  Subject: Re: [Winpcap-users] Real time sending packets
+
+
+  Dear Lesher,
+
+
+  please take my answer until Gianluca or some other guru officially answers you.
+
+
+  I've been doing something like you and I use a single pcap session with success. Tested on Linux, Windows and Mac.
+
+
+  Br,
+
+
+  \Carlo
+
+
+  On Thu, Oct 23, 2008 at 6:33 PM, <ceo@triplebit.com> wrote:
+
+    I want to inject UDP packets to the interface in real time. In other words, the program should run endlessly,capturing  the interface and for every input packet(with the right filter), it should establish a packet from this data and send it again to a third address.
+    What is the most aprroprite function for that- the users guide speaks about pcap_sendpacket and pcap_sndqueue_transmit?
+
+    Another question-
+    Does the open function, pcap_open should be called once or twice(once again for the packet send) for the above procedure?
+
+    I. Lesher
+
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081024/934bb674/attachment.htm
+From carlomedas at gmail.com  Fri Oct 24 08:08:03 2008
+From: carlomedas at gmail.com (Carlo Medas)
+Date: Fri Oct 24 08:08:06 2008
+Subject: [Winpcap-users] Real time sending packets
+In-Reply-To: <039b01c935ab$34b840e0$0b00000a@IVORYNEW>
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>
+	<003301c91289$22966170$0b00000a@IVORYNEW>
+	<029201c9352d$19088900$0b00000a@IVORYNEW>
+	<f06276380810232341j791ffe8dj88b82dd4a8d8ebc9@mail.gmail.com>
+	<039b01c935ab$34b840e0$0b00000a@IVORYNEW>
+Message-ID: <f06276380810240108i72e01b68n2aa89de3d111a3d9@mail.gmail.com>
+
+Yes I call exactly that method: as per my code snippet below.
+
+if (pcap_sendpacket(m_impl->pcapSession, packet, size) != 0)
+{
+std::string error = pcap_geterr(m_impl->pcapSession);
+throw SendPacketErrorException(error);
+}
+
+
+On Fri, Oct 24, 2008 at 9:36 AM, <ceo@triplebit.com> wrote:
+
+>  Thanks,
+> Since you probably know better that me, which function did you use- was it pcap_sendpacket
+> ?
+> Regards
+> I. lesher
+>
+> ----- Original Message -----
+> *From:* Carlo Medas <carlomedas@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Friday, October 24, 2008 8:41 AM
+> *Subject:* Re: [Winpcap-users] Real time sending packets
+>
+> Dear Lesher,
+> please take my answer until Gianluca or some other guru officially answers
+> you.
+>
+> I've been doing something like you and I use a single pcap session with
+> success. Tested on Linux, Windows and Mac.
+>
+> Br,
+>
+> \Carlo
+>
+> On Thu, Oct 23, 2008 at 6:33 PM, <ceo@triplebit.com> wrote:
+>
+>> I want to inject UDP packets to the interface in real time. In other
+>> words, the program should run endlessly,capturing  the interface and for
+>> every input packet(with the right filter), it should establish a packet from
+>> this data and send it again to a third address.
+>> What is the most aprroprite function for that- the users guide speaks
+>> about pcap_sendpacket and pcap_sndqueue_transmit?
+>>
+>> Another question-
+>> Does the open function, pcap_open should be called once or twice(once
+>> again for the packet send) for the above procedure?
+>>
+>> I. Lesher
+>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081024/0315b258/attachment.htm
+From stan2k08 at gmail.com  Tue Oct 28 00:19:56 2008
+From: stan2k08 at gmail.com (Bhairav)
+Date: Tue Oct 28 00:20:03 2008
+Subject: [Winpcap-users] Building packet.dll using Visual C++ 2005 Express
+Message-ID: <79afc8c00810271719h61bcc38dja6c84c77e1135453@mail.gmail.com>
+
+Hello All,
+I am trying to build Packet.dll according to the directions from the page
+http://www.winpcap.org/docs/docs_40_2/html/group__compilation.html under the
+packet.dll section.
+
+As I was unable to get Visual C++ 6.0, I tried using Visual C++ 2005
+Express.  According to the directions, I went to the Project folder under
+the winpcap\packetNtx\Dll folder to load the project.
+
+Before I dwell into all the issues I am running into while trying to build
+this, I was first wondering if I should be able to use 2005 Express and
+build a working dll of the packet project.  Has anyone tried this before?
+
+Appreciate any responses.
+
+Thanks,
+Bhairav
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081028/90e639fb/attachment.htm
+From chavezf at tutopia.com  Wed Oct 29 11:07:54 2008
+From: chavezf at tutopia.com (Feliciano Chavez)
+Date: Wed Oct 29 11:08:08 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating packets when
+	sniffing
+Message-ID: <200810291108.m9TB80Ew031381@staphna2.securesites.net>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081029/4082b9ec/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct 29 18:28:37 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 29 18:28:56 2008
+Subject: [Winpcap-users] Real time sending packets
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com><003301c91289$22966170$0b00000a@IVORYNEW><029201c9352d$19088900$0b00000a@IVORYNEW>
+	<f06276380810232341j791ffe8dj88b82dd4a8d8ebc9@mail.gmail.com>
+Message-ID: <3550AC51458F485199214E228A1EF77D@nelson2>
+
+You can definitely use the same pcap_t instance to send and transmit at the same time, with one caveat: if you use the same pcap_t handle from two different threads (e.g. one that receives and one that transmits), then you need to provide the necessary synchronization around the pcap_t handle.
+
+Regarding pcap_sendpacket vs sendqueue_transmit, it depends on your requirements. If you need to transfer one packet at a time, the you want to use pcap_sendpacket. If you can batch packets and transmit them all together, I would think of using the sendqueue functions.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Carlo Medas 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, October 23, 2008 11:41 PM
+  Subject: Re: [Winpcap-users] Real time sending packets
+
+
+  Dear Lesher,
+
+
+  please take my answer until Gianluca or some other guru officially answers you.
+
+
+  I've been doing something like you and I use a single pcap session with success. Tested on Linux, Windows and Mac.
+
+
+  Br,
+
+
+  \Carlo
+
+
+  On Thu, Oct 23, 2008 at 6:33 PM, <ceo@triplebit.com> wrote:
+
+    I want to inject UDP packets to the interface in real time. In other words, the program should run endlessly,capturing  the interface and for every input packet(with the right filter), it should establish a packet from this data and send it again to a third address.
+    What is the most aprroprite function for that- the users guide speaks about pcap_sendpacket and pcap_sndqueue_transmit?
+
+    Another question-
+    Does the open function, pcap_open should be called once or twice(once again for the packet send) for the above procedure?
+
+    I. Lesher
+
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081029/417db24f/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct 29 18:31:55 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 29 18:32:10 2008
+Subject: [Winpcap-users] Building packet.dll using Visual C++ 2005 Express
+References: <79afc8c00810271719h61bcc38dja6c84c77e1135453@mail.gmail.com>
+Message-ID: <C427C0308D0546B784CCB2ABBAA13A09@nelson2>
+
+I'm not sure that packet.dll will recompile flawlessly with Visual Studio 2005 (express or not).
+
+However, a couple of months ago I've made available a new build of WinPcap, including the sources, with makefiles for Visual Studio 2005. They should work ok on the express edition as well (but you probably need to install the platform SDK).
+
+The new build is available here
+
+http://www.winpcap.org/install/x64.htm
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Bhairav 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 27, 2008 5:19 PM
+  Subject: [Winpcap-users] Building packet.dll using Visual C++ 2005 Express
+
+
+  Hello All,
+
+
+  I am trying to build Packet.dll according to the directions from the page http://www.winpcap.org/docs/docs_40_2/html/group__compilation.html under the packet.dll section.
+
+
+  As I was unable to get Visual C++ 6.0, I tried using Visual C++ 2005 Express.  According to the directions, I went to the Project folder under the winpcap\packetNtx\Dll folder to load the project.
+
+
+  Before I dwell into all the issues I am running into while trying to build this, I was first wondering if I should be able to use 2005 Express and build a working dll of the packet project.  Has anyone tried this before?
+
+
+  Appreciate any responses.
+
+
+  Thanks,
+  Bhairav
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081029/4c0baee9/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct 29 18:33:33 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 29 18:33:44 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating packets
+	whensniffing
+References: <200810291108.m9TB80Ew031381@staphna2.securesites.net>
+Message-ID: <11D9A497BCB04106B0FAF645458BF2C8@nelson2>
+
+I have no idea. It looks like a bug in the NIC or in its driver (WinPcap does not replicate such packets). Are you using the latest available driver for this NIC?
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Feliciano Chavez 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, October 29, 2008 4:07 AM
+  Subject: [Winpcap-users] My NIC is redirecting/replicating packets whensniffing
+
+
+  Hello,
+
+  I found that my NIC redirects (or replicates) some traffic when in promiscuous mode. I mean, it sends some packets back to the network: The same packet, except for sending its own MAC address instead of the original one. Found it happens most with SIP, ARP, ICMP, I haven't discarded if it happens with another protocols as well.
+
+  My machine runs Windows Vista Bussiness, my NIC is RTL8101.
+
+  The problem happens with Wireshark, but also with WinDump.
+
+  Suggestions?
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081029/c6e34a04/attachment.htm
+From chavezf at tutopia.com  Thu Oct 30 01:44:25 2008
+From: chavezf at tutopia.com (Feliciano Chavez)
+Date: Thu Oct 30 01:44:43 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating packets
+	whensniffing
+Message-ID: <200810300144.m9U1iVoC099648@staphna2.securesites.net>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081030/63f6947e/attachment.htm
+From stan2k08 at gmail.com  Thu Oct 30 01:46:02 2008
+From: stan2k08 at gmail.com (Bhairav)
+Date: Thu Oct 30 01:46:12 2008
+Subject: [Winpcap-users] Building packet.dll using Visual C++ 2005 Express
+In-Reply-To: <C427C0308D0546B784CCB2ABBAA13A09@nelson2>
+References: <79afc8c00810271719h61bcc38dja6c84c77e1135453@mail.gmail.com>
+	<C427C0308D0546B784CCB2ABBAA13A09@nelson2>
+Message-ID: <79afc8c00810291846s399265caje0b4ea0b64957a82@mail.gmail.com>
+
+Hi GV,
+Thank you for your response and a pointer to the new src files.
+
+I have given this a try by opening the Packet.sln project.  I have also
+included the SDK include and lib paths to allow for proper compilation and
+linking.
+
+However, I was wondering if you knew whether there is something special that
+needs to be added to include the afxres.h file.  I don't find it in the
+winpcap source nor in the SDK.  The compilation fails because the version.rc
+file includes afxres.h, but it is no where in the system (may be it is part
+of the non-express VS 2005, but I have no way of verifying that).
+
+Thanks.
+
+On Wed, Oct 29, 2008 at 2:31 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  I'm not sure that packet.dll will recompile flawlessly with Visual Studio
+> 2005 (express or not).
+>
+> However, a couple of months ago I've made available a new build of WinPcap,
+> including the sources, with makefiles for Visual Studio 2005. They should
+> work ok on the express edition as well (but you probably need to install the
+> platform SDK).
+>
+> The new build is available here
+>
+> http://www.winpcap.org/install/x64.htm
+>
+> Have a nice day
+> GV
+>
+>
+>
+> ----- Original Message -----
+> *From:* Bhairav <stan2k08@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Monday, October 27, 2008 5:19 PM
+> *Subject:* [Winpcap-users] Building packet.dll using Visual C++ 2005
+> Express
+>
+> Hello All,
+> I am trying to build Packet.dll according to the directions from the page
+> http://www.winpcap.org/docs/docs_40_2/html/group__compilation.html under
+> the packet.dll section.
+>
+> As I was unable to get Visual C++ 6.0, I tried using Visual C++ 2005
+> Express.  According to the directions, I went to the Project folder under
+> the winpcap\packetNtx\Dll folder to load the project.
+>
+> Before I dwell into all the issues I am running into while trying to build
+> this, I was first wondering if I should be able to use 2005 Express and
+> build a working dll of the packet project.  Has anyone tried this before?
+>
+> Appreciate any responses.
+>
+> Thanks,
+> Bhairav
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081030/2f932863/attachment-0001.htm
+From stan2k08 at gmail.com  Thu Oct 30 03:15:09 2008
+From: stan2k08 at gmail.com (Bhairav)
+Date: Thu Oct 30 03:15:18 2008
+Subject: [Winpcap-users] Building packet.dll using Visual C++ 2005 Express
+In-Reply-To: <79afc8c00810291846s399265caje0b4ea0b64957a82@mail.gmail.com>
+References: <79afc8c00810271719h61bcc38dja6c84c77e1135453@mail.gmail.com>
+	<C427C0308D0546B784CCB2ABBAA13A09@nelson2>
+	<79afc8c00810291846s399265caje0b4ea0b64957a82@mail.gmail.com>
+Message-ID: <79afc8c00810292015l6a5cb535h11786f8c4751d237@mail.gmail.com>
+
+Hi GV,
+Never mind.  I missed a small detail.  It should be Platform SDK :).  I was
+using some other type of the SDK.
+
+Once I installed the Platform SDK, I was able to build and generate the
+Packet.dll file.  (There was an error during the build though -- about the
+system not being able to find the specified path, but that didn't stop the
+dll from getting generated).
+
+Now the whole reason for my trying to build this (and you might recognize me
+as one who sent an email to winppcap-bugs originally), was to see why when I
+have more than a certain number of IPv6 addresses, winpcap was not able to
+print out any of the interfaces when executing the windump command.  I'll go
+ahead and detail my findings to that thread in case it helps fixing the
+issue faster.
+
+Thanks,
+Bhairav
+
+
+On Wed, Oct 29, 2008 at 9:46 PM, Bhairav <stan2k08@gmail.com> wrote:
+
+> Hi GV,
+> Thank you for your response and a pointer to the new src files.
+>
+> I have given this a try by opening the Packet.sln project.  I have also
+> included the SDK include and lib paths to allow for proper compilation and
+> linking.
+>
+> However, I was wondering if you knew whether there is something special
+> that needs to be added to include the afxres.h file.  I don't find it in the
+> winpcap source nor in the SDK.  The compilation fails because the version.rc
+> file includes afxres.h, but it is no where in the system (may be it is part
+> of the non-express VS 2005, but I have no way of verifying that).
+>
+> Thanks.
+>
+> On Wed, Oct 29, 2008 at 2:31 PM, Gianluca Varenni <
+> gianluca.varenni@cacetech.com> wrote:
+>
+>>  I'm not sure that packet.dll will recompile flawlessly with Visual
+>> Studio 2005 (express or not).
+>>
+>> However, a couple of months ago I've made available a new build of
+>> WinPcap, including the sources, with makefiles for Visual Studio 2005. They
+>> should work ok on the express edition as well (but you probably need to
+>> install the platform SDK).
+>>
+>> The new build is available here
+>>
+>> http://www.winpcap.org/install/x64.htm
+>>
+>> Have a nice day
+>> GV
+>>
+>>
+>>
+>> ----- Original Message -----
+>> *From:* Bhairav <stan2k08@gmail.com>
+>> *To:* winpcap-users@winpcap.org
+>> *Sent:* Monday, October 27, 2008 5:19 PM
+>> *Subject:* [Winpcap-users] Building packet.dll using Visual C++ 2005
+>> Express
+>>
+>> Hello All,
+>> I am trying to build Packet.dll according to the directions from the page
+>> http://www.winpcap.org/docs/docs_40_2/html/group__compilation.html under
+>> the packet.dll section.
+>>
+>> As I was unable to get Visual C++ 6.0, I tried using Visual C++ 2005
+>> Express.  According to the directions, I went to the Project folder under
+>> the winpcap\packetNtx\Dll folder to load the project.
+>>
+>> Before I dwell into all the issues I am running into while trying to build
+>> this, I was first wondering if I should be able to use 2005 Express and
+>> build a working dll of the packet project.  Has anyone tried this before?
+>>
+>> Appreciate any responses.
+>>
+>> Thanks,
+>> Bhairav
+>>
+>> ------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081030/3e9bbcbb/attachment.htm
+From sysjhy at langate.gsu.edu  Thu Oct 30 03:53:46 2008
+From: sysjhy at langate.gsu.edu (Jim Young)
+Date: Thu Oct 30 03:53:56 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating
+	packetswhensniffing
+In-Reply-To: <200810300144.m9U1iVoC099648@staphna2.securesites.net>
+References: <200810300144.m9U1iVoC099648@staphna2.securesites.net>
+Message-ID: <4908F788.9199.0087.0@langate.gsu.edu>
+
+Hello Feliciano,
+
+>>> Feliciano Chavez <chavezf@tutopia.com> 2008-10-29 20:44 >>>
+> I tested today on another machines, and saw the same malfunction.
+> My Toshiba Laptop runs Windows Vista Business English, SP1. 
+> WinPcap 4.0.2 installed when installed Wireshark (I updated 
+> Wireshark yesterday, but the problem have been happening 
+> time ago, but I didn't realized the problem until now). NIC = RTL8101.
+> Today, I installed the latest Wireshark on 6 IBM PC's, and 
+> found the same replicating issue when sniffing (with Wireshark) 
+> on them (copy of the packet received, but with their own MAC 
+> instead of the original one). The IBM PC's are running either 
+> Windows NT 2000 spanish or XP Professional (if you need the 
+> exact info I can go back and check) . 
+> The NPF service used for sniffing without administrator privileges 
+> isn't activated.
+> Ideas?
+
+Regarding this problem, I've taken a look at the trace files you 
+included with bug report # 3003 that you initially submitted to 
+Wireshark Bug Database:
+
+   https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=3003 
+
+I saw a couple of curious items in the first trace you attached.   
+
+You reported that you have a linksys router at 192.168.14.1.  But if 
+you look at the Wireshark's ethernet endpoints report, you actually 
+appear to have two (2) devices with Cisco/Linksys mac addresses 
+on your LAN segment (one at 192.168.14,1, the other at 
+192.168.14.137). You also appear to have two hosts:
+
+Cisco-Li_4b:a4:03	(00:1d:7e:4b:a4:03)	192.168.14.1
+Cisco-Li_b6:f7:31	(00:18:39:b6:f7:31)	192.168.14.137
+Grandstr_06:8a:80	(00:0b:82:06:8a:80)	192.168.14.109
+QuantaCo_0b:10:74 (00:1e:68:0b:10:74)	192.168.14.111
+
+The most curious thing to me is that there are ICMP redirect frames 
+generated from your machine (00:1e:68:0b:10:74).  You can easily 
+display these frames with the Wireshark display filter:
+
+   icmp.type==5
+
+In some ways it appears that this machine is actively attempting 
+to get a copy of each packet sent on the segment.  I'm guessing
+you are seeing two copies of each frame because the various 
+systems first send the frame directly to your system's specific 
+MAC address (in response to the ICMP redirects), then your 
+system forwards a copy of the same frame but this time with 
+the real destination MAC addresses.
+
+The question is WHY your workstation would be sending these 
+ICMP redirects?
+
+If you are interested in knowing more about ICMP redirects you 
+can check out the following:
+
+When Are ICMP Redirects Sent?
+  http://www.cisco.com/en/US/tech/tk365/technologies_tech_note09186a0080094702.shtml 
+
+ICMP Redirect Message
+  http://en.wikipedia.org/wiki/ICMP_Redirect_Message 
+
+Explanation of ICMP Redirect Behavior
+  http://support.microsoft.com/kb/195686 
+
+Here are some things to look at (in no particular order):
+
+Are you running any type of VPN software on these machines?
+
+Do you have multiple NIC cards installed and enabled in these
+machines (i.e. wireless and wired)?  
+
+Have you accidentally enabled bridging or some type of routing 
+services on these machines?
+
+Do you have any type of virtual machine software running on
+these machines?
+
+Is there any type of common third party application installed
+on these machines (besides WinPcap/Wireshark)?
+
+Answering yes to any of these questions may lead you to the 
+source.
+
+I hope you find this info useful.
+
+Jim Y.
+
+
+From chavezf at tutopia.com  Thu Oct 30 11:59:15 2008
+From: chavezf at tutopia.com (Feliciano Chavez)
+Date: Thu Oct 30 11:59:28 2008
+Subject: [Winpcap-users] My NIC is
+	redirecting/replicating	packetswhensniffing
+Message-ID: <200810301159.m9UBxLRq046840@staphna2.securesites.net>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081030/305dc977/attachment.html
+From fish at infidels.org  Thu Oct 30 13:45:26 2008
+From: fish at infidels.org (Fish)
+Date: Thu Oct 30 13:45:52 2008
+Subject: [Winpcap-users] My NIC is
+	redirecting/replicatingpacketswhensniffing
+In-Reply-To: <4908F788.9199.0087.0@langate.gsu.edu>
+Message-ID: <AKEJIBFKNDDGJNADIGBDEEDPHIAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Jim Young wrote:
+
+<snip>
+> The question is WHY your workstation would be sending these 
+> ICMP redirects?
+<snip>
+
+You might also want to check whether you (either accidentally or on
+purpose) have "IP Forwarding" (i.e. "IP Routing") enabled on your
+Windows host:
+
+   ipconfig -all
+
+     Windows IP Configuration
+
+        Host Name . . . . . . . . : foobar2
+        Primary Dns Suffix  . . . :
+        Node Type . . . . . . . . : Hybrid
+        IP Routing Enabled. . . . : No    <<<<  look here  <<<<
+        WINS Proxy Enabled. . . . : No
+
+        ...<snip>...
+
+
+Check the following registry entry:
+
+  [HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters]
+  "IPEnableRouter"="0"
+
+If "IPEnableRouter" is set to "1", then IP Routing is enabled. If you
+don't need it, disable it (set it to "0").
+
+(But if you have a real router on your network then why would you
+ever want IP Routing enabled?!)
+
+- -- 
+"Fish" (David B. Trout) - fish@softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSQm6dUj11/TE7j4qEQKxmwCfYjwQ/jgC97L9MDKkAdnIoCAXmEgAoMpj
+vsK8YVnkrAPju/AfTxejJU24
+=gZVC
+-----END PGP SIGNATURE-----
+
+From chavezf at tutopia.com  Thu Oct 30 16:47:08 2008
+From: chavezf at tutopia.com (Feliciano Chavez)
+Date: Thu Oct 30 16:47:20 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating packets when
+	sniffing
+Message-ID: <200810301647.m9UGlG9Y040751@staphna2.securesites.net>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081030/6325bee2/attachment.htm
+From SYSJHY at langate.gsu.edu  Thu Oct 30 17:11:19 2008
+From: SYSJHY at langate.gsu.edu (Jim Young)
+Date: Thu Oct 30 17:11:36 2008
+Subject: [Winpcap-users] My NIC is redirecting/replicating packets
+	whensniffing
+In-Reply-To: <200810301647.m9UGlG9Y040751@staphna2.securesites.net>
+References: <200810301647.m9UGlG9Y040751@staphna2.securesites.net>
+Message-ID: <4909B277020000870008A92D@mailsrv4.gsu.edu>
+
+Hello Feliciano ,
+
+>>On Jue Oct 30 9:45 , 'Fish' <fish@infidels.org> sent:
+>> You might also want to check whether you (either accidentally or on
+>> purpose) have "IP Forwarding" (i.e. "IP Routing") enabled on your
+>> Windows host:
+> Feliciano Chavez <chavezf@tutopia.com> 10/30/08 12:47 PM >>>
+> 
+> Hello,
+> Fixed!
+> I enabled that switch time ago to do routing labs.
+> Now I realize, thanks to your tip, that it confuses the NIC when doing sniffing in promiscuous mode.
+> FAQ worthy? I don't know if you run some sort of knowledge base, but now we know.
+> Note: in Vista is not enough to reset the PC when changing that. You have to power it off an then on in order to take effect.
+
+Congratulations.
+
+I don't think it was the NIC that was confused, we were! ;-)
+
+It's unlikely that using promiscuous mode for packet capture would 
+really have any bearing on this.  I suspect your system(s) have 
+been doing this (ICMP redirects) ever since you enabled the hosts's 
+"IP Forwarding" feature.  In this case having this feature enabled didn't 
+seem to stop the packets from getting to their final destination, it simply 
+forced an extra, and unnessary, hop/relay in the path.
+
+A "netstat -r" command to display the system's routing table would
+probably have helped identify that the system was routing.
+
+Best regards,
+
+Jim Y.
+
+
+
+
+
+
+
+

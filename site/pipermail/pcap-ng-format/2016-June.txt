@@ -1,0 +1,756 @@
+From guy at alum.mit.edu  Wed Jun  1 01:10:01 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 31 May 2016 18:10:01 -0700
+Subject: [pcap-ng-format] "Hardware, OS,
+	User application" - separate options for "what did the capture?"
+	and "what's processed the file"?
+In-Reply-To: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+Message-ID: <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+
+On May 30, 2016, at 11:35 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> If a capture is done, it might be useful to record, for the machine to which the physical interface on which the capture was done is attached:
+> 
+> 	the hardware of that machine;
+> 
+> 	the OS that machine is running;
+> 
+> 	the application that did the capturing;
+> 
+> if they are available.
+
+Given the existence of tools that merge capture files, no guarantee can be made that any option in the Section Header Block will reflect "the machine on which the capture was done", so:
+
+	1) programs shouldn't report the shb_hardware, shb_os, or shb_userappl options as pertaining to the machine on which the capture was done (yes, Wireshark does that, and, yes, it should stop doing so);
+
+	2) we should have IDB options for both the machine on which the capturing application was run and the machine to which the interfaces on which the captures were done was attached - the latter should probably be omitted if the interface is local;
+
+	3) programs that merge captures should probably only copy over shb_hardware, shb_os, and shb_userappl options from the input files if the values are the same in all files - and that raises questions about merging multi-section files.
+
+So I'd vote for adding to the IDB:
+
+	if_hardware - the hardware on the machine doing the capturing and writing the capture file;
+
+	if_userappl - the application running on that machine;
+
+with if_os specified as being the OS running on that machine, and also adding
+
+	if_remote_hardware - the hardware on the machine to which the interface is attached;
+
+	if_remote_os - the OS running on that machine (if any);
+
+	if_remote_userappl - the capturing from that interface and sending packets over the wire (e.g., rpcapd);
+
+along with
+
+	if_interface_hw - a hardware-level description of the adapter on which the capture is being done (local adapter for a local machine, remote adapter for a remote machine).
+
+The current description of the SHB options in question speaks of them as being for the {hardware,OS,application} "used to create the section", which, arguably, means that, in a merged capture, it should refer to the hardware and OS on which the merging program was run and the merging application itself.
+
+Whether editing a capture, by removing packets, adding/removing/changing comments, etc. should result in the SHB options being removed or changed is another question; my inclination is "no".
+
+From jasper at packet-foo.com  Wed Jun  1 09:50:40 2016
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Wed, 1 Jun 2016 11:50:40 +0200
+Subject: [pcap-ng-format] "Hardware, OS,
+ User application" - separate options for "what did the capture?"
+ and "what's processed the file"?
+In-Reply-To: <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu> 
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+Message-ID: <141747430.20160601115040@packet-foo.com>
+
+Hi,
+
+>> If a capture is done, it might be useful to record, for the machine to which the physical interface on which the capture was done is attached:
+>> 
+>>       the hardware of that machine;
+>> 
+>>       the OS that machine is running;
+>> 
+>>       the application that did the capturing;
+>> 
+>> if they are available.
+
+I agree.
+
+> Given the existence of tools that merge capture files, no guarantee
+> can be made that any option in the Section Header Block will reflect
+> "the machine on which the capture was done", so:
+
+>         1) programs shouldn't report the shb_hardware, shb_os, or
+> shb_userappl options as pertaining to the machine on which the
+> capture was done (yes, Wireshark does that, and, yes, it should stop doing so);
+
+Make sense to me; this is a change that requires increasing the minor
+version number I guess. Minor, because it's just in the options, which
+shouldn't break any reading process. But significant enough to
+indicate a difference to 1.0.
+
+>         2) we should have IDB options for both the machine on which
+> the capturing application was run and the machine to which the
+> interfaces on which the captures were done was attached - the latter
+> should probably be omitted if the interface is local;
+
+I think adding if_remote_* should be done only if it is in fact a
+remote capture.
+
+>         3) programs that merge captures should probably only copy
+> over shb_hardware, shb_os, and shb_userappl options from the input
+> files if the values are the same in all files - and that raises
+> questions about merging multi-section files.
+
+Multi-section is always a problem, but at this moment I have only ever
+heard of one use case for them, and that was with identical SHBs as
+far as I remember. So we can probably ignore this for now.
+
+> So I'd vote for adding to the IDB:
+
+>         if_hardware - the hardware on the machine doing the
+> capturing and writing the capture file;
+
+>         if_userappl - the application running on that machine;
+
+> with if_os specified as being the OS running on that machine, and also adding
+
+>         if_remote_hardware - the hardware on the machine to which the interface is attached;
+
+>         if_remote_os - the OS running on that machine (if any);
+
+>         if_remote_userappl - the capturing from that interface and
+> sending packets over the wire (e.g., rpcapd);
+
+> along with
+
+>         if_interface_hw - a hardware-level description of the
+> adapter on which the capture is being done (local adapter for a
+> local machine, remote adapter for a remote machine).
+
+Sounds good to me - we should try to have a unique identifier per
+interface (the MAC/hardware address?) so that merge routines can have
+a chance to know that two interfaces in two different files/sections are
+actually (or at least "most likely") one and the same. Otherwise we'll
+end up with merged files containing sometimes hundreds of IDBs.
+
+> The current description of the SHB options in question speaks of
+> them as being for the {hardware,OS,application} "used to create the
+> section", which, arguably, means that, in a merged capture, it
+> should refer to the hardware and OS on which the merging program was
+> run and the merging application itself.
+
+> Whether editing a capture, by removing packets,
+> adding/removing/changing comments, etc. should result in the SHB
+> options being removed or changed is another question; my inclination is "no".
+
+I agree, they shouldn't change the SHB except it is intended to do
+just that. Normal packet/comment editing shouldn't touch it.
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3283 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160601/974c8be5/attachment.bin>
+
+From alexis.lagoutte at gmail.com  Wed Jun  1 13:59:35 2016
+From: alexis.lagoutte at gmail.com (Alexis La Goutte)
+Date: Wed, 1 Jun 2016 15:59:35 +0200
+Subject: [pcap-ng-format] "Hardware, OS,
+ User application" - separate options for "what did the capture?"
+ and "what's processed the file"?
+In-Reply-To: <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+Message-ID: <CAHzrgZmzEUEm-PMELnfitF9W7bzM5hYskdtLoqQML_ao=YBw3Q@mail.gmail.com>
+
+Hi,
+
+On Wed, Jun 1, 2016 at 3:10 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> On May 30, 2016, at 11:35 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>
+> > If a capture is done, it might be useful to record, for the machine to
+> which the physical interface on which the capture was done is attached:
+> >
+> >       the hardware of that machine;
+> >
+> >       the OS that machine is running;
+> >
+> >       the application that did the capturing;
+> >
+> > if they are available.
+>
+> Given the existence of tools that merge capture files, no guarantee can be
+> made that any option in the Section Header Block will reflect "the machine
+> on which the capture was done", so:
+>
+>         1) programs shouldn't report the shb_hardware, shb_os, or
+> shb_userappl options as pertaining to the machine on which the capture was
+> done (yes, Wireshark does that, and, yes, it should stop doing so);
+>
+>         2) we should have IDB options for both the machine on which the
+> capturing application was run and the machine to which the interfaces on
+> which the captures were done was attached - the latter should probably be
+> omitted if the interface is local;
+>
+>         3) programs that merge captures should probably only copy over
+> shb_hardware, shb_os, and shb_userappl options from the input files if the
+> values are the same in all files - and that raises questions about merging
+> multi-section files.
+>
+> So I'd vote for adding to the IDB:
+>
+>         if_hardware - the hardware on the machine doing the capturing and
+> writing the capture file;
+>
+>         if_userappl - the application running on that machine;
+>
+> with if_os specified as being the OS running on that machine, and also
+> adding
+>
+>         if_remote_hardware - the hardware on the machine to which the
+> interface is attached;
+>
+>         if_remote_os - the OS running on that machine (if any);
+>
+>         if_remote_userappl - the capturing from that interface and sending
+> packets over the wire (e.g., rpcapd);
+>
+I don't like _remote_ it is not possible to use _capture_ or other name ?
+
+>
+> along with
+>
+>         if_interface_hw - a hardware-level description of the adapter on
+> which the capture is being done (local adapter for a local machine, remote
+> adapter for a remote machine).
+>
+> The current description of the SHB options in question speaks of them as
+> being for the {hardware,OS,application} "used to create the section",
+> which, arguably, means that, in a merged capture, it should refer to the
+> hardware and OS on which the merging program was run and the merging
+> application itself.
+>
+> Whether editing a capture, by removing packets, adding/removing/changing
+> comments, etc. should result in the SHB options being removed or changed is
+> another question; my inclination is "no".
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160601/b81fddad/attachment.html>
+
+From guy at alum.mit.edu  Wed Jun  1 19:24:51 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 1 Jun 2016 12:24:51 -0700
+Subject: [pcap-ng-format] "Hardware, OS,
+	User application" - separate options for "what did the capture?"
+	and "what's processed the file"?
+In-Reply-To: <CAHzrgZmzEUEm-PMELnfitF9W7bzM5hYskdtLoqQML_ao=YBw3Q@mail.gmail.com>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+ <CAHzrgZmzEUEm-PMELnfitF9W7bzM5hYskdtLoqQML_ao=YBw3Q@mail.gmail.com>
+Message-ID: <AF07ADE3-B09B-47CB-B067-17A8EA29B007@alum.mit.edu>
+
+On Jun 1, 2016, at 6:59 AM, Alexis La Goutte <alexis.lagoutte at gmail.com> wrote:
+
+> On Wed, Jun 1, 2016 at 3:10 AM, Guy Harris <guy at alum.mit.edu> wrote:
+> 
+>> So I'd vote for adding to the IDB:
+>> 
+>>         if_hardware - the hardware on the machine doing the capturing and writing the capture file;
+>> 
+>>         if_userappl - the application running on that machine;
+>> 
+>> with if_os specified as being the OS running on that machine, and also adding
+>> 
+>>         if_remote_hardware - the hardware on the machine to which the interface is attached;
+>> 
+>>         if_remote_os - the OS running on that machine (if any);
+>> 
+>>         if_remote_userappl - the capturing from that interface and sending packets over the wire (e.g., rpcapd);
+> 
+> I don't like _remote_ it is not possible to use _capture_ or other name ? 
+
+Those fields would only be present if the capture was remote; for a local capture, "the machine doing the capturing and writing the capture file" and "the machine to which the interface is attached" are the same machine, so there'd be no point in providing the if_remote_ fields.
+
+if_capture_ doesn't clearly indicate which of those two machines it is.  Do you have another suggestion that makes it clearer that they're referring to the second of those two machines?
+
+From guy at alum.mit.edu  Thu Jun  2 00:22:12 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 1 Jun 2016 17:22:12 -0700
+Subject: [pcap-ng-format] "Hardware, OS,
+	User application" - separate options for "what did the capture?"
+	and "what's processed the file"?
+In-Reply-To: <141747430.20160601115040@packet-foo.com>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+ <141747430.20160601115040@packet-foo.com>
+Message-ID: <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+
+On Jun 1, 2016, at 2:50 AM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+>> Given the existence of tools that merge capture files, no guarantee
+>> can be made that any option in the Section Header Block will reflect
+>> "the machine on which the capture was done", so:
+> 
+>>        1) programs shouldn't report the shb_hardware, shb_os, or
+>> shb_userappl options as pertaining to the machine on which the
+>> capture was done (yes, Wireshark does that, and, yes, it should stop doing so);
+> 
+> Make sense to me; this is a change that requires increasing the minor
+> version number I guess. Minor, because it's just in the options, which
+> shouldn't break any reading process. But significant enough to
+> indicate a difference to 1.0.
+
+The spec, at least as far back as the version on the WinPcap site:
+
+	https://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html#sectionshb
+
+describes them as descriptions of the {hardware, OS, application} "used to create this section", which is somewhat ambiguous - does "create this section" refer to the creation of the very first pcapng file with the packets in the file, or the creation of the file that's currently being read?
+
+If it's the first of those, then:
+
+	*if* the file was created by a capture program, they refer to the machine on which the capture was done;
+
+	if the file was created by fuzzing a pcapng file, it's not clear whether it's appropriate to preserve that information, as that's not the data that was captured.
+
+	if the file was created by otherwise processing a non-pcapng file without that information (simple conversion, filtering out packets, anonymizing) and writing a pcapng file (text2pcap, editcap), then it's impossible for them to refer to the machine on which the capture was done, so either we can't record that the file was created by the program in question or we need to interpret as "created by" as not necessarily meaning "captured by";
+
+	if it was created *ab initio* (randpkt), it obviously can't refer to the machine on which the capture was done, as no capture was done;
+
+	if the file was created by merging multiple pcapng files, there isn't necessary *a* machine on which the capture was done.
+
+If it's the second of those, then it obviously won't necessarily be information about the machine on which the packets were captured.
+
+Another idea I had:
+
+Have the options in question refer to the machine that "originated" the packets, with "originating" referring to capturing, or generating (e.g., randpkt), the packet data - this means that programs such as tcpdump (a future version that can write pcapng files), dumpcap, randpkt, etc. would be the only programs setting them, and text2pcap, editcap, etc. would *not* add or change those options.
+
+Have a "merged from" option, containing a set of "merge ID" values (which could be just integral indices), one for each of the files from which the merge is done.
+
+Have "merged-from identifier" options, corresponding to shb_hardware, shb_os, and shb_userappl, with a "merge ID" followed by a UTF-8 string.
+
+The merging program would add a "merged from" option and, for any shb_hardware, shb_os, and shb_userappl options found in the input files, write the string values out as shb_mergedfrom_hardware, shb_mergedfrom_os, and shb_mergedfrom_userappl options with the appropriate "merge ID" values.
+
+We could also have a "merge ID" option for the IDB, so that the merging program would, if it doesn't combine IDBs, tag the copied-over IDBs with the "merge ID" corresponding to the file from which the IDB was taken.  If it *does* combine IDBs, it could give a combined IDB multiple "merge ID"s.
+
+With that, we wouldn't need the if_remote_ options - but we probably would want the if_hardware, if_interface_hw, and if_userappl options, all of which, along with if_os, refer to the machine to which the adapter is attached.
+
+>>        if_interface_hw - a hardware-level description of the
+>> adapter on which the capture is being done (local adapter for a
+>> local machine, remote adapter for a remote machine).
+> 
+> Sounds good to me - we should try to have a unique identifier per
+> interface (the MAC/hardware address?) so that merge routines can have
+> a chance to know that two interfaces in two different files/sections are
+> actually (or at least "most likely") one and the same. Otherwise we'll
+> end up with merged files containing sometimes hundreds of IDBs.
+
+Yes, programs should try to provide a MAC address, although:
+
+	1) there really need to be libpcap/WinPcap APIs to make this easier (it's on my to-do list);
+
+	2) not all interfaces have MAC addresses (such as PPP and loopback interfaces);
+
+	3) that raises the question of what to do if you have two interfaces with 00:fa:11:de:ad:00, one named "en0" and one named "en1" - presumably you don't merge them, even though they're probably the same interface, just renamed (this is unlikely on NT 5 and later, as they assign UUIDs to interfaces and the UUID is part of the interface name, but it could happen on UN*Xes if interfaces are added and removed over time, depending on how interface unit numbers are assigned).
+
+>> The current description of the SHB options in question speaks of
+>> them as being for the {hardware,OS,application} "used to create the
+>> section", which, arguably, means that, in a merged capture, it
+>> should refer to the hardware and OS on which the merging program was
+>> run and the merging application itself.
+> 
+>> Whether editing a capture, by removing packets,
+>> adding/removing/changing comments, etc. should result in the SHB
+>> options being removed or changed is another question; my inclination is "no".
+> 
+> I agree, they shouldn't change the SHB except it is intended to do
+> just that. Normal packet/comment editing shouldn't touch it.
+
+So what about changing packet *contents*, by fuzzing or anonymization?
+
+Should we have additional SHB options to handle processing of that sort?
+
+Should we also have options to handle creation of pcapng files from sources that don't include capture-machine information?
+
+Do we need, in those cases, to give anything other than the application doing the processing/creation?  The hardware and OS would probably not be of interest to the user - they'd probably mainly be interesting only if somebody's trying to debug the writer of the file - so maybe we could just have shb_userappl equivalents for those.
+
+From guy at alum.mit.edu  Thu Jun  2 03:03:49 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 1 Jun 2016 20:03:49 -0700
+Subject: [pcap-ng-format] TODO in pcap-ng specifications
+In-Reply-To: <500EA7EE.5070201@flane.de>
+References: <500EA7EE.5070201@flane.de>
+Message-ID: <D321A6C3-85DA-407E-A30C-1AE168B4574D@alum.mit.edu>
+
+On Jul 24, 2012, at 6:49 AM, Jasper Bongertz <jasper.bongertz at flane.de> wrote:
+
+> I've just spent a little time in the specs and searched for all TODOs to
+> see what can be done about them. I have created a text document with my
+> thoughts, and maybe some of you can take a look at it and we can start a
+> discussion about it to get things going.
+> 
+> If nobody disagrees I will replace the simple TODO items (for the
+> examples mostly) in the SVN sometime end of this week.
+
+OK, for the options we have, from the TODO list:
+
+opt_endofopt		only once, if at all
+opt_comment		multiple
+shb_hardware		multiple  
+shb_os			multiple
+shb_userappl		multiple
+if_name			once
+if_description		once
+if_IPv4addr		multiple
+if_IPv6addr		multiple
+if_MACaddr		once
+if_EUIaddr		once
+if_speed		once
+if_tsresol		once
+if_tzone		once
+if_filter		once
+if_os			once
+if_fcslen		once
+if_tsoffset 		once
+epb_flags		once
+epb_hash		once
+epb_dropcount		once
+pack_flags		once
+pack_hash		once
+ns_dnsname		multiple
+ns_dnsIP4addr		multiple
+ns_dnsIP6addr		multiple
+isb_starttime		once
+isb_endtime		once
+isb_ifrecv		once
+isb_ifdrop		once
+isb_filteraccept	once
+isb_osdrop		once
+isb_usrdeliv		once
+
+I've added a "Multiple allowed?" column to the tables of options, and filled it in.  Most of them agree with the above, except for:
+
+	shb_hardware		multiple  
+	shb_os			multiple
+	shb_userappl		multiple
+
+For those, I put "no" in - if the capture isn't the result of a merger, they should record information about the machine on which the capture was done, leaving out subsequent processing, and, if it *is* the result of a merger, we need more information than just a list of those values, we need to indicate which hardware/os/userappl combinations belong to which of the input files.
+
+See my "merge IDs" option proposal in another thread.
+
+	ns_dnsname		multiple
+	ns_dnsIP4addr		multiple
+	ns_dnsIP6addr		multiple
+
+For those, I put "no" in - if the name/address pairings in the capture come from multiple different servers, there should be multiple NRBs, one for each server.  That way, there's an indication of which server provided which addresses.
+
+Perhaps there could be multiple addresses, if the server has multiple IP addresses, but only one name - and if the different addresses actually correspond to different servers, all given the same name, perhaps even there there should be different NRBs.
+
+	epb_hash		once
+	pack_hash		once
+
+For those, I put "yes" in - there could be multiple hashes for a packet, computed with different hash algorithms.
+
+In addition, multiple custom options are allowed; we can't specify policy for an escape hatch....
+
+From guy at alum.mit.edu  Thu Jun  2 03:54:40 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 1 Jun 2016 20:54:40 -0700
+Subject: [pcap-ng-format] TODO in pcap-ng specifications
+In-Reply-To: <D321A6C3-85DA-407E-A30C-1AE168B4574D@alum.mit.edu>
+References: <500EA7EE.5070201@flane.de>
+ <D321A6C3-85DA-407E-A30C-1AE168B4574D@alum.mit.edu>
+Message-ID: <3E9CF510-5ECE-43F7-84D5-E00DB95BA1EB@alum.mit.edu>
+
+On Jun 1, 2016, at 8:03 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+So, thinking about the "what does a reader do if there's more than one instance of a "only once" option" - and "should there be an "only once" restriction for these":
+
+For most of them, we can allow readers to pick an arbitrary one of the instances and use it; is there any need to specify "pick the first" or "pick the last", or even to allow any choice but to require that the reader document it?
+
+> On Jul 24, 2012, at 6:49 AM, Jasper Bongertz <jasper.bongertz at flane.de> wrote:
+> 
+>> I've just spent a little time in the specs and searched for all TODOs to
+>> see what can be done about them. I have created a text document with my
+>> thoughts, and maybe some of you can take a look at it and we can start a
+>> discussion about it to get things going.
+>> 
+>> If nobody disagrees I will replace the simple TODO items (for the
+>> examples mostly) in the SVN sometime end of this week.
+> 
+> OK, for the options we have, from the TODO list:
+> 
+> opt_endofopt		only once, if at all
+
+You won't even see subsequent instances, as you'll stop processing when you see the first one.
+
+> if_name			once
+> if_description		once
+
+Is there any need to leave open the possibility of multiple names and descriptions - for example, if the interface changes its name or description in the middle of the capture?
+
+Or should we just leave it as "once"?
+
+> if_speed		once
+
+What about interfaces capable of multiple speeds?
+
+For Ethernet, that's unlikely to be an issue, as I don't think the speed would change unless you unplugged from one network and plugged into a different one, and those would probably be done as separate captures.
+
+For 802.11, however, I think the speed can change if, for example, some machine that's dragging the network's speed down leaves the network; can, for example, an 11b/g network switch from 11 Mb/s to 54 Mb/s if the last 11b client leaves?
+
+> if_tzone		once
+
+I guess the time zone could change in the middle of a capture - but for this to be useful, you'd need an Interface Update Block, inserted into the capture at the point where the time zone changes, so you know which time stamps were done in which time zone.
+
+That might be the way to handle other interface properties that change over time - such as if_name, if_description, and if_speed.
+
+> 	ns_dnsname		multiple
+> 	ns_dnsIP4addr		multiple
+> 	ns_dnsIP6addr		multiple
+> 
+> For those, I put "no" in - if the name/address pairings in the capture come from multiple different servers, there should be multiple NRBs, one for each server.  That way, there's an indication of which server provided which addresses.
+> 
+> Perhaps there could be multiple addresses, if the server has multiple IP addresses, but only one name - and if the different addresses actually correspond to different servers, all given the same name, perhaps even there there should be different NRBs.
+
+For those, the reader should be prepared to handle multiple instances - *but* if there's more than one DNS server {host name, IPv4 address, IPv6 address}, it should *not* associate any particular host name/address entry with any of the DNS servers, were it to do so for NRBs with only one {host name, IPv4 address, IPv6 address}.
+
+From anders.broman at ericsson.com  Thu Jun  2 04:33:08 2016
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Thu, 2 Jun 2016 04:33:08 +0000
+Subject: [pcap-ng-format] "Hardware, OS,
+ User application" - separate options for "what did the capture?"
+ and "what's processed the file"?
+In-Reply-To: <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+ <141747430.20160601115040@packet-foo.com>
+ <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+Message-ID: <im0u8hc8ko0gujs77gmmiqul.1464841826791@email.android.com>
+
+
+
+Skickat fr?n min Sony Xperia?-smartphone
+
+---- Guy Harris skrev ----
+
+> On Jun 1, 2016, at 2:50 AM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+>
+> >> Given the existence of tools that merge capture files, no guarantee
+> >> can be made that any option in the Section Header Block will reflect
+> >> "the machine on which the capture was done", so:
+> >
+> >> 1) programs shouldn't report the shb_hardware, shb_os, or
+> >> shb_userappl options as pertaining to the machine on which the
+> >> capture was done (yes, Wireshark does that, and, yes, it should stop doing so);
+> >
+> > Make sense to me; this is a change that requires increasing the minor
+> > version number I guess. Minor, because it's just in the options, which
+> > shouldn't break any reading process. But significant enough to
+> > indicate a difference to 1.0.
+>
+> The spec, at least as far back as the version on the WinPcap site:
+>
+> https://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html#sectionshb
+>
+> describes them as descriptions of the {hardware, OS, application} "used to create this section", which is somewhat ambiguous - does "create this section" refer to the creation of the very first pcapng file with the packets in the file, or the creation of the file that's currently being read?
+>
+> If it's the first of those, then:
+>
+> *if* the file was created by a capture program, they refer to the machine on which the capture was done;
+>
+> if the file was created by fuzzing a pcapng file, it's not clear whether it's appropriate to preserve that information, as that's not the data that was captured.
+>
+> if the file was created by otherwise processing a non-pcapng file without that information (simple conversion, filtering out packets, anonymizing) and writing a pcapng file (text2pcap, editcap), then it's impossible for them to refer to the machine on which the capture was done, so either we can't record that the file was created by the program in question or we need to interpret as "created by" as not necessarily meaning "captured by";
+>
+> if it was created *ab initio* (randpkt), it obviously can't refer to the machine on which the capture was done, as no capture was done;
+>
+> if the file was created by merging multiple pcapng files, there isn't necessary *a* machine on which the capture was done.
+>
+> If it's the second of those, then it obviously won't necessarily be information about the machine on which the packets were captured.
+>
+> Another idea I had:
+>
+> Have the options in question refer to the machine that "originated" the packets, with "originating" referring to capturing, or generating (e.g., randpkt), the packet data - this means that programs such as tcpdump (a future version that can write pcapng files), dumpcap, randpkt, etc. would be the only programs setting them, and text2pcap, editcap, etc. would *not* add or change those options.
+>
+> Have a "merged from" option, containing a set of "merge ID" values (which could be just integral indices), one for each of the files from which the merge is done.
+>
+> Have "merged-from identifier" options, corresponding to shb_hardware, shb_os, and shb_userappl, with a "merge ID" followed by a UTF-8 string.
+>
+> The merging program would add a "merged from" option and, for any shb_hardware, shb_os, and shb_userappl options found in the input files, write the string values out as shb_mergedfrom_hardware, shb_mergedfrom_os, and shb_mergedfrom_userappl options with the appropriate "merge ID" values.
+>
+> We could also have a "merge ID" option for the IDB, so that the merging program would, if it doesn't combine IDBs, tag the copied-over IDBs with the "merge ID" corresponding to the file from which the IDB was taken. If it *does* combine IDBs, it could give a combined IDB multiple "merge ID"s.
+>
+> With that, we wouldn't need the if_remote_ options - but we probably would want the if_hardware, if_interface_hw, and if_userappl options, all of which, along with if_os, refer to the machine to which the adapter is attached.
+>
+> >> if_interface_hw - a hardware-level description of the
+> >> adapter on which the capture is being done (local adapter for a
+> >> local machine, remote adapter for a remote machine).
+> >
+> > Sounds good to me - we should try to have a unique identifier per
+> > interface (the MAC/hardware address?) so that merge routines can have
+> > a chance to know that two interfaces in two different files/sections are
+> > actually (or at least "most likely") one and the same. Otherwise we'll
+> > end up with merged files containing sometimes hundreds of IDBs.
+>
+> Yes, programs should try to provide a MAC address, although:
+>
+> 1) there really need to be libpcap/WinPcap APIs to make this easier (it's on my to-do list);
+>
+> 2) not all interfaces have MAC addresses (such as PPP and loopback interfaces);
+>
+> 3) that raises the question of what to do if you have two interfaces with 00:fa:11:de:ad:00, one named "en0" and one named "en1" - presumably you don't merge them, even though they're probably the same interface, just renamed (this is unlikely on NT 5 and later, as they assign UUIDs to interfaces and the UUID is part of the interface name, but it could happen on UN*Xes if interfaces are added and removed over time, depending on how interface unit numbers are assigned).
+>
+> >> The current description of the SHB options in question speaks of
+> >> them as being for the {hardware,OS,application} "used to create the
+> >> section", which, arguably, means that, in a merged capture, it
+> >> should refer to the hardware and OS on which the merging program was
+> >> run and the merging application itself.
+> >
+> >> Whether editing a capture, by removing packets,
+> >> adding/removing/changing comments, etc. should result in the SHB
+> >> options being removed or changed is another question; my inclination is "no".
+> >
+> > I agree, they shouldn't change the SHB except it is intended to do
+> > just that. Normal packet/comment editing shouldn't touch it.
+>
+> So what about changing packet *contents*, by fuzzing or anonymization?
+>
+> Should we have additional SHB options to handle processing of that sort?
+>
+> Should we also have options to handle creation of pcapng files from sources that don't include capture-machine information?
+>
+> Do we need, in those cases, to give anything other than the application doing the processing/creation? The hardware and OS would probably not be of interest to the user - they'd probably mainly be interesting only if somebody's trying to debug the writer of the file - so maybe we could just have shb_userappl equivalents for those.
+>
+
+At some point someone raised concerns about privacy issues with the pcap-ng options present and the ability to track a file back to the machine creating it. If not somthing for the specification at least somthing to think about when creating a program using pcap-ng. E.g add ability to turn off writing some options.
+
+_______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160602/38c8ae10/attachment-0001.html>
+
+From guy at alum.mit.edu  Thu Jun  2 04:50:23 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 1 Jun 2016 21:50:23 -0700
+Subject: [pcap-ng-format] "Hardware, OS,
+	User application" - separate options for "what did the capture?"
+	and "what's processed the file"?
+In-Reply-To: <im0u8hc8ko0gujs77gmmiqul.1464841826791@email.android.com>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+ <141747430.20160601115040@packet-foo.com>
+ <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+ <im0u8hc8ko0gujs77gmmiqul.1464841826791@email.android.com>
+Message-ID: <4E2DA9FD-ABB7-4AB7-AD6D-A912A7A6C85F@alum.mit.edu>
+
+On Jun 1, 2016, at 9:33 PM, Anders Broman <anders.broman at ericsson.com> wrote:
+
+> At some point someone raised concerns about privacy issues with the pcap-ng options present and the ability to track a file back to the machine creating it. If not somthing for the specification at least somthing to think about when creating a program using pcap-ng. E.g add ability to turn off writing some options.
+
+You might also want to turn off writing of the IP addresses in IPv4 and IPv6 headers. :-)
+
+I.e., that could perhaps be handled by anonymization; a capture anonymizer should, at minimum, anonymize the addresses and names in IDBs and NRBs, and should perhaps just remove NRBs entirely.  It should probably also offer an option to strip the shb_ options giving descriptions, and perhaps to strip interface names (I don't know what algorithm Windows uses to generate UUIDs for interfaces, but if it's one that uses a MAC address, the machine might be identifiable from the UUIDs of interfaces on it).
+
+The "PCAPng settings" page in Jasper's documentation for TraceWrangler:
+
+	https://www.tracewrangler.com/documentation/TraceWrangler.html?PCAPngSettings.html
+
+mentions those, and also mentions removing the capture filter option (as it might contain IP addresses, host names, port numbers, etc.).
+
+Whether the capturing application needs to include the ability not to write those options, or whether an anonymizer is sufficient, is another question.
+
+From guy at alum.mit.edu  Wed Jun  8 23:07:06 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 8 Jun 2016 16:07:06 -0700
+Subject: [pcap-ng-format] "Hardware, OS,
+	User application" - separate options for "what did the capture?"
+	and "what's processed the file"?
+In-Reply-To: <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+References: <5E23F319-B2CC-4AAB-8960-8E3DB4680004@alum.mit.edu>
+ <D7D04EA8-1623-444B-9008-7E6CE8E86C27@alum.mit.edu>
+ <141747430.20160601115040@packet-foo.com>
+ <A2F576EA-C70A-4A9A-B13A-10EB5A639AEA@alum.mit.edu>
+Message-ID: <63EA734B-3A49-4507-8737-9847A3DE04B9@alum.mit.edu>
+
+Another way to deal with merging:
+
+Add a new block type, a "Merged-From Section Header Block".
+
+An MFSHB, or whatever we end up calling it, has no mandatory content, only options.  It can have any option that can appear in an SHB.
+
+MFSHBs must all be immediately after an SHB or another MFSHB, so a section begins with an SHB, followed by zero or more MFSHBs, followed by the rest of the blocks in the section.
+
+When files not themselves produced by merging are merged, the merging program should, after the SHB for a section, put MFSHBs for all the sections that contributed blocks to the new section (possibly including sections that didn't, as it might not be possible to rule out sections until they've been completely processed), containing the options from that SHB.
+
+A new if_mergedfrom IDB option should be added; it has a 32-bit integral value, and multiple if_mergedfrom options can appear in an IDB.  When merging files, an IDB from an input file should have if_mergedfrom options with the ordinal numbers of the MFSHBs from the sections from which it came; "sections" because, if the merging program decided that interface XXX in file A and interface YYY in file B are the same interface, it should flag it as having come from both files.
+
+If files that were themselves produced by merging are merged:
+
+	1) all the MFSHBs from the input files should appear in the output file;
+
+	2) IDBs for interfaces should refer to the MFSHB for the file from which they originally came - i.e., the if_mergedfrom options should be updated to refer to the MFSHB in the output file that came from the one in its input file and to which it referred in the input file;
+
+	3) we could add an additional MFSHB for this merger-of-mergers - but if we use comments to preserve the editing history, that shouldn't be necessary.
+
+NOTE: the current pcapng spec speaks of shb_hardware, shb_os, and shb_userappl as being for the hardware/OS/application "used to create this section."  That should perhaps be clarified so that it indicates what counts as "creating" a section - if you just open up a file in Wireshark, add a comment to a frame, and save it, that might not count as "creating" the section, as it already exists, but what about programs that read a file and write another file?  Should those record the information about the writing program in the SHB, and use the MFSHB (renamed to indicate that it's for more than just merging) to preserve the original file information?  Or should programs that don't do merging just add comments to indicate that the file was filtered/anonymized/etc. by some program?
+
+From guy at alum.mit.edu  Sat Jun 11 01:37:04 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 10 Jun 2016 18:37:04 -0700
+Subject: [pcap-ng-format] The payload of Custom blocks that can have options
+	must have a length or a terminator
+Message-ID: <B3E1715D-A763-402A-A37C-81AFCA3A494D@alum.mit.edu>
+
+It must be possible, for any block containing options, to determine how much data is in the block before the options; the Block Total Length is insufficient for this purpose, as that only tells you how many bytes the block header, data before the options, options, and block trailer contain, not how that's split between data before the options and options.
+
+That can be done either by
+
+	1) having the data before the options include a field from which the length of the data before the option can be computed (this is how the Enhanced Packet Block and the Packet Block work);
+
+	2) having the data before the options be a sequence of items, with a special item type terminating the sequence (this is how the Name Resolution Block works);
+
+	3) having the data before the options be in some *other* format by which its length can be determined.
+
+Should we:
+
+	1) explicitly specify that the data before the options in a Custom Block must begin with a length field (I prefer lengths to terminators, as they make it easier to find out the length, and work even if that data isn't a sequence of items that can have a terminator);
+
+	2) point out in the specification that, if a particular type of Custom Block is to support options, it must be possible for code that can read the block to determine how much of the block payload is data before the options and how much is options?
+
+My inclination is to go with 2), so as not to constrain the developers of Custom Blocks any more than is absolutely necessary to have them support options at all, but I wouldn't be opposed to adding a "data before the options" length field to the Custom Option.
+
+From guy at alum.mit.edu  Sat Jun 11 02:02:48 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 10 Jun 2016 19:02:48 -0700
+Subject: [pcap-ng-format] The payload of Custom blocks that can have
+	options must have a length or a terminator
+In-Reply-To: <B3E1715D-A763-402A-A37C-81AFCA3A494D@alum.mit.edu>
+References: <B3E1715D-A763-402A-A37C-81AFCA3A494D@alum.mit.edu>
+Message-ID: <B5CE64BD-A0EF-400D-B6A4-6DFF6B9E70DF@alum.mit.edu>
+
+On Jun 10, 2016, at 6:37 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> Should we:
+> 
+> 	1) explicitly specify that the data before the options in a Custom Block must begin with a length field (I prefer lengths to terminators, as they make it easier to find out the length, and work even if that data isn't a sequence of items that can have a terminator);
+> 
+> 	2) point out in the specification that, if a particular type of Custom Block is to support options, it must be possible for code that can read the block to determine how much of the block payload is data before the options and how much is options?
+> 
+> My inclination is to go with 2), so as not to constrain the developers of Custom Blocks any more than is absolutely necessary to have them support options at all, but I wouldn't be opposed to adding a "data before the options" length field to the Custom Option.
+
+I've updated the spec to go with 2); if we decide to go with 1), we can just update the paragraph in question to say that it's always possible with a Custom Block.
+
+

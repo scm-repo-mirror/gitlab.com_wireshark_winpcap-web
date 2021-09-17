@@ -1,0 +1,150 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: Where does pcap capturing time come from?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20Where%20does%20pcap%20capturing%20time%20come%20from%3F&In-Reply-To=f0895c0a0608300040j102c5fb1l9e8472e6149687a3%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001376.html">
+   <LINK REL="Next"  HREF="001364.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: Where does pcap capturing time come from?</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20Where%20does%20pcap%20capturing%20time%20come%20from%3F&In-Reply-To=f0895c0a0608300040j102c5fb1l9e8472e6149687a3%40mail.gmail.com"
+       TITLE="[Winpcap-users] Re: Where does pcap capturing time come from?">loris.degioanni at cacetech.com
+       </A><BR>
+    <I>Wed Aug 30 15:03:50 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001376.html">[Winpcap-users] Re: Where does pcap capturing time come from?
+</A></li>
+        <LI>Next message: <A HREF="001364.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1380">[ date ]</a>
+              <a href="thread.html#1380">[ thread ]</a>
+              <a href="subject.html#1380">[ subject ]</a>
+              <a href="author.html#1380">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Look at the NPF_tap function, and time_calls.h file in the WinPcap 
+driver sources.
+
+Loris
+
+
+Isara Anantavrasilp wrote:
+&gt;<i> I would like to know one more thing,
+</I>&gt;<i> after Pcap got the tick counts from KeQueryPerformanceCounter, how
+</I>&gt;<i> does it convert to &quot;current time&quot;?
+</I>&gt;<i> 
+</I>&gt;<i> I need to implement exactly like it to make my comparison make sense.
+</I>&gt;<i> 
+</I>&gt;<i> -- Isara
+</I>&gt;<i> 
+</I>&gt;<i> On 8/29/06, Isara Anantavrasilp &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">isara.a at gmail.com</A>&gt; wrote:
+</I>&gt;&gt;<i> Thanks a lot!
+</I>&gt;&gt;<i> This is exactly what I want to know: the clock.
+</I>&gt;&gt;<i> It is pointless measuring the time from two different sources.
+</I>&gt;&gt;<i> Now, I know which clock I should look at.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Thanks again!
+</I>&gt;&gt;<i> Isara
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> On 8/29/06, Loris Degioanni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">loris.degioanni at cacetech.com</A>&gt; wrote:
+</I>&gt;&gt;<i> &gt; Use QueryPerformanceCounter() from your application.
+</I>&gt;&gt;<i> &gt; On most (if not all) modern Windows kernels, QueryPerformanceCounter
+</I>&gt;&gt;<i> &gt; (and its kernel counterpart KeQueryPerformanceCounter)are essentially a
+</I>&gt;&gt;<i> &gt; call to the rdtsc x86 function, which returns the internal CPU clock
+</I>&gt;&gt;<i> &gt; counter.
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt; QueryPerformanceCounter is safe (and very precise) to use on single
+</I>&gt;&gt;<i> &gt; processor machines (even hyperthreaded or multicore), where you're
+</I>&gt;&gt;<i> &gt; accessing the same counter that the WinPcap driver uses to timestamp 
+</I>&gt;&gt;<i> the
+</I>&gt;&gt;<i> &gt; packets.
+</I>&gt;&gt;<i> &gt; On SMP systems, the situation is a bit more complicated: you might be
+</I>&gt;&gt;<i> &gt; reading the timestamp of a different CPU that the driver used, and the
+</I>&gt;&gt;<i> &gt; clocks of the two CPUs might be drifting. Again, modern kernel
+</I>&gt;&gt;<i> &gt; implementations try to take care of the drifts and should guarantee a
+</I>&gt;&gt;<i> &gt; reasonable precision, but you'll have to try and see what you get.
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt; Loris
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt; Isara Anantavrasilp wrote:
+</I>&gt;&gt;<i> &gt; &gt; According to this:
+</I>&gt;&gt;<i> &gt; &gt; 
+</I>&gt;&gt;<i> <A HREF="http://www.mail-archive.com/winpcap-users@winpcap.polito.it/msg02514.html">http://www.mail-archive.com/winpcap-users@winpcap.polito.it/msg02514.html</A>
+</I>&gt;&gt;<i> &gt; &gt;
+</I>&gt;&gt;<i> &gt; &gt; I learned that pcap called KeQueryPerformanceCounter() to get clock
+</I>&gt;&gt;<i> &gt; &gt; ticks since the system starts.
+</I>&gt;&gt;<i> &gt; &gt; To me, that ticks is more useful than timeval.
+</I>&gt;&gt;<i> &gt; &gt; How can I access the raw cpu time?
+</I>&gt;&gt;<i> &gt; &gt;
+</I>&gt;&gt;<i> &gt; &gt; -- Isara
+</I>&gt;&gt;<i> &gt; &gt;
+</I>&gt;&gt;<i> &gt; &gt; On 8/28/06, Isara Anantavrasilp &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">isara.a at gmail.com</A>&gt; wrote:
+</I>&gt;&gt;<i> &gt; &gt;&gt; Hi,
+</I>&gt;&gt;<i> &gt; &gt;&gt;
+</I>&gt;&gt;<i> &gt; &gt;&gt; There are two questions regarding the topic.
+</I>&gt;&gt;<i> &gt; &gt;&gt; 1) Winpcap gets you the capturing time in pcap_pkthdr. I would 
+</I>&gt;&gt;<i> like to
+</I>&gt;&gt;<i> &gt; &gt;&gt; know what is the timestamp exactly?
+</I>&gt;&gt;<i> &gt; &gt;&gt; Is it the time when the packet pass through the network interface?
+</I>&gt;&gt;<i> &gt; &gt;&gt; And if so, it is in which network layer?
+</I>&gt;&gt;<i> &gt; &gt;&gt; As pcap can capture ethernet header, I believe this time is the time
+</I>&gt;&gt;<i> &gt; &gt;&gt; where outgoing packet is about to enter physical layer and incoming
+</I>&gt;&gt;<i> &gt; &gt;&gt; packets is about to enter from the physical layer.
+</I>&gt;&gt;<i> &gt; &gt;&gt;
+</I>&gt;&gt;<i> &gt; &gt;&gt;
+</I>&gt;&gt;<i> &gt; &gt;&gt; 2) I ran across this gettimeofday code:
+</I>&gt;&gt;<i> &gt; &gt;&gt; <A HREF="http://www.usenet.com/newsgroups/comp.ai.neural-nets/msg01068.html">http://www.usenet.com/newsgroups/comp.ai.neural-nets/msg01068.html</A>
+</I>&gt;&gt;<i> &gt; &gt;&gt; Is it the same algorithm as the way pcap got its timestamp?
+</I>&gt;&gt;<i> &gt; &gt;&gt;
+</I>&gt;&gt;<i> &gt; &gt;&gt; Thanks a lot!
+</I>&gt;&gt;<i> &gt; &gt;&gt; Isara Anantavrasilp
+</I>&gt;&gt;<i> &gt; &gt;&gt;
+</I>&gt;&gt;<i> &gt; &gt; _______________________________________________
+</I>&gt;&gt;<i> &gt; &gt; Winpcap-users mailing list
+</I>&gt;&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i> &gt; &gt;
+</I>&gt;&gt;<i> &gt; _______________________________________________
+</I>&gt;&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I></PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001376.html">[Winpcap-users] Re: Where does pcap capturing time come from?
+</A></li>
+	<LI>Next message: <A HREF="001364.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1380">[ date ]</a>
+              <a href="thread.html#1380">[ thread ]</a>
+              <a href="subject.html#1380">[ subject ]</a>
+              <a href="author.html#1380">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

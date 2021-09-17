@@ -1,0 +1,239 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000085.html">
+   <LINK REL="Next"  HREF="000093.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To="
+       TITLE="[ntar-workers] On Markers and Bookmarks">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Tue Jul 12 05:43:54 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000085.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000093.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#87">[ date ]</a>
+              <a href="thread.html#87">[ thread ]</a>
+              <a href="subject.html#87">[ subject ]</a>
+              <a href="author.html#87">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Christian Kreibich&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">christian at whoop.org</A>&gt;
+To: &quot;NTAR workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Monday, July 11, 2005 6:14 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+&gt;<i> On Fri, 2005-07-08 at 08:57 -0700, Gianluca Varenni wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &gt; mhmm unfortunately I cannot recall that discussion any more. Note 
+</I>&gt;&gt;<i> &gt; though
+</I>&gt;&gt;<i> &gt; that I don't mean arbitrary recursive nesting -- just packet blocks
+</I>&gt;&gt;<i> &gt; contained in a grouping block. This was on the assumption that it might
+</I>&gt;&gt;<i> &gt; be useful to have a grouping mechanism for a bunch of packets on a 
+</I>&gt;&gt;<i> &gt; finer
+</I>&gt;&gt;<i> &gt; granularity than sections. So in a sense a GoPBlock is similar to a
+</I>&gt;&gt;<i> &gt; marker block that is valid until the next marker, with GoPBlocks having
+</I>&gt;&gt;<i> &gt; the added benefit that you can potentially have end-of-GoP content more
+</I>&gt;&gt;<i> &gt; naturally.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> ...and the disadvantage that if the capture file is truncated, the entire
+</I>&gt;&gt;<i> GoPBlock can be almost unusable (since you don't have the GoPBlock 
+</I>&gt;&gt;<i> trailer).
+</I>&gt;<i>
+</I>&gt;<i> I think you would be in no worse a situation than without the GoP block
+</I>&gt;<i> trailer. Corruption yields a broken final block, whatever it is, likely
+</I>&gt;<i> a packet block. Corrupted blocks will have to be detected at a &quot;low&quot;
+</I>&gt;<i> level in the library anyway. I wouldn't put vital information in the
+</I>&gt;<i> trailer, only stats or whatever your app might willingly put there. Same
+</I>&gt;<i> for the Section End Block, btw. If it has stats and indexing structures,
+</I>&gt;<i> yay; if not, too bad, you'll have to seek.
+</I>&gt;<i>
+</I>&gt;<i> Reconstruction of corrupted files will involve a re-scan of the last
+</I>&gt;<i> section (as the baseline granularity of the file) anyway. This will be
+</I>&gt;<i> sped up while valid GoP blocks exist because they can be skipped as a
+</I>&gt;<i> whole, and slower for the last GoP. Packet counters could be re-
+</I>&gt;<i> established on the fly there.
+</I>&gt;<i>
+</I>&gt;<i> Would you feel better about optional end-of-GoP bocks? That might be an
+</I>&gt;<i> option, though I think Section End Blocks should be required.
+</I>
+Actually, I'm realizing now that maybe we have different concepts of 
+grouping. I imagined a *strict* grouping of packets into GoP (i.e. a packet 
+block cannot live outside a GoP, thus strict nesting). Instead maybe your 
+vision is a more &quot;relaxed&quot; one: a section can groups packets using markers, 
+using a Begin_GoP block and an End_GoP block. A good (i.e. easy to navigate) 
+file will have packets surrounded by Begin/End_GoP blocks every now and 
+then, but a file without Begin/End_GoP blocks, or with packets &quot;floating&quot; 
+outside those blocks, is still well-formed.
+
+Example of a well formed file:
+
+SHB
+---
+IDB
+---
+PacketBlock
+---
+PacketBlock
+---
+...
+EndOfFile
+
+
+Example of a &quot;good&quot; file:
+
+SHB
+---
+IDB
+---
+Begin_GoP
+---
+Packet
+---
+...
+---
+End_GoP
+---
+Begin_GoP
+---
+Packet
+---
+...
+---
+End_GoP
+---
+EndOfFile
+
+Is this what you mean? In any case, I really love this idea.
+
+&gt;<i>
+</I>&gt;<i> I do agree btw that in-situ file restoration is made harder by end-of-
+</I>&gt;<i> {GoP,Section} blocks. It's still doable though -- you overwrite a bit
+</I>&gt;<i> more at the end with new valid blocks (needn't be more than 12 bytes
+</I>&gt;<i> each -- a type and two null length fields) and mark the last block
+</I>&gt;<i> before that as unusable.
+</I>
+The only real issue I see in in-situ restoration is alignment. The spec 
+clearly states that every block should be aligned to 32bit boundaries. We 
+can have ntar (or any other implementation of pcap-ng) ignore this detail, 
+create non-aligned &quot;garbage&quot; blocks to fix the truncated captures, and tweak 
+the code to deal with &quot;garbage&quot; blocks differently (by spec, the block 
+header contains the &quot;useful&quot; block length, that can be unaligned to 32 bits, 
+but the actual block size is ALIGN_TO_32BITS(block_unaligned_size)), but in 
+any case you have a file that cannot be made well-formed.
+
+
+&gt;<i>
+</I>&gt;&gt;<i> &gt; Isn't that just the indexing we're discussing here (including Chema's
+</I>&gt;&gt;<i> &gt; navigation blocks proposal)?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Not exactly. It's a (missing) feature by which you can
+</I>&gt;&gt;<i> - ask the offset of a block relative to the section/file
+</I>&gt;&gt;<i> - reuse such offset to open a specified block (something like
+</I>&gt;&gt;<i> &quot;ntar_open_block_at_offset()&quot;)
+</I>&gt;<i>
+</I>&gt;<i> Ah, I see. Thanks.
+</I>&gt;<i>
+</I>&gt;&gt;<i> I'm still thinking on how to implement it with a clean and yet powerful
+</I>&gt;&gt;<i> inteface (one of the problems is trying to open a block in a section that
+</I>&gt;&gt;<i> it's different from the one you are actually in. Is it allowed? What are 
+</I>&gt;&gt;<i> the
+</I>&gt;&gt;<i> implications?).
+</I>&gt;<i>
+</I>&gt;<i> You could wrap the concept of an offset in an opaque handle. In the
+</I>&gt;<i> handle implementation, include a pointer to the section it belongs to,
+</I>&gt;<i> and in the function abort if an offset handle is passed in that doesn't
+</I>&gt;<i> match the session handle. Would that work? Kind of a poor-man's type
+</I>&gt;<i> checking?
+</I>
+It could work. The advantage of offsets is that they are integral values, 
+usually returned by value (so no dynamic memory allocation is involved), or 
+however allocated by the caller (i.e. you have something like 
+offset=ntar_get_block_offset() or result=ntar_get_block_offset(..., 
+&amp;offset,...)), while an opaque handle (being opaque) is allocated by the 
+callee, so you have something like offset_handle = 
+ntar_get_block_offset_handle() and then 
+ntar_close_offset_handle(offset_handle). If your app maintains several (= 
+possibly thousands) handles, it can be troublesome (lots of mallocs or 
+handle pools, possible leaks because the app forgets to close the handles).
+
+In general, even a simple offset can be tested: when you open a section, you 
+know its offset in the file and the length (well, the section length is 
+optional), so you can easily check if
+section_start &lt; requested_block_offset &lt; section_start + section_length.
+
+Have a nice day
+GV
+
+
+
+
+
+
+&gt;<i>
+</I>&gt;&gt;<i> &gt; I think it doesn't matter too much as long as comparison operations 
+</I>&gt;&gt;<i> &gt; work
+</I>&gt;&gt;<i> &gt; universally.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Yes, provided that the user does not try to compare indexing timestamps 
+</I>&gt;&gt;<i> with
+</I>&gt;&gt;<i> the packet timestamps directly...
+</I>&gt;<i>
+</I>&gt;<i> Yeah, that's true.
+</I>&gt;<i>
+</I>&gt;<i> Cheers,
+</I>&gt;<i> Christian.
+</I>&gt;<i> -- 
+</I>&gt;<i> ________________________________________________________________________
+</I>&gt;<i>                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+</I>&gt;<i>                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000085.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000093.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#87">[ date ]</a>
+              <a href="thread.html#87">[ thread ]</a>
+              <a href="subject.html#87">[ subject ]</a>
+              <a href="author.html#87">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

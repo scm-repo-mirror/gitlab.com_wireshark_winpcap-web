@@ -1,0 +1,894 @@
+From Ed.Sassone at autonomy.com  Mon Nov  1 07:27:51 2010
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Mon, 1 Nov 2010 09:27:51 -0500
+Subject: [Winpcap-users] Udp port filters with IP fragmentation
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E916825446@irtxexser002.corporate.e-talkcorp.com>
+
+If we have udp port filtering set up, IP fragmented packets past the
+first one will not be processed with the rest of the stream.
+
+ 
+
+For example if I have a filter such as  udp and (src host 10.20.30.40
+and src port 5060) the second packet of a two packet fragmented set will
+not be passed.  I'm thinking the issue is there is no udp header on the
+second packet.   If I take the port restriction off then it is ok.
+
+ 
+
+On WinPcap 4.0.2.
+
+ 
+
+If have a trace available if that would help.
+
+ 
+
+Ed Sassone
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101101/855d717a/attachment.htm 
+
+From guy at alum.mit.edu  Mon Nov  1 10:12:46 2010
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 1 Nov 2010 10:12:46 -0700
+Subject: [Winpcap-users] Udp port filters with IP fragmentation
+In-Reply-To: <B83A28D5EA167B4E85420B8BAC9935E916825446@irtxexser002.corporate.e-talkcorp.com>
+References: <B83A28D5EA167B4E85420B8BAC9935E916825446@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <714492DE-1819-4F7F-8142-8FBCB1354D6F@alum.mit.edu>
+
+
+On Nov 1, 2010, at 7:27 AM, Sassone, Ed wrote:
+
+> If we have udp port filtering set up, IP fragmented packets past the first one will not be processed with the rest of the stream.
+
+Yes, that is true, and not only on Windows - it's inherent in the packet filtering mechanisms in WinPcap and in UN*X systems, which do not maintain any state between packets.  Note also that there is no guarantee that fragments are delivered in order - at least at one point, Linux deliberately sent IP fragments in *reverse* order (so that the fragment that is first transmitted indicates the length of the reassembled packet; the IP reassembly code could, if it sees that packet first, allocate a buffer for it).  This means that a port filter would have to hold onto fragments until the first fragment is seen - it can't just remember the IP ID of first fragments that match the filter and deliver subsequent fragments with the same IP ID when they're received.
+
+There is no workaround, other than doing the filtering yourself in the fashion described in the previous paragraph, and it's unlikely that this will be fixed any time soon.
+
+From cshong87 at gmail.com  Sun Nov  7 01:16:41 2010
+From: cshong87 at gmail.com (Chin Shi Hong)
+Date: Sun, 7 Nov 2010 16:16:41 +0800
+Subject: [Winpcap-users] Winpcap library incompatible with wxWidgets library?
+Message-ID: <AANLkTimL7xTVdhYJsJXMryy+HVD4Y0tAN39h5Gg4ONxh@mail.gmail.com>
+
+Dear All,
+
+No problem if I use Winpcap library without other libraries.
+
+But, if I use Winpcap library in a wxWidgets based GUI program, I tried to
+display the index number of network adapters' name in a VomboBox, the
+pcap_findalldevs() function do not return error but fails to detect all
+Network Adapters on my computer.
+
+What may had caused the problem?
+
+I MUST use both Winpcap and wxWidgets library.
+
+So, what should I do now?
+
+Please do not hestitate to request for my source codes if you need it.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101107/c7cb093b/attachment.htm 
+
+From cshong87 at gmail.com  Tue Nov  9 00:25:11 2010
+From: cshong87 at gmail.com (Chin Shi Hong)
+Date: Tue, 9 Nov 2010 16:25:11 +0800
+Subject: [Winpcap-users] Get source and destination MAC and SSID
+Message-ID: <AANLkTimnqPV48gQWaz5+WbedKk67QW40osMu9bCTXwmn@mail.gmail.com>
+
+Dear All,
+
+I am developing my final year project for degree. In our project, we need to
+capture the wireless packets using AirPcap and then get the source and
+destination address, and BSSID.
+
+I am new to WinPcap. I had read the winpcap documentation online. However,
+nothing helpful.
+
+Can I get the source MAC address, destination MAC address, and SSID of the
+packets captured by Airpcap with winpcap library?
+
+Do I need to dissect the packet?
+
+Can someone teach me?
+
+Regards,
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101109/b80cd39d/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 12 13:49:59 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 12 Nov 2010 13:49:59 -0800
+Subject: [Winpcap-users] [PATCH] mingw build
+In-Reply-To: <AANLkTi=+Y0d=yqi6Z707-ZNhwv60Exd9LvLutJw9fZiy@mail.gmail.com>
+References: <AANLkTikuV9G6Za6GhGcecYnRbZCjR9XT6JhPx+0XNdnA@mail.gmail.com><B1F7DC65-0118-49EB-A108-C8E37303E4F9@alum.mit.edu><CF36627082FC4EB9B2E92513275C4A2B@NELSON3><A5124982F8904461BB866B73FEEE20B6@NELSON3><AANLkTine5bKV0w0bsrsrX3JoZECzUJuicD5WAzLB8Ed2@mail.gmail.com><2DAD9B042B5C4493A33A0A513FC21238@NELSON3><AANLkTinsB_eYyxEAe+KnT4B3rPrnrwfzEFRwRh-TUSRE@mail.gmail.com><77FDBA83E5D94CE6AFF2EC3B7E4F55C8@NELSON3>
+	<AANLkTi=+Y0d=yqi6Z707-ZNhwv60Exd9LvLutJw9fZiy@mail.gmail.com>
+Message-ID: <5A734B0054A34FC2A30F1719A91A7C40@NELSON3>
+
+Alon,
+
+sorry for taking so much time in getting back to you. I've been extremely busy after the recent acquisition and I haven't found time to work on it. I plan to work again on it within the next couple of weeks.
+
+Have a nice day
+GV
+
+
+
+From: Alon Bar-Lev 
+Sent: Thursday, October 21, 2010 4:10 AM
+To: winpcap-users at winpcap.org 
+Subject: Re: [Winpcap-users] [PATCH] mingw build
+
+
+I use the simple way...
+
+Gentoo's crossdev
+
+crossdev -t i686-w64-mingw32
+crossdev -t x86_64-w64-mingw32
+
+
+On Wed, Oct 20, 2010 at 2:39 AM, Gianluca Varenni <gianluca.varenni at cacetech.com> wrote:
+
+  That should work.
+
+  Can you tell me the exact steps and environment that you use to target 32bit
+  with MINGW64?
+
+
+  Have a nice day
+  GV
+
+
+
+  --------------------------------------------------
+
+  From: "Alon Bar-Lev" <alon.barlev at gmail.com>
+
+  Sent: Tuesday, October 19, 2010 10:33 AM
+
+  To: <winpcap-users at winpcap.org>
+  Subject: Re: [Winpcap-users] [PATCH] mingw build
+
+  > Hi,
+  >
+  > No I don't use -m32, you can build cross compile that targets 32bit
+  > without multilib...
+  > But it is not such important.
+  >
+  > What I am suggesting is a simple Makefile rule, or just use the
+  > autoconf provided with libpcap anyway... but if not, please consider
+  > the following, then #include config.h, and use its constants to
+  > conditionally do whatever.
+  >
+  > target: config.h
+  >
+  > config.h:
+  >        -rm config.h config.h.tmp
+  >        touch config.h.tmp
+  >        echo "#include <windows.h>" > conftest.c
+  >        echo "#include <ntddndis.h>" >> conftest.c
+  >        $(CC) -c conftest.c > /dev/null 2>&1 && echo "#define
+  > HAVE_NTDDNDIS_H 1" >> config.h.tmp || true
+  >        echo "#include <windows.h>" > conftest.c
+  >        echo "#include <ddk/ntddndis.h>" >> conftest.c
+  >        $(CC) -c conftest.c > /dev/null 2>&1 && echo "#define
+  > HAVE_DDK_NTDDNDIS_H 1" >> config.h.tmp || true
+  >        echo "int getaddrinfo();int main(void){getaddrinfo();}" >
+  > conftest.c
+  >        $(CC) conftest.c -lws2_32 > /dev/null 2>&1 && echo "#define
+  > HAVE_GETADDRINFO 1" >> config.h.tmp || true
+  >        mv config.h.tmp config.h
+  >
+  >
+  >
+  > On Tue, Oct 19, 2010 at 6:51 PM, Gianluca Varenni
+  > <gianluca.varenni at cacetech.com> wrote:
+  >>
+  >>
+  >> --------------------------------------------------
+  >> From: "Alon Bar-Lev" <alon.barlev at gmail.com>
+  >> Sent: Tuesday, October 19, 2010 12:16 AM
+  >> To: <winpcap-users at winpcap.org>
+  >> Subject: Re: [Winpcap-users] [PATCH] mingw build
+  >>
+  >>> Hi,
+  >>>
+  >>> This is incorrect:
+  >>> ---
+  >>> #ifdef __MINGW32__
+  >>> +#ifdef __MINGW64__
+  >>> +#include <ntddndis.h>
+  >>> +#else /*__MINGW64__*/
+  >>> #include <ddk/ntddndis.h>
+  >>> +#endif /*__MINGW64__*/
+  >>> #else
+  >>> ---
+  >>>
+  >>> As mingw-w64 can be used as both 32bit and 64bit (i686-w64-mingw32,
+  >>> x86_64-w64-mingw32).
+  >>> So you fix this for 64bit but if you use 32bit you will get the same
+  >>> error.
+  >>
+  >> I think I know what you mean now (after searching more on the internet).
+  >> You
+  >> are using MINGW64 *and* the option -m32 to generate 32bit binaries. I
+  >> didn't
+  >> know about the existence of -m32 ...
+  >>
+  >> Regarding the addition of the ddk include in the makefile, the reason why
+  >> I
+  >> didn't do that is because I couldn't find a definition of the default
+  >> include folder for that specific toolchain (and that works on mingw,
+  >> mingw64, mingw64 with -m32, linux, windows, cygwin). Ideally the addition
+  >> should be something like
+  >>
+  >> CFLAGS = ........  -I ${default_include_dir}/ddk
+  >>
+  >> but I haven't  found what is the right env variable that I should put in
+  >> place of "default_include_dir". I don't want to put an absolute path
+  >> there.
+  >>
+  >> I'm definitely open to suggestions...
+  >>
+  >> Have a nice day
+  >> GV
+  >>
+  >>
+  >>>
+  >>> What I recommend is to add ddk include file LAST in the CPP search
+  >>> list in make file.
+  >>>
+  >>> Same goes to:
+  >>> +/*
+  >>> + * Mingw64 has its own implementation of getaddrinfo, mingw32 no
+  >>> + */
+  >>> +#ifndef __MINGW64__
+  >>> +
+  >>> +
+  >>>
+  >>> Best to have it done in Makefile, by trying to compile something with
+  >>> getaddrinfo and create mini config.h file.
+  >>>
+  >>> If you want I can create such a patch. And if we do this, we can also
+  >>> check if the ddk is needed or not using the same method.
+  >>>
+  >>> Regards,
+  >>> Alon Bar-Lev.
+  >>>
+  >>> On Tue, Oct 19, 2010 at 12:19 AM, Gianluca Varenni
+  >>> <gianluca.varenni at cacetech.com> wrote:
+  >>>>
+  >>>> I reworked the patch originally provided by Alon Bar-Lev (thanks!) a
+  >>>> bit
+  >>>> to
+  >>>> have WinPcap 4.1.2 compile under MINGW32 and MINGW64, Windows and Linux
+  >>>> cross compilation.
+  >>>>
+  >>>> You can find it at
+  >>>>
+  >>>> http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_win.patch
+  >>>> http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_linux.patch
+  >>>>
+  >>>> MD5's are as follows:
+  >>>>
+  >>>> 6cecf64649cfd4f32553025d2b6daa96 *WinPcap_4_1_2_mingw_linux.patch
+  >>>> 8b341ba39bb0b621c81f5c8df7e7536a *WinPcap_4_1_2_mingw_win.patch
+  >>>>
+  >>>> Due to a big mess with line endings in the source code of WinPcap 4.1.2
+  >>>> (some files have the CR/LF line ending, some have the LF one), the
+  >>>> patch
+  >>>> that was working on Windows  (with patch.exe coming from cygwin or
+  >>>> MSYS)
+  >>>> was
+  >>>> not working on linux, and viceversa. So I created two patch files for
+  >>>> WinPcap 4.1.2.
+  >>>>
+  >>>> The resulting patched WinPcap 4.1.2 was tested on
+  >>>> - Cygwin 1.7
+  >>>> - MSYS+MINGW64 (I used the TDM-GCC one at http://tdm-gcc.tdragon.net/)
+  >>>> - MSYS+MINGW32 (I used the TDM-GCC one at http://tdm-gcc.tdragon.net/)
+  >>>> - MINGW32 on a debian "squeeze" machine
+  >>>> - MINGW64 on a debian "squeeze" machine
+  >>>>
+  >>>> Also, the same patches were committed on the WinPcap repository +
+  >>>> libpcap
+  >>>> repository (HEAD and libpcap_1.1 branch).
+  >>>>
+  >>>> Have a nice day
+  >>>> GV
+  >>>>
+  >>>>
+  >>>>
+  >>>> --------------------------------------------------
+  >>>> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+  >>>> Sent: Tuesday, October 12, 2010 9:43 AM
+  >>>> To: <winpcap-users at winpcap.org>
+  >>>> Subject: Re: [Winpcap-users] [PATCH] mingw build
+  >>>>
+  >>>> >
+  >>>> >
+  >>>> > --------------------------------------------------
+  >>>> > From: "Guy Harris" <guy at alum.mit.edu>
+  >>>> > Sent: Wednesday, October 06, 2010 5:02 PM
+  >>>> > To: <winpcap-users at winpcap.org>
+  >>>> > Subject: Re: [Winpcap-users] [PATCH] mingw build
+  >>>> >
+  >>>> >>
+  >>>> >> On Sep 14, 2010, at 9:17 AM, Alon Bar-Lev wrote:
+  >>>> >>
+  >>>> >>> 4. grammar.y - any idea why we need pcap_parse if yacc defines it
+  >>>> >>> anyway instead of yyparse?
+  >>>> >>
+  >>>> >> Because
+  >>>> >>
+  >>>> >> 1) WinPcap is based on libpcap;
+  >>>> >>
+  >>>> >> 2) libpcap was originally written back when many UN*Xes had only the
+  >>>> >> old
+  >>>> >> AT&T YACC, which only defined yyparse().
+  >>>> >>
+  >>>> >> The current top-of-trunk version of grammar.y, at least, defines
+  >>>> >> pcap_parse() only if YYBISON is not defined, which presumably means
+  >>>> >> "not
+  >>>> >> Bison".
+  >>>> >>
+  >>>> >>> 5. yacc does not accept -y argument.
+  >>>> >>
+  >>>> >> Earlier versions of GNUmakefile mirrored the UN*X Makefile.in, and
+  >>>> >> had
+  >>>> >> a
+  >>>> >> YACC variable that ran Bison, rather than YACC, with the "-y" flag
+  >>>> >> (which,
+  >>>> >> for Bison, means "act like YACC and produce y.tab.c and y.tab.h
+  >>>> >> files").
+  >>>> >>
+  >>>> >> The 4.1.2 version runs whatever make sets YACC to refer to, with the
+  >>>> >> YFLAGS flag.  Is there some reason why that was done?
+  >>>> >
+  >>>> > No idea. The original GNUMakefile was contributed by someone and
+  >>>> > included
+  >>>> > into the WinPcap sources.
+  >>>> > I modified GNUMakefile to
+  >>>> > 1. define "BISON = bison" and "FLEX = flex"
+  >>>> > 2. use ${BISON} to compile grammar.y
+  >>>> >
+  >>>> >
+  >>>> >> Was this to support parser-generators *other* than Bison?  Unless
+  >>>> >> there's
+  >>>> >> a compelling reason not to run Bison, it should probably go back to
+  >>>> >> the
+  >>>> >> way it was, using Bison - that'll fix that problem *and* the
+  >>>> >> previous
+  >>>> >> problem, with no changes required to grammar.y.
+  >>>> >>
+  >>>> >> If there *is* a compelling reason not to run Bison, then
+  >>>> >>
+  >>>> >> 1) it should not include "-y"
+  >>>> >>
+  >>>> >> and
+  >>>> >>
+  >>>> >> 2) either it should not do "-p pcap_", if whatever version of YACC
+  >>>> >> is
+  >>>> >> being used doesn't support "-p", or:
+  >>>> >>
+  >>>> >> 2a) grammar.y should check for YYBISON *and* some other #define
+  >>>> >> named
+  >>>> >> appropriately for whatever parser-generator is being used
+  >>>> >>
+  >>>> >> and
+  >>>> >>
+  >>>> >> 2b) it should do "-D{that #define name}".
+  >>>> >>
+  >>>> >>> 7. Minor modification of (char*)A += code.
+  >>>> >>
+  >>>> >> (I.e., "casting lvalues considered harmful - and possibly rejected
+  >>>> >> by
+  >>>> >> some
+  >>>> >> compilers.")
+  >>>> >
+  >>>> > I will commit it on the libpcap git repository as soon as possible.
+  >>>> >
+  >>>> > Have a nice day
+  >>>> > GV
+  >>>> >
+  >>>> >> _______________________________________________
+  >>>> >> Winpcap-users mailing list
+  >>>> >> Winpcap-users at winpcap.org
+  >>>> >> https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >>>> >
+  >>>> > _______________________________________________
+  >>>> > Winpcap-users mailing list
+  >>>> > Winpcap-users at winpcap.org
+  >>>> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >>>>
+  >>>> _______________________________________________
+  >>>> Winpcap-users mailing list
+  >>>> Winpcap-users at winpcap.org
+  >>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >>> _______________________________________________
+  >>> Winpcap-users mailing list
+  >>> Winpcap-users at winpcap.org
+  >>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >>>
+  >> _______________________________________________
+  >> Winpcap-users mailing list
+  >> Winpcap-users at winpcap.org
+  >> https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >>
+  > _______________________________________________
+  > Winpcap-users mailing list
+  > Winpcap-users at winpcap.org
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+--------------------------------------------------------------------------------
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101112/df303931/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 12 13:51:11 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 12 Nov 2010 13:51:11 -0800
+Subject: [Winpcap-users] Winpcap library incompatible with wxWidgets
+	library?
+In-Reply-To: <AANLkTimL7xTVdhYJsJXMryy+HVD4Y0tAN39h5Gg4ONxh@mail.gmail.com>
+References: <AANLkTimL7xTVdhYJsJXMryy+HVD4Y0tAN39h5Gg4ONxh@mail.gmail.com>
+Message-ID: <55CA3D627DFF454FB856D6D8E2FED0AB@NELSON3>
+
+Do you have a sample wxWidgets based application showing the issue that you can send me? I don't need the sources, just binary.
+
+Also, which version of Windows and WinPcap are you using?
+
+Have a nice day
+GV
+
+
+From: Chin Shi Hong 
+Sent: Sunday, November 07, 2010 12:16 AM
+To: winpcap-users at winpcap.org 
+Subject: [Winpcap-users] Winpcap library incompatible with wxWidgets library?
+
+
+Dear All,
+
+No problem if I use Winpcap library without other libraries.
+
+But, if I use Winpcap library in a wxWidgets based GUI program, I tried to display the index number of network adapters' name in a VomboBox, the pcap_findalldevs() function do not return error but fails to detect all Network Adapters on my computer.
+
+What may had caused the problem?
+
+I MUST use both Winpcap and wxWidgets library.
+
+So, what should I do now?
+
+Please do not hestitate to request for my source codes if you need it.
+
+
+
+--------------------------------------------------------------------------------
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101112/b0fc526d/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 12 13:54:29 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 12 Nov 2010 13:54:29 -0800
+Subject: [Winpcap-users] Get source and destination MAC and SSID
+In-Reply-To: <AANLkTimnqPV48gQWaz5+WbedKk67QW40osMu9bCTXwmn@mail.gmail.com>
+References: <AANLkTimnqPV48gQWaz5+WbedKk67QW40osMu9bCTXwmn@mail.gmail.com>
+Message-ID: <1BC4F63728964C3BBB975F6E3E2A66AC@NELSON3>
+
+Yes, you ca get MAC addresses and BSSID/SSID with AirPcap, but you will need to write your own packet dissection code for it. You can look at the source code of Wireshark for that (and there are several other open source tools online that dissect 802.11 frames).
+
+Have a nice day
+GV
+
+
+From: Chin Shi Hong 
+Sent: Tuesday, November 09, 2010 12:25 AM
+To: winpcap-users at winpcap.org 
+Subject: [Winpcap-users] Get source and destination MAC and SSID
+
+
+Dear All,
+
+I am developing my final year project for degree. In our project, we need to capture the wireless packets using AirPcap and then get the source and destination address, and BSSID.
+
+I am new to WinPcap. I had read the winpcap documentation online. However, nothing helpful.
+
+Can I get the source MAC address, destination MAC address, and SSID of the packets captured by Airpcap with winpcap library?
+
+Do I need to dissect the packet?
+
+Can someone teach me?
+
+Regards,
+
+
+
+--------------------------------------------------------------------------------
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101112/614eb825/attachment.htm 
+
+From cshong87 at gmail.com  Fri Nov 12 18:10:03 2010
+From: cshong87 at gmail.com (Chin Shi Hong)
+Date: Sat, 13 Nov 2010 10:10:03 +0800
+Subject: [Winpcap-users] Winpcap library incompatible with wxWidgets
+	library?
+In-Reply-To: <55CA3D627DFF454FB856D6D8E2FED0AB@NELSON3>
+References: <AANLkTimL7xTVdhYJsJXMryy+HVD4Y0tAN39h5Gg4ONxh@mail.gmail.com>
+	<55CA3D627DFF454FB856D6D8E2FED0AB@NELSON3>
+Message-ID: <AANLkTinN5CMVyByvQu5xX=jTRwynAjjWEB7Bv=OTtSix@mail.gmail.com>
+
+On Sat, Nov 13, 2010 at 5:51 AM, Gianluca Varenni <
+gianluca.varenni at cacetech.com> wrote:
+
+>  Do you have a sample wxWidgets based application showing the issue that
+> you can send me? I don't need the sources, just binary.
+>
+> Also, which version of Windows and WinPcap are you using?
+>
+> Have a nice day
+> GV
+>
+>  *From:* Chin Shi Hong <cshong87 at gmail.com>
+> *Sent:* Sunday, November 07, 2010 12:16 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Winpcap library incompatible with wxWidgets
+> library?
+>
+> Dear All,
+>
+> No problem if I use Winpcap library without other libraries.
+>
+> But, if I use Winpcap library in a wxWidgets based GUI program, I tried to
+> display the index number of network adapters' name in a VomboBox, the
+> pcap_findalldevs() function do not return error but fails to detect all
+> Network Adapters on my computer.
+>
+> What may had caused the problem?
+>
+> I MUST use both Winpcap and wxWidgets library.
+>
+> So, what should I do now?
+>
+> Please do not hestitate to request for my source codes if you need it.
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+Hi,
+
+I found that the problem will occur if I don't use multi-threading. I had
+solved the problem by creating another thread (use wxThread class) for
+winpcap's functions.
+
+If I got free time, I will create another wxWidgets and winpcap based
+application without multi-threading, then post the source to the development
+mailing list of both wxWidgets and winpcap so that developers of both sides
+can fix the problem.
+
+Regards,
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101113/58d53439/attachment.htm 
+
+From aplaza at coit.es  Wed Nov 24 00:04:34 2010
+From: aplaza at coit.es (Antonio Plaza Ortega)
+Date: Wed, 24 Nov 2010 09:04:34 +0100 (CET)
+Subject: [Winpcap-users] Winpcap RPCAP active mode
+Message-ID: <1065.80.38.252.220.1290585874.squirrel@webmail.coit.es>
+
+Hi everyone,
+
+I would like to know how I can use wireshark (winpcap) in active remote
+mode using rpcap
+
+Thank you in advance and br,
+
+Antonio Plaza,
+
+
+From intercepter.mail at gmail.com  Wed Nov 24 04:19:53 2010
+From: intercepter.mail at gmail.com (inter inter)
+Date: Wed, 24 Nov 2010 15:19:53 +0300
+Subject: [Winpcap-users] Winpcap RPCAP active mode
+In-Reply-To: <1065.80.38.252.220.1290585874.squirrel@webmail.coit.es>
+References: <1065.80.38.252.220.1290585874.squirrel@webmail.coit.es>
+Message-ID: <AANLkTik9vhZDP9YsfMHdaOvMyZU13q6qmi99EvnaqA3B@mail.gmail.com>
+
+Capture->Options->Interface->Remote
+
+Enter IP of rpcapd, enter port and then choose interface from list.
+
+Or you can manually select interface by entering
+rpcap://192.168.1.1/eth0/in field after Interface.
+
+2010/11/24 Antonio Plaza Ortega <aplaza at coit.es>
+
+> Hi everyone,
+>
+> I would like to know how I can use wireshark (winpcap) in active remote
+> mode using rpcap
+>
+> Thank you in advance and br,
+>
+> Antonio Plaza,
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101124/ec42778e/attachment.htm 
+
+From tsimal at aspidcom.com  Fri Nov 26 05:33:58 2010
+From: tsimal at aspidcom.com (Tomas Simal)
+Date: Fri, 26 Nov 2010 14:33:58 +0100
+Subject: [Winpcap-users] FW: fail send multicast packets in W7
+Message-ID: <004c01cb8d6e$94544220$bcfcc660$@aspidcom.com>
+
+Hi everybody
+
+ 
+
+I am trying to send multicast packets with WinPcap but it fails. I see them
+in wireshark in local system, but they are not really send to the wire.. I
+tried to see them in other computer and I am not able to see it. What is
+more, what I send is video, and I cannot see it locally with VLC (but I can
+capture with wireshark locally, and yes, the video, CRC and other stuff are
+OK). It seems that the packets goes through the WinPcap driver but never
+reach the stack protocol and the wire.
+
+ 
+
+I am working on Windows 7 and with the latest winpcap version.
+
+ 
+
+Any suggestion/idea/solution?
+
+ 
+
+Thanks in advance!!
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101126/90ebf7cc/attachment.htm 
+
+From lyulou at gmail.com  Mon Nov 29 22:40:46 2010
+From: lyulou at gmail.com (yulou liu)
+Date: Tue, 30 Nov 2010 14:40:46 +0800
+Subject: [Winpcap-users] About the packet drops and use of pcap_stats_ex()
+Message-ID: <-3903147086001883442@unknownmsgid>
+
+I have made these experiments :
+
+PC captures data packets  from a FPGA board.
+
+1,  I made a Loop back test that can verify there is no packet drops
+ between  FPGA TO FPGA.
+
+2Each data packets from FPGA board has a sequence number. Then PC can
+figure  that there  are  packets drops. (the packets number that pc gets
+does not match the sequence of the packets).
+
+3,  call the pcap_stats_ex() , the result  is : ps_drop=0 .  That means
+there is no packets drops between the kernel buffer to  user buffer.
+
+
+According  to above ,   Packet drops  could occur in  the  system netcard to
+winPcap kernel driver.      Is this conclusion right ?
+Is it is right ,  what is the suggestion ?    Can it be improved to use a
+more professional net card  ?
+
+
+
+Liuyulou
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101130/a5b25b31/attachment.htm 
+
+From chenyuems at 163.com  Tue Nov 30 07:30:44 2010
+From: chenyuems at 163.com (=?gb2312?B?s8LT7g==?=)
+Date: Tue, 30 Nov 2010 23:30:44 +0800
+Subject: [Winpcap-users] problem with npf.sys
+Message-ID: <201011302330434379991@163.com>
+
+I was annoied by this problem: it seems that winpcap driver npf.sys will not work on some computers while work successfully on another one with the same hardware. When i use "net start npf", it report error 31. Now I need to make winpcap work properly on this computer. Can anyone help me out. Thank you.
+ 				
+--------------
+??
+2010-11-30
+
+From hv at itec-audio.com  Tue Nov 30 23:11:54 2010
+From: hv at itec-audio.com (Helmut Vaupotitsch)
+Date: Wed, 01 Dec 2010 08:11:54 +0100
+Subject: [Winpcap-users] About the packet drops and use of
+	pcap_stats_ex()
+In-Reply-To: <-3903147086001883442@unknownmsgid>
+References: <-3903147086001883442@unknownmsgid>
+Message-ID: <4CF5F53A.1020009@itec-audio.com>
+
+if ps_drop=0, then the *driver* hasn?t lost packets (see Re: 
+[Winpcap-users] Question about the struct type pcap_t. from 28.10!)
+Most likely your app looses packets...  
+...try to implement a ringbuffer in the following way: one thread just 
+fills the pre-allocated FIFO, another thread processes the buffer
+
+Regards
+Helmut
+
+yulou liu schrieb:
+>
+>
+>
+> I have made these experiments : 
+>
+> PC captures data packets  from a FPGA board. 
+>   
+> 1,  I made a Loop back test that can verify there is no packet drops 
+>  between  FPGA TO FPGA. 
+>   
+> 2Each data packets from FPGA board has a sequence number. Then PC can 
+> figure  that there  are  packets drops. (the packets number that pc 
+> gets does not match the sequence of the packets). 
+>   
+> 3,  call the pcap_stats_ex() , the result  is : ps_drop=0 .  That 
+> means  there is no packets drops between the kernel buffer to  user 
+> buffer. 
+>   
+>   
+> According  to above ,   Packet drops  could occur in  the  system 
+> netcard to winPcap kernel driver.      Is this conclusion right ? 
+> Is it is right ,  what is the suggestion ?    Can it be improved to 
+> use a more professional net card  ?     
+>
+>   
+>
+> Liuyulou
+> ------------------------------------------------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>   
+
+-- 
+----------------------------------------------------------------
+Ing. Helmut Vaupotitsch        Phone:  +43 (0)3133 3780 16
+ITEC Tontechnik und            Fax:    +43 (0)3133 3780 9
+Industrieelektronik GmbH       E-mail: hv at itec-audio.com
+A-8200 Lassnitzthal 300        URL:    http://www.itec-audio.com
+----------------------------------------------------------------
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101201/28f7b22a/attachment.htm 
+
+From lyulou at gmail.com  Tue Nov 30 23:31:24 2010
+From: lyulou at gmail.com (yulou liu)
+Date: Wed, 1 Dec 2010 15:31:24 +0800
+Subject: [Winpcap-users] About the packet drops and use of
+	pcap_stats_ex()
+In-Reply-To: <4CF5F53A.1020009@itec-audio.com>
+References: <-3903147086001883442@unknownmsgid>
+	<4CF5F53A.1020009@itec-audio.com>
+Message-ID: <3711697774660004667@unknownmsgid>
+
+In addition to the previous mail :  the  number of Packets that I received
+in my app is equal to the number of   ps_recv.     Therefore I think the
+packets drops happens  before the winpcap driver.  Is it right ?
+
+
+Liuyulou
+
+? 2010-12-1?15:12?Helmut Vaupotitsch <hv at itec-audio.com> ???
+
+if ps_drop=0, then the *driver* hasn?t lost packets (see Re: [Winpcap-users]
+Question about the struct type pcap_t. from 28.10!)
+Most likely your app looses packets...
+...try to implement a ringbuffer in the following way: one thread just fills
+the pre-allocated FIFO, another thread processes the buffer
+
+Regards
+Helmut
+
+yulou liu schrieb:
+
+
+
+
+I have made these experiments :
+
+PC captures data packets  from a FPGA board.
+
+1,  I made a Loop back test that can verify there is no packet drops
+ between  FPGA TO FPGA.
+
+2Each data packets from FPGA board has a sequence number. Then PC can
+figure  that there  are  packets drops. (the packets number that pc gets
+does not match the sequence of the packets).
+
+3,  call the pcap_stats_ex() , the result  is : ps_drop=0 .  That means
+there is no packets drops between the kernel buffer to  user buffer.
+
+
+According  to above ,   Packet drops  could occur in  the  system netcard to
+winPcap kernel driver.      Is this conclusion right ?
+Is it is right ,  what is the suggestion ?    Can it be improved to use a
+more professional net card  ?
+
+
+ Liuyulou
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing
+listWinpcap-users at winpcap.orghttps://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+-- 
+----------------------------------------------------------------
+Ing. Helmut Vaupotitsch        Phone:  +43 (0)3133 3780 16
+ITEC Tontechnik und            Fax:    +43 (0)3133 3780 9
+Industrieelektronik GmbH       E-mail: hv at itec-audio.com
+A-8200 Lassnitzthal 300        URL:    http://www.itec-audio.com
+----------------------------------------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101201/06f2e753/attachment.htm 
+

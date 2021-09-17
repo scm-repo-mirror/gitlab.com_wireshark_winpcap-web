@@ -1,0 +1,664 @@
+From ulf.lamping at web.de  Tue Aug 23 13:04:04 2005
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Tue Aug 23 15:01:12 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+Message-ID: <283683420@web.de>
+
+
+Hi List!
+
+I'm currently looking for a way to bring nanosecond timestamp resolution to Ethereal. Unfortunately this is urgent, so I cannot wait until the NTAR lib is integrated into Ethereal. To achieve this goal I'm planning to use a new libpcap DLT_ value and simply put nanosecond resolution into the microsecond timestamp field.
+
+As I don't want to reinvent the wheel, I had a look at how the timestamp resolution is specificated in the new PCAP file format and simply use as much as possible of this spec.
+
+
+IMHO I've found a bug in the format specification: http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html. 
+
+The description of the if_tsaccur option of the "3.2 Interface Description Block (mandatory)":
+
+To qoute: "Precision of timestamps. If the Most Significant Bit is equal to zero, the remaining bits indicates the accuracy as as a negative power of 10 (e.g. 6 means microsecond accuracy). If the Most Significant Bit is equal to zero, the remaining bits indicates the accuracy as as negative power of 2 (e.g. 10 means 1/1024 of second). If this option is not present, a precision of 10^-6 is assumed."
+
+Well, both sentences starts with the identical: "If the Most Significant Bit is equal to zero"?!? One of the sentences should include one and not zero :-)
+
+Could you tell me the correct way and update the spec accordingly?
+
+BTW: The starting sentence "Precision of timestamps" is a bit misleading, as the if_tsaccur option will only affect the lower 32 bit part of the timestamp, according to the packet block format description. "Precision of Timestamp (Low)" might be better.
+
+
+Please CC me, as I'm currently not on this list...
+
+Regards, ULFL
+
+P.S: With the current timestamp definition, the finest resolution would be 232,8 picoseconds (when I've done a correct calculation) until the lower 32 bit part of the timestamp will wrap around. Will this be enough even for 10GBit Ethernet?
+
+__________________________________________________________________________
+Erweitern Sie FreeMail zu einem noch leistungsst?rkeren E-Mail-Postfach!		
+Mehr Infos unter http://freemail.web.de/home/landingpad/?mc=021131
+
+
+From guy at alum.mit.edu  Tue Aug 23 16:52:53 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Aug 23 16:53:26 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <283683420@web.de>
+References: <283683420@web.de>
+Message-ID: <430B5465.8070102@alum.mit.edu>
+
+Ulf Lamping wrote:
+
+> I'm currently looking for a way to bring nanosecond timestamp
+> resolution to Ethereal. Unfortunately this is urgent, so I cannot wait
+> until the NTAR lib is integrated into Ethereal. To achieve this goal I'm
+> planning to use a new libpcap DLT_ value and simply put nanosecond
+> resolution into the microsecond timestamp field.
+
+A new magic number would be more appropriate.  (Navtel Communications' 
+magic number 0xa12b3c4d could, in theory, work, but I don't think we got 
+a definitive statement from Dumas Hwang of Navtel that their format is 
+exactly the same as standard libpcap format, except for the time stamps 
+being in seconds/nanoseconds rather than seconds/microseconds.  There's 
+probably not much of a problem with assigning *another* magic number for 
+that purpose.)
+
+> As I don't want to reinvent the wheel, I had a look at how the
+> timestamp resolution is specificated in the new PCAP file format and
+> simply use as much as possible of this spec.
+
+So are you thinking of a format that also adds a time stamp resolution 
+field to the file header?  (The "sigfigs" field in the current header is 
+just given as the "accuracy of timestamps", but has never been used; I 
+assume the intent wasn't to give the resolution of the sub-second field 
+of the timestamp, but to give an indication of how much of that is 
+significant.)
+
+> IMHO I've found a bug in the format specification:
+> http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html. 
+> 
+> The description of the if_tsaccur option of the "3.2 Interface
+> Description Block (mandatory)":
+> 
+> To qoute: "Precision of timestamps. If the Most Significant Bit is
+> equal to zero, the remaining bits indicates the accuracy as as a
+> negative power of 10 (e.g. 6 means microsecond accuracy). If the Most
+> Significant Bit is equal to zero, the remaining bits indicates the
+> accuracy as as negative power of 2 (e.g. 10 means 1/1024 of second). If
+> this option is not present, a precision of 10^-6 is assumed."
+> 
+> Well, both sentences starts with the identical: "If the Most
+> Significant Bit is equal to zero"?!? One of the sentences should include
+> one and not zero :-)
+> 
+> Could you tell me the correct way and update the spec accordingly?
+
+The second one is *probably* the one that should say "is equal to one", 
+but, if so, yes, the spec needs to be fixed to say so explicitly.
+
+> BTW: The starting sentence "Precision of timestamps" is a bit
+> misleading, as the if_tsaccur option will only affect the lower 32 bit
+> part of the timestamp, according to the packet block format description.
+> "Precision of Timestamp (Low)" might be better.
+
+Perhaps, although the upper portion of the time stamp is always in 
+seconds, and one could think of the precision field specifying the 
+precision of the combination of the upper and lower portions of the tie 
+stamp field.
+
+> P.S: With the current timestamp definition, the finest resolution
+> would be 232,8 picoseconds (when I've done a correct calculation) until
+> the lower 32 bit part of the timestamp will wrap around. Will this be
+> enough even for 10GBit Ethernet?
+
+Note also that the upper portion will wrap around in 2038....
+From loris.degioanni at gmail.com  Wed Aug 24 04:49:45 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Wed Aug 24 04:49:54 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <283683420@web.de>
+References: <283683420@web.de>
+Message-ID: <430BFC69.9040801@gmail.com>
+
+
+
+Ulf Lamping wrote:
+> Hi List!
+> 
+> I'm currently looking for a way to bring nanosecond timestamp resolution to Ethereal. Unfortunately this is urgent, so I cannot wait until the NTAR lib is integrated into Ethereal. To achieve this goal I'm planning to use a new libpcap DLT_ value and simply put nanosecond resolution into the microsecond timestamp field.
+> 
+> As I don't want to reinvent the wheel, I had a look at how the timestamp resolution is specificated in the new PCAP file format and simply use as much as possible of this spec.
+> 
+> 
+> IMHO I've found a bug in the format specification: http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html. 
+> 
+> The description of the if_tsaccur option of the "3.2 Interface Description Block (mandatory)":
+> 
+> To qoute: "Precision of timestamps. If the Most Significant Bit is equal to zero, the remaining bits indicates the accuracy as as a negative power of 10 (e.g. 6 means microsecond accuracy). If the Most Significant Bit is equal to zero, the remaining bits indicates the accuracy as as negative power of 2 (e.g. 10 means 1/1024 of second). If this option is not present, a precision of 10^-6 is assumed."
+> 
+> Well, both sentences starts with the identical: "If the Most Significant Bit is equal to zero"?!? One of the sentences should include one and not zero :-)
+
+You're true, the second sentence should say "equal to one". I'll fix it 
+  as soon as possible.
+
+> Could you tell me the correct way and update the spec accordingly?
+> 
+> BTW: The starting sentence "Precision of timestamps" is a bit misleading, as the if_tsaccur option will only affect the lower 32 bit part of the timestamp, according to the packet block format description. "Precision of Timestamp (Low)" might be better.
+
+I can fix it too.
+
+> 
+> Please CC me, as I'm currently not on this list...
+> 
+> Regards, ULFL
+> 
+> P.S: With the current timestamp definition, the finest resolution would be 232,8 picoseconds (when I've done a correct calculation) until the lower 32 bit part of the timestamp will wrap around. Will this be enough even for 10GBit Ethernet?
+
+If my calculations are not wrong, we have 31 bits, therefore a range 
+from 0 to 2147483648. This number is the precision as a power of -10 or 
+as a power of -2, i.e. 1/(10^2147483648) or 1/(2^2147483648) which is, I 
+think, more than enough for AnyGbit Ethernet.
+
+Loris
+
+
+> __________________________________________________________________________
+> Erweitern Sie FreeMail zu einem noch leistungsst?rkeren E-Mail-Postfach!		
+> Mehr Infos unter http://freemail.web.de/home/landingpad/?mc=021131
+> 
+> 
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+From loris.degioanni at gmail.com  Wed Aug 24 04:50:58 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Wed Aug 24 04:51:02 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <430B5465.8070102@alum.mit.edu>
+References: <283683420@web.de> <430B5465.8070102@alum.mit.edu>
+Message-ID: <430BFCB2.5050508@gmail.com>
+
+Guy Harris wrote:
+
+> Ulf Lamping wrote:
+> 
+> 
+>> P.S: With the current timestamp definition, the finest resolution
+>> would be 232,8 picoseconds (when I've done a correct calculation) until
+>> the lower 32 bit part of the timestamp will wrap around. Will this be
+>> enough even for 10GBit Ethernet?
+> 
+> 
+> Note also that the upper portion will wrap around in 2038....
+
+Any better proposals for this? We're still in time to change it.
+
+Loris
+From guy at alum.mit.edu  Wed Aug 24 06:05:05 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Aug 24 06:05:14 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <430BFCB2.5050508@gmail.com>
+References: <283683420@web.de> <430B5465.8070102@alum.mit.edu>
+	<430BFCB2.5050508@gmail.com>
+Message-ID: <430C0E11.5060601@alum.mit.edu>
+
+Loris Degioanni wrote:
+
+> Any better proposals for this? We're still in time to change it.
+
+Well, we could have a 64-bit "seconds since the UNIX epoch" value, or we 
+could have a 64-bit "femtoseconds since the UNIX epoch" value.  2^42 is 
+about a year in femtoseconds, and 2^(64-42) seconds is about 4 million 
+years, so, unless I'm completely stupid, 64 bits should be "enough" 
+femtoseconds (and probably even enough attoseconds).
+From ulf.lamping at web.de  Wed Aug 24 10:29:36 2005
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Wed Aug 24 10:29:49 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+Message-ID: <285400219@web.de>
+
+
+Loris Degioanni <loris.degioanni@gmail.com> schrieb am 24.08.05 06:49:52:
+> 
+> Ulf Lamping wrote:
+>  
+> > P.S: With the current timestamp definition, the finest resolution would be 232,8 picoseconds (when I've done a correct calculation) until the lower 32 bit part of the timestamp will wrap around. Will this be enough even for 10GBit Ethernet?
+> 
+> If my calculations are not wrong, we have 31 bits, therefore a range 
+> from 0 to 2147483648. This number is the precision as a power of -10 or 
+> as a power of -2, i.e. 1/(10^2147483648) or 1/(2^2147483648) which is, I 
+> think, more than enough for AnyGbit Ethernet.
+> 
+
+Missunderstanding. There is *no* problem with the wrap around of the tsaccur value itself, that one is pretty much ok.
+
+
+Lower 32 bit timestamp:
+The lower 32 bits of the timestamp itself (not the tsaccur value) will wrap around. The timestamp is parted into 32bits upper (seconds unix eppoch) and 32 bits lower (with accuracy defined in tsaccur).
+
+It's about how fine the timestamp granularity could be, without  wrapping the *lower* part. The lower part must keep at least one second until wrap. This will be ok for nanoseconds 1000000000 but picoseconds will already fail 1000000000000 (doesn't fit into a 32 bit unsigned).
+
+The only way I can see is to use 64 bit values here, but this isn't fine for all implementations (64 bit integers probably not available on all machines, handling is slower, takes more space in the file, incompatible with old libpcap format). As picosecond resolution is not really needed today (at least for me), having a "high resolution" packet block later with a 64 bit lower part timestamp might be an idea here.
+
+
+Upper 32 bit timestamp:
+As Guy already noted we'll have nearly the same problem with the unix eppoch value wrapping around in 2038. That issue might be get around by some intelligence, or an option field in the headers indicating the file uses (at least some dates) after the 2038 wrap, so it might not be that of a problem. Having a capture file that span over the *whole* eppoch is *very* unlikely and using a 64 bit unsigned integer here only for this reason might just be overkill.
+
+
+Anyway, at least adding a note to the docs about the limitations of the discussed fields values might be a very good idea so it won't get lost :-)
+
+Regards, ULFL
+
+P.S: I'm subscribed to the list now, no need to CC me anymore!
+_________________________________________________________________________
+Mit der Gruppen-SMS von WEB.DE FreeMail k?nnen Sie eine SMS an alle 
+Freunde gleichzeitig schicken: http://freemail.web.de/features/?mc=021179
+
+
+
+
+From stephen at endace.com  Wed Aug 24 21:31:34 2005
+From: stephen at endace.com (Stephen Donnelly)
+Date: Wed Aug 24 21:32:14 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <283683420@web.de>
+References: <283683420@web.de>
+Message-ID: <1124919094.23522.190.camel@orca.et.endace.com>
+
+On Tue, 2005-08-23 at 15:04 +0200, Ulf Lamping wrote:
+> Hi List!
+> 
+> I'm currently looking for a way to bring nanosecond timestamp resolution to Ethereal. Unfortunately this is urgent, so I cannot wait until the NTAR lib is integrated into Ethereal. To achieve this goal I'm planning to use a new libpcap DLT_ value and simply put nanosecond resolution into the microsecond timestamp field.
+> 
+> As I don't want to reinvent the wheel, I had a look at how the timestamp resolution is specificated in the new PCAP file format and simply use as much as possible of this spec.
+
+> P.S: With the current timestamp definition, the finest resolution would be 232,8 picoseconds (when I've done a correct calculation) until the lower 32 bit part of the timestamp will wrap around. Will this be enough even for 10GBit Ethernet?
+
+Depends what you want to measure?
+
+My opinion is that the minimum timestamp accuracy required for packet
+measurement is that minimum sized packets with minimum inter-packet gap
+should always receive unique tmiestamps, e.g. timestamps on sequential
+packets should always be strictly increasing.
+
+For Gigabit Ethernet with minimum Ethernet frame size of 64 Bytes (plus
+IFG etc) this is approximately 576ns. This implies that the microsecond
+resolution of libpcap is already insufficient.
+
+For 10GE this would be approximately 58ns, implying that nanosecond
+resolution would be more than sufficient.
+
+I think the highest resolution that is likely to be useful is the
+byte-time of the link layer, since most link layers are essentially byte
+oriented (bitwise HDLC is an exception). In this case the resolution
+required for Gigabit Ethernet would be 8 nanoseconds, and for 10GE 1
+nanosecond.
+
+Stephen.
+-- 
+-----------------------------------------------------------------------
+    Stephen Donnelly BCMS PhD           email: sfd@endace.com
+    Endace Technology Ltd               phone: +64 7 839 0540
+    Hamilton, New Zealand               cell:  +64 21 1104378
+-----------------------------------------------------------------------
+
+From ulf.lamping at web.de  Wed Aug 24 22:16:38 2005
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Wed Aug 24 22:16:51 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <1124919094.23522.190.camel@orca.et.endace.com>
+References: <283683420@web.de> <1124919094.23522.190.camel@orca.et.endace.com>
+Message-ID: <430CF1C6.3060107@web.de>
+
+Stephen Donnelly wrote:
+
+>Depends what you want to measure?
+>  
+>
+As always ...
+
+>My opinion is that the minimum timestamp accuracy required for packet
+>measurement is that minimum sized packets with minimum inter-packet gap
+>should always receive unique tmiestamps, e.g. timestamps on sequential
+>packets should always be strictly increasing.
+>  
+>
+Well, having destinated hardware to measure times might take a different 
+light ...
+
+>For Gigabit Ethernet with minimum Ethernet frame size of 64 Bytes (plus
+>IFG etc) this is approximately 576ns. This implies that the microsecond
+>resolution of libpcap is already insufficient.
+>  
+>
+Yes, I think that's right.
+
+>For 10GE this would be approximately 58ns, implying that nanosecond
+>resolution would be more than sufficient.
+>
+>I think the highest resolution that is likely to be useful is the
+>byte-time of the link layer, since most link layers are essentially byte
+>oriented (bitwise HDLC is an exception). In this case the resolution
+>required for Gigabit Ethernet would be 8 nanoseconds, and for 10GE 1
+>nanosecond.
+>  
+>
+So the whole discussion get's esoteric for my purposes :-)
+
+I just wanted to point out that there's a limit (probably not a problem 
+for today). I just wanted to point out what the limits are and that they 
+should be documented right today.
+
+... you remember, the year 2000 problem is far, far away ;-)
+
+Regards, ULFL
+
+From loris.degioanni at gmail.com  Thu Aug 25 15:27:28 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Thu Aug 25 15:27:59 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <430B5465.8070102@alum.mit.edu>
+References: <283683420@web.de> <430B5465.8070102@alum.mit.edu>
+Message-ID: <430DE360.1020509@gmail.com>
+
+Guy Harris wrote:
+
+> 
+>> BTW: The starting sentence "Precision of timestamps" is a bit
+>> misleading, as the if_tsaccur option will only affect the lower 32 bit
+>> part of the timestamp, according to the packet block format description.
+>> "Precision of Timestamp (Low)" might be better.
+> 
+> 
+> Perhaps, although the upper portion of the time stamp is always in 
+> seconds, and one could think of the precision field specifying the 
+> precision of the combination of the upper and lower portions of the tie 
+> stamp field.
+> 
+
+Maybe I don't understand well this sentence. Do you mean there could be 
+something different from seconds for the high part? Otherwise, the 
+precision of the low part always applies to the whole timestamp too.
+
+Loris
+From loris.degioanni at gmail.com  Thu Aug 25 15:39:28 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Thu Aug 25 15:39:38 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <285400219@web.de>
+References: <285400219@web.de>
+Message-ID: <430DE630.1070505@gmail.com>
+
+Ok, yes, there was a misunderstanding.
+I was referring to the precision field (option, actually) of the 
+Interface Description Block, not to the packets: the precision field is 
+per interface, and doesn't force any representation of the packet 
+timestamps inside the section.
+The current packet block has 32-bit timestamps because:
+
+- it seemed a bit overkill to force applications to handle 64-bit values 
+  for timestamps nowadays
+- a different encoding would break compatibility with libpcap and all 
+the applications fed by libpcap
+
+Nothing, however, prevents us to define a "precise packet block" with 
+64-bit timestamps. The precision field of the Interface Description 
+Block would be exactly the same, but its range would be bigger. If 
+anybody thinks that more precision is important now, we can think to add 
+such a packet block to push its adoption.
+
+Loris
+
+
+
+Ulf Lamping wrote:
+> Loris Degioanni <loris.degioanni@gmail.com> schrieb am 24.08.05 06:49:52:
+> 
+>>Ulf Lamping wrote:
+>> 
+>>
+>>>P.S: With the current timestamp definition, the finest resolution would be 232,8 picoseconds (when I've done a correct calculation) until the lower 32 bit part of the timestamp will wrap around. Will this be enough even for 10GBit Ethernet?
+>>
+>>If my calculations are not wrong, we have 31 bits, therefore a range 
+>>from 0 to 2147483648. This number is the precision as a power of -10 or 
+>>as a power of -2, i.e. 1/(10^2147483648) or 1/(2^2147483648) which is, I 
+>>think, more than enough for AnyGbit Ethernet.
+>>
+> 
+> 
+> Missunderstanding. There is *no* problem with the wrap around of the tsaccur value itself, that one is pretty much ok.
+> 
+> 
+> Lower 32 bit timestamp:
+> The lower 32 bits of the timestamp itself (not the tsaccur value) will wrap around. The timestamp is parted into 32bits upper (seconds unix eppoch) and 32 bits lower (with accuracy defined in tsaccur).
+> 
+> It's about how fine the timestamp granularity could be, without  wrapping the *lower* part. The lower part must keep at least one second until wrap. This will be ok for nanoseconds 1000000000 but picoseconds will already fail 1000000000000 (doesn't fit into a 32 bit unsigned).
+> 
+> The only way I can see is to use 64 bit values here, but this isn't fine for all implementations (64 bit integers probably not available on all machines, handling is slower, takes more space in the file, incompatible with old libpcap format). As picosecond resolution is not really needed today (at least for me), having a "high resolution" packet block later with a 64 bit lower part timestamp might be an idea here.
+> 
+> 
+> Upper 32 bit timestamp:
+> As Guy already noted we'll have nearly the same problem with the unix eppoch value wrapping around in 2038. That issue might be get around by some intelligence, or an option field in the headers indicating the file uses (at least some dates) after the 2038 wrap, so it might not be that of a problem. Having a capture file that span over the *whole* eppoch is *very* unlikely and using a 64 bit unsigned integer here only for this reason might just be overkill.
+> 
+> 
+> Anyway, at least adding a note to the docs about the limitations of the discussed fields values might be a very good idea so it won't get lost :-)
+> 
+> Regards, ULFL
+> 
+> P.S: I'm subscribed to the list now, no need to CC me anymore!
+> _________________________________________________________________________
+> Mit der Gruppen-SMS von WEB.DE FreeMail k?nnen Sie eine SMS an alle 
+> Freunde gleichzeitig schicken: http://freemail.web.de/features/?mc=021179
+> 
+> 
+> 
+> 
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+From loris.degioanni at gmail.com  Thu Aug 25 15:45:36 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Thu Aug 25 15:45:44 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+In-Reply-To: <430BFC69.9040801@gmail.com>
+References: <283683420@web.de> <430BFC69.9040801@gmail.com>
+Message-ID: <430DE7A0.3050208@gmail.com>
+
+Loris Degioanni wrote:
+
+> 
+> 
+>>
+>> Well, both sentences starts with the identical: "If the Most 
+>> Significant Bit is equal to zero"?!? One of the sentences should 
+>> include one and not zero :-)
+> 
+> 
+> You're true, the second sentence should say "equal to one". I'll fix it 
+>  as soon as possible.
+> 
+
+I've just updated the web page and the XML source.
+
+Loris
+From gianluca.varenni at gmail.com  Thu Aug 25 19:11:30 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Thu Aug 25 19:12:09 2005
+Subject: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+References: <285400219@web.de> <430DE630.1070505@gmail.com>
+Message-ID: <00d701c5a9a8$d015d9e0$3c01a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Loris Degioanni" <loris.degioanni@gmail.com>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, August 25, 2005 8:39 AM
+Subject: Re: [ntar-workers] Timestamp resolution: if_tsaccur option unclear!
+
+
+> Ok, yes, there was a misunderstanding.
+> I was referring to the precision field (option, actually) of the Interface 
+> Description Block, not to the packets: the precision field is per 
+> interface, and doesn't force any representation of the packet timestamps 
+> inside the section.
+> The current packet block has 32-bit timestamps because:
+
+I think you mean 32 bits for the lower part of the timestamps...
+
+>
+> - it seemed a bit overkill to force applications to handle 64-bit values 
+> for timestamps nowadays
+> - a different encoding would break compatibility with libpcap and all the 
+> applications fed by libpcap
+>
+> Nothing, however, prevents us to define a "precise packet block" with 
+> 64-bit timestamps.
+
+Uhm, 64 bits for the lower part, which accounts for 32 + 64 = 96 bits for 
+the timestamp. Or maybe 64+64 bits, so that we can solve the problem of the 
+seconds wrapping around in 2038.
+
+GV
+
+The precision field of the Interface Description
+> Block would be exactly the same, but its range would be bigger. If anybody 
+> thinks that more precision is important now, we can think to add such a 
+> packet block to push its adoption.
+>
+> Loris
+>
+>
+>
+> Ulf Lamping wrote:
+>> Loris Degioanni <loris.degioanni@gmail.com> schrieb am 24.08.05 06:49:52:
+>>
+>>>Ulf Lamping wrote:
+>>>
+>>>>P.S: With the current timestamp definition, the finest resolution would 
+>>>>be 232,8 picoseconds (when I've done a correct calculation) until the 
+>>>>lower 32 bit part of the timestamp will wrap around. Will this be enough 
+>>>>even for 10GBit Ethernet?
+>>>
+>>>If my calculations are not wrong, we have 31 bits, therefore a range from 
+>>>0 to 2147483648. This number is the precision as a power of -10 or as a 
+>>>power of -2, i.e. 1/(10^2147483648) or 1/(2^2147483648) which is, I 
+>>>think, more than enough for AnyGbit Ethernet.
+>>>
+>>
+>>
+>> Missunderstanding. There is *no* problem with the wrap around of the 
+>> tsaccur value itself, that one is pretty much ok.
+>>
+>>
+>> Lower 32 bit timestamp:
+>> The lower 32 bits of the timestamp itself (not the tsaccur value) will 
+>> wrap around. The timestamp is parted into 32bits upper (seconds unix 
+>> eppoch) and 32 bits lower (with accuracy defined in tsaccur).
+>>
+>> It's about how fine the timestamp granularity could be, without  wrapping 
+>> the *lower* part. The lower part must keep at least one second until 
+>> wrap. This will be ok for nanoseconds 1000000000 but picoseconds will 
+>> already fail 1000000000000 (doesn't fit into a 32 bit unsigned).
+>>
+>> The only way I can see is to use 64 bit values here, but this isn't fine 
+>> for all implementations (64 bit integers probably not available on all 
+>> machines, handling is slower, takes more space in the file, incompatible 
+>> with old libpcap format). As picosecond resolution is not really needed 
+>> today (at least for me), having a "high resolution" packet block later 
+>> with a 64 bit lower part timestamp might be an idea here.
+>>
+>>
+>> Upper 32 bit timestamp:
+>> As Guy already noted we'll have nearly the same problem with the unix 
+>> eppoch value wrapping around in 2038. That issue might be get around by 
+>> some intelligence, or an option field in the headers indicating the file 
+>> uses (at least some dates) after the 2038 wrap, so it might not be that 
+>> of a problem. Having a capture file that span over the *whole* eppoch is 
+>> *very* unlikely and using a 64 bit unsigned integer here only for this 
+>> reason might just be overkill.
+>>
+>>
+>> Anyway, at least adding a note to the docs about the limitations of the 
+>> discussed fields values might be a very good idea so it won't get lost 
+>> :-)
+>>
+>> Regards, ULFL
+>>
+>> P.S: I'm subscribed to the list now, no need to CC me anymore!
+>> _________________________________________________________________________
+>> Mit der Gruppen-SMS von WEB.DE FreeMail k?nnen Sie eine SMS an alle 
+>> Freunde gleichzeitig schicken: http://freemail.web.de/features/?mc=021179
+>>
+>>
+>>
+>>
+>> _______________________________________________
+>> ntar-workers mailing list
+>> ntar-workers@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/ntar-workers
+>>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From wmeier at newsguy.com  Mon Aug 29 22:13:23 2005
+From: wmeier at newsguy.com (Bill Meier)
+Date: Mon Aug 29 21:14:33 2005
+Subject: [ntar-workers] Store "Daulight Saving Time" status in capture file ?
+Message-ID: <43134233.5696.4BF11E67@localhost>
+
+
+  A thought question: 
+
+  If I'm looking at a capture taken in a 
+  different timezone and (say) a different time of the year, 
+  might I want to have the absolute date and time displayed
+  as if in the timezone/DST of when the capture was made ? 
+
+  My answer: maybe (at least as an option since relating the capture to 
+  the business context may best make sense with respect to the 'local' time);
+  
+  This is certainly not practical in the general case unless both 
+  TZ and DST information is stored with the capture file.
+
+  If this is interesting, maybe the PCAP Next Generation dump file format 
+  should have a 'if_isdst' interface description block option'
+  in addition to the 'if_timezone' option.
+
+
+Bill Meier
+
+
+
+
+From guy at alum.mit.edu  Mon Aug 29 21:26:16 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Aug 29 21:26:19 2005
+Subject: [ntar-workers] Store "Daulight Saving Time" status in capture
+	file ?
+In-Reply-To: <43134233.5696.4BF11E67@localhost>
+References: <43134233.5696.4BF11E67@localhost>
+Message-ID: <17BF2F30-E2E3-4401-927D-B96DBD4F0E2F@alum.mit.edu>
+
+
+On Aug 29, 2005, at 3:13 PM, Bill Meier wrote:
+
+>   If this is interesting, maybe the PCAP Next Generation dump file  
+> format
+>   should have a 'if_isdst' interface description block option'
+>   in addition to the 'if_timezone' option.
+
+If if_tzone is just the offset from GMT as of the time the capture  
+starts, if_isdst shouldn't be necessary, as the offset would include  
+any DST adjustment.  (If the capture crosses a standard/DST boundary,  
+that won't work, but, at that point, you'd probably need the Olson  
+code and database in your application, and an indication of what the  
+*name* of the time zone locale is.)
+
+Note also that if_isdst isn't necessarily sufficient, either, as,  
+although the Olson database doesn't appear to have any *current*  
+locales with a DST offset other than 1 hour, there are some in there  
+that had a 2-hour offset at one point.

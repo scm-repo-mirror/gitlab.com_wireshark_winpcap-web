@@ -1,0 +1,215 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] TODO in pcap-ng specifications
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C50106998.3090406%40flane.de%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000055.html">
+   <LINK REL="Next"  HREF="000058.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] TODO in pcap-ng specifications</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C50106998.3090406%40flane.de%3E"
+       TITLE="[pcap-ng-format] TODO in pcap-ng specifications">jasper.bongertz at flane.de
+       </A><BR>
+    <I>Wed Jul 25 14:48:08 PDT 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000055.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+        <LI>Next message: <A HREF="000058.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#56">[ date ]</a>
+              <a href="thread.html#56">[ thread ]</a>
+              <a href="subject.html#56">[ subject ]</a>
+              <a href="author.html#56">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On 25.07.2012 03:50, Richard Sharpe wrote:
+
+&gt;<i> However, I think that the document should state that there must be
+</I>&gt;<i> one and only one opt_endofopt at the end of a set options,
+</I>&gt;<i> otherwise it is not clear when the set of options ends. That is a
+</I>&gt;<i> difference from you say &quot;only once, if at all.&quot;
+</I>
+My comment was based on the discussion that the &quot;opt_endofopt&quot; is kind
+of unnecessary, because it can be deducted from the rest of the block
+that there are options (or not). That is why I said &quot;once&quot; (if we want
+that option to be available at all) or none.
+
+&gt;<i> Secondly, I think that we have to make sure that the reference 
+</I>&gt;<i> implementation parses a pcap-ng file correctly that has multiple 
+</I>&gt;<i> instances of an option, and gives an error if an option that can
+</I>&gt;<i> only appear once appears more than once.
+</I>
+agreed.
+
+&gt;<i> Unfortunately, we have to allow the existing implementations to 
+</I>&gt;<i> continue to work, so we might have to say that for 1.0, an 
+</I>&gt;<i> implementation is free to ignore all but the first or last instance
+</I>&gt;<i> of an option that has multiple instances in an options list. I
+</I>&gt;<i> THINK THIS ISSUE REQUIRES MORE DISCUSSION.
+</I>
+I'd go for the first, but right now I doubt there are many
+implementations that use multiple instances anyway. pcap-ng is pretty
+fresh and AFAIK no tool except now Wireshark (and the Hone project)
+even used it so far.
+
+&gt;<i> 2.6 Data Format
+</I>&gt;<i> 
+</I>&gt;<i> WRT the layout of 64-bit, 128-bit etc, I agree, however, I think
+</I>&gt;<i> there is a problem in the SHB in that the Block Total Length is
+</I>&gt;<i> not specified unambiguously, unless I have missed something. Since
+</I>&gt;<i> it is key to parsing the whole file, I think we should specify that
+</I>&gt;<i> these are in LE format. All other lengths must be in the format
+</I>&gt;<i> stipulated by the Byte-Order Magic, but in order to quickly make
+</I>&gt;<i> sense of a pcap-ng file, the endianness of the Block Total Length
+</I>&gt;<i> must be specified, unless we want people to use heuristics to
+</I>&gt;<i> figure out what the byte order of that field should be, or to read
+</I>&gt;<i> in the first twelve bytes, look at bytes 8 through 11 and figure
+</I>&gt;<i> out byte order from them, and then interpret the field correctly.
+</I>&gt;<i> However, if we want people to do that then we better say so and
+</I>&gt;<i> provide an outline of the steps.
+</I>
+I see the problem. We have a Block Total Length value that is read
+before the Byte-Order magic is. I'm not sure how much trouble it is to
+require a read of the Byte-Order magic first before interpreting the
+Block Total Length. My implementation basically puts a record
+structure over the Block, so I can easily read the Byte-Order magic
+before interpreting Block Total Length. I'd like the specs to stay
+consistent as much as possible, so in this case I lean towards having
+people read the Byte-Order magic first indeed.
+
+&gt;<i> 3.2. Interface Description Block.
+</I>&gt;<i> 
+</I>&gt;<i> SnapLen: Doesn't a value of 0 signal no limit? A capture where
+</I>&gt;<i> each record contains 0 bytes is not very useful ...
+</I>
+Yes, I think you're right, we could use 0. Any objections?
+
+&gt;<i> Time Zone: We should check if there are standards around the 
+</I>&gt;<i> specification of time zones. The problem is that politicians keep 
+</I>&gt;<i> changing when DST starts and stops, so we need a correct
+</I>&gt;<i> mechanism.
+</I>&gt;<i> 
+</I>&gt;<i> WRT: UTC. I agree that it should be specified that times should be
+</I>&gt;<i> in UTC and that we need to add that.
+</I>&gt;<i> 
+</I>&gt;<i> QUESTION: What happens if a capture spans the change to or from
+</I>&gt;<i> DST? Is there a way to insert a record saying that the local time
+</I>&gt;<i> is now DST and it is offset by +-X minutes from the local
+</I>&gt;<i> timezone.
+</I>
+That is a topic that can induce bad headaches :-) I have no idea.
+
+&gt;<i> The filter: Hmmm, being able to say, by the way, it was my special
+</I>&gt;<i> XYZ filter syntax that generated this capture might be useful for
+</I>&gt;<i> various people. However, I suggest leaving this topic for Version
+</I>&gt;<i> 2.0.
+</I>&gt;<i> 
+</I>&gt;<i> How about we add a section at the end that lists all the neat
+</I>&gt;<i> things that, in the interests of getting a spec finalized, were
+</I>&gt;<i> left until a later version.
+</I>
+Good idea. We should do that.
+
+&gt;<i> if_tsoffset_low: I don't understand. At most, timezones are offset 
+</I>&gt;<i> from UTC/GMT by about 15-minute increments (although Iran seems to
+</I>&gt;<i> be different, but even then, is only minutes.) More than that, even
+</I>&gt;<i> if we allow for an offset down to seconds, there are about 86,400
+</I>&gt;<i> seconds in a day. I do not think anyone, even on the moon or out
+</I>&gt;<i> near Jupiter is going to be interested in nanosecond offsets,
+</I>&gt;<i> surely.
+</I>
+Maybe I misunderstood this option; I thought it is something to adjust
+frame time stamps in case the capture system was slightly off, without
+having to modify the original timestamp. Is this something that has to
+do with time zones as well? If so, what is it good for? The
+description text is not clear here - what does &quot;obtain the absolute
+timestamp&quot; mean?
+
+&gt;<i> 3.3 Enhanced Packet Block
+</I>&gt;<i> 
+</I>&gt;<i> First TODO (first bit vs first byte) Eliminate the TODO.
+</I>
+I think it is still in there, Guy spotted it while apparently we both
+didn't. It is in the end of the second sentence, and I'll replace it
+with &quot;byte&quot;.
+
+&gt;<i> C. I do not understand how a name resolution can be valid for a
+</I>&gt;<i> subset of the interfaces and not others.
+</I>
+Me neither. Maybe this idea of linking records to interfaces is a case
+of uber-designing it a little :-)
+
+&gt;<i> Remaining TODOs:
+</I>&gt;<i> 
+</I>&gt;<i> 4.3. Let's leave Encryption blocks to a future version.
+</I>
+Agree. Should be moved to the &quot;things for later&quot; section, just like
+the compression block.
+
+&gt;<i> 6. How to add Vendor/Domain Specific extensions.
+</I>&gt;<i> 
+</I>&gt;<i> I think we need to specify a mechanism for this in 1.0, or at the 
+</I>&gt;<i> latest in 1.1 so that we do not have too many incompatible
+</I>&gt;<i> versions out there. What do other people feel.
+</I>
+Yes, agreed, there needs some sort of procedure or mechanism for it.
+We need to make sure that extensions make sense and do not clutter the
+specs.
+
+&gt;<i> Appendix D. Link Layer Headers.
+</I>&gt;<i> 
+</I>&gt;<i> I think we can fill this in easily ... perhaps.
+</I>
+If you could do it, be my guest :-)
+
+&gt;<i> Thanks for going through this and pointing all of these out. It
+</I>&gt;<i> gives us something concrete to do for 1.0 and during the review
+</I>&gt;<i> process (for the changes) we might find other ambiguities.
+</I>
+Sure, no problem.
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4484 bytes
+Desc: S/MIME Cryptographic Signature
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20120725/cc1dc0bd/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20120725/cc1dc0bd/attachment.bin</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000055.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+	<LI>Next message: <A HREF="000058.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#56">[ date ]</a>
+              <a href="thread.html#56">[ thread ]</a>
+              <a href="subject.html#56">[ subject ]</a>
+              <a href="author.html#56">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

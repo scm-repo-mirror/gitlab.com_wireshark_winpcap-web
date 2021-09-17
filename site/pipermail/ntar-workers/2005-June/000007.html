@@ -1,0 +1,229 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] [Ethereal-dev] Re: NTAR - PCAP next generation dump
+	file format	implementation
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%20generation%20dump%0A%09file%20format%09implementation&In-Reply-To=c9a3e45405062517482fa2db36%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000020.html">
+   <LINK REL="Next"  HREF="000009.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] [Ethereal-dev] Re: NTAR - PCAP next generation dump
+	file format	implementation</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%20generation%20dump%0A%09file%20format%09implementation&In-Reply-To=c9a3e45405062517482fa2db36%40mail.gmail.com"
+       TITLE="[ntar-workers] [Ethereal-dev] Re: NTAR - PCAP next generation dump
+	file format	implementation">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Mon Jun 27 01:24:26 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000020.html">[ntar-workers] Re: [tcpdump-workers] [ANNOUNCE] NTAR - PCAP next
+	generation dump file format implementation
+</A></li>
+        <LI>Next message: <A HREF="000009.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next generation
+	dump file formatimplementation 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#7">[ date ]</a>
+              <a href="thread.html#7">[ thread ]</a>
+              <a href="subject.html#7">[ subject ]</a>
+              <a href="author.html#7">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>If I understand well, what you ask is a way to &quot;group&quot; a set of packets 
+to quickly navigate among them. In this case, ntar already has a 
+solution to the problem: the file format subdivides the capture in 
+sections, whose number and size is controlled by the calling program (or 
+library, in case of libpcap) using the ntar_create_section() and 
+ntar_close_section(). It is possible, for example, to close the current 
+sections and create a new one after 10.000 packets. When reading the 
+file ntar_get_next_section() or ntar_get_previous_section() can be used 
+to navigate through the sections and reach the desired one.
+
+Regarding advanced ways to speed-up Ethereal capture handling, this is 
+the precise goal of the directory block 
+(<A HREF="http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html#anchor15">http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html#anchor15</A>), 
+which however is not been implemented yet.
+
+Loris
+
+
+ronnie sahlberg wrote:
+&gt;<i> The draft describes two different blocks for holding a captured packet:
+</I>&gt;<i> 
+</I>&gt;<i> Packet Block: it contains a single captured packet, or a portion of it. 
+</I>&gt;<i> Simple Packet Block: it contains a single captured packet, or a
+</I>&gt;<i> portion of it, with only a minimal set of information about it.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> I often work with very very large capture files and often want to only
+</I>&gt;<i> extract a very small subset (packets captured between time X and time
+</I>&gt;<i> Y).
+</I>&gt;<i> This is very very slow with the current fileformats doe to the massive
+</I>&gt;<i> amount of data that has to be processed.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> I would propose to introduce a new type of block  and encapsulate both
+</I>&gt;<i> PacketBlock and SimplePacketBlock in it :
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Packet
+</I>&gt;<i> ======
+</I>&gt;<i> This the block you refer to in the draft as PacketBlock. A Packet MUST
+</I>&gt;<i> be encapsulated inside a PacketBlock.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> SimplePacket
+</I>&gt;<i> ============
+</I>&gt;<i> This the block you refer to in the draft as SimplePacketBlock. A
+</I>&gt;<i> SimplePacket MUST be encapsulated inside a PacketBlock.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Then introduce a new PacketBlock :
+</I>&gt;<i> 
+</I>&gt;<i> PacketBlock
+</I>&gt;<i> ===========
+</I>&gt;<i> A block that contains one or (preferrably) more Packet or SimplePacket
+</I>&gt;<i> structures.
+</I>&gt;<i> Format of PacketBlock (in units of 4 bytes):
+</I>&gt;<i> 
+</I>&gt;<i> Version: 1 byte,  version of packetblock structure.
+</I>&gt;<i> 
+</I>&gt;<i> Num packets: 3 bytes,  number of Packet or SimplePacket structures in
+</I>&gt;<i> this PacketBlock, or zero (==use offline tool to calculate this and
+</I>&gt;<i> populate the field)
+</I>&gt;<i> 
+</I>&gt;<i> Length : 8 bytes,  total length of this block in bytes.
+</I>&gt;<i> 
+</I>&gt;<i> TSofFirstPacket: timestamp of the first packet or simplepacket in this
+</I>&gt;<i> PacketBlock or zero (==run some offline tool to populate this field if
+</I>&gt;<i> you need it)
+</I>&gt;<i> 
+</I>&gt;<i> TSofLastPacket: timestamp of last packet or simplepacket in this
+</I>&gt;<i> PaketBlock or zero.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> A PCAP writer should aggregate PacketBlocks/SimplePacketBlocks into
+</I>&gt;<i> blocks of approximately 10MByte.
+</I>&gt;<i> This default approximate block-size should be controllable by the user
+</I>&gt;<i> but i think 10MByte should be reasonable.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Assuming we have a 10GByte capture file, then this would make it possible to :
+</I>&gt;<i> 1, parse the cap file and collect all PacketBlock headers, timestamps
+</I>&gt;<i> and number of packets in each block.  fseek() to the next block
+</I>&gt;<i> instead of parsing it packet by packet.
+</I>&gt;<i> 2, present to the user a list :
+</I>&gt;<i> Block 1: start:x:y stop:x:y  packets:z
+</I>&gt;<i> Block 2: ...
+</I>&gt;<i> ...
+</I>&gt;<i> 3, Allow the user to ONLY read/extract a subset of the PacketBlocks in
+</I>&gt;<i> teh capture file.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Having this kind of encapsulation structure would allow users to use
+</I>&gt;<i> large captures (and skip the portions that are of no interest) while
+</I>&gt;<i> the current design would require the user to read the entire 10GB
+</I>&gt;<i> file.
+</I>&gt;<i> 
+</I>&gt;<i> 1GB and larger capture files are becoming more and more standard to
+</I>&gt;<i> many users and reading through this massive amount of data is slow and
+</I>&gt;<i> painful.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> On 6/25/05, Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at gmail.com</A>&gt; wrote:
+</I>&gt;<i> 
+</I>&gt;&gt;<i>Hi all.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>This mail is to announce the birth of the NTAR project. NTAR stands for
+</I>&gt;&gt;<i>Network Trace Archival and Retrieval library, and is an implementation of
+</I>&gt;&gt;<i>the PCAP next generation dump file format, that was proposed and discussed
+</I>&gt;&gt;<i>last year by several folks on the libpcap/tcpdump and WinPcap mailing
+</I>&gt;&gt;<i>lists.
+</I>&gt;&gt;<i>The library is released under the 3-clause/BSD license.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>The URL of the project is:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i><A HREF="http://www.winpcap.org/ntar">http://www.winpcap.org/ntar</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>On this website you can find
+</I>&gt;&gt;<i>- the source file of the library (both for windows and *nix)
+</I>&gt;&gt;<i>- the HTML documentation of the API (generated with doxygen from the
+</I>&gt;&gt;<i>  commented source files), both for the user  and for someone wanting to
+</I>&gt;&gt;<i>  extend it. The docs contain some tests/examples that you can look to
+</I>&gt;&gt;<i>  get an idea of how the library works.
+</I>&gt;&gt;<i>- An updated version of the PCAP draft specifying the file format.
+</I>&gt;&gt;<i>  The original draft of the file format is available at
+</I>&gt;&gt;<i>     <A HREF="http://www.tcpdump.org/pcap/pcap.html">http://www.tcpdump.org/pcap/pcap.html</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>I'm seeking contributors to improve the library in terms of
+</I>&gt;&gt;<i>- testing the library on different platforms and operating systems
+</I>&gt;&gt;<i>- reviewing the API
+</I>&gt;&gt;<i>- implementing new extensions to the library.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>A mailing list, <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>, has been created for NTAR-related
+</I>&gt;&gt;<i>discussions. People interested in this project are welcome to join it, the
+</I>&gt;&gt;<i>mailman web interface to subscribe is available at
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>Have a nice day
+</I>&gt;&gt;<i>Gianluca Varenni
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>_______________________________________________
+</I>&gt;&gt;<i>Ethereal-dev mailing list
+</I>&gt;&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">Ethereal-dev at ethereal.com</A>
+</I>&gt;&gt;<i><A HREF="http://www.ethereal.com/mailman/listinfo/ethereal-dev">http://www.ethereal.com/mailman/listinfo/ethereal-dev</A>
+</I>&gt;&gt;<i>
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Ethereal-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">Ethereal-dev at ethereal.com</A>
+</I>&gt;<i> <A HREF="http://www.ethereal.com/mailman/listinfo/ethereal-dev">http://www.ethereal.com/mailman/listinfo/ethereal-dev</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000020.html">[ntar-workers] Re: [tcpdump-workers] [ANNOUNCE] NTAR - PCAP next
+	generation dump file format implementation
+</A></li>
+	<LI>Next message: <A HREF="000009.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next generation
+	dump file formatimplementation 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#7">[ date ]</a>
+              <a href="thread.html#7">[ thread ]</a>
+              <a href="subject.html#7">[ subject ]</a>
+              <a href="author.html#7">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

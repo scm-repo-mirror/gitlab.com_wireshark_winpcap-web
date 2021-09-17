@@ -1,0 +1,118 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20driver%20BIOCSETOID%20/%20BIOCQUERYOID%20bug&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003869.html">
+   <LINK REL="Next"  HREF="003874.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug</H1>
+    <B>Fish&quot; (David B. Trout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20driver%20BIOCSETOID%20/%20BIOCQUERYOID%20bug&In-Reply-To="
+       TITLE="[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug">fish at infidels.org
+       </A><BR>
+    <I>Thu Jun  3 08:16:16 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003869.html">[Winpcap-users] Random mac source and destination addresses in	capture
+</A></li>
+        <LI>Next message: <A HREF="003874.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3872">[ date ]</a>
+              <a href="thread.html#3872">[ thread ]</a>
+              <a href="subject.html#3872">[ subject ]</a>
+              <a href="author.html#3872">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>WinPCap version: 4.1.1
+Source member:   Packet.c
+Function:        NPF_IoControl
+Case:            BIOCSETOID / BIOCQUERYOID
+Statement/line:  1532
+Discussion:
+
+The 'if' statement is enforcing the artificial restriction that the
+DeviceIoControl caller's input and output buffers be the same size. As
+currently designed the caller might as well pass the exact same buffer for
+both input and the output.
+
+This is silly.
+
+DeviceIoControl has always supported completely separate input and output
+buffers and thus completely different input and output buffer sizes.
+
+The patch is attached.
+
+PLEASE NOTE: the patch modifies BIOCSETOID / BIOCQUERYOID so that only the
+object id (OID) needs to be passed [to WinPCap] in the input buffer (the
+buffer size to be passed in the NDIS request is implied based on the sizes
+of the input or output buffers passed to WinPCap) and thus DOES BREAK
+EXISTING BIOCSETOID / BIOCQUERYOID CODE.
+
+THEREFORE to be technically correct my &quot;fix&quot; should be considered as simply
+illustrative of the way new [to be #defined] BIOCSETOID_EX / BIOCQUERYOID_EX
+ioctls should behave only, and NOT an actual per se fix to existing code.
+Rather, my patch defines how two new proposed as-yet-to-be-determined ioctl
+codes should behave.
+
+The idea here is all that a user needs to do to set/query an OID should be
+as simple as:
+
+
+  BYTE queryoidbuf[bufsiz];
+  DWORD Oid = OID_WHATEVER;
+  DeviceIoControl(handle, BIOCQUERYOID, &amp;Oid, sizeof(Oid), queryoidbuf,
+bufsiz, ... );
+
+
+and:
+
+
+  BYTE setoidbuff[bufsiz];
+  *((DWORD*)setoidbuff) = OID_WHATEVER;
+  memcpy(&amp;setoidbuff[sizeof(DWORD)], whatever, bufsiz - sizeof(DWORD));
+  DeviceIoControl(handle, BIOCSETOID, setoidbuff, bufsiz, NULL, 0, ...);
+
+
+Thanks for listening.
+
+-- 
+&quot;Fish&quot;&#160;(David B. Trout) 
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+-------------- next part --------------
+An embedded and charset-unspecified text was scrubbed...
+Name: fish.winpcap.fix.patch.txt
+Url: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100603/f331df65/attachment.txt">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100603/f331df65/attachment.txt</A> 
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003869.html">[Winpcap-users] Random mac source and destination addresses in	capture
+</A></li>
+	<LI>Next message: <A HREF="003874.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3872">[ date ]</a>
+              <a href="thread.html#3872">[ thread ]</a>
+              <a href="subject.html#3872">[ subject ]</a>
+              <a href="author.html#3872">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

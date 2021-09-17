@@ -1,0 +1,163 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_fopen_offline not exported?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=17429294-1ADB-40EE-8D12-E966CAB12A4E%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002638.html">
+   <LINK REL="Next"  HREF="002641.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_fopen_offline not exported?</H1>
+    <B>Fish</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=17429294-1ADB-40EE-8D12-E966CAB12A4E%40alum.mit.edu"
+       TITLE="[Winpcap-users] pcap_fopen_offline not exported?">fish at infidels.org
+       </A><BR>
+    <I>Sat Jul 26 03:16:46 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002638.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+        <LI>Next message: <A HREF="002641.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2640">[ date ]</a>
+              <a href="thread.html#2640">[ thread ]</a>
+              <a href="subject.html#2640">[ subject ]</a>
+              <a href="author.html#2640">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE> 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Guy Harris wrote:
+
+&gt;<i> On Jul 25, 2008, at 3:27 PM, Gianluca Varenni wrote:
+</I>&gt;<i> 
+</I>&gt;<i> &gt; this could work as long as you can get a FILE* handle out
+</I>&gt;<i> &gt; of a win32 HANDLE. I've never tried myself, it looks a bit
+</I>&gt;<i> &gt; scary to me...
+</I>&gt;<i> 
+</I>&gt;<i> I don't know whether you can do so in one step, but the  
+</I>&gt;<i> _open_osfhandle() documentation seems to imply that you can
+</I>&gt;<i> get a C run-time library file descriptor give &quot;an existing
+</I>&gt;<i> operating-system file handle&quot; and the _fdopen() documentation
+</I>&gt;<i> indicates that you can get a FILE * from a C run-time library
+</I>&gt;<i> file descriptor.
+</I>
+Right!
+
+
+&gt;<i> The knowledgebase article Q99173:
+</I>&gt;<i> 
+</I>&gt;<i> 	<A HREF="http://support.microsoft.com/kb/q99173/">http://support.microsoft.com/kb/q99173/</A>
+</I>&gt;<i> 
+</I>&gt;<i> also indicates that _open_osfhandle() can be used on a HANDLE,  
+</I>&gt;<i> although it also indicates that you shouldn't use the HANDLE
+</I>&gt;<i> directly   after that, as you might get it out of sync with the C
+</I>&gt;<i> run-time  
+</I>&gt;<i> library FD:
+</I>&lt;snip&gt;
+
+Quite right. But you're not doing that, are you?
+
+
+&gt;<i> (BTW, KB article 139801:
+</I>&gt;<i> 
+</I>&gt;<i> 	<A HREF="http://support.microsoft.com/kb/139801">http://support.microsoft.com/kb/139801</A>
+</I>&gt;<i> 
+</I>&gt;<i> seems to indicate that
+</I>&gt;<i> 
+</I>&gt;<i> 	1) you can get socket handles (although whether they're HANDLEs
+</I>&gt;<i> is another matter)
+</I>&lt;snip&gt;
+
+Um, does open_offline need to support socket handles too? If so that
+could be a problem. I hadn't considered that.
+
+But the point is, the exported function's prototype could include
+either a regular file descriptions (int fd) or a Win32 HANDLE that
+the caller would presumably have already opened, and then WinPcap
+could then safely read/write to/from the file for itself using its
+own C++ Runtime (CRT) functions if it wanted.
+
+... AS LONG AS ...
+
+As long as the caller knows not to ALSO read/write to/from the file
+in question at the same time.
+
+That is to say, one module CAN open the file and then pass the opened
+file handle across module (DLL) boundaries to another module
+responsible for actually read/writing to the file, but you must still
+be careful not to have two different modules reading/writing to the
+same CRT file.
+
+Now of course if both modules were instead always using the Win32
+file HANDLES to do all their file accessing with (and NOT the C/C++
+Runtime handle), then again there would NOT be any problem.
+
+The only time a problem comes into play is when two different C/C++
+Runtimes try accessing the same underlying Win32 File object at the
+same time using their own CRT file descriptions or buffered FILE*
+pointers. THAT is the only thing that is dangerous.
+
+But as long as only ONE module is ultimately responsible for doing
+ALL of the read/writing, then there's nothing preventing you from
+simply changing the prototype of the exported function's parameters
+to use 'int fd' or HANDLE instead of the existing/dangerous FILE*
+pointer.
+
+If you do that though (pass the &quot;file handle&quot; as an 'int fd' or
+HANDLE), then you're safe.
+
+&lt;shrug&gt;
+
+Just trying to help.
+
+(and FWIW, we do it with our product (Hercules[1]) and it works just
+fine)
+
+- -- 
+&quot;Fish&quot; (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! &lt;<A HREF="http://www.cauce.org/">http://www.cauce.org/</A>&gt;
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIqXHkj11/TE7j4qEQKjUACffyaifUhWkebn9581g3MXXt1sWksAniCP
+3FWuLKdtgIoXTiEaMYhk7tmK
+=ioQu
+-----END PGP SIGNATURE-----
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002638.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+	<LI>Next message: <A HREF="002641.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2640">[ date ]</a>
+              <a href="thread.html#2640">[ thread ]</a>
+              <a href="subject.html#2640">[ subject ]</a>
+              <a href="author.html#2640">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

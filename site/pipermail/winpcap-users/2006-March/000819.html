@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%20Hangs%20when%20called%20in%20Windows%0A%09service&In-Reply-To=11d9c06e0603271010j4762afe2l93cbf932b934ac97%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000817.html">
+   <LINK REL="Next"  HREF="000862.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%20Hangs%20when%20called%20in%20Windows%0A%09service&In-Reply-To=11d9c06e0603271010j4762afe2l93cbf932b934ac97%40mail.gmail.com"
+       TITLE="[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Mon Mar 27 23:17:16 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000817.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+        <LI>Next message: <A HREF="000862.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#819">[ date ]</a>
+              <a href="thread.html#819">[ thread ]</a>
+              <a href="subject.html#819">[ subject ]</a>
+              <a href="author.html#819">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>matt jaffa wrote:
+&gt;<i> Hi,
+</I>&gt;<i> 
+</I>&gt;<i> When we are calling pcap_findalldevs in a Windows service the service
+</I>&gt;<i> seems to hang in that function call.
+</I>
+Your service needs to depend on NPF.
+
+The reason is that NPF is set up to start on demand (basically, when the
+first program makes a packet.dll or wpcap.dll call, the service will be
+started), not at startup.  When packet.dll loads (it's a dependency of
+wpcap.dll), it tries to start the NPF service for you, but since your
+service is starting, the service control manager is holding a lock.  It
+has to release the lock before any other service can start.  (Eventually
+something times out, NPF gets to start, packet.dll loads, and your
+service finishes starting up.)
+
+The fix is to make NPF start before your service; the only supported way
+to do this is to set a DependOnService REG_MULTI_SZ value in your
+service's registry key.  The data in the registry value should be the
+name of any services you depend on; setting it to NPF by itself is
+probably sufficient.
+
+Er, actually...  If you're using a new enough WinPcap version (probably
+3.1 and newer), you'll also have to depend on the nm (Network Monitor)
+service.  (packet.dll loads up wanpacket.dll, which loads up another DLL
+that starts the nm service if it's needed.  So the same thing applies;
+nm has to be running before either packet.dll or wanpacket.dll get
+loaded.)  So set it to both NPF and nm.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 258 bytes
+Desc: OpenPGP digital signature
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060327/35c8cbbd/signature.pgp">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060327/35c8cbbd/signature.pgp</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000817.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+	<LI>Next message: <A HREF="000862.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#819">[ date ]</a>
+              <a href="thread.html#819">[ thread ]</a>
+              <a href="subject.html#819">[ subject ]</a>
+              <a href="author.html#819">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,284 @@
+From feedback at networkmom.net  Thu Mar 12 19:21:45 2020
+From: feedback at networkmom.net (feedback at networkmom.net)
+Date: Thu, 12 Mar 2020 12:21:45 -0700
+Subject: [pcap-ng-format] Announcing PackageSwiftPcapng and PcapngPrint:
+ open source and written in Swift
+Message-ID: <96D66084-3B35-469B-8080-688DB58752AE@networkmom.net>
+
+pcap-ng-format folks,
+
+I’m pleased to announce two open source Swift resources related to .pcapng files.
+
+PackageSwiftPcapng parses .pcap and .pcapng files.  https://github.com/darrellroot/PackageSwiftPcapng <https://github.com/darrellroot/PackageSwiftPcapng>  It successfully handles all test cases at https://github.com/hadrielk/pcapng-test-generator <https://github.com/hadrielk/pcapng-test-generator> except test202 (which I think has an error, I opened an issue).
+
+PcapngPrint uses PackageSwiftPcapng to print out .pcapng file structures for diagnostic purposes.  https://github.com/darrellroot/PcapngPrint <https://github.com/darrellroot/PcapngPrint> (sample output below)
+
+I’ve updated https://github.com/pcapng/pcapng/wiki/Implementations <https://github.com/pcapng/pcapng/wiki/Implementations> to show the new Swift library.
+
+PackageSwiftPcapng is used by “Etherdump”, “Etherdump Lite”, and “etherdump-CLI”, which are my new Swift/SwiftUI packet capture and analysis applications (admission: these applications output in .pcap format, not .pcapng format, but can import in either format).
+
+Darrell Root
+feedback at networkmom.net
+
+
+% ./PcapngPrint ~/test/e.pcapng
+File /Users/droot/test/e.pcapng Format: pcapng
+PcapngPrint: info PcapngShb options data count 100
+PcapngPrint: info code 1 length 21 startIndex 24
+PcapngPrint: info PcapngOption.init code 1 length 21 data 21 bytes
+PcapngPrint: info code 2 length 7 startIndex 0
+PcapngPrint: info PcapngOption.init code 2 length 7 data 7 bytes
+PcapngPrint: info code 3 length 14 startIndex 0
+PcapngPrint: info PcapngOption.init code 3 length 14 data 14 bytes
+PcapngPrint: info code 4 length 32 startIndex 0
+PcapngPrint: info PcapngOption.init code 4 length 32 data 32 bytes
+PcapngPrint: info code 0 length 0 startIndex 0
+PcapngPrint: info PcapngOption.init code 0 length 0 data 0 bytes
+PcapngPrint: info PcapngShg blockType 0xa0d0d0a blockTotalLength 128 byteOrderMagic 0x1a2b3c4d majorVersion 1 minorVersion 0 sectionLength -1 options.count 5
+ interfaces.count 0 interfaceStatistics 0 nameResolutions 0 packetBlocks.count 0 customBlocks 0  comment section header block
+  hardware x86_64
+  os Darwin 19.3.0
+  userappl tcpdump (libpcap version 1.9.1)
+  endofopt
+
+PcapngPrint: info PcapngIdb options data count 12
+PcapngPrint: info code 2 length 4 startIndex 16
+PcapngPrint: info PcapngOption.init code 2 length 4 data 4 bytes
+PcapngPrint: info code 0 length 0 startIndex 0
+PcapngPrint: info PcapngOption.init code 0 length 0 data 0 bytes
+PcapngPrint: info PcapngIdb blockType 0x1 blockLength 32 linkType 1 snaplen 40000 options.count 2
+  name en0
+)  endofopt
+)
+PcapngPrint: info PcapngEpb options data count 20
+PcapngPrint: info code 2 length 4 startIndex 204
+PcapngPrint: info PcapngOption.init code 2 length 4 data 4 bytes
+
+(output continues…)
+
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20200312/72a8cbd2/attachment.html>
+
+From echaudro at redhat.com  Wed Mar 25 15:40:22 2020
+From: echaudro at redhat.com (Eelco Chaudron)
+Date: Wed, 25 Mar 2020 16:40:22 +0100
+Subject: [pcap-ng-format] In need for some additional epb_ options
+Message-ID: <4DC1F470-F7C2-4265-97EA-84B057EE8984@redhat.com>
+
+Hi All,
+
+I'm working on an xdpdump tool, which is a Linux tool that allows you to 
+capture the packet before and/or after an XDP program was run by the 
+kernel. This is needed as these eBPF programs run before the kernel sees 
+the packet, and hence packets can be discarded or altered.
+
+I'm currently adding PcapNG support, and I need some ECB option 
+extensions. Unfortunately, the RFC has not been released, so no way I 
+can request some IANA numbers. So what is the right way to get options 
+assigned? Do I send a pull request to change the spec, 
+https://github.com/pcapng/pcapng ?
+
+
+I require three new ECB options, the first two are rather general and 
+the third one might be a bit more open (like the epb_hash one):
+
+epb_packetid:
+The epb_packetid option is a 64-bit unsigned integer that uniquely 
+identifies a packet. If the same packet is seen by multiple interfaces 
+and there is a way for the capture application to correlated them, the 
+same
+
+epb_packetid value should be used. An example could be where an XDP 
+program on ingress captures a packet, which gets modified and exits the 
+XDP program. In this example, two packets are in the capture file, which 
+are not identical but with the epb_packetid can be correlated.
+
+epb_queue:
+The epb_queue option is a 32-bit unsigned integer that identifies on 
+which queue of the interface the specific packet was received.
+
+epb_verdict:
+The third option is used to store a verdict on the packet. This verdict 
+could be set by the hardware/kernel/XDP program/application. Taking the 
+example of an XDP program, it can return what happens with the packet 
+once/if it's released to the kernel, i.e. 
+XDP_ABBORTED/DROP/PASS/TX/REDIRECT. The first octet specifies the 
+verdict type (0 = hardware, eBPF_TC = 1, eBPF_XDP = 2, user_application 
+= 3), where the following bytes depend on the verdict type. For 0 and 2, 
+it depends on the hardware/application, for 1 and 2 it's a 64-bit signed 
+integer.
+
+Any thoughts?
+
+Thanks,
+
+Eelco
+
+PS: Current code can be found here, 
+https://github.com/chaudron/xdp-tools/tree/dev/pcapng/xdp-dump
+
+
+From gharris at sonic.net  Wed Mar 25 17:04:45 2020
+From: gharris at sonic.net (Guy Harris)
+Date: Wed, 25 Mar 2020 10:04:45 -0700
+Subject: [pcap-ng-format] In need for some additional epb_ options
+In-Reply-To: <4DC1F470-F7C2-4265-97EA-84B057EE8984@redhat.com>
+References: <4DC1F470-F7C2-4265-97EA-84B057EE8984@redhat.com>
+Message-ID: <22332F17-EBC9-4522-8DEA-3F93E7A46376@sonic.net>
+
+On Mar 25, 2020, at 8:40 AM, Eelco Chaudron <echaudro at redhat.com> wrote:
+
+> I'm working on an xdpdump tool, which is a Linux tool that allows you to capture the packet before and/or after an XDP program was run by the kernel. This is needed as these eBPF programs run before the kernel sees the packet, and hence packets can be discarded or altered.
+> 
+> I'm currently adding PcapNG support, and I need some ECB option extensions. Unfortunately, the RFC has not been released, so no way I can request some IANA numbers. So what is the right way to get options assigned? Do I send a pull request to change the spec, https://github.com/pcapng/pcapng ?
+
+That's probably the best way.  I may have some comments on the proposed options, but, if so, I'll make them as comments on the pull request.
+
+From gharris at sonic.net  Fri Mar 27 02:43:11 2020
+From: gharris at sonic.net (Guy Harris)
+Date: Thu, 26 Mar 2020 19:43:11 -0700
+Subject: [pcap-ng-format] "Custom" link-layer types for pcap and pcapng
+Message-ID: <F7160E3C-22D3-4F94-B725-84211FCF2D22@sonic.net>
+
+Here's the proposal for "custom" link-layer types I threatened^Wpromised in my earlier email.
+
+A link-layer type value of 0xFFFF will be reserved as LINKTYPE_CUSTOM, with libpcap offering a DLT_CUSTOM.
+
+A custom link-layer type has a 32-bit IANA-registered Private Enterprise Number (PEN):
+
+	https://en.wikipedia.org/wiki/Private_Enterprise_Number
+
+	https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers
+
+as is used for custom pcapng blocks and options.
+
+We could either 1) also say it should have a 32-bit per-vendor link-layer type number or 2) say that if the vendor plans to use it for more than one type of link-layer header, they have to arrange that the link-layer header should begin with information necessary to determine what the *rest* of the link-layer header is.
+
+2) is more along the lines of the way custom block and options work.  However:
+
+	every non-custom block includes a block type, and every non-custom option has an option type, but not every *block* in a capture file has a link-layer header type - a pcap header has a link-layer type that applies to all packets in the file and a pcapng IDB has a link-layer type that applies to all packets on that interface;
+
+	knowing the link-layer type up front makes it easier to generate BPF filter code for an interface, if we support these types for live capture (or if the vendor's private capture mechanism supports it);
+
+so I'm inclined to go with 1).
+
+In that model:
+
+	in pcap files, if the lower 16 bits of the 32-bit link-layer type value is 0xFFFF, the two "Reserved" fields (which were formerly a rarely-if-ever-used and not-supported-by-libpcap-or-Wireshark time zone offset and time stamp resolution) MUST contain the PEN and vendor-specific link-layer type;
+
+	in pcapng file, if the link-layer type in an IDB is 0xFFFF, the IDB *MUST* contain a new option, containing the PEN and vendor-specific link-layer type.
+
+Given that it's for *two* capture file formats, these lists are probably better places for discussion than having two pull requests and discussing them in comments there.
+
+From mcr at sandelman.ca  Fri Mar 27 18:59:57 2020
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Fri, 27 Mar 2020 14:59:57 -0400
+Subject: [pcap-ng-format] "Custom" link-layer types for pcap and pcapng
+In-Reply-To: <F7160E3C-22D3-4F94-B725-84211FCF2D22@sonic.net>
+References: <F7160E3C-22D3-4F94-B725-84211FCF2D22@sonic.net>
+Message-ID: <10382.1585335597@localhost>
+
+Guy Harris <gharris at sonic.net> wrote:
+    > A link-layer type value of 0xFFFF will be reserved as LINKTYPE_CUSTOM,
+    > with libpcap offering a DLT_CUSTOM.
+
+sounds good.
+
+    > A custom link-layer type has a 32-bit IANA-registered Private Enterprise Number (PEN):
+
+    > https://en.wikipedia.org/wiki/Private_Enterprise_Number
+
+That works, since many already have PENs, and for middle sized and small
+entities, they will know what it is, and who controls it.  For larger
+entities, this will sadly be meaningless.
+
+I think that this is a really good internal-only format.
+
+    > We could either 1) also say it should have a 32-bit per-vendor
+    > link-layer type number or 2) say that if the vendor plans to use it for
+    > more than one type of link-layer header, they have to arrange that the
+    > link-layer header should begin with information necessary to determine
+    > what the *rest* of the link-layer header is.
+
+At first blush, I prefer to let the vendor figure it out...
+
+    > every non-custom block includes a block type, and every non-custom
+    > option has an option type, but not every *block* in a capture file has
+    > a link-layer header type - a pcap header has a link-layer type that
+    > applies to all packets in the file and a pcapng IDB has a link-layer
+    > type that applies to all packets on that interface;
+
+    > knowing the link-layer type up front makes it easier to generate BPF
+    > filter code for an interface, if we support these types for live
+    > capture (or if the vendor's private capture mechanism supports it);
+
+yeah...
+
+    > so I'm inclined to go with 1).
+
+okay, so how would we be able to generate code for an encapsulation that we
+don't know about?
+
+    > In that model:
+
+    > in pcap files, if the lower 16 bits of the 32-bit link-layer type value
+    > is 0xFFFF, the two "Reserved" fields (which were formerly a
+    > rarely-if-ever-used and not-supported-by-libpcap-or-Wireshark time zone
+    > offset and time stamp resolution) MUST contain the PEN and
+    > vendor-specific link-layer type;
+
+not a big fan of this, but okay.
+
+    > in pcapng file, if the link-layer type in an IDB is 0xFFFF, the IDB
+    > *MUST* contain a new option, containing the PEN and vendor-specific
+    > link-layer type.
+
+good.
+
+    > Given that it's for *two* capture file formats, these lists are
+    > probably better places for discussion than having two pull requests and
+    > discussing them in comments there.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+From mcr at sandelman.ca  Fri Mar 27 19:07:24 2020
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Fri, 27 Mar 2020 15:07:24 -0400
+Subject: [pcap-ng-format] restarting IETF opsawg work
+Message-ID: <12348.1585336044@localhost>
+
+
+I think that maybe it not too late to get onto the OPSAWG agenda.
+It's April 7.  I'd like to re-post the draft today if I could so that I can ask.
+
+I'd like to convene a webex/whereby/zoom/jitsi (some webrtc) authors call.
+    https://doodle.com/poll/eftyk8rkeqbhriuw (or unicast me)
+
+Posting an Informational RFC for PCAP may be useful.
+This could go by ISE if preferred. https://www.rfc-editor.org/about/independent/
+
+But, I think a STD-track PCAP-ng is really the goal.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20200327/0c3d00cf/attachment.sig>
+

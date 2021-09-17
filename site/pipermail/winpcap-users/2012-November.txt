@@ -1,0 +1,733 @@
+From vieuxtech at gmail.com  Thu Nov  1 16:00:56 2012
+From: vieuxtech at gmail.com (Sam Roberts)
+Date: Thu, 1 Nov 2012 16:00:56 -0700
+Subject: [Winpcap-users] crashing windows 7 with winpcap 4.1.2,
+ any pointers on narrowing down the culprit?
+Message-ID: <CA+Sj9TmmK3K3v6WgxCMPQ13S5JJ361UfUDcNzz9cqj+QVBkqDg@mail.gmail.com>
+
+Does anybody have any suggestions as to how to isolate the fault to
+some component of the system?
+
+I am porting some ethernet frame generation code from Linux to windows
+(first code I've compiled on windows in a dozen years).
+
+I have windows 7 inside a vmware workstation 9 on ubuntu 12.04.
+
+I'm generating packets using libnet (local copy which I've just
+re-ported to windows - I'm the reluctant maintainer of libnet I'll
+rerelease once this is working), which is using WinPcap 4.1.2 for
+packet generation.
+
+Every time I run one of our tools, windows crashes:
+
+DRIVER_IRQL_NOT_LESS_OR_EQUAL
+
+later...
+
+E1G60I32.sys - Address... (see attached)
+
+I'm going to spend more time narrowing down what we do (basically
+running smaller and smaller sets of tests until/if it stops crashing),
+but
+Specifically, to identify whether it's WinPcap's NPF driver that is faulting?
+
+Thanks,
+Sam
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: Windows 7 @ 2012-11-01 15:55:22.png
+Type: image/png
+Size: 12113 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121101/51b47fe3/attachment.png>
+
+From vieuxtech at gmail.com  Thu Nov  1 22:06:31 2012
+From: vieuxtech at gmail.com (Sam Roberts)
+Date: Thu, 1 Nov 2012 22:06:31 -0700
+Subject: [Winpcap-users] crashing windows 7 with winpcap 4.1.2,
+ any pointers on narrowing down the culprit?
+In-Reply-To: <CA+Sj9TmmK3K3v6WgxCMPQ13S5JJ361UfUDcNzz9cqj+QVBkqDg@mail.gmail.com>
+References: <CA+Sj9TmmK3K3v6WgxCMPQ13S5JJ361UfUDcNzz9cqj+QVBkqDg@mail.gmail.com>
+Message-ID: <CA+Sj9TkX5Y-Lhhaj6aAaiJMtODmzB8n5UvbA-RdsFE7tCXAqew@mail.gmail.com>
+
+On Thu, Nov 1, 2012 at 4:00 PM, Sam Roberts <vieuxtech at gmail.com> wrote:
+> I am porting some ethernet frame generation code from Linux to windows
+> (first code I've compiled on windows in a dozen years).
+
+Fyi, it appears to be related to short ethernet frames, for example
+sending a single byte 0x01 with libnet_write_link() seems to trigger
+the crash.
+
+Will start pulling pieces out to see where the faulty code is.
+
+Sam
+
+From vieuxtech at gmail.com  Mon Nov  5 17:11:18 2012
+From: vieuxtech at gmail.com (Sam Roberts)
+Date: Mon, 5 Nov 2012 17:11:18 -0800
+Subject: [Winpcap-users] crashing windows 7 with winpcap 4.1.2,
+ any pointers on narrowing down the culprit?
+In-Reply-To: <CA+Sj9TkX5Y-Lhhaj6aAaiJMtODmzB8n5UvbA-RdsFE7tCXAqew@mail.gmail.com>
+References: <CA+Sj9TmmK3K3v6WgxCMPQ13S5JJ361UfUDcNzz9cqj+QVBkqDg@mail.gmail.com>
+ <CA+Sj9TkX5Y-Lhhaj6aAaiJMtODmzB8n5UvbA-RdsFE7tCXAqew@mail.gmail.com>
+Message-ID: <CA+Sj9Tn7J2mxvU_Di3NKf-tvC+oLa24NBi-Q9FCqPZqvj435=g@mail.gmail.com>
+
+Note for others who might have this problem.
+
+Writing ethernet frames less than 15 bytes causes windows 7, 32bit, to
+blue screen instantly, when win7 is running within vm workstation 9.
+
+With win7-32 running on actual hardware, it doesn't.
+
+That suggests the issue is either the vmware ethernet drivers, or
+perhaps WinPcap's interaction with those drivers.
+
+Pre-padding the packets with NULs out to 17 bytes or so prevents the
+blue-screen (and is what drivers do internally anyhow, out to the min
+MTU size, so causes no observable difference in traffic).
+
+Cheers,
+Sam
+
+From aaron81ramirez at gmail.com  Tue Nov  6 06:30:45 2012
+From: aaron81ramirez at gmail.com (Aaron Ramirez)
+Date: Tue, 06 Nov 2012 09:30:45 -0500
+Subject: [Winpcap-users] npf.sys blue screen
+In-Reply-To: <50991AF4.6050808@gmail.com>
+References: <50991AF4.6050808@gmail.com>
+Message-ID: <50991F15.40308@gmail.com>
+
+
+
+> Hi,
+>
+> I was getting an error installing WinPcap, saying that it was already 
+> installed, but it wasn't.
+>
+> So I followed some advice and deleted "npf.sys" from system32\drivers 
+> and now my PC wont start.
+>
+> I guess I am going to copy "npf.sys" from a working PC and hope that 
+> fixes it, but I cant try it until I leave work.
+>
+> Was it really ok to delete npf.sys and should copying the file back 
+> over hopefully fix it?
+>
+> Thanks,
+>
+> Aaron
+
+
+From winpcap at onemangang.dk  Sat Nov 17 07:50:42 2012
+From: winpcap at onemangang.dk (winpcap at onemangang.dk)
+Date: Sat, 17 Nov 2012 16:50:42 +0100
+Subject: [Winpcap-users] Tap interfaces and raw packets.
+Message-ID: <D64C3421865544E784DD446610416DBF.MAI@tiger-net.dk>
+
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121117/1f0b84df/attachment.html>
+
+From joe.anello at roadrunner.com  Mon Nov 19 09:44:19 2012
+From: joe.anello at roadrunner.com (Joe Anello)
+Date: Mon, 19 Nov 2012 12:44:19 -0500
+Subject: [Winpcap-users] Telling the difference between devices
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+
+I'm sure it is in the documentation, but I just can't seem to find it.
+
+ 
+
+I have a Windows based system with 6 GigE ports (all based on the same Intel
+chips).  When I call pcap_findalldevs, it returns a list that contains 6
+IDENTICAL strings for the ports. Pcap_open_live expects me to pass it that
+identification string, but since they are all the same, how do I identify
+which of the 6 ports I want to open?
+
+ 
+
+Also, how can I open more than one port so that I receive traffic from more
+than one port at a time?
+
+ 
+
+Thanks in advance for any assistance or suggestions.
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121119/e59d92bc/attachment.html>
+
+From saso.piskar at dewesoft.si  Mon Nov 19 23:58:45 2012
+From: saso.piskar at dewesoft.si (=?UTF-8?B?U2HFoW8gUGlza2Fy?=)
+Date: Tue, 20 Nov 2012 08:58:45 +0100
+Subject: [Winpcap-users] Telling the difference between devices
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+Message-ID: <CACrPQ=jw7-WTF6M3Cx=araLFATL5wXsdQW_Z75e20ba9=nStqg@mail.gmail.com>
+
+For more ports I would expect you need more threads - so that you call
+Pcap_open_live for each port in its own thread...
+
+Regards,
+Sa?o
+
+On Mon, Nov 19, 2012 at 6:44 PM, Joe Anello <joe.anello at roadrunner.com>wrote:
+
+>  I?m sure it is in the documentation, but I just can?t seem to find it.***
+> *
+>
+> ** **
+>
+> I have a Windows based system with 6 GigE ports (all based on the same
+> Intel chips).  When I call pcap_findalldevs, it returns a list that
+> contains 6 IDENTICAL strings for the ports. Pcap_open_live expects me to
+> pass it that identification string, but since they are all the same, how do
+> I identify which of the 6 ports I want to open?****
+>
+> ** **
+>
+> Also, how can I open more than one port so that I receive traffic from
+> more than one port at a time?****
+>
+> ** **
+>
+> Thanks in advance for any assistance or suggestions.****
+>
+> ** **
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+mail: saso.piskar at dewesoft.si
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121120/dd6ed8a9/attachment.html>
+
+From vieuxtech at gmail.com  Tue Nov 20 09:34:56 2012
+From: vieuxtech at gmail.com (Sam Roberts)
+Date: Tue, 20 Nov 2012 09:34:56 -0800
+Subject: [Winpcap-users] Telling the difference between devices
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+Message-ID: <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+
+On Mon, Nov 19, 2012 at 9:44 AM, Joe Anello <joe.anello at roadrunner.com> wrote:
+> I?m sure it is in the documentation, but I just can?t seem to find it.
+
+Better to read the source.
+
+> I have a Windows based system with 6 GigE ports (all based on the same Intel
+> chips).  When I call pcap_findalldevs, it returns a list that contains 6
+> IDENTICAL strings for the ports. Pcap_open_live expects me to pass it that
+> identification string, but since they are all the same, how do I identify
+> which of the 6 ports I want to open?
+
+You mean in struct pcap_if, the .name fields are all the same, or the
+.description fields?
+
+Sam
+
+From vsn.vasanth at gmail.com  Wed Nov 21 00:11:24 2012
+From: vsn.vasanth at gmail.com (Vasanth Neel)
+Date: Wed, 21 Nov 2012 13:41:24 +0530
+Subject: [Winpcap-users] sniffing multiple interfaces
+Message-ID: <CAEHGt6RuUDzjkvXn-qTSoy0opfJ6vmWjXxhsWL5c4zEj2vYsNg@mail.gmail.com>
+
+Hello Everyone,
+
+I had a requirement to sniff multiple interfaces to rtp pckets. Our
+application is stable when we sniff single interface but when i try to
+sniff multiple interface from single or multiple thread each opens the
+pcap_t devices seperately and uses pcap_next_ex to read the packets i got
+packet loss in large amount. i have tried to set the timeot to different
+levels like from 1 to 500 nothing seems to work.. here is the code sample
+that process the the multiple interfaces,
+
+while(IsRunning())
+ {
+
+  pcap_pkthdr* header;
+  const u_char* pkt_data;
+  bool bProcess = true;
+  if(pcap_next_ex(m_hPcap1,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+  if(pcap_next_ex(m_hPcap2,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+}
+
+
+What i am doing wrong in this? also i have seems some suggestion to use
+waitformultipleevents but i am not sure how to do that. any suggestions
+appreciated.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121121/f5bc14ee/attachment.html>
+
+From Michael.Black2 at ngc.com  Wed Nov 21 05:22:41 2012
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Wed, 21 Nov 2012 13:22:41 +0000
+Subject: [Winpcap-users] sniffing multiple interfaces
+Message-ID: <EBC3E5C5B813D64186F74954243BB0961852E5C0@XMBVAG73.northgrum.com>
+
+What kind of data rates are you throwing at the interfaces?
+What kind of CPU usage do you see when running single and multiple threads?
+
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Vasanth Neel [vsn.vasanth at gmail.com]
+Sent: Wednesday, November 21, 2012 2:11 AM
+To: winpcap-users at winpcap.org
+Subject: EXT :[Winpcap-users] sniffing multiple interfaces
+
+Hello Everyone,
+
+I had a requirement to sniff multiple interfaces to rtp pckets. Our application is stable when we sniff single interface but when i try to sniff multiple interface from single or multiple thread each opens the pcap_t devices seperately and uses pcap_next_ex to read the packets i got packet loss in large amount. i have tried to set the timeot to different levels like from 1 to 500 nothing seems to work.. here is the code sample that process the the multiple interfaces,
+
+while(IsRunning())
+ {
+
+  pcap_pkthdr* header;
+  const u_char* pkt_data;
+  bool bProcess = true;
+  if(pcap_next_ex(m_hPcap1,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader + sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+  if(pcap_next_ex(m_hPcap2,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader + sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+}
+
+
+What i am doing wrong in this? also i have seems some suggestion to use waitformultipleevents but i am not sure how to do that. any suggestions appreciated.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121121/93e74e1c/attachment.html>
+
+From guy at alum.mit.edu  Wed Nov 21 09:46:44 2012
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 21 Nov 2012 09:46:44 -0800
+Subject: [Winpcap-users] Telling the difference between devices
+In-Reply-To: <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+ <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+Message-ID: <1838F8E0-AA52-48B9-81D0-8F5DBA104ECD@alum.mit.edu>
+
+
+On Nov 20, 2012, at 9:34 AM, Sam Roberts <vieuxtech at gmail.com> wrote:
+
+> On Mon, Nov 19, 2012 at 9:44 AM, Joe Anello <joe.anello at roadrunner.com> wrote:
+>> I?m sure it is in the documentation, but I just can?t seem to find it.
+> 
+> Better to read the source.
+> 
+>> I have a Windows based system with 6 GigE ports (all based on the same Intel
+>> chips).  When I call pcap_findalldevs, it returns a list that contains 6
+>> IDENTICAL strings for the ports. Pcap_open_live expects me to pass it that
+>> identification string, but since they are all the same, how do I identify
+>> which of the 6 ports I want to open?
+> 
+> You mean in struct pcap_if, the .name fields are all the same, or the
+> .description fields?
+
+...because the .name field is what should be passed to pcap_open_live(), not the description field.
+
+There is no guarantee that the description field will be different for all interfaces - on Windows (i.e., in WinPcap rather than in libpcap on various UN*Xes), it comes from the "vendor description" supplied by the driver, which describes the adapter's hardware (or, in some cases, describes an intermediate driver), so if you have multiple adapters of the same type, the descriptions will be identical.
+
+I suspect that the .name field is *not* the same for all the adapters.
+
+From joe.anello at roadrunner.com  Wed Nov 21 10:30:22 2012
+From: joe.anello at roadrunner.com (Joe Anello)
+Date: Wed, 21 Nov 2012 13:30:22 -0500
+Subject: [Winpcap-users] SPAM: Re: Telling the difference between devices
+In-Reply-To: <1838F8E0-AA52-48B9-81D0-8F5DBA104ECD@alum.mit.edu>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+ <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+ <1838F8E0-AA52-48B9-81D0-8F5DBA104ECD@alum.mit.edu>
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAAEWwuJGflbhEvmN+R89qsWIBAAAAAA==@roadrunner.com>
+
+Thanks for that tidbit.  I was away for a couple of days and just figured
+that out a little while ago, so thanks for the confirmation.
+
+I've gotten a few replies from folks who have suggested that simultaneous
+capture on multiple ports doesn't work, but that has me very confused...
+
+Wireshark is using the WinPcap library and I can select two ports with
+wireshark to monitor. It seems to work ok there.  Does anyone know if this
+is an illusion, if Wireshark has custom code, or if there is a stability
+problem with it.
+
+
+
+ 
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Wednesday, November 21, 2012 12:47 PM
+To: winpcap-users at winpcap.org
+Subject: SPAM: Re: [Winpcap-users] Telling the difference between devices
+
+
+On Nov 20, 2012, at 9:34 AM, Sam Roberts <vieuxtech at gmail.com> wrote:
+
+> On Mon, Nov 19, 2012 at 9:44 AM, Joe Anello <joe.anello at roadrunner.com>
+wrote:
+>> I'm sure it is in the documentation, but I just can't seem to find it.
+> 
+> Better to read the source.
+> 
+>> I have a Windows based system with 6 GigE ports (all based on the same
+Intel
+>> chips).  When I call pcap_findalldevs, it returns a list that contains 6
+>> IDENTICAL strings for the ports. Pcap_open_live expects me to pass it
+that
+>> identification string, but since they are all the same, how do I identify
+>> which of the 6 ports I want to open?
+> 
+> You mean in struct pcap_if, the .name fields are all the same, or the
+> .description fields?
+
+...because the .name field is what should be passed to pcap_open_live(), not
+the description field.
+
+There is no guarantee that the description field will be different for all
+interfaces - on Windows (i.e., in WinPcap rather than in libpcap on various
+UN*Xes), it comes from the "vendor description" supplied by the driver,
+which describes the adapter's hardware (or, in some cases, describes an
+intermediate driver), so if you have multiple adapters of the same type, the
+descriptions will be identical.
+
+I suspect that the .name field is *not* the same for all the adapters.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From guy at alum.mit.edu  Wed Nov 21 11:25:51 2012
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 21 Nov 2012 11:25:51 -0800
+Subject: [Winpcap-users] SPAM: Re: Telling the difference between devices
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAAEWwuJGflbhEvmN+R89qsWIBAAAAAA==@roadrunner.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+ <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+ <1838F8E0-AA52-48B9-81D0-8F5DBA104ECD@alum.mit.edu>
+ <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAAEWwuJGflbhEvmN+R89qsWIBAAAAAA==@roadrunner.com>
+Message-ID: <921083D9-901F-4842-A8E8-D9D38E036D26@alum.mit.edu>
+
+
+On Nov 21, 2012, at 10:30 AM, "Joe Anello" <joe.anello at roadrunner.com> wrote:
+
+> Thanks for that tidbit.  I was away for a couple of days and just figured
+> that out a little while ago, so thanks for the confirmation.
+> 
+> I've gotten a few replies from folks who have suggested that simultaneous
+> capture on multiple ports doesn't work, but that has me very confused...
+
+I think *they're* confused.
+
+The pcap APIs aren't thread-safe in the sense that a given pcap_t * handle can be manipulated in more than one thread at a time; there are no locks on pcap_t's to prevent collisions if you do that.
+
+However, as long as you have a separate thread for each pcap_t * handle, you can capture from more than one pcap_t * handle at a time.
+
+In addition, you could do all the capturing in a single thread, with a wait loop that uses select()/poll()/epoll()/kqueues on UN*X or WaitForMultipleObjects()/MsgWaitForMultipleObjects() on Windows, although that means that you don't make use of multiple processors/processor cores.
+
+From vsn.vasanth at gmail.com  Thu Nov 22 00:21:42 2012
+From: vsn.vasanth at gmail.com (Vasanth Neel)
+Date: Thu, 22 Nov 2012 13:51:42 +0530
+Subject: [Winpcap-users] sniffing multiple interfaces
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB0961852E5C0@XMBVAG73.northgrum.com>
+References: <EBC3E5C5B813D64186F74954243BB0961852E5C0@XMBVAG73.northgrum.com>
+Message-ID: <CAEHGt6TDf3kNDKBB6LyUN2-UC-KTbkLz5g2Cms__OCp3DvVg5g@mail.gmail.com>
+
+Hello Michael, Thanks for your response.
+
+What kind of data rates are you throwing at the interfaces?
+ --> I am not sure i am getting you right here. but this sniffer i am
+working on is used for voice logger and the signals are port mirrored from
+the switch to the respective configured Interfaces on my testing server.
+this snifffer should pretty much interested in TCP and UDP packets. TCP for
+call data like caller id etc., and UDP for Voice payloads.
+
+These are two NIC cards i have in my testing server,
+Intel(R) PRO/1000 PL Network Connection
+Intel(R) 82566DM-2 Gigabit NEtwork Connection
+
+2. What kind of CPU usage do you see when running single and multiple
+threads?
+I have implemented the Producer Consumer Architecture in Threads.
+
+Producer thread will read the packets from winpcap buffer and stored in STL
+List FIFO pointer and then consumer thread will process the packets from
+the list.
+
+When sniffing multtiple interfaces using single Producer and single
+consumer architecture i had 100% CPU usage but i get rid of that by putting
+a sleep(1) in the consumer thread.
+
+Everything works fine untill i sniff single interface. But when i try to
+sniff on multiple interfaces it loss huge amount of packets.
+
+I have Read lot of stuffs about the timeout used in the pcap_open_live  but
+it getting more confused and could nt know how to use this timeout.
+
+Here is the complete code i am using in the producer thread to packet sniff
+from mutiple interface,
+
+
+// open the interfaces
+
+m_hPcap1 = pcap_open_live(lpszDeviceName, 1500, 1, 1, error);
+m_hPcap2 = pcap_open_live(lpszDeviceName, 1500, 1, 1, error);
+
+
+// producer thread.
+unsigned long CWinpCap::Run()
+{
+ OutputDebugString("Entered into CWinpCap::Run()");
+ if(m_hPcap1 == NULL || m_hPcap2 == NULL)
+ {
+  OutputDebugString("m_hPcap1 or 2 is null and it is returned form run
+func.");
+  return 0;
+ }
+ HANDLE hThread = GetCurrentThread();
+ if(hThread)
+ {
+  if(! SetThreadPriority(hThread,THREAD_PRIORITY_HIGHEST))
+   OutputDebugString("Thread Boosting Failed");
+
+ }
+
+
+ int PacketSize;
+ while(IsRunning())
+ {
+
+  pcap_pkthdr* header;
+  const u_char* pkt_data;
+  bool bProcess = true;
+  if(pcap_next_ex(m_hPcap1,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+  if(pcap_next_ex(m_hPcap2,&header,&pkt_data) >= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+
+  // skinny
+ // Sleep(1);
+ }
+ m_SafeQueue.Release();
+ return 0;
+}
+
+What i am doing wrong in the above?
+
+Thanks
+
+
+
+On Wed, Nov 21, 2012 at 6:52 PM, Black, Michael (IS) <Michael.Black2 at ngc.com
+> wrote:
+
+>  What kind of data rates are you throwing at the interfaces?
+> What kind of CPU usage do you see when running single and multiple threads?
+>
+>
+>  Michael D. Black
+> Senior Scientist
+> Advanced Analytics Directorate
+> Advanced GEOINT Solutions Operating Unit
+> Northrop Grumman Information Systems
+>   ------------------------------
+> *From:* winpcap-users-bounces at winpcap.org [
+> winpcap-users-bounces at winpcap.org] on behalf of Vasanth Neel [
+> vsn.vasanth at gmail.com]
+> *Sent:* Wednesday, November 21, 2012 2:11 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* EXT :[Winpcap-users] sniffing multiple interfaces
+>
+>   Hello Everyone,
+>
+> I had a requirement to sniff multiple interfaces to rtp pckets. Our
+> application is stable when we sniff single interface but when i try to
+> sniff multiple interface from single or multiple thread each opens the
+> pcap_t devices seperately and uses pcap_next_ex to read the packets i got
+> packet loss in large amount. i have tried to set the timeot to different
+> levels like from 1 to 500 nothing seems to work.. here is the code sample
+> that process the the multiple interfaces,
+>
+> while(IsRunning())
+>  {
+>
+>   pcap_pkthdr* header;
+>   const u_char* pkt_data;
+>   bool bProcess = true;
+>   if(pcap_next_ex(m_hPcap1,&header,&pkt_data) >= 0)
+>   {
+>     ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+>     IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+> sizeof(ETHERNETHEADER));
+>     u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+>     PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+>
+>     u_char* pPacket = (u_char*) malloc(PacketSize);
+>     memcpy(pPacket,pkt_data,PacketSize);
+>     m_SafeQueue.Enqueue(pPacket);
+>   }
+>   if(pcap_next_ex(m_hPcap2,&header,&pkt_data) >= 0)
+>   {
+>     ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+>     IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+> sizeof(ETHERNETHEADER));
+>     u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader->ip_len);
+>     PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+>
+>     u_char* pPacket = (u_char*) malloc(PacketSize);
+>     memcpy(pPacket,pkt_data,PacketSize);
+>     m_SafeQueue.Enqueue(pPacket);
+>   }
+> }
+>
+>
+> What i am doing wrong in this? also i have seems some suggestion to use
+> waitformultipleevents but i am not sure how to do that. any suggestions
+> appreciated.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121122/65e2ada6/attachment.html>
+
+From vsn.vasanth at gmail.com  Thu Nov 22 00:30:12 2012
+From: vsn.vasanth at gmail.com (Vasanth Neel)
+Date: Thu, 22 Nov 2012 14:00:12 +0530
+Subject: [Winpcap-users] SPAM: Re: Telling the difference between devices
+In-Reply-To: <921083D9-901F-4842-A8E8-D9D38E036D26@alum.mit.edu>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAADvCxiMG6GFIg/fLPYkZbGkBAAAAAA==@roadrunner.com>
+ <CA+Sj9TmGJjLjk-tSKEb5G7dUFWnR1Fnf0R6RHoSZ--M_81BEPw@mail.gmail.com>
+ <1838F8E0-AA52-48B9-81D0-8F5DBA104ECD@alum.mit.edu>
+ <!&!AAAAAAAAAAAYAAAAAAAAAHyC/rxIMdNFlT3eLOFX5BvCgAAAEAAAAEWwuJGflbhEvmN+R89qsWIBAAAAAA==@roadrunner.com>
+ <921083D9-901F-4842-A8E8-D9D38E036D26@alum.mit.edu>
+Message-ID: <CAEHGt6RwbR6Z5ACrqmHDSohJh6zLZKyPjtgzS=XbJ1zHZx4VqA@mail.gmail.com>
+
+Hello Everyone,
+
+I am having the same issue on windows when i snif multiple ports that my
+applicaiton loss huge packet loss.
+
+i have used two pcap_next_ex for each handle in a single thread to read
+packet from each interface.
+
+How to use the WaitForMultipleObjects here, any sample code will be
+appreciated.
+
+Thanks Much
+On Thu, Nov 22, 2012 at 12:55 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+>
+> On Nov 21, 2012, at 10:30 AM, "Joe Anello" <joe.anello at roadrunner.com>
+> wrote:
+>
+> > Thanks for that tidbit.  I was away for a couple of days and just figured
+> > that out a little while ago, so thanks for the confirmation.
+> >
+> > I've gotten a few replies from folks who have suggested that simultaneous
+> > capture on multiple ports doesn't work, but that has me very confused...
+>
+> I think *they're* confused.
+>
+> The pcap APIs aren't thread-safe in the sense that a given pcap_t * handle
+> can be manipulated in more than one thread at a time; there are no locks on
+> pcap_t's to prevent collisions if you do that.
+>
+> However, as long as you have a separate thread for each pcap_t * handle,
+> you can capture from more than one pcap_t * handle at a time.
+>
+> In addition, you could do all the capturing in a single thread, with a
+> wait loop that uses select()/poll()/epoll()/kqueues on UN*X or
+> WaitForMultipleObjects()/MsgWaitForMultipleObjects() on Windows, although
+> that means that you don't make use of multiple processors/processor cores.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121122/2fe3379c/attachment.html>
+

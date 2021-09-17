@@ -1,0 +1,3261 @@
+From h_uluoz at yahoo.com  Mon Dec  1 14:16:12 2008
+From: h_uluoz at yahoo.com (Hakan Uluoz)
+Date: Mon Dec  1 14:16:21 2008
+Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+Message-ID: <532622.5368.qm@web30207.mail.mud.yahoo.com>
+
+Hi,
+   
+  I am building a Win 32 application pair to monitor the SIP flow on a gateway. Basically the machine running the monitor applications is connected to a hub with the gateway. Main application monitors the SIP flow and runs sub-applications according to the SIP informations. Sub-applications monitor the RTP flows on forward and reverse directions. So all sub-applications have 2 pcap_t handles plus the main has 1. All have unique filters on the same adapter. Yes, the sub-applications are better be threads but there are some other restrictions irrelevant to wpcap that forces me to make them as applications.
+   
+  The machine runs on Win XP 32 bit with 2 GB of ram, with all unnecessary services removed. Applications run smooth on around 60 channels ( that makes 60*2 + 1 => 121 handles ). But when the channel count exceeds this boundry, findalldevs and open_live starts to fail. The errors are generally :
+   
+  Error in pcap_findalldevs: PacketGetAdapterNames: ERROR_INSUFFICIENT_BUFFER(122)
+   
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf :(NULL)
+   
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : Cannot determine the network type(0)
+   
+  And mostly :
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : driver error: not enough memory to allocate the kernel buffer  
+   
+  First observations showed that when the total memory consumptions exceed 1GB errors start. Thought to be a paging issue and disabled paging but did not give a cure. As there is around 1 GB free physical ram available, I focussed on the kernel memory usage, and found that the errors start as soon as the non-paged kernel memory usage reaches around 256 MB ( which is the limit for all Win 32 versions AFAIK ). Besides the CPU usage is very acceptable under all circumstances.
+   
+  Can anyone clarify the reason for these errors I am getting? Is it memory, handle limitations? And I'd be thankful on suggestions on a solution. I already admit that everything has a limit but a way to tripple or double the channel count ( e.g. monitoring 180-120 channels ) would be quite useful.
+   
+  As a note I am using the WinPcap 4.0.2. 
+   
+  My best regards,
+   
+  Hakan.
+
+       
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081201/25935b6e/attachment.htm
+From fs.georgee at gmail.com  Mon Dec  1 15:30:48 2008
+From: fs.georgee at gmail.com (George Elias)
+Date: Mon Dec  1 15:30:54 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+Message-ID: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+
+Hi all,
+
+I'm porting some former cooworker's code from Linux to Windows.
+
+On Linux it uses device "lo" as loopback device, what should I use on
+Windows? Libpcap can't find "127.0.0.1" neither "localhost" not even
+"ACE_LOCALHOST".
+
+Any help would be a great help!
+
+Thanks in advance
+
+-- 
+George Elias Ferreira da Silva
+MSN: fs.georgee@gmail.com
+Skype: fs.georgee
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081201/8b1710af/attachment.htm
+From eddie.ehlin at vastgotadata.se  Tue Dec  2 09:50:27 2008
+From: eddie.ehlin at vastgotadata.se (Eddie Ehlin)
+Date: Tue Dec  2 09:50:35 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+In-Reply-To: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+Message-ID: <493504E3.5030507@vastgotadata.se>
+
+George Elias skrev:
+> Hi all,
+>
+> I'm porting some former cooworker's code from Linux to Windows.
+>
+> On Linux it uses device "lo" as loopback device, what should I use on 
+> Windows? Libpcap can't find "127.0.0.1 <http://127.0.0.1>" neither 
+> "localhost" not even "ACE_LOCALHOST".
+>
+> Any help would be a great help!
+>
+> Thanks in advance
+>
+> -- 
+> George Elias Ferreira da Silva
+> MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+> Skype: fs.georgee
+> ------------------------------------------------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>   
+Hi George,
+I'm not an expert at this but on Windows you need to install a 
+network-adapter (MS Loopback).
+You should be able to install this adapter via the "Add&Remove hardware" 
+under control-panel.
+
+See: http://support.microsoft.com/kb/839013
+
+Best regards,
+Eddie
+From fs.georgee at gmail.com  Tue Dec  2 10:55:17 2008
+From: fs.georgee at gmail.com (George Elias)
+Date: Tue Dec  2 10:55:28 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+In-Reply-To: <493504E3.5030507@vastgotadata.se>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+	<493504E3.5030507@vastgotadata.se>
+Message-ID: <7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com>
+
+Hi Eddie,
+
+I did that, but I don't know the name of the device...
+
+Thank's a lot for the reply!
+
+On Tue, Dec 2, 2008 at 7:50 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se>wrote:
+
+> George Elias skrev:
+>
+>> Hi all,
+>>
+>> I'm porting some former cooworker's code from Linux to Windows.
+>>
+>> On Linux it uses device "lo" as loopback device, what should I use on
+>> Windows? Libpcap can't find "127.0.0.1 <http://127.0.0.1>" neither
+>> "localhost" not even "ACE_LOCALHOST".
+>>
+>> Any help would be a great help!
+>>
+>> Thanks in advance
+>>
+>> --
+>> George Elias Ferreira da Silva
+>> MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>> Skype: fs.georgee
+>> ------------------------------------------------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+> Hi George,
+> I'm not an expert at this but on Windows you need to install a
+> network-adapter (MS Loopback).
+> You should be able to install this adapter via the "Add&Remove hardware"
+> under control-panel.
+>
+> See: http://support.microsoft.com/kb/839013
+>
+> Best regards,
+> Eddie
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+
+
+-- 
+George Elias Ferreira da Silva
+Fone: (48) 9911-5084
+MSN: fs.georgee@gmail.com
+Skype: fs.georgee
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081202/e0831538/attachment.htm
+From eddie.ehlin at vastgotadata.se  Tue Dec  2 12:08:33 2008
+From: eddie.ehlin at vastgotadata.se (Eddie Ehlin)
+Date: Tue Dec  2 12:08:42 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+In-Reply-To: <7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>	<493504E3.5030507@vastgotadata.se>
+	<7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com>
+Message-ID: <49352541.2000801@vastgotadata.se>
+
+George Elias skrev:
+> Hi Eddie,
+>
+> I did that, but I don't know the name of the device...
+>
+> Thank's a lot for the reply!
+>
+> On Tue, Dec 2, 2008 at 7:50 AM, Eddie Ehlin 
+> <eddie.ehlin@vastgotadata.se <mailto:eddie.ehlin@vastgotadata.se>> wrote:
+>
+>     George Elias skrev:
+>
+>         Hi all,
+>
+>         I'm porting some former cooworker's code from Linux to Windows.
+>
+>         On Linux it uses device "lo" as loopback device, what should I
+>         use on Windows? Libpcap can't find "127.0.0.1
+>         <http://127.0.0.1> <http://127.0.0.1>" neither "localhost" not
+>         even "ACE_LOCALHOST".
+>
+>
+>         Any help would be a great help!
+>
+>         Thanks in advance
+>
+>         -- 
+>         George Elias Ferreira da Silva
+>         MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>         <mailto:fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>>
+>         Skype: fs.georgee
+>         ------------------------------------------------------------------------
+>
+>         _______________________________________________
+>         Winpcap-users mailing list
+>         Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>         https://www.winpcap.org/mailman/listinfo/winpcap-users
+>          
+>
+>     Hi George,
+>     I'm not an expert at this but on Windows you need to install a
+>     network-adapter (MS Loopback).
+>     You should be able to install this adapter via the "Add&Remove
+>     hardware" under control-panel.
+>
+>     See: http://support.microsoft.com/kb/839013
+>
+>     Best regards,
+>     Eddie
+>     _______________________________________________
+>     Winpcap-users mailing list
+>     Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>     https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+>
+> -- 
+> George Elias Ferreira da Silva
+> Fone: (48) 9911-5084
+> MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+> Skype: fs.georgee
+> ------------------------------------------------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>   
+Hi,
+
+You should be able to find the name of the device by calling 
+pcap_findalldevs(). Check the example project 
+"WpdPack/Example-pcap/iflist" which is shipped with the dev-pack.
+A name should look like something like this: 
+\Device\NPF_{989C471A-BA83-4065-814A-6D5881F7957E}
+
+Though all the devices that is listed by calling pcap_findalldevs() is 
+not suited for pcap, keep that in mind.
+
+I hope that this helps! :-)
+Best regards,
+Eddie
+
+Ps. No problem at all! Ds.
+From fs.georgee at gmail.com  Tue Dec  2 12:35:02 2008
+From: fs.georgee at gmail.com (George Elias)
+Date: Tue Dec  2 12:35:08 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+In-Reply-To: <49352541.2000801@vastgotadata.se>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+	<493504E3.5030507@vastgotadata.se>
+	<7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com>
+	<49352541.2000801@vastgotadata.se>
+Message-ID: <7546bbf60812020435t1901f720s47fbf2083573afa2@mail.gmail.com>
+
+Hi Eddie!
+
+Just thanking you! It passes that point now.... Got other issues, but those
+are from the code I have...
+
+Thank's a lot!
+
+On Tue, Dec 2, 2008 at 10:08 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se>wrote:
+
+> George Elias skrev:
+>
+>> Hi Eddie,
+>>
+>> I did that, but I don't know the name of the device...
+>>
+>> Thank's a lot for the reply!
+>>
+>> On Tue, Dec 2, 2008 at 7:50 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se<mailto:
+>> eddie.ehlin@vastgotadata.se>> wrote:
+>>
+>>    George Elias skrev:
+>>
+>>        Hi all,
+>>
+>>        I'm porting some former cooworker's code from Linux to Windows.
+>>
+>>        On Linux it uses device "lo" as loopback device, what should I
+>>        use on Windows? Libpcap can't find "127.0.0.1
+>>        <http://127.0.0.1> <http://127.0.0.1>" neither "localhost" not
+>>        even "ACE_LOCALHOST".
+>>
+>>
+>>        Any help would be a great help!
+>>
+>>        Thanks in advance
+>>
+>>        --        George Elias Ferreira da Silva
+>>        MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>>        <mailto:fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>>
+>>        Skype: fs.georgee
+>>
+>>  ------------------------------------------------------------------------
+>>
+>>        _______________________________________________
+>>        Winpcap-users mailing list
+>>        Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>>        https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>    Hi George,
+>>    I'm not an expert at this but on Windows you need to install a
+>>    network-adapter (MS Loopback).
+>>    You should be able to install this adapter via the "Add&Remove
+>>    hardware" under control-panel.
+>>
+>>    See: http://support.microsoft.com/kb/839013
+>>
+>>    Best regards,
+>>    Eddie
+>>    _______________________________________________
+>>    Winpcap-users mailing list
+>>    Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>>    https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>>
+>>
+>> --
+>> George Elias Ferreira da Silva
+>> Fone: (48) 9911-5084
+>> MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>> Skype: fs.georgee
+>> ------------------------------------------------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+> Hi,
+>
+> You should be able to find the name of the device by calling
+> pcap_findalldevs(). Check the example project "WpdPack/Example-pcap/iflist"
+> which is shipped with the dev-pack.
+> A name should look like something like this:
+> \Device\NPF_{989C471A-BA83-4065-814A-6D5881F7957E}
+>
+> Though all the devices that is listed by calling pcap_findalldevs() is not
+> suited for pcap, keep that in mind.
+>
+> I hope that this helps! :-)
+> Best regards,
+> Eddie
+>
+> Ps. No problem at all! Ds.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+
+
+-- 
+George Elias Ferreira da Silva
+Fone: (48) 9911-5084
+MSN: fs.georgee@gmail.com
+Skype: fs.georgee
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081202/ea85c1e2/attachment.htm
+From fs.georgee at gmail.com  Tue Dec  2 13:04:26 2008
+From: fs.georgee at gmail.com (George Elias)
+Date: Tue Dec  2 13:04:37 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+In-Reply-To: <7546bbf60812020435t1901f720s47fbf2083573afa2@mail.gmail.com>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+	<493504E3.5030507@vastgotadata.se>
+	<7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com>
+	<49352541.2000801@vastgotadata.se>
+	<7546bbf60812020435t1901f720s47fbf2083573afa2@mail.gmail.com>
+Message-ID: <7546bbf60812020504t64edf181s9c45cb8cfa36b55e@mail.gmail.com>
+
+Sorry to trouble again,
+
+But, does anyone know if there is a way to get the loopback interface
+automatically? I mean, someway I can code so it runs the right way in any
+computer... I guess that if I hard code the interface name it will be
+different on another computer.
+
+Thank's a lot!
+
+On Tue, Dec 2, 2008 at 10:35 AM, George Elias <fs.georgee@gmail.com> wrote:
+
+> Hi Eddie!
+>
+> Just thanking you! It passes that point now.... Got other issues, but those
+> are from the code I have...
+>
+> Thank's a lot!
+>
+>
+> On Tue, Dec 2, 2008 at 10:08 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se>wrote:
+>
+>> George Elias skrev:
+>>
+>>> Hi Eddie,
+>>>
+>>> I did that, but I don't know the name of the device...
+>>>
+>>> Thank's a lot for the reply!
+>>>
+>>> On Tue, Dec 2, 2008 at 7:50 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se<mailto:
+>>> eddie.ehlin@vastgotadata.se>> wrote:
+>>>
+>>>    George Elias skrev:
+>>>
+>>>        Hi all,
+>>>
+>>>        I'm porting some former cooworker's code from Linux to Windows.
+>>>
+>>>        On Linux it uses device "lo" as loopback device, what should I
+>>>        use on Windows? Libpcap can't find "127.0.0.1
+>>>        <http://127.0.0.1> <http://127.0.0.1>" neither "localhost" not
+>>>        even "ACE_LOCALHOST".
+>>>
+>>>
+>>>        Any help would be a great help!
+>>>
+>>>        Thanks in advance
+>>>
+>>>        --        George Elias Ferreira da Silva
+>>>        MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>>>        <mailto:fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>>
+>>>        Skype: fs.georgee
+>>>
+>>>  ------------------------------------------------------------------------
+>>>
+>>>        _______________________________________________
+>>>        Winpcap-users mailing list
+>>>        Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>>>        https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>    Hi George,
+>>>    I'm not an expert at this but on Windows you need to install a
+>>>    network-adapter (MS Loopback).
+>>>    You should be able to install this adapter via the "Add&Remove
+>>>    hardware" under control-panel.
+>>>
+>>>    See: http://support.microsoft.com/kb/839013
+>>>
+>>>    Best regards,
+>>>    Eddie
+>>>    _______________________________________________
+>>>    Winpcap-users mailing list
+>>>    Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+>>>    https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>>
+>>>
+>>> --
+>>> George Elias Ferreira da Silva
+>>> Fone: (48) 9911-5084
+>>> MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+>>> Skype: fs.georgee
+>>> ------------------------------------------------------------------------
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>> Hi,
+>>
+>> You should be able to find the name of the device by calling
+>> pcap_findalldevs(). Check the example project "WpdPack/Example-pcap/iflist"
+>> which is shipped with the dev-pack.
+>> A name should look like something like this:
+>> \Device\NPF_{989C471A-BA83-4065-814A-6D5881F7957E}
+>>
+>> Though all the devices that is listed by calling pcap_findalldevs() is not
+>> suited for pcap, keep that in mind.
+>>
+>> I hope that this helps! :-)
+>> Best regards,
+>> Eddie
+>>
+>> Ps. No problem at all! Ds.
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+>
+>
+> --
+> George Elias Ferreira da Silva
+> Fone: (48) 9911-5084
+> MSN: fs.georgee@gmail.com
+> Skype: fs.georgee
+>
+
+
+
+-- 
+George Elias Ferreira da Silva
+Fone: (48) 9911-5084
+MSN: fs.georgee@gmail.com
+Skype: fs.georgee
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081202/61cb1e00/attachment.htm
+From marc.andre at netline.ch  Wed Dec  3 07:51:56 2008
+From: marc.andre at netline.ch (Marc Andre, Andre-Netline)
+Date: Wed Dec  3 07:52:05 2008
+Subject: [Winpcap-users] rpacpd terminates client connection
+Message-ID: <49363A9C.3030109@netline.ch>
+
+Hi
+
+I am trying to get rpcapd (4.0.2) running o a linux debian machine with
+2.6 Kernel. I could compile the libpcap and rpcapd and it also starts
+without problem (rpcapd -b <IP> -n). As soon as I connect (with
+Wireshark or Analyze) I get the error message the the remote host as
+disconnected and rpcapd shows the message "Child terminated". It looks
+like the client thread is terminated immediately. I traced the problem
+down to the pcap_close() function. The thread somewhere crashes in this
+function. If I (for testing) disable the function call at one place it
+works until the next time another pcap_close() is called.
+
+Settings in Makefile:
+PSRC =  pcap-linux.c
+FSRC =  fad-getad.c
+
+Does anybody know a solution? What kind of debugging should I do?
+
+I also tried to get rpcapd (4.1 beta4) working, but I can't compile
+libpcap:
+./pcap-linux.c: In function 'pcap_create':
+./pcap-linux.c:306: warning: passing argument 1 of
+'pcap_opensource_remote' from incompatible pointer type
+./pcap-linux.c:306: error: too many arguments to function
+'pcap_opensource_remote'
+./pcap-linux.c:306: warning: assignment makes pointer from integer
+without a cast
+./pcap-linux.c:311: error: 'snaplen' undeclared (first use in this function)
+./pcap-linux.c:311: error: (Each undeclared identifier is reported only once
+./pcap-linux.c:311: error: for each function it appears in.)
+./pcap-linux.c:312: error: 'to_ms' undeclared (first use in this function)
+./pcap-linux.c:313: error: 'promisc' undeclared (first use in this function)
+./pcap-linux.c:323: error: 'p' undeclared (first use in this function)
+make: *** [pcap-linux.o] Error 1
+
+-Marc
+
+From j.munk at maccor.com  Thu Dec  4 15:04:52 2008
+From: j.munk at maccor.com (Jens Munk)
+Date: Thu Dec  4 15:05:37 2008
+Subject: [Winpcap-users] Strange behavior of pcap_next_ex 
+In-Reply-To: <493504E3.5030507@vastgotadata.se>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com>
+	<493504E3.5030507@vastgotadata.se>
+Message-ID: <4937F194.9030504@maccor.com>
+
+Hi,
+
+In my application, I am using pcap_sendpacket to send a raw packagage to 
+a networked microcontroller that is within a millisecond or so sending 
+another raw package as a reply (old microcontroller -> not IP), and I 
+can verify with the WireShark that this is working just fine. However, 
+the behavior of pcap_next_ex is not the way I expect. Due to its 
+blocking nature I have it sitting in a separate thread, so that should 
+be OK, but it doesn't return anything before it sees some kind of an IP 
+message like an ARP. Then, however, it keeps returning all the raw 
+messages since the last appearance of an IP message.
+
+Is this the way it is supposed to be or am I doing something wrong?
+
+FYI, I have this working using the lower level functions in the 
+packet.dll, but I have previously been encouraged to use  wpcap.dll 
+instead, so here I am.
+
+Regards,
+
+Jens.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: j_munk.vcf
+Type: text/x-vcard
+Size: 321 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081204/924e4389/j_munk.vcf
+From 0xbeefdead at gmail.com  Fri Dec  5 04:23:01 2008
+From: 0xbeefdead at gmail.com (KD)
+Date: Fri Dec  5 04:23:14 2008
+Subject: [Winpcap-users] WebMail Session Reconstruction
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com><493504E3.5030507@vastgotadata.se>
+	<4937F194.9030504@maccor.com>
+Message-ID: <F833C56314354213A0D445162F4660A0@6dBangalore.co.in>
+
+Hello,
+
+    Not sure that its a right forum to ask this question or not. We want ot 
+develop an application that identifies HTTP webmail session & then 
+reconstruct the webmail session in offline mode.
+
+Any pointer like code/tutorials/links will be very helpful. I have tried 
+"assniffer" but webmail construction is not so impressive.
+
+/ 
+
+From gianluca.varenni at cacetech.com  Fri Dec  5 16:59:19 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  5 16:59:31 2008
+Subject: [Winpcap-users] Winpcap 4.0.2,
+	Windows Vista (Business edition & SP1)
+References: <492FEAB4.8060904@vastgotadata.se>
+Message-ID: <68B9A22051324073BCFFCE66ABA7F153@nelson2>
+
+Eddie,
+
+this is one of those problems that are a pain to debug...
+
+First of all, does the problem appear with the latest WinPcap beta version 
+as well (4.1 beta4)?
+If yes, a solution to this is force your laptop to crash and generate the 
+crash dump. There is a way to crash the machine through the keyboard. If the 
+problem happens on beta4 as well, I will tell you how to do that.
+
+Have a nice day
+GV
+
+
+
+
+----- Original Message ----- 
+From: "Eddie Ehlin" <eddie.ehlin@vastgotadata.se>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, November 28, 2008 4:57 AM
+Subject: [Winpcap-users] Winpcap 4.0.2,Windows Vista (Business edition & 
+SP1)
+
+
+> Hi,
+>
+> I have received a new laptop at work, preinstalled with Windows Vista 
+> Business Edition SP1, and when I tried to run my application it just 
+> hangs. I'm unable to kill the process, so the only way to return to square 
+> one is by rebooting the actual machine. My application runs without any 
+> problems under Windows XP (SP3) with version 4.0.2.
+>
+> I did some investigation and I managed to figure out that it seems to be 
+> related to pcap_sendpacket; pcap_sendpacket just hangs and never returns. 
+> Same state occur when I run the example program sendpack 
+> (Examples-pcap/sendpack) - it just hangs..
+>
+> Development enviroment:
+> Winpcap: 4.0.2 (with one little change in pcap-stdinc.h@63: //#define 
+> vsnprintf _vsnprintf ) Unable to compile without it.
+> MS Visual studio 2008
+> Language used: C++
+>
+> Hardware:
+> Network interface (output from iflist example):
+> \Device\NPF_{46702B44-CCC4-44F9-A03F-4C13BBB5BC96}
+>        Description: Broadcom NetXtreme Gigabit Ethernet Driver
+>        Loopback: no
+>        Address Family: #23
+>        Address Family Name: AF_INET6
+>        Address: fe80::dc34:ca35:7142:b505%13
+>        Address Family: #2
+>        Address Family Name: AF_INET
+>        Address: 10.1.0.106
+>        Netmask: 255.255.255.0
+>        Broadcast Address: 255.255.255.255
+>
+> Thanks in advance!
+>
+> Best regards,
+> Eddie
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Fri Dec  5 17:05:50 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  5 17:06:02 2008
+Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+References: <532622.5368.qm@web30207.mail.mud.yahoo.com>
+Message-ID: <E8736E9C789B4A8587B0E8690A2E08E3@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Hakan Uluoz 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, December 01, 2008 6:16 AM
+  Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+
+
+  Hi,
+
+  I am building a Win 32 application pair to monitor the SIP flow on a gateway. Basically the machine running the monitor applications is connected to a hub with the gateway. Main application monitors the SIP flow and runs sub-applications according to the SIP informations. Sub-applications monitor the RTP flows on forward and reverse directions. So all sub-applications have 2 pcap_t handles plus the main has 1. All have unique filters on the same adapter. Yes, the sub-applications are better be threads but there are some other restrictions irrelevant to wpcap that forces me to make them as applications.
+
+  The machine runs on Win XP 32 bit with 2 GB of ram, with all unnecessary services removed. Applications run smooth on around 60 channels ( that makes 60*2 + 1 => 121 handles ). But when the channel count exceeds this boundry, findalldevs and open_live starts to fail. The errors are generally :
+
+  Error in pcap_findalldevs: PacketGetAdapterNames: ERROR_INSUFFICIENT_BUFFER(122)
+
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf :(NULL)
+
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : Cannot determine the network type(0)
+
+  And mostly :
+  Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : driver error: not enough memory to allocate the kernel buffer  
+   
+  First observations showed that when the total memory consumptions exceed 1GB errors start. Thought to be a paging issue and disabled paging but did not give a cure. As there is around 1 GB free physical ram available, I focussed on the kernel memory usage, and found that the errors start as soon as the non-paged kernel memory usage reaches around 256 MB ( which is the limit for all Win 32 versions AFAIK ). Besides the CPU usage is very acceptable under all circumstances.
+   
+  Can anyone clarify the reason for these errors I am getting? Is it memory, handle limitations? And I'd be thankful on suggestions on a solution. I already admit that everything has a limit but a way to tripple or double the channel count ( e.g. monitoring 180-120 channels ) would be quite useful.
+
+The problem is non paged pool exaustion: every capture instance by default uses a 1MB kernel buffer that is allocated from the non paged pool, plus some kB for the internal structures (I don't remember exactly how many). 
+Several solutions come to my mind:
+- after you open the adapter with pcap_open_live, set the kernel buffer size to a smaller one (with pcap_setbuff).
+- redesign your application so that you open less pcap_t handles and then dispatch the packets to different threads
+- use a 64bit machine.
+
+Have a nice day
+GV
+
+   
+  As a note I am using the WinPcap 4.0.2. 
+   
+  My best regards,
+   
+  Hakan.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081205/3d9a73d8/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Dec  5 17:08:37 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  5 17:08:52 2008
+Subject: [Winpcap-users] Loopback Device on Windows
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com><493504E3.5030507@vastgotadata.se><7546bbf60812020255m577645d4q3d956d2090ab2f0@mail.gmail.com><49352541.2000801@vastgotadata.se><7546bbf60812020435t1901f720s47fbf2083573afa2@mail.gmail.com>
+	<7546bbf60812020504t64edf181s9c45cb8cfa36b55e@mail.gmail.com>
+Message-ID: <BD8C3D4AC5A64DB7A77B4C33D69422C4@nelson2>
+
+I don't know exactly how the microsoft loopback interface works (I hope to play with it this coming weekend), but in general it will not allow you to capture the packets to/from the IP loopback address 127.0.0.1: such packets are managed directly by the TCP/IP protocol driver, and they do not reach any lower layer. WinPcap sits in parallel with the TCP/IP protocol driver, so it will not be able to see packets that do not go out of the TCP/IP stack.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: George Elias 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, December 02, 2008 5:04 AM
+  Subject: Re: [Winpcap-users] Loopback Device on Windows
+
+
+  Sorry to trouble again, 
+
+  But, does anyone know if there is a way to get the loopback interface automatically? I mean, someway I can code so it runs the right way in any computer... I guess that if I hard code the interface name it will be different on another computer.
+
+  Thank's a lot!
+
+
+  On Tue, Dec 2, 2008 at 10:35 AM, George Elias <fs.georgee@gmail.com> wrote:
+
+    Hi Eddie!
+
+    Just thanking you! It passes that point now.... Got other issues, but those are from the code I have...
+
+    Thank's a lot!
+
+
+
+    On Tue, Dec 2, 2008 at 10:08 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se> wrote:
+
+      George Elias skrev:
+
+        Hi Eddie,
+
+        I did that, but I don't know the name of the device...
+
+        Thank's a lot for the reply!
+
+
+        On Tue, Dec 2, 2008 at 7:50 AM, Eddie Ehlin <eddie.ehlin@vastgotadata.se <mailto:eddie.ehlin@vastgotadata.se>> wrote:
+
+           George Elias skrev:
+
+               Hi all,
+
+               I'm porting some former cooworker's code from Linux to Windows.
+
+               On Linux it uses device "lo" as loopback device, what should I
+               use on Windows? Libpcap can't find "127.0.0.1
+
+               <http://127.0.0.1> <http://127.0.0.1>" neither "localhost" not
+
+               even "ACE_LOCALHOST".
+
+
+               Any help would be a great help!
+
+               Thanks in advance
+
+               --        George Elias Ferreira da Silva
+               MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+
+               <mailto:fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>>
+
+               Skype: fs.georgee
+               ------------------------------------------------------------------------
+
+               _______________________________________________
+               Winpcap-users mailing list
+
+               Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+
+               https://www.winpcap.org/mailman/listinfo/winpcap-users
+                
+           Hi George,
+           I'm not an expert at this but on Windows you need to install a
+           network-adapter (MS Loopback).
+           You should be able to install this adapter via the "Add&Remove
+           hardware" under control-panel.
+
+           See: http://support.microsoft.com/kb/839013
+
+           Best regards,
+           Eddie
+           _______________________________________________
+           Winpcap-users mailing list
+
+           Winpcap-users@winpcap.org <mailto:Winpcap-users@winpcap.org>
+
+           https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+        -- 
+        George Elias Ferreira da Silva
+        Fone: (48) 9911-5084
+
+        MSN: fs.georgee@gmail.com <mailto:fs.georgee@gmail.com>
+        Skype: fs.georgee
+        ------------------------------------------------------------------------
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users@winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+         
+
+      Hi,
+
+      You should be able to find the name of the device by calling pcap_findalldevs(). Check the example project "WpdPack/Example-pcap/iflist" which is shipped with the dev-pack.
+      A name should look like something like this: \Device\NPF_{989C471A-BA83-4065-814A-6D5881F7957E}
+
+      Though all the devices that is listed by calling pcap_findalldevs() is not suited for pcap, keep that in mind.
+
+      I hope that this helps! :-)
+      Best regards,
+      Eddie
+
+      Ps. No problem at all! Ds.
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+    -- 
+    George Elias Ferreira da Silva
+    Fone: (48) 9911-5084
+    MSN: fs.georgee@gmail.com
+
+    Skype: fs.georgee
+
+
+
+
+  -- 
+  George Elias Ferreira da Silva
+  Fone: (48) 9911-5084
+  MSN: fs.georgee@gmail.com
+  Skype: fs.georgee
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081205/0b43f1b2/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Fri Dec  5 17:10:07 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  5 17:10:21 2008
+Subject: [Winpcap-users] rpacpd terminates client connection
+References: <49363A9C.3030109@netline.ch>
+Message-ID: <638B624D5186442DB5247009AF2BEEF9@nelson2>
+
+Can you please try and see if the newest build of WinPcap with x64 user 
+level support available here
+
+http://www.winpcap.org/install/x64.htm
+
+compiles ok on linux?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Marc Andre, Andre-Netline" <marc.andre@netline.ch>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 02, 2008 11:51 PM
+Subject: [Winpcap-users] rpacpd terminates client connection
+
+
+> Hi
+>
+> I am trying to get rpcapd (4.0.2) running o a linux debian machine with
+> 2.6 Kernel. I could compile the libpcap and rpcapd and it also starts
+> without problem (rpcapd -b <IP> -n). As soon as I connect (with
+> Wireshark or Analyze) I get the error message the the remote host as
+> disconnected and rpcapd shows the message "Child terminated". It looks
+> like the client thread is terminated immediately. I traced the problem
+> down to the pcap_close() function. The thread somewhere crashes in this
+> function. If I (for testing) disable the function call at one place it
+> works until the next time another pcap_close() is called.
+>
+> Settings in Makefile:
+> PSRC =  pcap-linux.c
+> FSRC =  fad-getad.c
+>
+> Does anybody know a solution? What kind of debugging should I do?
+>
+> I also tried to get rpcapd (4.1 beta4) working, but I can't compile
+> libpcap:
+> ./pcap-linux.c: In function 'pcap_create':
+> ./pcap-linux.c:306: warning: passing argument 1 of
+> 'pcap_opensource_remote' from incompatible pointer type
+> ./pcap-linux.c:306: error: too many arguments to function
+> 'pcap_opensource_remote'
+> ./pcap-linux.c:306: warning: assignment makes pointer from integer
+> without a cast
+> ./pcap-linux.c:311: error: 'snaplen' undeclared (first use in this 
+> function)
+> ./pcap-linux.c:311: error: (Each undeclared identifier is reported only 
+> once
+> ./pcap-linux.c:311: error: for each function it appears in.)
+> ./pcap-linux.c:312: error: 'to_ms' undeclared (first use in this function)
+> ./pcap-linux.c:313: error: 'promisc' undeclared (first use in this 
+> function)
+> ./pcap-linux.c:323: error: 'p' undeclared (first use in this function)
+> make: *** [pcap-linux.o] Error 1
+>
+> -Marc
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Fri Dec  5 17:13:44 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  5 17:13:52 2008
+Subject: [Winpcap-users] Strange behavior of pcap_next_ex 
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com><493504E3.5030507@vastgotadata.se>
+	<4937F194.9030504@maccor.com>
+Message-ID: <7AA7F7D102AE4A01B898336EEEC54C77@nelson2>
+
+
+----- Original Message ----- 
+From: "Jens Munk" <j.munk@maccor.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, December 04, 2008 7:04 AM
+Subject: [Winpcap-users] Strange behavior of pcap_next_ex
+
+
+> Hi,
+>
+> In my application, I am using pcap_sendpacket to send a raw packagage to
+> a networked microcontroller that is within a millisecond or so sending
+> another raw package as a reply (old microcontroller -> not IP), and I
+> can verify with the WireShark that this is working just fine. However,
+> the behavior of pcap_next_ex is not the way I expect. Due to its
+> blocking nature I have it sitting in a separate thread, so that should
+> be OK, but it doesn't return anything before it sees some kind of an IP
+> message like an ARP. Then, however, it keeps returning all the raw
+> messages since the last appearance of an IP message.
+>
+> Is this the way it is supposed to be or am I doing something wrong?
+>
+
+Please remember that there is a parameter called mintocopy. pcap_next_ex 
+will not return until
+- the timeout elapses (timeout that you chose in pcap_open_live)
+- at least mintocopy bytes have been received (default value = 16000bytes)
+(whatever happens first).
+
+I would try to change the mintocopy value (pcap_setmintocopy) to a very 
+small value and see what happens.
+
+Have a nice day
+GV
+
+
+> FYI, I have this working using the lower level functions in the
+> packet.dll, but I have previously been encouraged to use  wpcap.dll
+> instead, so here I am.
+>
+> Regards,
+>
+> Jens.
+>
+
+
+--------------------------------------------------------------------------------
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From marc.andre at netline.ch  Fri Dec  5 18:59:04 2008
+From: marc.andre at netline.ch (Marc Andre, Andre-Netline)
+Date: Fri Dec  5 18:59:22 2008
+Subject: [Winpcap-users] rpacpd terminates client connection
+In-Reply-To: <638B624D5186442DB5247009AF2BEEF9@nelson2>
+References: <49363A9C.3030109@netline.ch>
+	<638B624D5186442DB5247009AF2BEEF9@nelson2>
+Message-ID: <493979F8.7090508@netline.ch>
+
+No, I still get the same compile errors:
+~/winpcap64/winpcap/wpcap/libpcap# make
+gcc -O2 -fPIC -I.  -DHAVE_CONFIG_H  -D_U_="__attribute__((unused))"
+-DHAVE_REMOTE -c ./pcap-linux.c
+./pcap-linux.c: In function 'pcap_create':
+./pcap-linux.c:322: warning: passing argument 1 of
+'pcap_opensource_remote' from incompatible pointer type
+./pcap-linux.c:322: error: too many arguments to function
+'pcap_opensource_remote'
+./pcap-linux.c:322: warning: assignment makes pointer from integer
+without a cast
+./pcap-linux.c:327: error: 'snaplen' undeclared (first use in this function)
+./pcap-linux.c:327: error: (Each undeclared identifier is reported only once
+./pcap-linux.c:327: error: for each function it appears in.)
+./pcap-linux.c:328: error: 'to_ms' undeclared (first use in this function)
+./pcap-linux.c:329: error: 'promisc' undeclared (first use in this function)
+./pcap-linux.c:339: error: 'p' undeclared (first use in this function)
+./pcap-linux.c: In function 'pcap_read_packet':
+./pcap-linux.c:715: error: invalid application of 'sizeof' to incomplete
+type 'struct tpacket_auxdata'
+make: *** [pcap-linux.o] Error 1
+
+Marc
+
+Gianluca Varenni wrote:
+> Can you please try and see if the newest build of WinPcap with x64
+> user level support available here
+>
+> http://www.winpcap.org/install/x64.htm
+>
+> compiles ok on linux?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Marc Andre, Andre-Netline"
+> <marc.andre@netline.ch>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, December 02, 2008 11:51 PM
+> Subject: [Winpcap-users] rpacpd terminates client connection
+>
+>
+>> Hi
+>>
+>> I am trying to get rpcapd (4.0.2) running o a linux debian machine with
+>> 2.6 Kernel. I could compile the libpcap and rpcapd and it also starts
+>> without problem (rpcapd -b <IP> -n). As soon as I connect (with
+>> Wireshark or Analyze) I get the error message the the remote host as
+>> disconnected and rpcapd shows the message "Child terminated". It looks
+>> like the client thread is terminated immediately. I traced the problem
+>> down to the pcap_close() function. The thread somewhere crashes in this
+>> function. If I (for testing) disable the function call at one place it
+>> works until the next time another pcap_close() is called.
+>>
+>> Settings in Makefile:
+>> PSRC =  pcap-linux.c
+>> FSRC =  fad-getad.c
+>>
+>> Does anybody know a solution? What kind of debugging should I do?
+>>
+>> I also tried to get rpcapd (4.1 beta4) working, but I can't compile
+>> libpcap:
+>> ./pcap-linux.c: In function 'pcap_create':
+>> ./pcap-linux.c:306: warning: passing argument 1 of
+>> 'pcap_opensource_remote' from incompatible pointer type
+>> ./pcap-linux.c:306: error: too many arguments to function
+>> 'pcap_opensource_remote'
+>> ./pcap-linux.c:306: warning: assignment makes pointer from integer
+>> without a cast
+>> ./pcap-linux.c:311: error: 'snaplen' undeclared (first use in this
+>> function)
+>> ./pcap-linux.c:311: error: (Each undeclared identifier is reported
+>> only once
+>> ./pcap-linux.c:311: error: for each function it appears in.)
+>> ./pcap-linux.c:312: error: 'to_ms' undeclared (first use in this
+>> function)
+>> ./pcap-linux.c:313: error: 'promisc' undeclared (first use in this
+>> function)
+>> ./pcap-linux.c:323: error: 'p' undeclared (first use in this function)
+>> make: *** [pcap-linux.o] Error 1
+>>
+>> -Marc
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-- 
+Marc Andr?, Andr?-Netline
+eBusiness-Solutions
+ 
+Andr?-Netline
+K?nizstr. 161
+CH-3097 Liebefeld
+ 
+Tel. 031 974 16 66
+Fax: 031 974 16 65
+marc.andre@netline.ch
+http://www.netline.ch
+
+From j.munk at maccor.com  Fri Dec  5 23:06:05 2008
+From: j.munk at maccor.com (Jens Munk)
+Date: Fri Dec  5 23:06:51 2008
+Subject: [Winpcap-users] Strange behavior of pcap_next_ex
+In-Reply-To: <7AA7F7D102AE4A01B898336EEEC54C77@nelson2>
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com><493504E3.5030507@vastgotadata.se>	<4937F194.9030504@maccor.com>
+	<7AA7F7D102AE4A01B898336EEEC54C77@nelson2>
+Message-ID: <4939B3DD.9070607@maccor.com>
+
+Thank you so much. Now it works and give full speed.
+
+I have an additional question. The data can be pulled out with both 
+"pcap_next_ex" and a call back function loaded with "pcap_loop". Is 
+there any advantage of one over the other? My main concern is lost 
+packages. I do really, really need to get them all.
+
+Jens.
+
+
+>>
+>> In my application, I am using pcap_sendpacket to send a raw packagage to
+>> a networked microcontroller that is within a millisecond or so sending
+>> another raw package as a reply (old microcontroller -> not IP), and I
+>> can verify with the WireShark that this is working just fine. However,
+>> the behavior of pcap_next_ex is not the way I expect. Due to its
+>> blocking nature I have it sitting in a separate thread, so that should
+>> be OK, but it doesn't return anything before it sees some kind of an IP
+>> message like an ARP. Then, however, it keeps returning all the raw
+>> messages since the last appearance of an IP message.
+>>
+>> Is this the way it is supposed to be or am I doing something wrong?
+>>
+>
+> Please remember that there is a parameter called mintocopy. 
+> pcap_next_ex will not return until
+> - the timeout elapses (timeout that you chose in pcap_open_live)
+> - at least mintocopy bytes have been received (default value = 
+> 16000bytes)
+> (whatever happens first).
+>
+> I would try to change the mintocopy value (pcap_setmintocopy) to a 
+> very small value and see what happens.
+>
+> Have a nice day
+> GV
+>
+>
+>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: j_munk.vcf
+Type: text/x-vcard
+Size: 321 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081205/15eb1287/j_munk.vcf
+From avilatech at cantv.net  Sat Dec  6 14:26:21 2008
+From: avilatech at cantv.net (avilatech@cantv.net)
+Date: Sat Dec  6 14:26:30 2008
+Subject: [Winpcap-users] Use of WinPcap in long run times
+Message-ID: <380-220081266142621924@cantv.net>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081206/ecbe2984/attachment.htm
+From eddie.ehlin at vastgotadata.se  Mon Dec  8 07:45:07 2008
+From: eddie.ehlin at vastgotadata.se (Eddie Ehlin)
+Date: Mon Dec  8 07:45:36 2008
+Subject: [Winpcap-users] Winpcap 4.0.2,	Windows Vista (Business edition
+	& SP1)
+In-Reply-To: <68B9A22051324073BCFFCE66ABA7F153@nelson2>
+References: <492FEAB4.8060904@vastgotadata.se>
+	<68B9A22051324073BCFFCE66ABA7F153@nelson2>
+Message-ID: <493CD083.5030009@vastgotadata.se>
+
+Hi GV,
+
+I have now installed the WinPcap (4.1 beta4) and I have now been able to 
+send a packet using the sendpack-example. Though
+the application hangs after it has sent the packet, so I guess there 
+still is some issues that need to be handled...
+
+I'm  open for ideas!
+
+Best regards,
+Eddie
+
+Gianluca Varenni skrev:
+> Eddie,
+>
+> this is one of those problems that are a pain to debug...
+>
+> First of all, does the problem appear with the latest WinPcap beta 
+> version as well (4.1 beta4)?
+> If yes, a solution to this is force your laptop to crash and generate 
+> the crash dump. There is a way to crash the machine through the 
+> keyboard. If the problem happens on beta4 as well, I will tell you how 
+> to do that.
+>
+> Have a nice day
+> GV
+>
+>
+>
+>
+> ----- Original Message ----- From: "Eddie Ehlin" 
+> <eddie.ehlin@vastgotadata.se>
+> To: <winpcap-users@winpcap.org>
+> Sent: Friday, November 28, 2008 4:57 AM
+> Subject: [Winpcap-users] Winpcap 4.0.2,Windows Vista (Business edition 
+> & SP1)
+>
+>
+>> Hi,
+>>
+>> I have received a new laptop at work, preinstalled with Windows Vista 
+>> Business Edition SP1, and when I tried to run my application it just 
+>> hangs. I'm unable to kill the process, so the only way to return to 
+>> square one is by rebooting the actual machine. My application runs 
+>> without any problems under Windows XP (SP3) with version 4.0.2.
+>>
+>> I did some investigation and I managed to figure out that it seems to 
+>> be related to pcap_sendpacket; pcap_sendpacket just hangs and never 
+>> returns. Same state occur when I run the example program sendpack 
+>> (Examples-pcap/sendpack) - it just hangs..
+>>
+>> Development enviroment:
+>> Winpcap: 4.0.2 (with one little change in pcap-stdinc.h@63: //#define 
+>> vsnprintf _vsnprintf ) Unable to compile without it.
+>> MS Visual studio 2008
+>> Language used: C++
+>>
+>> Hardware:
+>> Network interface (output from iflist example):
+>> \Device\NPF_{46702B44-CCC4-44F9-A03F-4C13BBB5BC96}
+>>        Description: Broadcom NetXtreme Gigabit Ethernet Driver
+>>        Loopback: no
+>>        Address Family: #23
+>>        Address Family Name: AF_INET6
+>>        Address: fe80::dc34:ca35:7142:b505%13
+>>        Address Family: #2
+>>        Address Family Name: AF_INET
+>>        Address: 10.1.0.106
+>>        Netmask: 255.255.255.0
+>>        Broadcast Address: 255.255.255.255
+>>
+>> Thanks in advance!
+>>
+>> Best regards,
+>> Eddie
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From vginzburg at gmail.com  Mon Dec  8 19:25:36 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Mon Dec  8 19:25:43 2008
+Subject: [Winpcap-users] pcap_next_ex
+Message-ID: <3f44765d0812081125k34964758hbb77c81dc168e1b2@mail.gmail.com>
+
+Hi All,
+
+Is there any way to pick-up multiple packets with one call rather than
+one packet at a time with pcap_next_ex? And if yes, is there big
+performance improvement in terms using less CPU?
+
+Thanks,
+-Victor
+From gianluca.varenni at cacetech.com  Wed Dec 10 17:14:49 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 10 17:15:09 2008
+Subject: [Winpcap-users] rpacpd terminates client connection
+References: <49363A9C.3030109@netline.ch><638B624D5186442DB5247009AF2BEEF9@nelson2>
+	<493979F8.7090508@netline.ch>
+Message-ID: <E971C8D22C8A48318427B12DA529F6DE@nelson2>
+
+I will look into it in the next weeks (I'm working on a new beta release of 
+WinPcap before the end of the year...)
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Marc Andre, Andre-Netline" <marc.andre@netline.ch>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, December 05, 2008 10:59 AM
+Subject: Re: [Winpcap-users] rpacpd terminates client connection
+
+
+> No, I still get the same compile errors:
+> ~/winpcap64/winpcap/wpcap/libpcap# make
+> gcc -O2 -fPIC -I.  -DHAVE_CONFIG_H  -D_U_="__attribute__((unused))"
+> -DHAVE_REMOTE -c ./pcap-linux.c
+> ./pcap-linux.c: In function 'pcap_create':
+> ./pcap-linux.c:322: warning: passing argument 1 of
+> 'pcap_opensource_remote' from incompatible pointer type
+> ./pcap-linux.c:322: error: too many arguments to function
+> 'pcap_opensource_remote'
+> ./pcap-linux.c:322: warning: assignment makes pointer from integer
+> without a cast
+> ./pcap-linux.c:327: error: 'snaplen' undeclared (first use in this 
+> function)
+> ./pcap-linux.c:327: error: (Each undeclared identifier is reported only 
+> once
+> ./pcap-linux.c:327: error: for each function it appears in.)
+> ./pcap-linux.c:328: error: 'to_ms' undeclared (first use in this function)
+> ./pcap-linux.c:329: error: 'promisc' undeclared (first use in this 
+> function)
+> ./pcap-linux.c:339: error: 'p' undeclared (first use in this function)
+> ./pcap-linux.c: In function 'pcap_read_packet':
+> ./pcap-linux.c:715: error: invalid application of 'sizeof' to incomplete
+> type 'struct tpacket_auxdata'
+> make: *** [pcap-linux.o] Error 1
+>
+> Marc
+>
+> Gianluca Varenni wrote:
+>> Can you please try and see if the newest build of WinPcap with x64
+>> user level support available here
+>>
+>> http://www.winpcap.org/install/x64.htm
+>>
+>> compiles ok on linux?
+>>
+>> Have a nice day
+>> GV
+>>
+>> ----- Original Message ----- From: "Marc Andre, Andre-Netline"
+>> <marc.andre@netline.ch>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Tuesday, December 02, 2008 11:51 PM
+>> Subject: [Winpcap-users] rpacpd terminates client connection
+>>
+>>
+>>> Hi
+>>>
+>>> I am trying to get rpcapd (4.0.2) running o a linux debian machine with
+>>> 2.6 Kernel. I could compile the libpcap and rpcapd and it also starts
+>>> without problem (rpcapd -b <IP> -n). As soon as I connect (with
+>>> Wireshark or Analyze) I get the error message the the remote host as
+>>> disconnected and rpcapd shows the message "Child terminated". It looks
+>>> like the client thread is terminated immediately. I traced the problem
+>>> down to the pcap_close() function. The thread somewhere crashes in this
+>>> function. If I (for testing) disable the function call at one place it
+>>> works until the next time another pcap_close() is called.
+>>>
+>>> Settings in Makefile:
+>>> PSRC =  pcap-linux.c
+>>> FSRC =  fad-getad.c
+>>>
+>>> Does anybody know a solution? What kind of debugging should I do?
+>>>
+>>> I also tried to get rpcapd (4.1 beta4) working, but I can't compile
+>>> libpcap:
+>>> ./pcap-linux.c: In function 'pcap_create':
+>>> ./pcap-linux.c:306: warning: passing argument 1 of
+>>> 'pcap_opensource_remote' from incompatible pointer type
+>>> ./pcap-linux.c:306: error: too many arguments to function
+>>> 'pcap_opensource_remote'
+>>> ./pcap-linux.c:306: warning: assignment makes pointer from integer
+>>> without a cast
+>>> ./pcap-linux.c:311: error: 'snaplen' undeclared (first use in this
+>>> function)
+>>> ./pcap-linux.c:311: error: (Each undeclared identifier is reported
+>>> only once
+>>> ./pcap-linux.c:311: error: for each function it appears in.)
+>>> ./pcap-linux.c:312: error: 'to_ms' undeclared (first use in this
+>>> function)
+>>> ./pcap-linux.c:313: error: 'promisc' undeclared (first use in this
+>>> function)
+>>> ./pcap-linux.c:323: error: 'p' undeclared (first use in this function)
+>>> make: *** [pcap-linux.o] Error 1
+>>>
+>>> -Marc
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> -- 
+> Marc Andr?, Andr?-Netline
+> eBusiness-Solutions
+>
+> Andr?-Netline
+> K?nizstr. 161
+> CH-3097 Liebefeld
+>
+> Tel. 031 974 16 66
+> Fax: 031 974 16 65
+> marc.andre@netline.ch
+> http://www.netline.ch
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Dec 10 17:18:18 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 10 17:18:39 2008
+Subject: [Winpcap-users] Strange behavior of pcap_next_ex
+References: <7546bbf60812010730x27b1b1deka27768169dd2cc08@mail.gmail.com><493504E3.5030507@vastgotadata.se>	<4937F194.9030504@maccor.com><7AA7F7D102AE4A01B898336EEEC54C77@nelson2>
+	<4939B3DD.9070607@maccor.com>
+Message-ID: <8F78994491654AC89E3415AC906A1232@nelson2>
+
+
+----- Original Message ----- 
+From: "Jens Munk" <j.munk@maccor.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, December 05, 2008 3:06 PM
+Subject: Re: [Winpcap-users] Strange behavior of pcap_next_ex
+
+
+> Thank you so much. Now it works and give full speed.
+>
+> I have an additional question. The data can be pulled out with both
+> "pcap_next_ex" and a call back function loaded with "pcap_loop". Is
+> there any advantage of one over the other? My main concern is lost
+> packages. I do really, really need to get them all.
+>
+
+I usually suggest pcap_next_ex over pcap_loop because it's much easier to 
+use.
+
+As far as performance is concerned, there's basically an additional function 
+call (maybe two?) when you use pcap_next_ex vs. pcap_loop, but I definitely 
+wouldn't be concerned about it.
+We have used pcap_next_ex to receive at 1.5M packets per second without any 
+problem.
+
+Let me know if you need any further detail.
+
+Have a nice day
+GV
+
+
+> Jens.
+>
+>
+>>>
+>>> In my application, I am using pcap_sendpacket to send a raw packagage to
+>>> a networked microcontroller that is within a millisecond or so sending
+>>> another raw package as a reply (old microcontroller -> not IP), and I
+>>> can verify with the WireShark that this is working just fine. However,
+>>> the behavior of pcap_next_ex is not the way I expect. Due to its
+>>> blocking nature I have it sitting in a separate thread, so that should
+>>> be OK, but it doesn't return anything before it sees some kind of an IP
+>>> message like an ARP. Then, however, it keeps returning all the raw
+>>> messages since the last appearance of an IP message.
+>>>
+>>> Is this the way it is supposed to be or am I doing something wrong?
+>>>
+>>
+>> Please remember that there is a parameter called mintocopy.
+>> pcap_next_ex will not return until
+>> - the timeout elapses (timeout that you chose in pcap_open_live)
+>> - at least mintocopy bytes have been received (default value =
+>> 16000bytes)
+>> (whatever happens first).
+>>
+>> I would try to change the mintocopy value (pcap_setmintocopy) to a
+>> very small value and see what happens.
+>>
+>> Have a nice day
+>> GV
+>>
+>>
+>>
+>
+
+
+--------------------------------------------------------------------------------
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at cacetech.com  Wed Dec 10 17:19:39 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 10 17:19:56 2008
+Subject: [Winpcap-users] Use of WinPcap in long run times
+References: <380-220081266142621924@cantv.net>
+Message-ID: <31A0C01C6BDF421795D5C5DAAA46C0D8@nelson2>
+
+Unfortunaly, I don't have any direct experience with using WinPcap over long periods of time (months), and on top of my head, I don't remember anyone discussing about it on the winpcap mailing lists :-(
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: avilatech@cantv.net 
+  To: winpcap-users@winpcap.org 
+  Sent: Saturday, December 06, 2008 6:26 AM
+  Subject: [Winpcap-users] Use of WinPcap in long run times
+
+
+
+  Hello forum, 
+
+     I need to design a program on Windows that takes data from a control system that uses an old protocol which is not IP stack based, but propietary. However it uses standard ethernet.
+
+     I consider Winpcap very interesting for this application because give the freedom to send and receive arbitrary packets for this non common protocol. However this machine needs to run 7x24 hours a year with minimum maintenance. I would like to know if you have some insigth about applications that runs continuosly the library without problems. 
+
+    I saw the impressive tool list that uses Winpcap, but I am not sure if these kind of tools are running "on demand" (for some time and then restarted) or continuosly.
+
+    Any information will be very helpful. I consider a value added the offer for paid technical support, so I hope I can use this good library.
+
+    Thanks and regards,
+
+  peyro
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081210/abeb6855/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Dec 10 17:29:19 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 10 17:29:49 2008
+Subject: [Winpcap-users] Winpcap 4.0.2,
+	Windows Vista (Business edition& SP1)
+References: <492FEAB4.8060904@vastgotadata.se><68B9A22051324073BCFFCE66ABA7F153@nelson2>
+	<493CD083.5030009@vastgotadata.se>
+Message-ID: <5BFA6287F89141E784ECA93BF66BFA42@nelson2>
+
+The best solution in this case is to try generating a crash dump when this 
+happens, and send it to me. I can analyze the crash dump and hopefully 
+understand what's going on.
+
+This is how to do that:
+
+1. enable kernel memory dump. Go to the Control Panel, System, choose 
+Advanced System Settings on the left, go to the Advanced tab, Startup and 
+recovery settings, in the drop down called "write debugging information" 
+choose "Kernel memory dump".
+2. follow the instructions in this KB to enable crashing your machine 
+through the keyboard
+
+http://support.microsoft.com/kb/244139 (remember to reboot after you have 
+changed the registry keys)
+
+3. run your application, when it's hung use the magic key combination to 
+crash your machine (holding down the right CTRL key and pressing the SCROLL 
+LOCK key two times).
+4.  After the machine has crashed and you have rebooted, you will find a 
+file named "memory.dmp" in c:\windows\. Zip the file and upload it to 
+ftp://www.winpcap.org/pub/incoming/
+5. Let me know when the crash dump is available
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: "Eddie Ehlin" <eddie.ehlin@vastgotadata.se>
+To: <winpcap-users@winpcap.org>
+Sent: Sunday, December 07, 2008 11:45 PM
+Subject: Re: [Winpcap-users] Winpcap 4.0.2, Windows Vista (Business edition& 
+SP1)
+
+
+> Hi GV,
+>
+> I have now installed the WinPcap (4.1 beta4) and I have now been able to 
+> send a packet using the sendpack-example. Though
+> the application hangs after it has sent the packet, so I guess there still 
+> is some issues that need to be handled...
+>
+> I'm  open for ideas!
+>
+> Best regards,
+> Eddie
+>
+> Gianluca Varenni skrev:
+>> Eddie,
+>>
+>> this is one of those problems that are a pain to debug...
+>>
+>> First of all, does the problem appear with the latest WinPcap beta 
+>> version as well (4.1 beta4)?
+>> If yes, a solution to this is force your laptop to crash and generate the 
+>> crash dump. There is a way to crash the machine through the keyboard. If 
+>> the problem happens on beta4 as well, I will tell you how to do that.
+>>
+>> Have a nice day
+>> GV
+>>
+>>
+>>
+>>
+>> ----- Original Message ----- From: "Eddie Ehlin" 
+>> <eddie.ehlin@vastgotadata.se>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Friday, November 28, 2008 4:57 AM
+>> Subject: [Winpcap-users] Winpcap 4.0.2,Windows Vista (Business edition & 
+>> SP1)
+>>
+>>
+>>> Hi,
+>>>
+>>> I have received a new laptop at work, preinstalled with Windows Vista 
+>>> Business Edition SP1, and when I tried to run my application it just 
+>>> hangs. I'm unable to kill the process, so the only way to return to 
+>>> square one is by rebooting the actual machine. My application runs 
+>>> without any problems under Windows XP (SP3) with version 4.0.2.
+>>>
+>>> I did some investigation and I managed to figure out that it seems to be 
+>>> related to pcap_sendpacket; pcap_sendpacket just hangs and never 
+>>> returns. Same state occur when I run the example program sendpack 
+>>> (Examples-pcap/sendpack) - it just hangs..
+>>>
+>>> Development enviroment:
+>>> Winpcap: 4.0.2 (with one little change in pcap-stdinc.h@63: //#define 
+>>> vsnprintf _vsnprintf ) Unable to compile without it.
+>>> MS Visual studio 2008
+>>> Language used: C++
+>>>
+>>> Hardware:
+>>> Network interface (output from iflist example):
+>>> \Device\NPF_{46702B44-CCC4-44F9-A03F-4C13BBB5BC96}
+>>>        Description: Broadcom NetXtreme Gigabit Ethernet Driver
+>>>        Loopback: no
+>>>        Address Family: #23
+>>>        Address Family Name: AF_INET6
+>>>        Address: fe80::dc34:ca35:7142:b505%13
+>>>        Address Family: #2
+>>>        Address Family Name: AF_INET
+>>>        Address: 10.1.0.106
+>>>        Netmask: 255.255.255.0
+>>>        Broadcast Address: 255.255.255.255
+>>>
+>>> Thanks in advance!
+>>>
+>>> Best regards,
+>>> Eddie
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Dec 10 17:30:22 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 10 17:30:45 2008
+Subject: [Winpcap-users] pcap_next_ex
+References: <3f44765d0812081125k34964758hbb77c81dc168e1b2@mail.gmail.com>
+Message-ID: <A2A5FEDC2AD940C1B3AC491DC319E9DC@nelson2>
+
+
+----- Original Message ----- 
+From: "Victor Ginzburg" <vginzburg@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, December 08, 2008 11:25 AM
+Subject: [Winpcap-users] pcap_next_ex
+
+
+> Hi All,
+>
+> Is there any way to pick-up multiple packets with one call rather than
+> one packet at a time with pcap_next_ex?
+
+No, at the moment there's no API for that.
+
+> And if yes, is there big
+> performance improvement in terms using less CPU?
+
+The performance improvement would be minimal. What is the packet rate that 
+we are talking about?
+
+Have a nice day
+GV
+
+>
+> Thanks,
+> -Victor
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From greearb at candelatech.com  Wed Dec 10 18:28:19 2008
+From: greearb at candelatech.com (Ben Greear)
+Date: Wed Dec 10 18:28:34 2008
+Subject: [Winpcap-users] Use of WinPcap in long run times
+In-Reply-To: <31A0C01C6BDF421795D5C5DAAA46C0D8@nelson2>
+References: <380-220081266142621924@cantv.net>
+	<31A0C01C6BDF421795D5C5DAAA46C0D8@nelson2>
+Message-ID: <49400A43.6020208@candelatech.com>
+
+Gianluca Varenni wrote:
+> Unfortunaly, I don't have any direct experience with using WinPcap over 
+> long periods of time (months), and on top of my head, I don't remember 
+> anyone discussing about it on the winpcap mailing lists :-(
+
+Our LANforge app uses winpcap (OEM version) and it has run for
+weeks, at least, on Windows.  It wasn't actively using winpcap
+all of this time to send/rx pkts, but the library instances
+were loaded and interfaces queried, etc.
+
+We have also done some 24-hour tests under moderate load (sending
+and receiving about 10Mbps of traffic continuously on 2 ports).
+
+So, it seems pretty stable to me, but it's still possible that
+months of packet activity could show issues...
+
+Ben
+
+
+-- 
+Ben Greear <greearb@candelatech.com>
+Candela Technologies Inc  http://www.candelatech.com
+
+From vginzburg at gmail.com  Wed Dec 10 19:19:50 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Wed Dec 10 19:24:57 2008
+Subject: [Winpcap-users] pcap_next_ex
+In-Reply-To: <A2A5FEDC2AD940C1B3AC491DC319E9DC@nelson2>
+References: <3f44765d0812081125k34964758hbb77c81dc168e1b2@mail.gmail.com>
+	<A2A5FEDC2AD940C1B3AC491DC319E9DC@nelson2>
+Message-ID: <3f44765d0812101119s76ac017ey76b25adffacb4633@mail.gmail.com>
+
+On Wed, Dec 10, 2008 at 12:30 PM, Gianluca Varenni
+<gianluca.varenni@cacetech.com> wrote:
+>
+> ----- Original Message ----- From: "Victor Ginzburg" <vginzburg@gmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, December 08, 2008 11:25 AM
+> Subject: [Winpcap-users] pcap_next_ex
+>
+>
+>> Hi All,
+>>
+>> Is there any way to pick-up multiple packets with one call rather than
+>> one packet at a time with pcap_next_ex?
+>
+> No, at the moment there's no API for that.
+>
+>> And if yes, is there big
+>> performance improvement in terms using less CPU?
+>
+> The performance improvement would be minimal. What is the packet rate that
+> we are talking about?
+
+around 2000 per second
+
+Thanks,
+-Victor
+
+
+>
+> Have a nice day
+> GV
+>
+>>
+>> Thanks,
+>> -Victor
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From mailinglists+winpcap at oliverzheng.com  Wed Dec 10 23:28:00 2008
+From: mailinglists+winpcap at oliverzheng.com (Oliver Zheng)
+Date: Wed Dec 10 23:31:09 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned to the
+	application immediately
+Message-ID: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+
+Hi,
+
+I'm using WinPcap in an application to capture packets, but it seems that
+calls made to pcap_next() do not return immediately when a packet is
+received. The timeout is set to 0 (blocking indefinitely). The packets seem
+to be buffered in some location, so that in order to see a packet that just
+arrived, I have to capture a lot more packets for that packet to be flushed
+to my application. I am comparing my results to that of Wireshark, which
+seems to display packets immediately as they are received.
+
+Does anyone know what could be causing it and how it can be fixed? I'm on
+Windows XP SP3, using WinPcap 4.0.2, pre-built.
+
+Thanks in advance,
+Oliver
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081210/5d3be066/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Dec 11 00:13:17 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Dec 11 00:13:50 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned to
+	theapplication immediately
+References: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+Message-ID: <D016016D7B6D47169E14CB4B2B3E4962@nelson2>
+
+If you set the timeout to 0 (infinite timeout), mintocopy is the factor affecting the reception.
+
+pcap_next_ex (or any other WinPcap receive function) will return
+- after the timeout (unless you used 0)
+- when at least mintocopy bytes are stored in the kernel buffer
+
+(whatever happens first).
+
+It's not a bug in WinPcap, this is by design. Why are you using an infinite timeout?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Oliver Zheng 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, December 10, 2008 3:28 PM
+  Subject: [Winpcap-users] Captured packets buffered and not returned to theapplication immediately
+
+
+  Hi,
+
+  I'm using WinPcap in an application to capture packets, but it seems that calls made to pcap_next() do not return immediately when a packet is received. The timeout is set to 0 (blocking indefinitely). The packets seem to be buffered in some location, so that in order to see a packet that just arrived, I have to capture a lot more packets for that packet to be flushed to my application. I am comparing my results to that of Wireshark, which seems to display packets immediately as they are received.
+
+  Does anyone know what could be causing it and how it can be fixed? I'm on Windows XP SP3, using WinPcap 4.0.2, pre-built.
+
+  Thanks in advance,
+  Oliver
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081211/04f34839/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Dec 11 00:17:24 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Dec 11 00:17:50 2008
+Subject: [Winpcap-users] pcap_next_ex
+References: <3f44765d0812081125k34964758hbb77c81dc168e1b2@mail.gmail.com><A2A5FEDC2AD940C1B3AC491DC319E9DC@nelson2>
+	<3f44765d0812101119s76ac017ey76b25adffacb4633@mail.gmail.com>
+Message-ID: <2B34384C8F9C42B684466AA36E8FFB43@nelson2>
+
+
+----- Original Message ----- 
+From: "Victor Ginzburg" <vginzburg@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, December 10, 2008 11:19 AM
+Subject: Re: [Winpcap-users] pcap_next_ex
+
+
+> On Wed, Dec 10, 2008 at 12:30 PM, Gianluca Varenni
+> <gianluca.varenni@cacetech.com> wrote:
+>>
+>> ----- Original Message ----- From: "Victor Ginzburg" 
+>> <vginzburg@gmail.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, December 08, 2008 11:25 AM
+>> Subject: [Winpcap-users] pcap_next_ex
+>>
+>>
+>>> Hi All,
+>>>
+>>> Is there any way to pick-up multiple packets with one call rather than
+>>> one packet at a time with pcap_next_ex?
+>>
+>> No, at the moment there's no API for that.
+>>
+>>> And if yes, is there big
+>>> performance improvement in terms using less CPU?
+>>
+>> The performance improvement would be minimal. What is the packet rate 
+>> that
+>> we are talking about?
+>
+> around 2000 per second
+
+At 2k packets per second forget about any performance improvement receiving 
+multiple packets within one call. If you have any performance problems, they 
+are definitely not due to the calls to pcap_next_ex returning one packet at 
+a time.
+
+Have a nice day
+GV
+
+>
+> Thanks,
+> -Victor
+>
+>
+>>
+>> Have a nice day
+>> GV
+>>
+>>>
+>>> Thanks,
+>>> -Victor
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From guy at alum.mit.edu  Thu Dec 11 00:30:07 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Dec 11 00:30:13 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned to the
+	application immediately
+In-Reply-To: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+References: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+Message-ID: <B02A4B89-7F18-45B1-BA53-B2441C4A140B@alum.mit.edu>
+
+
+On Dec 10, 2008, at 3:28 PM, Oliver Zheng wrote:
+
+> I'm using WinPcap in an application to capture packets, but it seems  
+> that calls made to pcap_next() do not return immediately when a  
+> packet is received. The timeout is set to 0 (blocking indefinitely).  
+> The packets seem to be buffered in some location, so that in order  
+> to see a packet that just arrived, I have to capture a lot more  
+> packets for that packet to be flushed to my application. I am  
+> comparing my results to that of Wireshark, which seems to display  
+> packets immediately as they are received.
+>
+
+> Does anyone know what could be causing it
+
+To quote the WinPcap documentation of pcap_open_live():
+
+	http://www.winpcap.org/docs/docs_40_2/html/group__wpcapfunc.html#gae6abe06e15c87b803f69773822beca8
+
+"to_ms specifies the read timeout in milliseconds. The read timeout is  
+used to arrange that the read not necessarily return immediately when  
+a packet is seen, but that it wait for some amount of time to allow  
+more packets to arrive and to read multiple packets from the OS kernel  
+in one operation. Not all platforms support a read timeout; on  
+platforms that don't, the read timeout is ignored. A zero value for  
+to_ms, on platforms that support a read timeout, will cause a read to  
+wait forever to allow enough packets to arrive, with no timeout."
+
+Windows is a platform that supports a read timeout (the text in  
+question appears to have come from the libpcap documentation; libpcap  
+is a multi-UN*X-platform library for capturing network traffic, and  
+WinPcap is a port of that library to Windows plus a driver to provide  
+access to NDIS for that library).
+
+This means that the read will block for as long as it takes to fill up  
+WinPcap's buffer (or *BSD/Mac OS X's BPF buffer, or Solaris's DLPI  
+buffer), so you will not see any packets until the buffer fills up.
+
+> and how it can be fixed?
+
+Wireshark does not say "block indefinitely"; it specifies a timeout,  
+so that if the specified number of milliseconds pass before the buffer  
+fills, the read will complete even though the buffer isn't full.
+From mailinglists+winpcap at oliverzheng.com  Thu Dec 11 00:38:42 2008
+From: mailinglists+winpcap at oliverzheng.com (Oliver Zheng)
+Date: Thu Dec 11 00:39:21 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned to
+	theapplication immediately
+In-Reply-To: <D016016D7B6D47169E14CB4B2B3E4962@nelson2>
+References: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+	<D016016D7B6D47169E14CB4B2B3E4962@nelson2>
+Message-ID: <2ff60cd60812101638t77305a54obdd9a7327b035b73@mail.gmail.com>
+
+Ah that makes sense. Thanks for the clarification.
+
+ If you set the timeout to 0 (infinite timeout), mintocopy is the factor
+> affecting the reception.
+>
+
+Where is mintocopy defined?
+
+pcap_next_ex (or any other WinPcap receive function) will return
+> - after the timeout (unless you used 0)
+> - when at least mintocopy bytes are stored in the kernel buffer
+>
+> (whatever happens first).
+>
+> It's not a bug in WinPcap, this is by design. Why are you using an infinite
+> timeout?
+>
+
+Is that the intended usage, to use a timeout? I really do not need to have a
+timeout; I want a packet when it arrives. But if the only way to circumvent
+mintocopy is to have a timeout, then I don't mind it. Then I suppose
+pcap_next_ex() would be more useful than pcap_next() since its return code
+indicates a timeout...
+
+Is there a way to change the size of mintocopy? I am guessing no, since
+that's kernel level code.
+
+Cheers,
+Oliver
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081211/32835f50/attachment.htm
+From xnih13 at gmail.com  Thu Dec 11 02:11:58 2008
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Thu Dec 11 02:12:05 2008
+Subject: [Winpcap-users] Use of WinPcap in long run times
+In-Reply-To: <380-220081266142621924@cantv.net>
+References: <380-220081266142621924@cantv.net>
+Message-ID: <bda0f0a80812101811k39f6f8a5p85eb5bb34c72752f@mail.gmail.com>
+
+Satori, program I've written for passive OS fingerprinting, has been
+left running for roughly a week or so multiple times with no major
+issues.  Typical problems I've seen are with my coding and bugs, not
+winpcap, but I've never let it run over a week consistently.
+From j.munk at maccor.com  Thu Dec 11 14:34:33 2008
+From: j.munk at maccor.com (Jens Munk)
+Date: Thu Dec 11 14:35:16 2008
+Subject: [Winpcap-users] Use of WinPcap in long run times
+In-Reply-To: <31A0C01C6BDF421795D5C5DAAA46C0D8@nelson2>
+References: <380-220081266142621924@cantv.net>
+	<31A0C01C6BDF421795D5C5DAAA46C0D8@nelson2>
+Message-ID: <494124F9.1010107@maccor.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: j_munk.vcf
+Type: text/x-vcard
+Size: 321 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081211/3a05267a/j_munk.vcf
+From h_uluoz at yahoo.com  Fri Dec 12 07:12:14 2008
+From: h_uluoz at yahoo.com (Hakan Uluoz)
+Date: Fri Dec 12 07:12:23 2008
+Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+Message-ID: <334882.7754.qm@web30203.mail.mud.yahoo.com>
+
+Hi ,
+
+Gianluca thanks for the info and suggestions, as far as I understand the non-paged kernel pool is the source of my problems. Yes, at first stage I thought a master thread for capturing and workers for processing, but hence this application is realtime ( or let's say near-realtime ) the results ( at least on win systems ) were worse ( though I did not make a complete protocol etc analysis on the packets ) as analysis results were much sooner than the events. As I said I have no trouble with the processor power so running all analysis threads paralely gives me?the results as the expected events occur.
+
+?Tried decreasing the mem usage with pcap_setbuff but I did not see any +/- ( honestly I did not test this issue completely , I prom?se I'll test it by lowering to 256 KB which I think will be more then enough since RTP packets I am collecting is around 60-70 bytes including protocol overhead). 
+
+Finally, as you suggested I decided to swap to a 64 bit OS, paralelly porting the applications to linux. Natively 64 bit Win OSes do not have the strange 256 MB kernel pool limit, AFAIK the limit is far beyond GBs. One point I need to know is results of using an 32bit dll or application on a 64 bit os( I cannot find the wpcap.dll or libs 64 bit version ).?If you are experienced on this topic, will "using 64 bit os and running?same applications on it ( or converting the applications to 64 bit but the wpcap.dll ?will be still 32 bit )" be enough to avoid the kernel limitation, or still the WoW64 emulation limits you to 256 MB pool??If second is the reality, then compiling a 64 bit version of the pcap lib and/or dlls will be the only solution. ?
+
+My best regards and again thanks for the suggestions.
+
+Hakan.
+
+
+Hi,
+
+? I am building a Win 32 application pair to monitor the SIP flow on a gateway. Basically the machine running the monitor applications is connected to a hub with the gateway. Main application monitors the SIP flow and runs sub-applications according to the SIP informations. Sub-applications monitor the RTP flows on forward and reverse directions. So all sub-applications have 2 pcap_t handles plus the main has 1. All have unique filters on the same adapter. Yes, the sub-applications are better be threads but there are some other restrictions irrelevant to wpcap that forces me to make them as applications.
+
+? The machine runs on Win XP 32 bit with 2 GB of ram, with all unnecessary services removed. Applications run smooth on around 60 channels ( that makes 60*2 + 1 => 121 handles ). But when the channel count exceeds this boundry, findalldevs and open_live starts to fail. The errors are generally :
+
+? Error in pcap_findalldevs: PacketGetAdapterNames: ERROR_INSUFFICIENT_BUFFER(122)
+
+? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf :(NULL)
+
+? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : Cannot determine the network type(0)
+
+? And mostly :
+? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : driver error: not enough memory to allocate the kernel buffer? 
+?? 
+? First observations showed that when the total memory consumptions exceed 1GB errors start. Thought to be a paging issue and disabled paging but did not give a cure. As there is around 1 GB free physical ram available, I focussed on the kernel memory usage, and found that the errors start as soon as the non-paged kernel memory usage reaches around 256 MB ( which is the limit for all Win 32 versions AFAIK ). Besides the CPU usage is very acceptable under all circumstances.
+?? 
+? Can anyone clarify the reason for these errors I am getting? Is it memory, handle limitations? And I'd be thankful on suggestions on a solution. I already admit that everything has a limit but a way to tripple or double the channel count ( e.g. monitoring 180-120 channels ) would be quite useful.
+
+The problem is non paged pool exaustion: every capture instance by default uses a 1MB kernel buffer that is allocated from the non paged pool, plus some kB for the internal structures (I don't remember exactly how many). 
+Several solutions come to my mind:
+- after you open the adapter with pcap_open_live, set the kernel buffer size to a smaller one (with pcap_setbuff).
+- redesign your application so that you open less pcap_t handles and then dispatch the packets to different threads
+- use a 64bit machine.
+
+Have a nice day
+GV
+
+?? 
+? As a note I am using the WinPcap 4.0.2. 
+?? 
+? My best regards,
+?? 
+? Hakan.
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081212/06a69d2e/attachment.htm
+From andrea.merello at iit.it  Fri Dec 12 08:20:06 2008
+From: andrea.merello at iit.it (Merello Andrea)
+Date: Fri Dec 12 08:23:00 2008
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+References: <D3AA696CBE2C4B41ADFCE58E6617AB639B7A@EXCHANGE.netexchange.int.netscalibur.it>
+Message-ID: <D3AA696CBE2C4B41ADFCE58E6617AB639B7D@EXCHANGE.netexchange.int.netscalibur.it>
+
+
+Hi,
+We are developing an application (win32) that needs getting raw packets from ethernet NICs, and we thought immediately to winpcap, however reading the API documentation I couldn't solve a couple of doubt about winpcap...
+
+We would like to have an accurate timestamp on each received packet, and we see winpcap tag effectively each packet with the timestamp, but we need also to know the value of the timestamp clock even when no packet is arriving (to keep in sync, and detect drift and latency, with other sources of packets on different medias, like CAN-BUS).
+
+Is there any way to do this? 
+
+Also how the timestamping is done? Is it simply a software tagging from the system clock?
+
+
+Thank you
+Andrea
+
+From gianluca.varenni at cacetech.com  Fri Dec 12 16:24:31 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec 12 16:24:54 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned
+	totheapplication immediately
+References: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com><D016016D7B6D47169E14CB4B2B3E4962@nelson2>
+	<2ff60cd60812101638t77305a54obdd9a7327b035b73@mail.gmail.com>
+Message-ID: <656506CC704142F2A8231310DB5C1D4E@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Oliver Zheng 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, December 10, 2008 4:38 PM
+  Subject: Re: [Winpcap-users] Captured packets buffered and not returned totheapplication immediately
+
+
+  Ah that makes sense. Thanks for the clarification.
+
+
+
+    If you set the timeout to 0 (infinite timeout), mintocopy is the factor affecting the reception.
+
+  Where is mintocopy defined? 
+
+The default value when you open an adapter with pcap_open/pcap_open_live is 16000 bytes. You can change it with pcap_setmintocopy(http://www.winpcap.org/docs/docs_41b4/html/group__wpcapfunc.html#gb14ceacbf1c2f63026416dd73f80dc0d).
+
+
+    pcap_next_ex (or any other WinPcap receive function) will return
+    - after the timeout (unless you used 0)
+    - when at least mintocopy bytes are stored in the kernel buffer
+
+    (whatever happens first).
+
+    It's not a bug in WinPcap, this is by design. Why are you using an infinite timeout?
+
+  Is that the intended usage, to use a timeout? I really do not need to have a timeout; I want a packet when it arrives. But if the only way to circumvent mintocopy is to have a timeout, then I don't mind it. Then I suppose pcap_next_ex() would be more useful than pcap_next() since its return code indicates a timeout...
+
+I definitely suggest you to use pcap_next_ex().
+
+  Is there a way to change the size of mintocopy? I am guessing no, since that's kernel level code.
+
+pcap_setmintocopy().
+
+Have a nice day
+GV
+
+
+  Cheers,
+  Oliver
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081212/ddea5562/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Dec 12 16:29:21 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec 12 16:29:43 2008
+Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+References: <334882.7754.qm@web30203.mail.mud.yahoo.com>
+Message-ID: <6FEDFCD68B444E7992944813E95AB5CD@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Hakan Uluoz 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, December 11, 2008 11:12 PM
+  Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+
+
+  Hi ,
+
+  Gianluca thanks for the info and suggestions, as far as I understand the non-paged kernel pool is the source of my problems. Yes, at first stage I thought a master thread for capturing and workers for processing, but hence this application is realtime ( or let's say near-realtime ) the results ( at least on win systems ) were worse ( though I did not make a complete protocol etc analysis on the packets ) as analysis results were much sooner than the events. As I said I have no trouble with the processor power so running all analysis threads paralely gives me the results as the expected events occur.
+
+   Tried decreasing the mem usage with pcap_setbuff but I did not see any +/- ( honestly I did not test this issue completely , I prom?se I'll test it by lowering to 256 KB which I think will be more then enough since RTP packets I am collecting is around 60-70 bytes including protocol overhead). 
+
+  Finally, as you suggested I decided to swap to a 64 bit OS, paralelly porting the applications to linux. Natively 64 bit Win OSes do not have the strange 256 MB kernel pool limit, AFAIK the limit is far beyond GBs. One point I need to know is results of using an 32bit dll or application on a 64 bit os( I cannot find the wpcap.dll or libs 64 bit version ). If you are experienced on this topic, will "using 64 bit os and running same applications on it ( or converting the applications to 64 bit but the wpcap.dll  will be still 32 bit )" be enough to avoid the kernel limitation, or still the WoW64 emulation limits you to 256 MB pool? If second is the reality, then compiling a 64 bit version of the pcap lib and/or dlls will be the only solution.  
+
+When you work on a 64bit OS (I mean x64/EM64T), all the kernel components must be 64bit. But the user level components can be 32- or 64bit. Even if the application is 32bit, the WinPcap driver is 64bit, so there is no 256MB limitation on the nonpaged pool.
+
+Regarding a 64bit version of the user level components, there's an experimental build of them here
+
+http://www.winpcap.org/install/x64.htm
+
+and I plan to release a new 4.1beta version by the end of the year that includes both 32- and 64- user level components (and associated lib files).
+
+Have a nice day
+GV
+
+
+  My best regards and again thanks for the suggestions.
+
+  Hakan.
+
+
+  Hi,
+
+    I am building a Win 32 application pair to monitor the SIP flow on a gateway. Basically the machine running the monitor applications is connected to a hub with the gateway. Main application monitors the SIP flow and runs sub-applications according to the SIP informations. Sub-applications monitor the RTP flows on forward and reverse directions. So all sub-applications have 2 pcap_t handles plus the main has 1. All have unique filters on the same adapter. Yes, the sub-applications are better be threads but there are some other restrictions irrelevant to wpcap that forces me to make them as applications.
+
+    The machine runs on Win XP 32 bit with 2 GB of ram, with all unnecessary services removed. Applications run smooth on around 60 channels ( that makes 60*2 + 1 => 121 handles ). But when the channel count exceeds this boundry, findalldevs and open_live starts to fail. The errors are generally :
+
+    Error in pcap_findalldevs: PacketGetAdapterNames: ERROR_INSUFFICIENT_BUFFER(122)
+
+    Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf :(NULL)
+
+    Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : Cannot determine the network type(0)
+
+    And mostly :
+    Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : driver error: not enough memory to allocate the kernel buffer  
+     
+    First observations showed that when the total memory consumptions exceed 1GB errors start. Thought to be a paging issue and disabled paging but did not give a cure. As there is around 1 GB free physical ram available, I focussed on the kernel memory usage, and found that the errors start as soon as the non-paged kernel memory usage reaches around 256 MB ( which is the limit for all Win 32 versions AFAIK ). Besides the CPU usage is very acceptable under all circumstances.
+     
+    Can anyone clarify the reason for these errors I am getting? Is it memory, handle limitations? And I'd be thankful on suggestions on a solution. I already admit that everything has a limit but a way to tripple or double the channel count ( e.g. monitoring 180-120 channels ) would be quite useful.
+
+  The problem is non paged pool exaustion: every capture instance by default uses a 1MB kernel buffer that is allocated from the non paged pool, plus some kB for the internal structures (I don't remember exactly how many). 
+  Several solutions come to my mind:
+  - after you open the adapter with pcap_open_live, set the kernel buffer size to a smaller one (with pcap_setbuff).
+  - redesign your application so that you open less pcap_t handles and then dispatch the packets to different threads
+  - use a 64bit machine.
+
+  Have a nice day
+  GV
+
+     
+    As a note I am using the WinPcap 4.0.2. 
+     
+    My best regards,
+     
+    Hakan.
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081212/e05037f4/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Dec 12 16:32:32 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec 12 16:32:47 2008
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+References: <D3AA696CBE2C4B41ADFCE58E6617AB639B7A@EXCHANGE.netexchange.int.netscalibur.it>
+	<D3AA696CBE2C4B41ADFCE58E6617AB639B7D@EXCHANGE.netexchange.int.netscalibur.it>
+Message-ID: <ECD15AD43D144CC19280B203529D2C83@nelson2>
+
+
+----- Original Message ----- 
+From: "Merello Andrea" <andrea.merello@iit.it>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, December 12, 2008 12:20 AM
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+
+
+>
+> Hi,
+> We are developing an application (win32) that needs getting raw packets 
+> from ethernet NICs, and we thought immediately to winpcap, however reading 
+> the API documentation I couldn't solve a couple of doubt about winpcap...
+>
+> We would like to have an accurate timestamp on each received packet, and 
+> we see winpcap tag effectively each packet with the timestamp, but we need 
+> also to know the value of the timestamp clock even when no packet is 
+> arriving (to keep in sync, and detect drift and latency, with other 
+> sources of packets on different medias, like CAN-BUS).
+>
+> Is there any way to do this?
+
+Not directly from WinPcap (i.e. there's no API for that). However you can 
+get timestamps directly from the OS using the win32 functions 
+QueryPerformanceCounter and/or QuerySystemTime (by default WinPcap uses the 
+kernel counterpart of QueryPerformanceCounter to timestamp the packets).
+
+>
+> Also how the timestamping is done? Is it simply a software tagging from 
+> the system clock?
+
+It's done in software as soon as the miniport driver controlling your NIC 
+notifies the above layers (including WinPcap) that some packets are 
+available.
+
+Have a nice day
+GV
+
+>
+>
+> Thank you
+> Andrea
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From mailinglists+winpcap at oliverzheng.com  Sat Dec 13 02:48:59 2008
+From: mailinglists+winpcap at oliverzheng.com (Oliver Zheng)
+Date: Sat Dec 13 02:49:09 2008
+Subject: [Winpcap-users] Captured packets buffered and not returned
+	totheapplication immediately
+In-Reply-To: <656506CC704142F2A8231310DB5C1D4E@nelson2>
+References: <2ff60cd60812101528y6b796d55ka26ff6a80869b49f@mail.gmail.com>
+	<D016016D7B6D47169E14CB4B2B3E4962@nelson2>
+	<2ff60cd60812101638t77305a54obdd9a7327b035b73@mail.gmail.com>
+	<656506CC704142F2A8231310DB5C1D4E@nelson2>
+Message-ID: <2ff60cd60812121848mebfd370mc6f0773a6c8abe6e@mail.gmail.com>
+
+How did I miss that? That's awesome.
+
+Thanks a lot!
+
+Cheers,
+Oliver
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081213/69c0b19f/attachment.htm
+From h_uluoz at yahoo.com  Sat Dec 13 15:01:43 2008
+From: h_uluoz at yahoo.com (Hakan Uluoz)
+Date: Sat Dec 13 15:01:54 2008
+Subject: [Winpcap-users] Using too many pcap_t handles causes
+Message-ID: <728293.18965.qm@web30208.mail.mud.yahoo.com>
+
+Hi, 
+
+Gianluca thanks for all again. Having a 64 bit winpcap driver allready answers my?questions. By the time I started this project I did not realize the beta x64 components.And looking forward to hearing news about the 4.1beta :).
+
+By the way I did run a test with pcap_setbuff, but a very limitied non-functional test where I opened?more and more applications thus handles manually and set the buffer size to 64K. Obviously there seems a neglectable total memory?usage, but it seems I can open much more handles now ( up to the physical limit ). Yes, it seems working too at least structurely but hance there is no traffic on the test I did not test the functionality. So the function is so called to alter the interface driver kernel buffer allocation size?( and I believe it should alter only for the pcap_t handle?given). I will run a functional test with parametric buffer sizes ( starting from 64 K and doubling it?each time?on a failure ) next monday. But if I know what this buffer is used for, I?will be able to do the math.
+
+So, is this?buffer a temporary storage area?of the captured packets, till you get them with any pcap function or use callback ( I use callback ) ? If so, is this buffer contains the packets according to your filter or all? If there should be only filtered packets stored on this buffer than 64K will be far away from sufficient, cause RTP packets I am collecting are merely 60-70 Bytes size including protocol headers. If the buffer is used for some internal purposes also and 1/4th is assigned to packets storage than it should buffer nearly 256 packets and seems to be quite enough again. But if I misunderstood the function of this buffer my math shall be ?invalid. So,? if there are functionalities of this buffer that I am not considering please let me know.
+
+My best regards, and wish having nice days to all,
+
+HKN?
+
+Message: 2
+Date: Fri, 12 Dec 2008 08:29:21 -0800
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Subject: Re: [Winpcap-users] Using too many pcap_t handles causes
+??? errors?
+To: <winpcap-users@winpcap.org>
+Message-ID: <6FEDFCD68B444E7992944813E95AB5CD@nelson2>
+Content-Type: text/plain; charset="iso-8859-3"
+
+
+? ----- Original Message ----- 
+? From: Hakan Uluoz 
+? To: winpcap-users@winpcap.org 
+? Sent: Thursday, December 11, 2008 11:12 PM
+? Subject: [Winpcap-users] Using too many pcap_t handles causes errors?
+
+
+? Hi ,
+
+? Gianluca thanks for the info and suggestions, as far as I understand the non-paged kernel pool is the source of my problems. Yes, at first stage I thought a master thread for capturing and workers for processing, but hence this application is realtime ( or let's say near-realtime ) the results ( at least on win systems ) were worse ( though I did not make a complete protocol etc analysis on the packets ) as analysis results were much sooner than the events. As I said I have no trouble with the processor power so running all analysis threads paralely gives me the results as the expected events occur.
+
+? Tried decreasing the mem usage with pcap_setbuff but I did not see any +/- ( honestly I did not test this issue completely , I prom?se I'll test it by lowering to 256 KB which I think will be more then enough since RTP packets I am collecting is around 60-70 bytes including protocol overhead). 
+
+? Finally, as you suggested I decided to swap to a 64 bit OS, paralelly porting the applications to linux. Natively 64 bit Win OSes do not have the strange 256 MB kernel pool limit, AFAIK the limit is far beyond GBs. One point I need to know is results of using an 32bit dll or application on a 64 bit os( I cannot find the wpcap.dll or libs 64 bit version ). If you are experienced on this topic, will "using 64 bit os and running same applications on it ( or converting the applications to 64 bit but the wpcap.dll? will be still 32 bit )" be enough to avoid the kernel limitation, or still the WoW64 emulation limits you to 256 MB pool? If second is the reality, then compiling a 64 bit version of the pcap lib and/or dlls will be the only solution.? 
+
+When you work on a 64bit OS (I mean x64/EM64T), all the kernel components must be 64bit. But the user level components can be 32- or 64bit. Even if the application is 32bit, the WinPcap driver is 64bit, so there is no 256MB limitation on the nonpaged pool.
+
+Regarding a 64bit version of the user level components, there's an experimental build of them here
+
+http://www.winpcap.org/install/x64.htm
+
+and I plan to release a new 4.1beta version by the end of the year that includes both 32- and 64- user level components (and associated lib files).
+
+Have a nice day
+GV
+
+
+? My best regards and again thanks for the suggestions.
+
+? Hakan.
+
+
+? Hi,
+
+? ? I am building a Win 32 application pair to monitor the SIP flow on a gateway. Basically the machine running the monitor applications is connected to a hub with the gateway. Main application monitors the SIP flow and runs sub-applications according to the SIP informations. Sub-applications monitor the RTP flows on forward and reverse directions. So all sub-applications have 2 pcap_t handles plus the main has 1. All have unique filters on the same adapter. Yes, the sub-applications are better be threads but there are some other restrictions irrelevant to wpcap that forces me to make them as applications.
+
+? ? The machine runs on Win XP 32 bit with 2 GB of ram, with all unnecessary services removed. Applications run smooth on around 60 channels ( that makes 60*2 + 1 => 121 handles ). But when the channel count exceeds this boundry, findalldevs and open_live starts to fail. The errors are generally :
+
+? ? Error in pcap_findalldevs: PacketGetAdapterNames: ERROR_INSUFFICIENT_BUFFER(122)
+
+? ? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf :(NULL)
+
+? ? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : Cannot determine the network type(0)
+
+? ? And mostly :
+? ? Unable to open the adapter. <adapter> is not supported by WinPcap - errbuf : driver error: not enough memory to allocate the kernel buffer? 
+? ? 
+? ? First observations showed that when the total memory consumptions exceed 1GB errors start. Thought to be a paging issue and disabled paging but did not give a cure. As there is around 1 GB free physical ram available, I focussed on the kernel memory usage, and found that the errors start as soon as the non-paged kernel memory usage reaches around 256 MB ( which is the limit for all Win 32 versions AFAIK ). Besides the CPU usage is very acceptable under all circumstances.
+? ? 
+? ? Can anyone clarify the reason for these errors I am getting? Is it memory, handle limitations? And I'd be thankful on suggestions on a solution. I already admit that everything has a limit but a way to tripple or double the channel count ( e.g. monitoring 180-120 channels ) would be quite useful.
+
+? The problem is non paged pool exaustion: every capture instance by default uses a 1MB kernel buffer that is allocated from the non paged pool, plus some kB for the internal structures (I don't remember exactly how many). 
+? Several solutions come to my mind:
+? - after you open the adapter with pcap_open_live, set the kernel buffer size to a smaller one (with pcap_setbuff).
+? - redesign your application so that you open less pcap_t handles and then dispatch the packets to different threads
+? - use a 64bit machine.
+
+? Have a nice day
+? GV
+
+? ? 
+? ? As a note I am using the WinPcap 4.0.2. 
+? ? 
+? ? My best regards,
+? ? 
+? ? Hakan.
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081213/3f2e4c59/attachment.htm
+From psachet.ext at orange-ftgroup.com  Mon Dec 15 13:30:45 2008
+From: psachet.ext at orange-ftgroup.com (psachet.ext@orange-ftgroup.com)
+Date: Mon Dec 15 13:31:00 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+Message-ID: <730ED52B65F11345824897C042641FEC1A9AA4E658@PUEXCB1A.nanterre.francetelecom.fr>
+
+
+Hi,
+ 
+I'm using WinPcap in a vb dotnet application through a wrapper.
+ 
+The issue is : 
+ 
+I have a multithreaded application, if I enumerate the devices with pcap_findalldevs_ex in the main thread everything is OK (I see network adapter, genericDialupAdapter and all the connected dialup adapter). But if I create a thread and then enumerate the net devices in this new thread I see only non-dialup network adapters.
+ 
+Is there any permissions tips that I didn't know ?
+ 
+I'm using : 
+- Windows XP SP2
+- WinPcap 4.0.2 (the latest version provided with wireshark)
+ 
+Regards,
+ 
+Patrick
+
+*********************************
+This message and any attachments (the "message") are confidential and intended solely for the addressees. 
+Any unauthorised use or dissemination is prohibited.
+Messages are susceptible to alteration. 
+France Telecom Group shall not be liable for the message if altered, changed or falsified.
+If you are not the intended addressee of this message, please cancel it immediately and inform the sender.
+********************************
+
+From bryan at kadzban.is-a-geek.net  Mon Dec 15 16:22:37 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Mon Dec 15 16:22:53 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+In-Reply-To: <730ED52B65F11345824897C042641FEC1A9AA4E658@PUEXCB1A.nanterre.francetelecom.fr>
+References: <730ED52B65F11345824897C042641FEC1A9AA4E658@PUEXCB1A.nanterre.francetelecom.fr>
+Message-ID: <4946844D.9050905@kadzban.is-a-geek.net>
+
+psachet.ext@orange-ftgroup.com wrote:
+> I have a multithreaded application, if I enumerate the devices with
+> pcap_findalldevs_ex in the main thread everything is OK (I see
+> network adapter, genericDialupAdapter and all the connected dialup
+> adapter). But if I create a thread and then enumerate the net devices
+> in this new thread I see only non-dialup network adapters.
+> 
+> Is there any permissions tips that I didn't know ?
+
+No.
+
+This is a FAQ, though.  (But I don't know where to find it.  I've just
+seen this answer on this list several times.)
+
+The issue is Windows and COM.  It has to do with apartments and
+threading -- you can't create STA objects on an MTA thread (or a free
+thread).  The dialup stuff in WinPcap is done by calling out to a COM
+object -- which can't be created unless you're in an STA thread.  There
+is only one STA thread per process (IIRC anyway), and it's the main GUI
+thread in anything running under .net.
+
+Just enumerate the devices in the main thread.  ;-)
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081215/35d452ee/signature.pgp
+From gianluca.varenni at cacetech.com  Mon Dec 15 19:59:40 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Dec 15 19:59:58 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+References: <730ED52B65F11345824897C042641FEC1A9AA4E658@PUEXCB1A.nanterre.francetelecom.fr>
+	<4946844D.9050905@kadzban.is-a-geek.net>
+Message-ID: <E4DE0B7AD48040F89B85B3D577519F5C@nelson2>
+
+It's not just enumerating them... it's capturing on them. Everything needs 
+to be done in the STA thread.
+
+I've been thinking a lot about this issue, and the only safe patch to the 
+problem is actually spawning a separate process capturing from NetMon and 
+piping the packets back. It's in my todo list, but with low priority...
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Bryan Kadzban" <bryan@kadzban.is-a-geek.net>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, December 15, 2008 8:22 AM
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+
+psachet.ext@orange-ftgroup.com wrote:
+> I have a multithreaded application, if I enumerate the devices with
+> pcap_findalldevs_ex in the main thread everything is OK (I see
+> network adapter, genericDialupAdapter and all the connected dialup
+> adapter). But if I create a thread and then enumerate the net devices
+> in this new thread I see only non-dialup network adapters.
+>
+> Is there any permissions tips that I didn't know ?
+
+No.
+
+This is a FAQ, though.  (But I don't know where to find it.  I've just
+seen this answer on this list several times.)
+
+The issue is Windows and COM.  It has to do with apartments and
+threading -- you can't create STA objects on an MTA thread (or a free
+thread).  The dialup stuff in WinPcap is done by calling out to a COM
+object -- which can't be created unless you're in an STA thread.  There
+is only one STA thread per process (IIRC anyway), and it's the main GUI
+thread in anything running under .net.
+
+Just enumerate the devices in the main thread.  ;-)
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From bryan at kadzban.is-a-geek.net  Tue Dec 16 03:45:40 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Tue Dec 16 03:45:55 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+In-Reply-To: <E4DE0B7AD48040F89B85B3D577519F5C@nelson2>
+References: <730ED52B65F11345824897C042641FEC1A9AA4E658@PUEXCB1A.nanterre.francetelecom.fr>	<4946844D.9050905@kadzban.is-a-geek.net>
+	<E4DE0B7AD48040F89B85B3D577519F5C@nelson2>
+Message-ID: <49472464.4070303@kadzban.is-a-geek.net>
+
+Gianluca Varenni wrote:
+> It's not just enumerating them... it's capturing on them.
+
+Oh, right, duh.  Any interaction needs to be from the single thread.
+
+> I've been thinking a lot about this issue, and the only safe patch to
+> the problem is actually spawning a separate process capturing from 
+> NetMon and piping the packets back.
+
+Does NetMon provide a proxy/stub pair (or does it work with the standard
+COM marshaller) that would work instead?  That's the standard fix when
+you need to interact with an STA interface from an MTA thread, or any
+thread that isn't the one that created that interface: marshal the calls
+over to the correct thread, and marshal the return stuff back.  Most COM
+wrappers seem to do this automatically, as well, so maybe it isn't
+possible here.
+
+Also, if the netmon coclass is STA-only, then this will only work if the
+netmon interface pointer is already present and has been moved over to
+the target thread (CoMarshalInterThreadInterfaceInStream followed by a
+CoGetInterfaceAndReleaseStream in the other thread).  It will also only
+work if the STA thread is pumping messages...
+
+Maybe a separate process is safer.  ;-)
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081216/c24d73ca/signature.pgp
+From andrea.merello at iit.it  Tue Dec 16 08:55:28 2008
+From: andrea.merello at iit.it (Merello Andrea)
+Date: Tue Dec 16 08:55:39 2008
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+References: <D3AA696CBE2C4B41ADFCE58E6617AB639B7A@EXCHANGE.netexchange.int.netscalibur.it>
+	<D3AA696CBE2C4B41ADFCE58E6617AB639B7D@EXCHANGE.netexchange.int.netscalibur.it>
+Message-ID: <D3AA696CBE2C4B41ADFCE58E6617AB639B7E@EXCHANGE.netexchange.int.netscalibur.it>
+
+Thank you for your reply!
+
+So I realize that quite a lot of times I call pcap_next_ex I get nothing. No pakets, and also no timestamp.
+This arise a new question: Is there any way to block the caller until a new packet arrives?
+
+I am now in nonblocking mode, because it's critical for me to get a packet immediately when it arrives, avoiding to wait for other packets and for the timeout, but in this way the reader thread wastes system CPU..
+
+What I'm trying to do is to create graphs in real time from information acquired at the same time from a serial bus, a CAN bus, and an ethernet card.. Just to give an idea of because we would like this behavior from winpcap :-)
+
+Thanks
+Andrea
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org on behalf of Merello Andrea
+Sent: Fri 12/12/2008 9:20 AM
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+ 
+
+Hi,
+We are developing an application (win32) that needs getting raw packets from ethernet NICs, and we thought immediately to winpcap, however reading the API documentation I couldn't solve a couple of doubt about winpcap...
+
+We would like to have an accurate timestamp on each received packet, and we see winpcap tag effectively each packet with the timestamp, but we need also to know the value of the timestamp clock even when no packet is arriving (to keep in sync, and detect drift and latency, with other sources of packets on different medias, like CAN-BUS).
+
+Is there any way to do this? 
+
+Also how the timestamping is done? Is it simply a software tagging from the system clock?
+
+
+Thank you
+Andrea
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/ms-tnef
+Size: 3752 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081216/8511afe1/attachment.bin
+From psachet.ext at orange-ftgroup.com  Tue Dec 16 09:33:19 2008
+From: psachet.ext at orange-ftgroup.com (psachet.ext@orange-ftgroup.com)
+Date: Tue Dec 16 09:33:29 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+In-Reply-To: <49472464.4070303@kadzban.is-a-geek.net>
+Message-ID: <730ED52B65F11345824897C042641FEC1A9AA4EAD6@PUEXCB1A.nanterre.francetelecom.fr>
+
+
+
+Thx a lot for the replies, the problem is solved now.
+
+Btw there is something about the dialup connection in the FAQ but it is just talking about process-permissions and not at all about threading.
+
+Regards,
+
+Patrick Sachet
+
+-----Message d'origine-----
+De : winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] De la part de Bryan Kadzban
+Envoy? : mardi 16 d?cembre 2008 04:46
+? : winpcap-users@winpcap.org
+Objet : Re: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+
+Gianluca Varenni wrote:
+> It's not just enumerating them... it's capturing on them.
+
+Oh, right, duh.  Any interaction needs to be from the single thread.
+
+> I've been thinking a lot about this issue, and the only safe patch to 
+> the problem is actually spawning a separate process capturing from 
+> NetMon and piping the packets back.
+
+Does NetMon provide a proxy/stub pair (or does it work with the standard COM marshaller) that would work instead?  That's the standard fix when you need to interact with an STA interface from an MTA thread, or any thread that isn't the one that created that interface: marshal the calls over to the correct thread, and marshal the return stuff back.  Most COM wrappers seem to do this automatically, as well, so maybe it isn't possible here.
+
+Also, if the netmon coclass is STA-only, then this will only work if the netmon interface pointer is already present and has been moved over to the target thread (CoMarshalInterThreadInterfaceInStream followed by a CoGetInterfaceAndReleaseStream in the other thread).  It will also only work if the STA thread is pumping messages...
+
+Maybe a separate process is safer.  ;-)
+
+
+*********************************
+This message and any attachments (the "message") are confidential and intended solely for the addressees. 
+Any unauthorised use or dissemination is prohibited.
+Messages are susceptible to alteration. 
+France Telecom Group shall not be liable for the message if altered, changed or falsified.
+If you are not the intended addressee of this message, please cancel it immediately and inform the sender.
+********************************
+
+From Bengt.Wersten at enea.com  Wed Dec 17 13:50:29 2008
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Wed Dec 17 13:50:40 2008
+Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+Message-ID: <DC6F86A94046A64094043D44A3A708F704065CBA@sestoex02.enea.se>
+
+Hi,
+
+ 
+
+I'm trying to replay messages from machines located on a VPN connection by spoofing their IP when sending the packages. It works fins because we send the packages to our self and the router/switch will return the message that we sent back to us. But I do not want to rely on this and some packages are of multicast type so other machines might get them and they have no valid route to the source IP. What I wonder is if it is possible to generate a package only to our local machine but instead create an incoming message instead of an outgoing. Is this possible? 
+
+ 
+
+Best regards,
+
+Bengt Werst?n
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081217/5eba474f/attachment.htm
+From ssak22 at gmail.com  Thu Dec 18 19:16:27 2008
+From: ssak22 at gmail.com (ss ak)
+Date: Thu Dec 18 19:16:35 2008
+Subject: [Winpcap-users] Retireving MAC Address
+Message-ID: <467867bb0812181116i6d2f71d6se7b05fdd3984ef50@mail.gmail.com>
+
+I am working on example to get the mac address of the adapter.
+
+Is this the way to get the mac address of the adapter...
+
+char curAddr[14];
+std::string macAddrFormat("%02x:%02x:%02x:%02x:%02x:%02x");
+    /* Jump to the selected adapter */
+    for(d=alldevs, i=0; i< inum-1 ;d=d->next, i++);
+
+    printf("\n adrress %02x:%02x:%02x:%02x:%02x:%02x",
+        d->addresses->addr->sa_data[0],
+            d->addresses->addr->sa_data[1],
+            d->addresses->addr->sa_data[2],
+            d->addresses->addr->sa_data[3],
+            d->addresses->addr->sa_data[4],
+            d->addresses->addr->sa_data[5]);
+
+
+snprintf(&curAddr[0],18,macAddrFormat.c_str(),
+                d->addresses->addr->sa_data[0],
+            d->addresses->addr->sa_data[1],
+            d->addresses->addr->sa_data[2],
+            d->addresses->addr->sa_data[3],
+            d->addresses->addr->sa_data[4],
+            d->addresses->addr->sa_data[5]);
+
+I have to compare the mac address from my config file and only allow that
+adapter to  capture packets...
+Please tell me how to do...its URGENT...
+
+Thanks in advance,,,,
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081218/dc005541/attachment.htm
+From gianluca.varenni at cacetech.com  Sun Dec 21 19:33:22 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 21 19:33:40 2008
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+References: <D3AA696CBE2C4B41ADFCE58E6617AB639B7A@EXCHANGE.netexchange.int.netscalibur.it><D3AA696CBE2C4B41ADFCE58E6617AB639B7D@EXCHANGE.netexchange.int.netscalibur.it>
+	<D3AA696CBE2C4B41ADFCE58E6617AB639B7E@EXCHANGE.netexchange.int.netscalibur.it>
+Message-ID: <F808C0C3C40E445F95C180499BF2822C@nelson2>
+
+In order to have max responsiveness you should put a very low timeout and 
+set the mintocopy to a very low value (e.g. 30bytes) so that packets are 
+delivered to you as soon as they are received by the WinPcap kernel driver.
+
+Please consider that it's entirely possible that a buffering scheme (like 
+the one used by WinPcap) can be in use by the CAN bus drivers as well (this 
+is obviously just pure speculation).
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Merello Andrea" <andrea.merello@iit.it>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 16, 2008 12:55 AM
+Subject: RE: [Winpcap-users] Getting timestamp while waiting for packets
+
+
+Thank you for your reply!
+
+So I realize that quite a lot of times I call pcap_next_ex I get nothing. No 
+pakets, and also no timestamp.
+This arise a new question: Is there any way to block the caller until a new 
+packet arrives?
+
+I am now in nonblocking mode, because it's critical for me to get a packet 
+immediately when it arrives, avoiding to wait for other packets and for the 
+timeout, but in this way the reader thread wastes system CPU..
+
+What I'm trying to do is to create graphs in real time from information 
+acquired at the same time from a serial bus, a CAN bus, and an ethernet 
+card.. Just to give an idea of because we would like this behavior from 
+winpcap :-)
+
+Thanks
+Andrea
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org on behalf of Merello Andrea
+Sent: Fri 12/12/2008 9:20 AM
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] Getting timestamp while waiting for packets
+
+
+Hi,
+We are developing an application (win32) that needs getting raw packets from 
+ethernet NICs, and we thought immediately to winpcap, however reading the 
+API documentation I couldn't solve a couple of doubt about winpcap...
+
+We would like to have an accurate timestamp on each received packet, and we 
+see winpcap tag effectively each packet with the timestamp, but we need also 
+to know the value of the timestamp clock even when no packet is arriving (to 
+keep in sync, and detect drift and latency, with other sources of packets on 
+different medias, like CAN-BUS).
+
+Is there any way to do this?
+
+Also how the timestamping is done? Is it simply a software tagging from the 
+system clock?
+
+
+Thank you
+Andrea
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+--------------------------------------------------------------------------------
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at cacetech.com  Sun Dec 21 19:35:58 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 21 19:36:13 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+References: <730ED52B65F11345824897C042641FEC1A9AA4EAD6@PUEXCB1A.nanterre.francetelecom.fr>
+Message-ID: <F8C7C3384DC94144BA9861CD564DE8DC@nelson2>
+
+It's definitely true, there is no such FAQ that explains this weird 
+behavior.
+
+One of the reasons behind that is that I never took the time to write it 
+down, and it would take a bit to write something that is complete and 
+explains all the possible scenarios. Just to give you an idea, the behavior 
+of dialup connections changes between the different versions of Windows, in 
+particular Win2000 (which we still support) is different from XP/Vista...
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: <psachet.ext@orange-ftgroup.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 16, 2008 1:33 AM
+Subject: RE: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+
+
+>
+>
+> Thx a lot for the replies, the problem is solved now.
+>
+> Btw there is something about the dialup connection in the FAQ but it is 
+> just talking about process-permissions and not at all about threading.
+>
+> Regards,
+>
+> Patrick Sachet
+>
+> -----Message d'origine-----
+> De : winpcap-users-bounces@winpcap.org 
+> [mailto:winpcap-users-bounces@winpcap.org] De la part de Bryan Kadzban
+> Envoy? : mardi 16 d?cembre 2008 04:46
+> ? : winpcap-users@winpcap.org
+> Objet : Re: [Winpcap-users] pcap_findalldevs_ex in thread behaviour ?
+>
+> Gianluca Varenni wrote:
+>> It's not just enumerating them... it's capturing on them.
+>
+> Oh, right, duh.  Any interaction needs to be from the single thread.
+>
+>> I've been thinking a lot about this issue, and the only safe patch to
+>> the problem is actually spawning a separate process capturing from
+>> NetMon and piping the packets back.
+>
+> Does NetMon provide a proxy/stub pair (or does it work with the standard 
+> COM marshaller) that would work instead?  That's the standard fix when you 
+> need to interact with an STA interface from an MTA thread, or any thread 
+> that isn't the one that created that interface: marshal the calls over to 
+> the correct thread, and marshal the return stuff back.  Most COM wrappers 
+> seem to do this automatically, as well, so maybe it isn't possible here.
+>
+> Also, if the netmon coclass is STA-only, then this will only work if the 
+> netmon interface pointer is already present and has been moved over to the 
+> target thread (CoMarshalInterThreadInterfaceInStream followed by a 
+> CoGetInterfaceAndReleaseStream in the other thread).  It will also only 
+> work if the STA thread is pumping messages...
+>
+> Maybe a separate process is safer.  ;-)
+>
+>
+> *********************************
+> This message and any attachments (the "message") are confidential and 
+> intended solely for the addressees.
+> Any unauthorised use or dissemination is prohibited.
+> Messages are susceptible to alteration.
+> France Telecom Group shall not be liable for the message if altered, 
+> changed or falsified.
+> If you are not the intended addressee of this message, please cancel it 
+> immediately and inform the sender.
+> ********************************
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Sun Dec 21 19:39:40 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 21 19:39:54 2008
+Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+References: <DC6F86A94046A64094043D44A3A708F704065CBA@sestoex02.enea.se>
+Message-ID: <8790C44C2D664B1C90C033783DAAF237@nelson2>
+
+It's not possible with WinPcap. With WinPcap you can only send/receive packets to/from the lower layer i.e. usually the network card. In order to inject packets back to the IP stack you would probably need an NDIS intermediate (IM) driver, or a virtual miniport.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, December 17, 2008 5:50 AM
+  Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+
+  Hi,
+
+   
+
+  I'm trying to replay messages from machines located on a VPN connection by spoofing their IP when sending the packages. It works fins because we send the packages to our self and the router/switch will return the message that we sent back to us. But I do not want to rely on this and some packages are of multicast type so other machines might get them and they have no valid route to the source IP. What I wonder is if it is possible to generate a package only to our local machine but instead create an incoming message instead of an outgoing. Is this possible? 
+
+   
+
+  Best regards,
+
+  Bengt Werst?n
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081221/f57efc4c/attachment.htm
+From gianluca.varenni at cacetech.com  Sun Dec 21 19:43:42 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 21 19:44:01 2008
+Subject: [Winpcap-users] Retireving MAC Address
+References: <467867bb0812181116i6d2f71d6se7b05fdd3984ef50@mail.gmail.com>
+Message-ID: <0C98DEA32C844F71B69C410A6785D9E6@nelson2>
+
+That will give you the IPv4/v6 address(es) of the adapter.
+
+There's no pcap API to retrieve the MAC address of an adapter (if any).
+
+You need to use the undocumented packet APIs to do that, the developer's pack for WinPcap has a sample showing how to do that, it's
+
+WpdPack\Examples-remote\PacketDriver\GetMacAddress
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: ss ak 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, December 18, 2008 11:16 AM
+  Subject: [Winpcap-users] Retireving MAC Address
+
+
+  I am working on example to get the mac address of the adapter.
+
+  Is this the way to get the mac address of the adapter...
+
+  char curAddr[14];
+  std::string macAddrFormat("%02x:%02x:%02x:%02x:%02x:%02x");
+      /* Jump to the selected adapter */
+      for(d=alldevs, i=0; i< inum-1 ;d=d->next, i++);
+
+      printf("\n adrress %02x:%02x:%02x:%02x:%02x:%02x",
+          d->addresses->addr->sa_data[0],
+              d->addresses->addr->sa_data[1],
+              d->addresses->addr->sa_data[2],
+              d->addresses->addr->sa_data[3],
+              d->addresses->addr->sa_data[4],
+              d->addresses->addr->sa_data[5]);
+
+
+  snprintf(&curAddr[0],18,macAddrFormat.c_str(),
+                  d->addresses->addr->sa_data[0],
+              d->addresses->addr->sa_data[1],
+              d->addresses->addr->sa_data[2],
+              d->addresses->addr->sa_data[3],
+              d->addresses->addr->sa_data[4],
+              d->addresses->addr->sa_data[5]);
+
+  I have to compare the mac address from my config file and only allow that adapter to  capture packets...
+  Please tell me how to do...its URGENT...
+
+  Thanks in advance,,,,
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081221/da8c7ae8/attachment.htm
+From joel.zhang.china at gmail.com  Wed Dec 24 08:01:10 2008
+From: joel.zhang.china at gmail.com (joel zhang)
+Date: Wed Dec 24 08:01:15 2008
+Subject: [Winpcap-users] Fwd: An error in WinPcap 3.0
+In-Reply-To: <3dd4f8c40812232312u72abcaccm685fa7602370b35d@mail.gmail.com>
+References: <3dd4f8c40812232312u72abcaccm685fa7602370b35d@mail.gmail.com>
+Message-ID: <3dd4f8c40812240001p248e4612q38fe56a72741705d@mail.gmail.com>
+
+---------- Forwarded message ----------
+From: joel zhang <joel.zhang.china@gmail.com>
+Date: Wed, Dec 24, 2008 at 3:12 PM
+Subject: An error in WinPcap 3.0
+To: winpcap-users@winpcap.org
+
+
+Hi,all:
+    I have a program  based on WinPcap 3.0. Days before, it runs happily.
+But now, when call the function pcap_open_live(a_net_interface, -1, 1,1,
+ebuf), the message "driver error: not enough memory to allocate the kernel
+buffer." will arise.
+    Any one give me some advice ?
+   My envirment:
+    Winpcap version:  3.0
+    Operating system: windows server 2003
+    Server  Machine: HP
+    Many thanks.
+   Joel
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081224/589da1ef/attachment.htm
+From sheakley at gmail.com  Sat Dec 27 01:10:20 2008
+From: sheakley at gmail.com (Clark Sheakley)
+Date: Sat Dec 27 01:10:23 2008
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+In-Reply-To: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+Message-ID: <4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+
+>
+> I am getting the Windows error screen that comes up when trying to insall
+> WinPcap 4.1 beta4. I searched the archives, FAQs and the internet for a
+> solution, but didn't find much.
+>
+> I tried uniinstalling WinPCap but it does not show up in my add/remove
+> programs list. I removed nsf.sys, packet.dll, and wpcap.dll. Still getting
+> the problem.  I got the install error the first time I tried installing
+> WinPcap.
+>
+> I want to unistall WinPcap and install a clean copy without getting the
+> failure.
+>
+> Any help will be appreciated.
+>
+> Thanks,
+>
+> --
+> Clark
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081227/c7d5a002/attachment.htm
+From marina.peixe at terra.com.br  Sun Dec 28 18:30:57 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Sun Dec 28 18:31:06 2008
+Subject: [Winpcap-users] about pcap_stat data fields
+Message-ID: <432049572A4F4A34A5A9FF5F55B59A00@home>
+
+Hello all,
+
+I have some doubts about pcap_stat struct as follow:
+
+- Which kinds of packet drop 'ps_drop' counts? Packet discarded by filter 
+(pcap_compiler), performance bottlenecks (full kernel buffer) or both?
+
+- Is 'ps_capt' a simple difference between 'ps_recv' and 'ps_drop'? Why this 
+field exists?
+
+- Is 'ps_netdrop' field the total of packets lost before they reach the 
+local NIC? How the system or winpcap could know this value?
+
+- And, finaly, can I safely define HAVE_REMOTE to access the 'ps_capt' and 
+'ps_netdrop' fields?
+
+Could someone help me?
+
+Thanks,
+
+Renato A. Ferreira 
+

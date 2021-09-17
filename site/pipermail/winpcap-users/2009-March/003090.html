@@ -1,0 +1,162 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next and timeval
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next%20and%20timeval&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003083.html">
+   <LINK REL="Next"  HREF="003091.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next and timeval</H1>
+    <B>Tom Brown</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next%20and%20timeval&In-Reply-To="
+       TITLE="[Winpcap-users] pcap_next and timeval">brown at esteem.com
+       </A><BR>
+    <I>Mon Mar 16 14:49:32 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003083.html">[Winpcap-users] Packet lost at 480Mbps
+</A></li>
+        <LI>Next message: <A HREF="003091.html">[Winpcap-users] pcap_next and timeval
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3090">[ date ]</a>
+              <a href="thread.html#3090">[ thread ]</a>
+              <a href="subject.html#3090">[ subject ]</a>
+              <a href="author.html#3090">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+I'm writing a C extension to python that makes use of winpcap. The
+existing extensions do not do everything I need.
+
+I'm sending raw ethernet packets to several wireless devices. I am
+trying to determine the time it takes for the devices to respond the to
+the packets I'm sending out. I send to one device at a time and wait for
+it to reply. The device with the wired connection will respond with the
+fastest time.
+
+The network looks like this:
+
+pc---switch---d1***d2***d3***d4***d5
+        |
+        |
+        |
+     company
+     netowrk
+
+I'm using gettimeofday() in my C extension before I call pcap_send().
+When I capture the response with pcap_next(), the timeval is sometimes
+less than the value given by the call to gettimeofday(). I'm using
+gettimeofday() because I'm using mingw32 to compile the extension.
+
+I found this post:
+<A HREF="http://www.winpcap.org/pipermail/winpcap-users/2006-September/001394.html">http://www.winpcap.org/pipermail/winpcap-users/2006-September/001394.html</A>
+
+I also looked in packetNtx\driver\time_calls.h. So, to get the time the
+same way winpcap does, I'd have to call KeQueryPerformanceCounter() and
+KeQuerySystemTime(). However, I won't be able to do that from a user
+application.
+
+Is there another way of getting the time that would be more accurate
+than gettimeofday()?
+
+Thanks,
+Tom
+
+PS: Here's my extension function.
+
+static PyObject *Packet32_time(Packet32Object *self, PyObject *args)
+{
+	pcap_t *pcap;
+	u_char *buf;
+	int length;
+	PyObject *pyBuf;
+	struct pcap_pkthdr header;
+	const u_char *pkt_data;
+	const u_char *ret;
+	PyObject *t;
+	struct timeval tv1;
+	struct timeval tv2;
+	struct timeval tvres;
+	int timeout;
+
+	if (!PyArg_ParseTuple(args, &quot;Oi:time&quot;, &amp;pyBuf, &amp;timeout))
+		return NULL;
+
+	t = PyTuple_New(3);
+
+	pcap = (pcap_t *)PyInt_AS_LONG(self-&gt;pcap);
+	PyString_AsStringAndSize(pyBuf, (char **)&amp;buf, &amp;length);
+
+	if (gettimeofday(&amp;tv1, NULL) == -1) {
+		PyTuple_SET_ITEM(t, 0, Py_BuildValue(&quot;i&quot;, 2));
+		PyTuple_SET_ITEM(t, 1, Py_BuildValue(&quot;i&quot;, 0));
+		PyTuple_SET_ITEM(t, 2, Py_BuildValue(&quot;i&quot;, 0));
+		return t;
+	}
+
+	if (pcap_sendpacket(pcap, buf, length) != 0) {
+		PyTuple_SET_ITEM(t, 0, Py_BuildValue(&quot;i&quot;, 3));
+		PyTuple_SET_ITEM(t, 1, Py_BuildValue(&quot;i&quot;, 0));
+		PyTuple_SET_ITEM(t, 2, Py_BuildValue(&quot;i&quot;, 0));
+		return t;
+	}
+
+	do {
+		ret = pcap_next(pcap, &amp;header);
+		if (gettimeofday(&amp;tv2, NULL) == -1) {
+			PyTuple_SET_ITEM(t, 0, Py_BuildValue(&quot;i&quot;, 2));
+			PyTuple_SET_ITEM(t, 1, Py_BuildValue(&quot;i&quot;, 0));
+			PyTuple_SET_ITEM(t, 2, Py_BuildValue(&quot;i&quot;, 0));
+			return t;
+		}
+		timersub(&amp;tv2, &amp;tv1, &amp;tvres);
+	} while ((ret == NULL) &amp;&amp; (tvres.tv_usec &lt; timeout));
+
+
+	if (ret != NULL) {
+		timersub(&amp;header.ts, &amp;tv1, &amp;tvres);
+		PyTuple_SET_ITEM(t, 0, Py_BuildValue(&quot;i&quot;, 1));
+		PyTuple_SET_ITEM(t, 1, Py_BuildValue(&quot;i&quot;,
+			tvres.tv_usec));
+		PyTuple_SET_ITEM(t, 2, Py_BuildValue(&quot;i&quot;,
+			tvres.tv_sec));
+	} else {
+		PyTuple_SET_ITEM(t, 0, Py_BuildValue(&quot;i&quot;, 0));
+		PyTuple_SET_ITEM(t, 1, Py_BuildValue(&quot;i&quot;, 0));
+		PyTuple_SET_ITEM(t, 2, Py_BuildValue(&quot;i&quot;, 0));
+	}
+	return t;
+}
+
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003083.html">[Winpcap-users] Packet lost at 480Mbps
+</A></li>
+	<LI>Next message: <A HREF="003091.html">[Winpcap-users] pcap_next and timeval
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3090">[ date ]</a>
+              <a href="thread.html#3090">[ thread ]</a>
+              <a href="subject.html#3090">[ subject ]</a>
+              <a href="author.html#3090">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

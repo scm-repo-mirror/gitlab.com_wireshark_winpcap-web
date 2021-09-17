@@ -1,0 +1,103 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Error message propagation to wireshark
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Error%20message%20propagation%20to%20wireshark&In-Reply-To=%3C1B9D1BBE7292834388C0F93E630E970F1E94DB03%40MCHP02MSX.global-ad.net%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004902.html">
+   <LINK REL="Next"  HREF="004903.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Error message propagation to wireshark</H1>
+    <B>Wozniak, Jan (EXT)</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Error%20message%20propagation%20to%20wireshark&In-Reply-To=%3C1B9D1BBE7292834388C0F93E630E970F1E94DB03%40MCHP02MSX.global-ad.net%3E"
+       TITLE="[Winpcap-users] Error message propagation to wireshark">jan.wozniak.ext at unify.com
+       </A><BR>
+    <I>Mon May  5 08:11:12 UTC 2014</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004902.html">[Winpcap-users] strange filtering issue
+</A></li>
+        <LI>Next message: <A HREF="004903.html">[Winpcap-users] GUID of WinPCap?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4894">[ date ]</a>
+              <a href="thread.html#4894">[ thread ]</a>
+              <a href="subject.html#4894">[ subject ]</a>
+              <a href="author.html#4894">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Dear winpcap developers,
+
+I have recently stumbled upon behavior of winpcap with propagation of error messages or lack thereof. I'd like to ask, whether below proposed correction would be possible in the next version of winpcap.
+
+Description of problem:
+certain device we have been working with supports rpcap interface for more convenient debugging and behavior tracing via wireshark. For efficiency purposes, the device allows only one opened rpcap interface, and if there is an attempt to open multiple interfaces, the device sends rpcap error message with proper explanation. Wireshark doesn't receive the error message and displays general error message.
+
+Implementation description:
+1. wireshark: dumpcap.c - open_capture_device() - line 643
+   - pcap_open() returns NULL without forwarded error message
+2. wpcap: pcap-new.c - pcap_open() - line 912
+   - pcap_opensource_remote() returns error and sets error message to fp-&gt;errbuf, which is not forwarded to function argument errbuf
+
+Proposed solution:
+add one line to the wpcap file pcap-new.c after line 916 forwarding error message to wireshark
+
+914 if (result != 0)
+915 {
+916     pcap_close(fp);
+917     snprintf(errbuf, PCAP_ERRBUF_SIZE, fp-&gt;errbuf); //forward the message to wireshark
+918     return NULL;
+919 }
+
+This sufficiently resolves our problem.
+
+Thank you very much.
+
+
+Sincerely,
+Jan Wozniak.
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20140505/3cb1d7bd/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20140505/3cb1d7bd/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004902.html">[Winpcap-users] strange filtering issue
+</A></li>
+	<LI>Next message: <A HREF="004903.html">[Winpcap-users] GUID of WinPCap?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4894">[ date ]</a>
+              <a href="thread.html#4894">[ thread ]</a>
+              <a href="subject.html#4894">[ subject ]</a>
+              <a href="author.html#4894">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

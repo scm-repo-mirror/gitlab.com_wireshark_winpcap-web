@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet Capture fails on winpcap 4.1.2 for 16MB	buffer
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20Capture%20fails%20on%20winpcap%204.1.2%20for%2016MB%0A%09buffer&In-Reply-To=%3CCAF_Cyhh%2BquLo0PW6ZxtgfaNu9XE42LE4m%2B4TMz%2BfCRjQTLOKxA%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004545.html">
+   <LINK REL="Next"  HREF="004550.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet Capture fails on winpcap 4.1.2 for 16MB	buffer</H1>
+    <B>Pushkar Tiwari</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20Capture%20fails%20on%20winpcap%204.1.2%20for%2016MB%0A%09buffer&In-Reply-To=%3CCAF_Cyhh%2BquLo0PW6ZxtgfaNu9XE42LE4m%2B4TMz%2BfCRjQTLOKxA%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Packet Capture fails on winpcap 4.1.2 for 16MB	buffer">pushkartiwari at gmail.com
+       </A><BR>
+    <I>Mon Dec 19 12:51:00 PST 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004545.html">[Winpcap-users] Double packets
+</A></li>
+        <LI>Next message: <A HREF="004550.html">[Winpcap-users] winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4549">[ date ]</a>
+              <a href="thread.html#4549">[ thread ]</a>
+              <a href="subject.html#4549">[ subject ]</a>
+              <a href="author.html#4549">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+    I have written a piece of code to capture packets at very high
+speed. I have writen my code using Packet API.
+    I have set 12MB buffer using &quot;PacketSetBuff&quot; API. This code works
+fine winpcap 4.1.1, but it fails on 4.1.2.
+
+In 4.1.2 I get error while reading the packets, the
+PacketReceivePacket API error out. Same piece of code works perfectly
+fine with 4.1.1.
+
+Then I played with my buffer setting and got it working on 4MB buffer
+size on winpcap 4.1.1.
+
+Are there some changes done on how the buffer is handled from 4.1.1 to
+4.1.2? How can I make my code working on 4.1.2 wit same buffer size?
+
+Environment details:
+
+    Winpacp Version : 4.1.1
+    OS : Win2k3
+    Memory : 8GB
+
+
+Code Snippet:
+
+
+  int DriverWPcaP::initialize()
+  {
+  if ((_adapter = PacketOpenAdapter(const_cast&lt;PCHAR&gt;(_ifname.c_str()))) == 0)
+  {
+  //Log &quot;Failed to open adapter &quot;
+  return 0;
+  }
+
+
+  unsigned int bufferSize = 12582912 //4MB
+
+
+  if ((_packet = PacketAllocatePacket()) == 0)
+  {
+  //Log &quot;Failed to allocate packet&quot;
+  return 0;
+  }
+  _buffer = new uint8_t[bufferSize];
+  PacketInitPacket(_packet, _buffer, bufferSize);
+
+
+  if (PacketSetHwFilter(_adapter, NDIS_PACKET_TYPE_PROMISCUOUS) == FALSE)
+  {
+  //Log &quot;Failed to initialize promiscuous mode&quot;
+  return 0;
+  }
+
+  unsigned long bufferDimension = bufferSize;
+  if (PacketSetBuff( _adapter, bufferSize) == FALSE)
+  {
+  return 0;
+  }
+
+
+  if (PacketSetReadTimeout( _adapter, 1000) == FALSE)
+  {
+  return 0;
+  }
+
+
+  if (PacketSetMinToCopy( _adapter, 1) == 7000000)
+  {
+  return 0;
+  }
+
+
+  PacketSetSnapLen(_adapter, 1518);
+
+
+  }
+
+
+  bool DriverWPcaP::read()
+  {
+  if (PacketReceivePacket(_adapter, _packet, TRUE) == FALSE)
+  {
+  return 0;
+  }
+
+
+  _bytesLeft = _packet-&gt;ulBytesReceived;
+  _currentFrame = reinterpret_cast&lt;bpf_hdr*&gt;(_buffer);
+
+
+  return (_bytesLeft &gt; 0);
+  }
+
+
+Thanks,
+Pushkar
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20111219/def85223/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20111219/def85223/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004545.html">[Winpcap-users] Double packets
+</A></li>
+	<LI>Next message: <A HREF="004550.html">[Winpcap-users] winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4549">[ date ]</a>
+              <a href="thread.html#4549">[ thread ]</a>
+              <a href="subject.html#4549">[ subject ]</a>
+              <a href="author.html#4549">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

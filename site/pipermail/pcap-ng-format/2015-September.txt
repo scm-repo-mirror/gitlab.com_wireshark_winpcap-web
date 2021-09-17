@@ -1,0 +1,1834 @@
+From the.real.hadriel at gmail.com  Tue Sep  1 11:56:37 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Tue, 1 Sep 2015 07:56:37 -0400
+Subject: [pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+In-Reply-To: <CAFTpQxiT5i_cN8htU6zS2BQ-aQX_9i-ZgFhi24NkBHs9M=n6pg@mail.gmail.com>
+References: <CAFTpQxjM7aFaUXoa+PrdD2SHTRHC5ZCD6uJAiJD1+FffLVTrRw@mail.gmail.com>
+ <CALqNqb+VJxog1ySiwGdK+ceruE3MRApPirJeXRLNZNfRj4B-xQ@mail.gmail.com>
+ <CAFTpQxiT5i_cN8htU6zS2BQ-aQX_9i-ZgFhi24NkBHs9M=n6pg@mail.gmail.com>
+Message-ID: <CALqNqbLj4kBWvBv=3dcqe-FsGBxkDz9ASUy4ja6XOGGAa8oatQ@mail.gmail.com>
+
+On Thu, Aug 27, 2015 at 12:58 PM, Michael Haney
+<michael-haney at utulsa.edu> wrote:
+>
+> On Thu, Aug 27, 2015 at 8:57 AM, Hadriel Kaplan <the.real.hadriel at gmail.com>
+> wrote:
+>>
+>> Do you plan to *use* all of those algorithms?
+>>
+>> Because if not, I'd say cull them down to only what you plan to use.
+>> In fact, I'd suggest we get rid of the ones currently defined in the
+>> draft, but I'll send a separate email about that.
+>>
+>> Also, a small nit, but instead of saying "non-mutable fields" and to
+>> ignore the block type/length and options and all that - just say it
+>> covers "the Packet Data field only, not including padding".
+>>
+>
+> It needs to be more than just the packet data.  I think we need to be able
+> to include the timestamp, and at least the snaplen as well to get meta-data
+> information about the packet.  Defense against replay attacks.  In the
+> course of an investigation, it is just as important when a packet was sent
+> as what was in it.
+
+Then it's really a new option, not the current "epb_hash" option. The
+current "epb_hash" one says "The hash covers only the packet, not the
+header added by the capture driver". I don't think it was ever meant
+for detecting malicious modification.
+
+
+> But I don't want to kill the option of adding comments or changing the order
+> of options or other reasonable changes to break the hash tests.
+> "non-mutable" might not be the right language there.  But if it's a required
+> field in the EPB, it should be required to include in the hash to determine
+> if it's been tampered with or not.
+
+I think for your particular use-case, nothing short of hashing the
+entire file with a shared secret (or signing it) will do. Because
+really I don't see how your use-case would be ok with packets being
+removed, or their order changed, or their Interface ID changed, or
+IDBs or SHBs being removed, etc.
+
+-hadriel
+
+From the.real.hadriel at gmail.com  Tue Sep  1 14:53:03 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Tue, 1 Sep 2015 10:53:03 -0400
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+Message-ID: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+
+Is the NRB scoped to the SHB section, or the whole file?
+
+Currently the draft does not say much about the "scope" of the Name
+Resolution Block - i.e., does it represent the addr->name list for all
+packets in the entire file, or only within its SHB section? My
+impression from what it does say is it's for the whole file. But the
+answer affects things in subtle ways.
+
+If its scope is the whole file:
+
+- Then concatenating files as a form of merging is not "safe". You'd
+be affecting the name resolution of other files' packets.
+- Then you could never add an option to the NRB which identified IDBs,
+since they reset at each new SHB.
+
+
+If its scope is only the local SHB section:
+
+- Then as a capture device, you'd have to repeat it for each section
+in a file, if you add new sections (due to things like interfaces
+going away or their local IPs changing due to DHCP, since the only
+means we have of doing that is by adding SHBs).
+
+
+I personally don't care which way it is - I would just like to clarify
+it in the doc. (and for the purpose of handling it correctly in
+Wireshark)
+
+-hadriel
+
+From guy at alum.mit.edu  Tue Sep  1 17:24:22 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2015 10:24:22 -0700
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+Message-ID: <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+
+
+On Sep 1, 2015, at 7:53 AM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+
+> If its scope is only the local SHB section:
+> 
+> - Then as a capture device, you'd have to repeat it for each section
+> in a file, if you add new sections (due to things like interfaces
+> going away or their local IPs changing due to DHCP, since the only
+> means we have of doing that is by adding SHBs).
+
+That's a bug.
+
+What we *should* have is an Interface Update Block, which has, as its fixed data, an interface ID, followed by the same options that an Interface Description Block has, indicating what interface properties changed.  Perhaps it should also have a time stamp to indicate *when* the information changed.
+
+I'd vote for "scope is the local SHB section" plus "Interface Update Block so we don't need to create a new section just because an interface changed its IP address".
+
+From guy at alum.mit.edu  Tue Sep  1 17:33:24 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2015 10:33:24 -0700
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+Message-ID: <2EDF3168-A4BD-42BD-BF9C-F4EABDE0FFF4@alum.mit.edu>
+
+
+On Sep 1, 2015, at 10:24 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> On Sep 1, 2015, at 7:53 AM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+> 
+>> If its scope is only the local SHB section:
+>> 
+>> - Then as a capture device, you'd have to repeat it for each section
+>> in a file, if you add new sections (due to things like interfaces
+>> going away or their local IPs changing due to DHCP, since the only
+>> means we have of doing that is by adding SHBs).
+> 
+> That's a bug.
+
+As for interfaces going away, perhaps we should have some type of block to indicate interface events.  They would include an interface ID, a time stamp, an event type, and type-dependent information.  One type might be "other", with the type-dependent information being a UTF-8 string describing the event.
+
+From jasper at packet-foo.com  Tue Sep  1 18:07:55 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Tue, 1 Sep 2015 20:07:55 +0200
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com> 
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+Message-ID: <1924799663.20150901200755@packet-foo.com>
+
+>> If its scope is only the local SHB section:
+>> 
+>> - Then as a capture device, you'd have to repeat it for each section
+>> in a file, if you add new sections (due to things like interfaces
+>> going away or their local IPs changing due to DHCP, since the only
+>> means we have of doing that is by adding SHBs).
+
+> That's a bug.
+
+> What we *should* have is an Interface Update Block, which has, as
+> its fixed data, an interface ID, followed by the same options that
+> an Interface Description Block has, indicating what interface
+> properties changed.  Perhaps it should also have a time stamp to
+> indicate *when* the information changed.
+
+> I'd vote for "scope is the local SHB section" plus "Interface
+> Update Block so we don't need to create a new section just because
+> an interface changed its IP address".
+
+I second that vote. Interface Update blocks sound useful even though I
+guess they'll not be used a lot.
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4015 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150901/ba534e80/attachment.bin>
+
+From michael-haney at utulsa.edu  Tue Sep  1 19:48:38 2015
+From: michael-haney at utulsa.edu (Michael Haney)
+Date: Tue, 01 Sep 2015 13:48:38 -0600
+Subject: [pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+In-Reply-To: <CALqNqbLj4kBWvBv=3dcqe-FsGBxkDz9ASUy4ja6XOGGAa8oatQ@mail.gmail.com>
+References: <CAFTpQxjM7aFaUXoa+PrdD2SHTRHC5ZCD6uJAiJD1+FffLVTrRw@mail.gmail.com>
+ <CALqNqb+VJxog1ySiwGdK+ceruE3MRApPirJeXRLNZNfRj4B-xQ@mail.gmail.com>
+ <CAFTpQxiT5i_cN8htU6zS2BQ-aQX_9i-ZgFhi24NkBHs9M=n6pg@mail.gmail.com>
+ <CALqNqbLj4kBWvBv=3dcqe-FsGBxkDz9ASUy4ja6XOGGAa8oatQ@mail.gmail.com>
+Message-ID: <7DA66376-ED77-4498-AB98-9569E3D96466@utulsa.edu>
+
+The use case (broadly anyway) is for information sharing and preserving privacy. That is, sharing enough but not too much. Think of a telecommunications company or ISP or public hotspot provider sharing data with a law enforcement agency and only sharing the flows of interest to an investigation, not the entire capture. Access to full packet capture data of the suspect needs to be carved out to keep from sharing all of the customer, client, or employee data. So the 'raw' capture file needs to be manipulated somehow. Many suggest 'anonymization' techniques which I would argue don't work. So how does one show that the data captured at the time and place captured hasn't been tampered with? The SHB and IDB are still required parts of the new file, and the epb_hash provides assurance that goes back to the original capture.
+
+Also, if not for data integrity, what then is an individual block hash good for? There are plenty of better (more efficient) ways to de-dupe packets during the analysis phase. 
+
+It's not perfect. If packets are omitted, there's no indication with this option alone. If packets are modified, a malicious user can regenerate the hash. It needs to be protected with a keyed hash or HMAC and encrypted, and key management is a big issue. Hence, DUKPT and the other pieces. Also, forenic best practice is to hash the part and also the whole (e.g., individual files and the whole disk image). But I think many users can still find this option useful. And more useful if the timestamp is included with the packet. 
+
+But I don't think we should get too bent out of shape about it, given that it's optional. Wireshark and other tools don't appear to have trouble ignoring it. I could write it to be epb_alt_hash or something, give it a different code value, and leave the current option defined as it is. I think, though, that the current lack of specificity might be a reason the current option doesn't appear to be in wide use. 
+
+Regards,
+Michael
+
+
+On September 1, 2015 5:56:37 AM MDT, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+>On Thu, Aug 27, 2015 at 12:58 PM, Michael Haney
+><michael-haney at utulsa.edu> wrote:
+>>
+>> On Thu, Aug 27, 2015 at 8:57 AM, Hadriel Kaplan
+><the.real.hadriel at gmail.com>
+>> wrote:
+>>>
+>>> Do you plan to *use* all of those algorithms?
+>>>
+>>> Because if not, I'd say cull them down to only what you plan to use.
+>>> In fact, I'd suggest we get rid of the ones currently defined in the
+>>> draft, but I'll send a separate email about that.
+>>>
+>>> Also, a small nit, but instead of saying "non-mutable fields" and to
+>>> ignore the block type/length and options and all that - just say it
+>>> covers "the Packet Data field only, not including padding".
+>>>
+>>
+>> It needs to be more than just the packet data.  I think we need to be
+>able
+>> to include the timestamp, and at least the snaplen as well to get
+>meta-data
+>> information about the packet.  Defense against replay attacks.  In
+>the
+>> course of an investigation, it is just as important when a packet was
+>sent
+>> as what was in it.
+>
+>Then it's really a new option, not the current "epb_hash" option. The
+>current "epb_hash" one says "The hash covers only the packet, not the
+>header added by the capture driver". I don't think it was ever meant
+>for detecting malicious modification.
+>
+>
+>> But I don't want to kill the option of adding comments or changing
+>the order
+>> of options or other reasonable changes to break the hash tests.
+>> "non-mutable" might not be the right language there.  But if it's a
+>required
+>> field in the EPB, it should be required to include in the hash to
+>determine
+>> if it's been tampered with or not.
+>
+>I think for your particular use-case, nothing short of hashing the
+>entire file with a shared secret (or signing it) will do. Because
+>really I don't see how your use-case would be ok with packets being
+>removed, or their order changed, or their Interface ID changed, or
+>IDBs or SHBs being removed, etc.
+>
+>-hadriel
+>_______________________________________________
+>pcap-ng-format mailing list
+>pcap-ng-format at winpcap.org
+>https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150901/b20ef536/attachment-0001.html>
+
+From guy at alum.mit.edu  Tue Sep  1 21:41:40 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2015 14:41:40 -0700
+Subject: [pcap-ng-format] IDB: "description" vs. "friendly name"
+Message-ID: <4249342F-D9DF-4470-9FCC-575868F258FE@alum.mit.edu>
+
+At least in newer versions of Windows, there are two names for a network interface:
+
+	the "friendly name", which is the name typically shown to the user, such as "Local Area Network Connection";
+
+	the "description", which, for hardware adapters, is a description of the hardware.
+
+The second of those names isn't necessarily unique to an adapter - if you have two interfaces of the same hardware type, they'll have the same "description".  They will, however, probably have different "friendly names".
+
+WinPcap currently supplies only the "description".
+
+On the UN*Xes for which libpcap currently provides an interface "description", it's more like a "friendly name".  OS X also lets you get something that's more like a "friendly name", but libpcap doesn't support that.
+
+Wireshark fetches the "friendly name" on both Windows versions on which it's supported and on OS X.
+
+The examples in the pcapng spec show both types of name:
+
+	Examples: "Broadcom NetXtreme", "First Ethernet Interface".
+
+where the first is a "description" and the second is a "friendly name".
+
+We should probably have separate options for them, so both can be recorded.  Note that if only a "description" is present, you don't know whether it's a friendly name or a description of the device.
+
+From the.real.hadriel at gmail.com  Wed Sep  2 01:34:46 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Tue, 1 Sep 2015 21:34:46 -0400
+Subject: [pcap-ng-format] IDB: "description" vs. "friendly name"
+In-Reply-To: <4249342F-D9DF-4470-9FCC-575868F258FE@alum.mit.edu>
+References: <4249342F-D9DF-4470-9FCC-575868F258FE@alum.mit.edu>
+Message-ID: <CALqNqbJ6bOsosz9eBcQFK0TbpJQLeLbGs6tG66RQNwF2D=iXdA@mail.gmail.com>
+
+Makes sense - I suggest we use something like "if_descriptive_name"
+for the "friendly name" option, instead of "if_friendly_name".
+-hadriel
+
+On Tue, Sep 1, 2015 at 5:41 PM, Guy Harris <guy at alum.mit.edu> wrote:
+> At least in newer versions of Windows, there are two names for a network interface:
+>
+>         the "friendly name", which is the name typically shown to the user, such as "Local Area Network Connection";
+>
+>         the "description", which, for hardware adapters, is a description of the hardware.
+>
+> The second of those names isn't necessarily unique to an adapter - if you have two interfaces of the same hardware type, they'll have the same "description".  They will, however, probably have different "friendly names".
+>
+> WinPcap currently supplies only the "description".
+>
+> On the UN*Xes for which libpcap currently provides an interface "description", it's more like a "friendly name".  OS X also lets you get something that's more like a "friendly name", but libpcap doesn't support that.
+>
+> Wireshark fetches the "friendly name" on both Windows versions on which it's supported and on OS X.
+>
+> The examples in the pcapng spec show both types of name:
+>
+>         Examples: "Broadcom NetXtreme", "First Ethernet Interface".
+>
+> where the first is a "description" and the second is a "friendly name".
+>
+> We should probably have separate options for them, so both can be recorded.  Note that if only a "description" is present, you don't know whether it's a friendly name or a description of the device.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From the.real.hadriel at gmail.com  Wed Sep  2 01:54:37 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Tue, 1 Sep 2015 21:54:37 -0400
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+Message-ID: <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+
+On Tue, Sep 1, 2015 at 1:24 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>
+> On Sep 1, 2015, at 7:53 AM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+>
+>> If its scope is only the local SHB section:
+>>
+>> - Then as a capture device, you'd have to repeat it for each section
+>> in a file, if you add new sections (due to things like interfaces
+>> going away or their local IPs changing due to DHCP, since the only
+>> means we have of doing that is by adding SHBs).
+>
+> That's a bug.
+>
+> What we *should* have is an Interface Update Block, which has, as its fixed data, an interface ID, followed by the same options that an Interface Description Block has, indicating what interface properties changed.  Perhaps it should also have a time stamp to indicate *when* the information changed.
+
+How about a "Interface Event Block", which has as its fixed data the
+Interface ID, timestamp, and Event Type which is one of:
+0 = Link Up
+1 = Link Down
+2 = Enabled
+3 = Disabled
+4 = Info Changed
+
+For the last one "Info Changed", the options in the block replace the
+existing ones - i.e., if the interface already had an IPv4 address and
+a new one got added, this block will have both the old and new one; if
+the old one got replaced by the new one, this block has just the new
+one; if the old one went away without a replacement, this one has no
+if_IPv4addr option. I would, however, like to restrict it so that
+if_tsresol, if_tzone, if_fcslen, and if_tsoffset cannot be changed
+this way; they require creating a new IDB or a new SHB and IDB. (it's
+really complicated to handle those things changing in the middle of an
+SHB otherwise)
+
+The "Enabled"/"Disabled" ones could be used if either the admin
+enabled/disabled the interface, or the interface went away or later
+came back. (or make the latter scenarios new event types)
+
+The "Link Up" and "Link Down" ones are self-evident.
+
+We could also just give each of these "events" their own block number,
+instead of using an Event Type field - it's not like we're going to
+run out of block numbers. :)
+
+-hadriel
+
+From the.real.hadriel at gmail.com  Wed Sep  2 02:25:32 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Tue, 1 Sep 2015 22:25:32 -0400
+Subject: [pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+In-Reply-To: <7DA66376-ED77-4498-AB98-9569E3D96466@utulsa.edu>
+References: <CAFTpQxjM7aFaUXoa+PrdD2SHTRHC5ZCD6uJAiJD1+FffLVTrRw@mail.gmail.com>
+ <CALqNqb+VJxog1ySiwGdK+ceruE3MRApPirJeXRLNZNfRj4B-xQ@mail.gmail.com>
+ <CAFTpQxiT5i_cN8htU6zS2BQ-aQX_9i-ZgFhi24NkBHs9M=n6pg@mail.gmail.com>
+ <CALqNqbLj4kBWvBv=3dcqe-FsGBxkDz9ASUy4ja6XOGGAa8oatQ@mail.gmail.com>
+ <7DA66376-ED77-4498-AB98-9569E3D96466@utulsa.edu>
+Message-ID: <CALqNqbLTmduiMdQybwdJQXjeiEPzFDX3r_+D_CqNyJaPH8Hgzg@mail.gmail.com>
+
+On Tue, Sep 1, 2015 at 3:48 PM, Michael Haney <michael-haney at utulsa.edu> wrote:
+> The use case (broadly anyway) is for information sharing and preserving
+> privacy. That is, sharing enough but not too much. Think of a
+> telecommunications company or ISP or public hotspot provider sharing data
+> with a law enforcement agency and only sharing the flows of interest to an
+> investigation, not the entire capture. Access to full packet capture data of
+> the suspect needs to be carved out to keep from sharing all of the customer,
+> client, or employee data. So the 'raw' capture file needs to be manipulated
+> somehow. Many suggest 'anonymization' techniques which I would argue don't
+> work. So how does one show that the data captured at the time and place
+> captured hasn't been tampered with? The SHB and IDB are still required parts
+> of the new file, and the epb_hash provides assurance that goes back to the
+> original capture.
+
+But you can have that assurance (or lack thereof) even without the
+hash - the contents of the packets are there to see. The epb_hash was
+not a true HMAC - it had no authentication property, because it didn't
+use a secret of any kind. It was just a hash of the packet, and could
+have just as easily been ROT13. :)
+
+So anyone could change the packet contents, recalc+replace the hash
+result. The only thing preventing that from succeeding would be either
+changing it to be an HMAC, or protecting it with something else that
+detects changes to it. But that "something else" would also be
+protecting the actual packet contents from manipulation, in which case
+you don't need the epb_hash either in that case.
+
+
+> Also, if not for data integrity, what then is an individual block hash good
+> for? There are plenty of better (more efficient) ways to de-dupe packets
+> during the analysis phase.
+
+Yup, and the other use-case for it was to detect transfer errors. But
+it appears neither of those use-cases are really practical, so the
+option hasn't been used (as far as I know).
+
+
+> It's not perfect. If packets are omitted, there's no indication with this
+> option alone. If packets are modified, a malicious user can regenerate the
+> hash. It needs to be protected with a keyed hash or HMAC and encrypted, and
+> key management is a big issue. Hence, DUKPT and the other pieces.
+
+Right, but at that point you don't need an epb_hash of the packet -
+you have the whole EPB already, and you can use a real HMAC or
+whatever to protect the whole thing. I.e., create a HMAC option for
+the "Encrypted Block", if you need an HMAC.
+
+
+> But I don't think we should get too bent out of shape about it, given that
+> it's optional. Wireshark and other tools don't appear to have trouble
+> ignoring it. I could write it to be epb_alt_hash or something, give it a
+> different code value, and leave the current option defined as it is. I
+> think, though, that the current lack of specificity might be a reason the
+> current option doesn't appear to be in wide use.
+
+I really doubt it - my guess is it's not in wide use because it's a
+waste of time, for its originally intended uses. Otherwise whomever
+wanted to use it would have asked exactly how to encode it. Or maybe
+they made an educated guess and do use it - I don't know. But anyway I
+think it's safer to "deprecate" the old "epb_hash" number by reserving
+the number but not describing how to use it in the draft document.
+It's not like we're running out of option codes anytime soon anyway.
+:)
+
+-hadriel
+
+p.s. I'm not trying to argue or get bent about it - it's hard to
+convey emotion in email! - I'm just trying to understand your
+proposal, and just think the legacy "epb_hash" option is useless.
+
+From guy at alum.mit.edu  Wed Sep  2 03:27:16 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2015 20:27:16 -0700
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+ <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+Message-ID: <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+
+
+On Sep 1, 2015, at 6:54 PM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+
+> How about a "Interface Event Block", which has as its fixed data the
+> Interface ID, timestamp, and Event Type which is one of:
+> 0 = Link Up
+> 1 = Link Down
+> 2 = Enabled
+> 3 = Disabled
+> 4 = Info Changed
+
+At least two file formats (i4b, i.e. ISDN4BSD, and EyeSDN - yes, there's a theme here :-)) have layer 1 event records that have descriptive text as the contents (EyeSDN also has a direction indication, which I guess is user->network or network->user).
+
+Should we support something such as that, or should we use custom blocks for them?  It *might* be useful to tie them to an interface (although nothing forbids a custom block from including an interface ID).
+
+> For the last one "Info Changed", the options in the block replace the
+> existing ones - i.e., if the interface already had an IPv4 address and
+> a new one got added, this block will have both the old and new one; if
+> the old one got replaced by the new one, this block has just the new
+> one; if the old one went away without a replacement, this one has no
+> if_IPv4addr option. I would, however, like to restrict it so that
+> if_tsresol, if_tzone, if_fcslen, and if_tsoffset cannot be changed
+> this way; they require creating a new IDB or a new SHB and IDB. (it's
+> really complicated to handle those things changing in the middle of an
+> SHB otherwise)
+
+I'd prefer not to have to start a new section just because I clamshelled my laptop, with Wireshark running, in San Francisco, and reopened it in New York, so it might be nice to at least try to support changes to if_tzone - and to any future option with an IANA tz database tzid - in the process.
+
+The application would have to manage its own map of packet ranges to time zone information, but it'll see the Info Changed messages, so it's at least *capable* of doing so.
+
+For the others, yes, I see no reason why there would be a reason to expect the time stamp resolution to change out from under a live capture, and if the FCS length (e.g., PPP, if the FCS is supplied to the capture mechanism, and it gets negotiated) changes, that can show up in the packet block.
+
+From jyoung at gsu.edu  Wed Sep  2 06:13:20 2015
+From: jyoung at gsu.edu (Jim Young)
+Date: Wed, 2 Sep 2015 06:13:20 +0000
+Subject: [pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next
+ Generation (pcapng) Capture File Format
+Message-ID: <BLUPR05MB9354CAA76568893FDD0B230C1690@BLUPR05MB935.namprd05.prod.outlook.com>
+
+
+Hello All,
+
+I have a few initial comments regarding draft-tuexen-opsawg-pcapng-01a - PCAP Next Generation (pcapng) Capture File Format.
+
+First it is great to see this document finally get the respect it deserves.  Really nice work all of you!
+
+Throughout the document the term bytes is used.  Would it be better to use the term octets to represent 8 bits?  I have first-hand (historical) experience will issues associated with assuming a byte always represents 8 bits.  I'm sure more than one person here has had to wrestle with the notion of 9 bit bytes on a Unisys OS1100 or OS2200 system? ;-)        
+
+In section 3.1. General Block Structure
+
+In Bullet 2, Block Total Length: after Figure 1 it states "... a block that does not have a body is 12 bytes."  Should that requirement be explicitly expressed?  For example including the text "... 4 bytes for the Block Type, 4 bytes for the initial Block Total Length and 4 bytes for the trailing Block Total Length."  Or should the presence of the 1st, 2nd and 4th bulleted items be listed as mandatory (MUST) and the 3rd bullet item (Block Body) be listed as optional (MAY)?
+
+In section 3.3. Logical Block Hierarchy
+
+The tree view example shows one possible hierarchy under an Interface Description Block (IDB).  Is this tree view supposed to represent a chronological view of the block structure or a parent-child relationship?  Assuming the former, can a chronological view be represented in a tree?  In multi-interface traces I typically see multiple IDBs at the top of the file immediately after the Session Header Block (SHB).  Assuming a chronological tree view, how would one represent the two IDBs in a tree view followed by a set of Enhanced Packet Blocks (EPB) that could reference either IDB?  I think the later 
+
+In the current tree example we have a Simple Packet Block (SPB) in addition to the EPB.   Section 4.4 Simple Block Block paragraph three states "... it MUST be assumed that all the Simple Packet Blocks have been captured on the interface previously specified in the first Interface Description Block."  This implies that only one interface in a multi-interface pcapng trace file can have SPBs; if there is more than one IDB, the second and subsequent IDFs can only use EPBs.  
+
+In section 3.4. Physical File Layout
+
+The second paragraph states "... all blocks MUST have the fields Type and Length at the beginning."  What about the value of the trailing Block Total Length field?   Based on Sections 3.1. General Block structure this trailing Length field appears to be mandatory but is it required to be non-zero?  I have at least one trace file that was generated with the EPB's trailing Length field set to zero.   Wireshark (actually the wiretap library) catches this and flags it as an error and aborts reading the file. 
+
+> $ capinfos test2_00000_20150821184854.pcapng
+> capinfos: An error occurred after reading 0 packets from "test2_00000_20150821184854.pcapng": The file appears to be damaged or corrupt.
+> (pcapng_check_block_trailer: total block lengths (first 92 and second 0) don't match)
+
+Tcpdump on the other hand appears to successfully read this file even through a EPB's trailing Total Block Length is zero.  I can't imagine any good reason NOT to set the trailing Block Total Length to the starting Block Total Length, but i can imagine a lazy pcapng reader not caring to verify the trailing Total Block Length value.
+
+Also in section 3.4 Physical File Layout
+
+Figure's 3, 4, 5 and 6 show example block structures with abbreviations for the various block types without consistently defining the abbreviations before their first use.  Should the preferred abbreviations for the section 4 defined blocks be included in bulleted parts of section 3.2. Block Types where each block type is first introduced?    The SHB, IDB and EPB abbreviations are not introduced until the paragraph following Figure 4 although SHB is first used in figures 3 and 4.   NRB and ISB abbreviations are introduced prior to Figure 6.   In later sections where the various Blocks are specifically defined two of the blocks include their abbreviation (4.2 (IDB) and 4.5 (NRB)) while the abbrevations for the other blocks were not included (this includes 4.1 which should have (SHB)?, section 4.3 which should have (EPB)? and section 4.4. which should have (SPB), section 4.6 which should have (ISB)?  Or should there be some sort of glossary or table near the beginning of this document?
+
+That's about all I have for tonight. 
+
+Best regards,
+
+Jim Y.
+
+From jasper at packet-foo.com  Wed Sep  2 06:26:12 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Wed, 2 Sep 2015 08:26:12 +0200
+Subject: [pcap-ng-format] IDB: "description" vs. "friendly name"
+In-Reply-To: <CALqNqbJ6bOsosz9eBcQFK0TbpJQLeLbGs6tG66RQNwF2D=iXdA@mail.gmail.com>
+References: <4249342F-D9DF-4470-9FCC-575868F258FE@alum.mit.edu> 
+ <CALqNqbJ6bOsosz9eBcQFK0TbpJQLeLbGs6tG66RQNwF2D=iXdA@mail.gmail.com>
+Message-ID: <287606128.20150902082612@packet-foo.com>
+
+Yeah, that's something I stumbled across a while ago, too. Two options
+are a good idea. We need to add an example to the spec to show what we
+mean by either one. I can't really decide between "if_friendly_name"
+and "if_descriptive_name", but I'd probably vote for
+"if_descriptive_name".
+
+Cheers,
+Jasper
+
+on Mittwoch, 2. September 2015 at 03:34 you wrote:
+
+> Makes sense - I suggest we use something like "if_descriptive_name"
+> for the "friendly name" option, instead of "if_friendly_name".
+> -hadriel
+
+> On Tue, Sep 1, 2015 at 5:41 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>> At least in newer versions of Windows, there are two names for a network interface:
+>>
+>>         the "friendly name", which is the name typically shown to the user, such as "Local Area Network Connection";
+>>
+>>         the "description", which, for hardware adapters, is a description of the hardware.
+>>
+>> The second of those names isn't necessarily unique to an adapter - if you have two interfaces of the same hardware type, they'll have the same "description".  They will, however, probably have different "friendly names".
+>>
+>> WinPcap currently supplies only the "description".
+>>
+>> On the UN*Xes for which libpcap currently provides an interface "description", it's more like a "friendly name".  OS X also lets you get something that's more like a "friendly name", but libpcap doesn't support that.
+>>
+>> Wireshark fetches the "friendly name" on both Windows versions on which it's supported and on OS X.
+>>
+>> The examples in the pcapng spec show both types of name:
+>>
+>>         Examples: "Broadcom NetXtreme", "First Ethernet Interface".
+>>
+>> where the first is a "description" and the second is a "friendly name".
+>>
+>> We should probably have separate options for them, so both can be recorded.  Note that if only a "description" is present, you don't know whether it's a friendly name or a description of the device.
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4015 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150902/fb39a070/attachment.bin>
+
+From guy at alum.mit.edu  Wed Sep  2 07:22:02 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 2 Sep 2015 00:22:02 -0700
+Subject: [pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next
+	Generation (pcapng) Capture File Format
+In-Reply-To: <BLUPR05MB9354CAA76568893FDD0B230C1690@BLUPR05MB935.namprd05.prod.outlook.com>
+References: <BLUPR05MB9354CAA76568893FDD0B230C1690@BLUPR05MB935.namprd05.prod.outlook.com>
+Message-ID: <2B48F3BC-E4AB-4235-8440-7227B66E3D3D@alum.mit.edu>
+
+
+On Sep 1, 2015, at 11:13 PM, Jim Young <jyoung at gsu.edu> wrote:
+
+> I have a few initial comments regarding draft-tuexen-opsawg-pcapng-01a - PCAP Next Generation (pcapng) Capture File Format.
+
+Just "draft-tuexen-opsawg-pcapng" would probably suffice, given that it's a moving target - it's not as if the "01a" reflects a version that gets updated any time somebody checks a change in.
+
+> First it is great to see this document finally get the respect it deserves.  Really nice work all of you!
+
+That's the thing about specifications - trying to implement them finds a lot of the places where they weren't sufficiently detailed, and Hadriel's been fixing a bunch of problems with Wireshark's implementation.
+
+> Throughout the document the term bytes is used.  Would it be better to use the term octets to represent 8 bits?
+
+Probably not a bad idea, although, these days, processing data from outside your system (whether it's something transmitted over a network or read in from some removable medium) is much more of a pain if your system's memory can't be divided into chunks of 1 or more octets.
+
+> I have first-hand (historical) experience will issues associated with assuming a byte always represents 8 bits.  I'm sure more than one person here has had to wrestle with the notion of 9 bit bytes on a Unisys OS1100 or OS2200 system? ;-)
+
+No, but, ages ago, I dealt with two other 36-bit systems (PDP-10 running TOPS-10 and GE 645 running Multics).
+
+> In section 3.3. Logical Block Hierarchy
+> 
+> The tree view example shows one possible hierarchy under an Interface Description Block (IDB).  Is this tree view supposed to represent a chronological view of the block structure or a parent-child relationship?
+
+The latter, in that:
+
+	packet blocks refer to a particular interface, as described by an Interface Description Block, via their interface ID fields;
+
+	Interface Description Blocks are valid only within a given section, as marked by a Section Header Block.
+
+> In the current tree example we have a Simple Packet Block (SPB) in addition to the EPB.   Section 4.4 Simple Block Block paragraph three states "... it MUST be assumed that all the Simple Packet Blocks have been captured on the interface previously specified in the first Interface Description Block."  This implies that only one interface in a multi-interface pcapng trace file can have SPBs; if there is more than one IDB, the second and subsequent IDFs can only use EPBs.  
+
+That is correct.
+
+> In section 3.4. Physical File Layout
+> 
+> The second paragraph states "... all blocks MUST have the fields Type and Length at the beginning."  What about the value of the trailing Block Total Length field?
+
+Its value must be the same as the leading Block Total Length field's value.
+
+>   Based on Sections 3.1. General Block structure this trailing Length field appears to be mandatory but is it required to be non-zero?  I have at least one trace file that was generated with the EPB's trailing Length field set to zero.   Wireshark (actually the wiretap library) catches this and flags it as an error and aborts reading the file.
+
+That's because it's not a valid pcapng file.  The trailing block length is there to allow the file to be scanned backwards:
+
+	http://xml2rfc.tools.ietf.org/cgi-bin/xml2rfc.cgi?url=https://raw.githubusercontent.com/pcapng/pcapng/master/draft-tuexen-opsawg-pcapng.xml&modeAsFormat=html/ascii&type=ascii#rfc.section.3.1
+
+"Block Total Length: total size of this block, in bytes. This field is duplicated to permit backward file navigation."
+
+so that if you're scanning the file backwards, you could read the trailing block length and, from that, find the beginning of the block and, therefore, the block type.
+
+> Tcpdump on the other hand appears to successfully read this file even through a EPB's trailing Total Block Length is zero.  I can't imagine any good reason NOT to set the trailing Block Total Length to the starting Block Total Length, but i can imagine a lazy pcapng reader not caring to verify the trailing Total Block Length value.
+
+Yeah, I was lazy, and didn't put that check into libpcap (which is what tcpdump uses to read pcap and pcapng files).  I'll fix that....
+
+From the.real.hadriel at gmail.com  Wed Sep  2 11:50:35 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Wed, 2 Sep 2015 07:50:35 -0400
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+ <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+ <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+Message-ID: <CALqNqbJORQmxwQpJ=KcoKm1LSA2s4-DBJt_jE0yk_YAXrD4MRg@mail.gmail.com>
+
+On Tue, Sep 1, 2015 at 11:27 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>
+> I'd prefer not to have to start a new section just because I clamshelled my laptop, with Wireshark running, in San Francisco, and reopened it in New York, so it might be nice to at least try to support changes to if_tzone - and to any future option with an IANA tz database tzid - in the process.
+
+I'm fairly certain you're one of the few people on the planet who
+would actually experience that scenario. ;)
+
+But in all seriousness, that's a fairly rare thing and starting a new
+SHB section in that rare event doesn't seem unreasonable. (or even
+just adding a new set of IDBs in the same SHB, for the previous
+interfaces, without creating a new SHB... or even for wireshark to
+just error out and require you to start a new capture altogether)
+
+
+> The application would have to manage its own map of packet ranges to time zone information, but it'll see the Info Changed messages, so it's at least *capable* of doing so.
+
+Yeah, but that's exactly what I'm trying to avoid: keeping packet
+ranges. So far nothing has required us to do that, and it adds
+complexity for this rare event.
+
+-hadriel
+
+From the.real.hadriel at gmail.com  Wed Sep  2 12:22:58 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Wed, 2 Sep 2015 08:22:58 -0400
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com>
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+ <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+ <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+Message-ID: <CALqNqbK6+UnJn9Fo0oJ7i=S_phU9TCJFpYafhc2BtRNWC0k4ZQ@mail.gmail.com>
+
+On Tue, Sep 1, 2015 at 11:27 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>
+> On Sep 1, 2015, at 6:54 PM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+>
+>> How about a "Interface Event Block", which has as its fixed data the
+>> Interface ID, timestamp, and Event Type which is one of:
+>> 0 = Link Up
+>> 1 = Link Down
+>> 2 = Enabled
+>> 3 = Disabled
+>> 4 = Info Changed
+>
+> At least two file formats (i4b, i.e. ISDN4BSD, and EyeSDN - yes, there's a theme here :-)) have layer 1 event records that have descriptive text as the contents (EyeSDN also has a direction indication, which I guess is user->network or network->user).
+>
+> Should we support something such as that, or should we use custom blocks for them?  It *might* be useful to tie them to an interface (although nothing forbids a custom block from including an interface ID).
+
+My 2 cents: for ISDN (or really anything on T1/E1 phy) a layer-1 event
+like Loss of Signal should be a Interface Event for Type "Link Down",
+but yeah descriptive text would be useful anyway for things we can't
+map, like alarm indications being set/cleared or out-of-frame and so
+on. I guess adding another Event Type for "Unknown" or "other" (or
+both) would be useful. And of course a string option to go along with
+it.
+
+-hadriel
+
+From jasper at packet-foo.com  Wed Sep  2 21:50:30 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Wed, 2 Sep 2015 23:50:30 +0200
+Subject: [pcap-ng-format] The "scope" of the Name Resolution Block
+In-Reply-To: <CALqNqbK6+UnJn9Fo0oJ7i=S_phU9TCJFpYafhc2BtRNWC0k4ZQ@mail.gmail.com>
+References: <CALqNqbJFUo-TgDQkGPWcpDh3X6UhBC-TVMTRkx9JO+X6iYN2RQ@mail.gmail.com> 
+ <92E78ECB-264C-446C-924B-487162CD8642@alum.mit.edu>
+ <CALqNqbLGz5-FvtpvSueGCEXXB3PHyA6C1TFv0mzQccb3SCs5rg@mail.gmail.com>
+ <4BC97D3D-8410-4118-AC31-E50E99FCD47F@alum.mit.edu>
+ <CALqNqbK6+UnJn9Fo0oJ7i=S_phU9TCJFpYafhc2BtRNWC0k4ZQ@mail.gmail.com>
+Message-ID: <1525675351.20150902235030@packet-foo.com>
+
+on Mittwoch, 2. September 2015 at 14:22 you wrote:
+
+> On Tue, Sep 1, 2015 at 11:27 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>>
+>> On Sep 1, 2015, at 6:54 PM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+>>
+>>> How about a "Interface Event Block", which has as its fixed data the
+>>> Interface ID, timestamp, and Event Type which is one of:
+>>> 0 = Link Up
+>>> 1 = Link Down
+>>> 2 = Enabled
+>>> 3 = Disabled
+>>> 4 = Info Changed
+>>
+>> At least two file formats (i4b, i.e. ISDN4BSD, and EyeSDN - yes, there's a theme here :-)) have layer 1 event records that have descriptive text as the contents (EyeSDN also has a direction indication, which I guess is user->network or network->user).
+>>
+>> Should we support something such as that, or should we use custom blocks for them?  It *might* be useful to tie them to an interface (although nothing forbids a custom block from including an interface ID).
+
+> My 2 cents: for ISDN (or really anything on T1/E1 phy) a layer-1 event
+> like Loss of Signal should be a Interface Event for Type "Link Down",
+> but yeah descriptive text would be useful anyway for things we can't
+> map, like alarm indications being set/cleared or out-of-frame and so
+> on. I guess adding another Event Type for "Unknown" or "other" (or
+> both) would be useful. And of course a string option to go along with
+> it.
+
+Agreed, it would be good to add a string option and an "other" type.
+Not sure if adding both "other" and "unknown" would make sense, unless
+there is a specific reason why someone would use one or the other
+(can't think of one right now, but I'm tired... :-))
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4015 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150902/22a1fca9/attachment.bin>
+
+From jasper at packet-foo.com  Wed Sep  2 22:27:39 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Thu, 3 Sep 2015 00:27:39 +0200
+Subject: [pcap-ng-format] Addition of new content
+Message-ID: <1102129932.20150903002739@packet-foo.com>
+
+Hi All,
+
+so far I had been under the impression that we're going not going to
+add things to the specs but try to trim/streamline them to a state
+where we can push it to be an official "1.0" version.
+
+If we're going to add new block types like an "Interface Event Block"
+(IEB) (which makes sense to me) this seems not to be the way to go
+anymore, and I'm fine with it as long as it doesn't turn into a
+never-ending story (by keeping adding new "cool" stuff).
+
+There are a number of other block types currently not in the specs,
+e.g. the crypto blocks by Michael Haney, the blocks used by the Hone
+Project (who seem to have now a Windows port as well), and the SysDig
+block types. Question is, do we want to add those to the spec first,
+or keep what block types we have and aim for a "1.0" with them? That
+may also mean not adding a "Interface Event Block" as of now, if we're
+fair.
+
+Especially the crypto stuff isn't easily reviewed and may have lots of
+discussions coming up. For example I have no idea how to be able to
+read  and decode those in my code, but I'm not a crypto guy. They seem
+to be pretty complex to handle.
+
+We may also chose to focus on finishing the spec with "normal network
+capture related" blocks, leaving out complex blocks used by Hone,
+Crypto and SysDig for now, but adding helpers like IEBs, which should
+be achievable in a reasonable time frame. I doubt that we can evaluate
+and agree on all the others as they're much more complicated and may
+lead to a spec that we have to heavily modify in later versions.
+
+What do you think?
+
+Cheers,
+Jasper
+
+P.S: I'd like to add an option to all block types to add flags
+indicating that they've been edited, sanitized, sliced, reduced in
+size by content replacement, expanded in size by content replacement
+and maybe a few others. But it can also wait for a later version if we
+agree to streamline and not add stuff :-)
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4015 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150903/42d1cb72/attachment.bin>
+
+From guy at alum.mit.edu  Wed Sep  2 22:41:59 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 2 Sep 2015 15:41:59 -0700
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <1102129932.20150903002739@packet-foo.com>
+References: <1102129932.20150903002739@packet-foo.com>
+Message-ID: <8EE4A031-2A89-4287-AB50-C1F0FFC609E1@alum.mit.edu>
+
+
+On Sep 2, 2015, at 3:27 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> so far I had been under the impression that we're going not going to
+> add things to the specs but try to trim/streamline them to a state
+> where we can push it to be an official "1.0" version.
+> 
+> If we're going to add new block types like an "Interface Event Block"
+> (IEB) (which makes sense to me) this seems not to be the way to go
+> anymore, and I'm fine with it as long as it doesn't turn into a
+> never-ending story (by keeping adding new "cool" stuff).
+
+There are probably some things that we should consider as features for version 1.0 of the spec if we want to get something out soon, and some that we shouldn't.
+
+I could perhaps make a case for the "descriptive name" interface option being reasonable for a "release it soon" 1.0, but I wouldn't be heartbroken if it weren't.
+
+I'm not as sure that an "Interface Event Block" would be appropriate for a "release it soon" 1.0.
+
+Once we have a 1.0, should we continue to have "official releases", or should we have something more like "rolling releases", where, once something's been reviewed enough and checked into the repository, it's part of Official Pcapng?
+
+("1.0" here is a spec number, not a file format number.  I'm not sure what would induce us to change the minor release number, given that one of the design goals of pcapng is to allow programs unaware of new block types or options to just ignore them.)
+
+From the.real.hadriel at gmail.com  Thu Sep  3 13:05:40 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Thu, 3 Sep 2015 09:05:40 -0400
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <1102129932.20150903002739@packet-foo.com>
+References: <1102129932.20150903002739@packet-foo.com>
+Message-ID: <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+
+On Wed, Sep 2, 2015 at 6:27 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+>
+> so far I had been under the impression that we're going not going to
+> add things to the specs but try to trim/streamline them to a state
+> where we can push it to be an official "1.0" version.
+
+Agreed, though fixing bugs in the spec might require new stuff, and we
+shouldn't publish a 1.0 if we believe it has bugs for its originally
+intended use-case: network packet captures.
+
+
+> If we're going to add new block types like an "Interface Event Block"
+> (IEB) (which makes sense to me) this seems not to be the way to go
+> anymore, and I'm fine with it as long as it doesn't turn into a
+> never-ending story (by keeping adding new "cool" stuff).
+
+I don't personally care if IEB makes it into a 1.0 or later.
+
+I did want to flesh it out to understand if it would affect the IDB
+and EPBs - for example if the time resolution or offset stuff could be
+changed by an IEB, then that's a big deal to our 1.0 doc... because
+pcapng readers that don't understand this IEB block would ignore it,
+but in so doing would have incorrect information about the subsequent
+EPBs in the file. (i.e., you wouldn't be able to simply ignore the IEB
+and still show the file correctly for the packet blocks you do know
+about)
+
+
+> There are a number of other block types currently not in the specs,
+> e.g. the crypto blocks by Michael Haney, the blocks used by the Hone
+> Project (who seem to have now a Windows port as well), and the SysDig
+> block types. Question is, do we want to add those to the spec first,
+> or keep what block types we have and aim for a "1.0" with them? That
+> may also mean not adding a "Interface Event Block" as of now, if we're
+> fair.
+
+I think the crypto blocks/options, the Hone blocks/options, and the
+SysDig blocks should each be documented separately. We should reserve
+their numbers now, in the current doc, and add references where to
+find more info.
+
+The reason I think that is (1) to make this 1.0 doc simpler to read
+and understand, and (2) to get this 1.0 doc done in reasonable time.
+
+The 1.0 doc is really more about defining the pcapng format itself,
+and its main use-case, than it is about "all known use-cases and
+blocks/options".
+
+
+> We may also chose to focus on finishing the spec with "normal network
+> capture related" blocks, leaving out complex blocks used by Hone,
+> Crypto and SysDig for now, but adding helpers like IEBs, which should
+> be achievable in a reasonable time frame. I doubt that we can evaluate
+> and agree on all the others as they're much more complicated and may
+> lead to a spec that we have to heavily modify in later versions.
+
+Yeah - I think adding the IEB or not is really the question. The
+down-side with not adding it now is that we'd have to go write yet
+another document to define the IEB. On the other hand, making us do
+that might be a good exercise to see how we want to handle future
+registrations of blocks/option codes.
+
+
+> P.S: I'd like to add an option to all block types to add flags
+> indicating that they've been edited, sanitized, sliced, reduced in
+> size by content replacement, expanded in size by content replacement
+> and maybe a few others. But it can also wait for a later version if we
+> agree to streamline and not add stuff :-)
+
+Is this just for TraceWrangler and Wireshark's tools to use?  If so,
+you could just use a Custom Option with your own PEN.
+
+-hadriel
+
+From michael-haney at utulsa.edu  Fri Sep  4 00:21:24 2015
+From: michael-haney at utulsa.edu (Michael Haney)
+Date: Thu, 3 Sep 2015 18:21:24 -0600
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+Message-ID: <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+
+On Thu, Sep 3, 2015 at 7:05 AM, Hadriel Kaplan <the.real.hadriel at gmail.com>
+wrote:
+
+> On Wed, Sep 2, 2015 at 6:27 PM, Jasper Bongertz <jasper at packet-foo.com>
+> wrote:
+>
+
+<cuts...>
+
+
+>
+> > There are a number of other block types currently not in the specs,
+> > e.g. the crypto blocks by Michael Haney, the blocks used by the Hone
+> > Project (who seem to have now a Windows port as well), and the SysDig
+> > block types. Question is, do we want to add those to the spec first,
+> > or keep what block types we have and aim for a "1.0" with them? That
+> > may also mean not adding a "Interface Event Block" as of now, if we're
+> > fair.
+>
+> I think the crypto blocks/options, the Hone blocks/options, and the
+> SysDig blocks should each be documented separately. We should reserve
+> their numbers now, in the current doc, and add references where to
+> find more info.
+>
+> The reason I think that is (1) to make this 1.0 doc simpler to read
+> and understand, and (2) to get this 1.0 doc done in reasonable time.
+>
+> The 1.0 doc is really more about defining the pcapng format itself,
+> and its main use-case, than it is about "all known use-cases and
+> blocks/options".
+>
+>
+I agree. There was also a great suggestion for location-based data. Don't
+want to forget about that. But IMHO the focus should be on the current
+basis for the packet capture format and block structure, and how and under
+what circumstances additional options for blocks can be added and still be
+compatible.  BTW (I know this isn't the best place to report a bug, but it
+speaks to the extensibility issue) capinfos is a great too for reading
+pcapng files and summarizing them because it appropriately skips
+well-formed blocks and block options it doesn't understand and if anything
+is off, it says the file is corrupted.  Very handy for development.  But if
+you change the "pcapng version" major and minor from anything other than
+1.0, it says the file is corrupt.  I would like to be able to tinker with
+pcapng blocks and call it "1.1" in the file...
+
+As much as I'd like to see Flow Blocks and Crypto Blocks widely adopted and
+part of the standard, I'd prefer to not hold up the release of 1.0 and to
+not include the crypto stuff until there has been further feedback and
+discussion. The flurry of activity around answering questions and more
+clearly defining the spec should continue and a 1.0 version RFC should be
+released without unnecessary distractions.
+
+I'd also prefer a component of the 1.0 spec more clearly define how
+additional blocks are proposed and formally added to the v1.1. or v2.0
+version of the spec.  It's almost there, but needs some detail about
+proposals, review and official adoption.
+
+Just my $0.02.  I sincerely thank you guys for all the hard work and
+continued effort to make this available to the community.
+
+
+pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150903/8281af84/attachment.html>
+
+From guy at alum.mit.edu  Fri Sep  4 01:10:56 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 3 Sep 2015 18:10:56 -0700
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+ <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+Message-ID: <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+
+
+On Sep 3, 2015, at 5:21 PM, Michael Haney <michael-haney at utulsa.edu> wrote:
+
+> BTW (I know this isn't the best place to report a bug, but it speaks to the extensibility issue) capinfos is a great too for reading pcapng files and summarizing them because it appropriately skips well-formed blocks and block options it doesn't understand and if anything is off, it says the file is corrupted.  Very handy for development.  But if you change the "pcapng version" major and minor from anything other than 1.0, it says the file is corrupt.
+
+"Corrupt"?  OK, that's definitely a bug...
+
+...it should say "unsupported" instead.
+
+But are you sure it said the file was corrupted, rather than saying something such as
+
+	File contains record data we don't support
+	(pcapng_read_section_header_block: unknown SHB version 1.1)
+
+which doesn't contain the word "corrupted", it says "we don't support" and "unknown SHB version"?
+
+> I would like to be able to tinker with pcapng blocks and call it "1.1" in the file...
+
+Any change to the minor version number should be done *only* if
+
+	1) code that can read 1.1 files can read 1.0 files with the exact same code path that reads 1.1 files;
+
+	2) code that can read 1.0 files but that has not been changed to read 1.1 files *cannot* read 1.1 files because the file cannot be understood without understanding the new blocks/options.
+
+For example, if we were to introduce a new variant of the IDB with a time stamp (not as an option, but as a fixed part of the block) giving the time capturing started on the interface, such that a file can describe an interface either with the existing IDB or with a new-format IDB, that would mean that a file using only new-format IDBs could *not* be handled by code that only knows about the old-format IDB, as it wouldn't have any IDBs it understands for any of the packets in the file.  However, code that can handle either IDB type could still read a file with the old-format IDB, so that would be a case where the minor version number would be increased.
+
+Adding some new block type that just gives more information that's useful but not necessary in order to understand the other blocks would *not* cause the minor version to be changed.
+
+So, to justify calling the file version 1.1, your tinkering would have to break the ability of existing code to read files, in which case it'd be quite appropriate for that code to report it as unsupported.
+
+(A change to the *major* version would happen if code that wanted to read 1.x and 2.x code would have to use different code paths, e.g. a change to the format of the fixed portion of the SHB would require that the major version number be changed.)
+
+From michael-haney at utulsa.edu  Fri Sep  4 05:23:03 2015
+From: michael-haney at utulsa.edu (Michael Haney)
+Date: Thu, 3 Sep 2015 23:23:03 -0600
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+ <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+ <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+Message-ID: <CAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA=JDQ_vVHF-A@mail.gmail.com>
+
+On Thu, Sep 3, 2015 at 7:10 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+>
+> On Sep 3, 2015, at 5:21 PM, Michael Haney <michael-haney at utulsa.edu>
+> wrote:
+>
+> > BTW (I know this isn't the best place to report a bug, but it speaks to
+> the extensibility issue) capinfos is a great too for reading pcapng files
+> and summarizing them because it appropriately skips well-formed blocks and
+> block options it doesn't understand and if anything is off, it says the
+> file is corrupted.  Very handy for development.  But if you change the
+> "pcapng version" major and minor from anything other than 1.0, it says the
+> file is corrupt.
+>
+> "Corrupt"?  OK, that's definitely a bug...
+>
+> ...it should say "unsupported" instead.
+>
+> But are you sure it said the file was corrupted, rather than saying
+> something such as
+>
+>         File contains record data we don't support
+>         (pcapng_read_section_header_block: unknown SHB version 1.1)
+>
+> which doesn't contain the word "corrupted", it says "we don't support" and
+> "unknown SHB version"?
+>
+
+You are correct.  The exact output I get from "file" and from "capinfos" is
+this (having created a file with minor version 0x0002):
+
+> file network-tap.pcapng
+network-tap.pcapng: pcap-ng capture file - version 1.2
+
+> capinfos network-tap.pcapng
+capinfos: Can't open network-tap.pcapng: The file isn't a capture file in a
+known format
+
+My apologies for flippantly using the word "corrupt" without
+double-checking my memory.  In my "tinkering" I definitely created many
+files reported as corrupt - because they were.
+
+
+
+> > I would like to be able to tinker with pcapng blocks and call it "1.1"
+> in the file...
+>
+> Any change to the minor version number should be done *only* if
+>
+>         1) code that can read 1.1 files can read 1.0 files with the exact
+> same code path that reads 1.1 files;
+>
+>         2) code that can read 1.0 files but that has not been changed to
+> read 1.1 files *cannot* read 1.1 files because the file cannot be
+> understood without understanding the new blocks/options.
+>
+> For example, if we were to introduce a new variant of the IDB with a time
+> stamp (not as an option, but as a fixed part of the block) giving the time
+> capturing started on the interface, such that a file can describe an
+> interface either with the existing IDB or with a new-format IDB, that would
+> mean that a file using only new-format IDBs could *not* be handled by code
+> that only knows about the old-format IDB, as it wouldn't have any IDBs it
+> understands for any of the packets in the file.  However, code that can
+> handle either IDB type could still read a file with the old-format IDB, so
+> that would be a case where the minor version number would be increased.
+>
+> Adding some new block type that just gives more information that's useful
+> but not necessary in order to understand the other blocks would *not* cause
+> the minor version to be changed.
+>
+> So, to justify calling the file version 1.1, your tinkering would have to
+> break the ability of existing code to read files, in which case it'd be
+> quite appropriate for that code to report it as unsupported.
+>
+>
+I see your point. My confusion came from the idea that any
+pcapng-compatible code should be built to skip over blocks it doesn't
+understand, and that unknown additional blocks can safely be skipped.  In
+my mind, adding additional blocks, while keeping all the v1.0 blocks
+well-formed, should be indicated by some kind of version change but not
+necessarily stop a tool in its tracks.  Files that have proper v1.0 blocks
+in place but also have extra blocks not defined in the v1.0 spec - seems to
+me - should be something other than v1.0 files.
+
+
+> (A change to the *major* version would happen if code that wanted to read
+> 1.x and 2.x code would have to use different code paths, e.g. a change to
+> the format of the fixed portion of the SHB would require that the major
+> version number be changed.)
+>
+
+Agreed.
+
+
+Regarding my point about capinfos being useful for debugging, this is what
+happens when it reads a file with all the blocks encrypted and everything
+else well-formed (so long as the file version is set to v1.0) but no EPBs
+it can read - note the file size:
+
+File name:           network-tap.pcapng
+File type:           Wireshark/... - pcapng
+File encapsulation:  Ethernet
+Packet size limit:   file hdr: (not set)
+Number of packets:   0
+File size:           564 kB
+Data size:           0 bytes
+Capture duration:    n/a
+Start time:          n/a
+End time:            n/a
+Data byte rate:      0 bytes/s
+Data bit rate:       0 bits/s
+Average packet size: 0.00 bytes
+Average packet rate: 0 packets/sec
+SHA1:                dedc65cf087e69261430690484995f3018e6d60f
+RIPEMD160:           ffe06e77376b67a16eb9476117c8a67555fff560
+MD5:                 4e6fec8a0945e2d6bb9dd86491a22f1c
+Strict time order:   True
+
+
+
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150903/9d7ee702/attachment-0001.html>
+
+From guy at alum.mit.edu  Fri Sep  4 08:05:35 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 4 Sep 2015 01:05:35 -0700
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <CAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA=JDQ_vVHF-A@mail.gmail.com>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+ <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+ <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+ <CAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA=JDQ_vVHF-A@mail.gmail.com>
+Message-ID: <A4A1E18D-045D-44A3-93FC-51CAD818B657@alum.mit.edu>
+
+
+On Sep 3, 2015, at 10:23 PM, Michael Haney <michael-haney at utulsa.edu> wrote:
+
+> > capinfos network-tap.pcapng 
+> capinfos: Can't open network-tap.pcapng: The file isn't a capture file in a known format
+
+That's the wrong report - it *should* have said that it was a pcapng file with an unsupported *version*.
+
+Which version of capinfos was that?
+
+> I see your point. My confusion came from the idea that any pcapng-compatible code should be built to skip over blocks it doesn't understand, and that unknown additional blocks can safely be skipped.
+
+...which means that pcapng-compatible code need not be informed of any change by a version number change unless that change makes it impossible for it to read the new file format.
+
+> In my mind, adding additional blocks, while keeping all the v1.0 blocks well-formed, should be indicated by some kind of version change
+
+So any time anybody creates a private block type or a custom block type, the version number should be changed?
+
+There's nothing special about new block types in the spec - from the point of view of code that reads files, unknown block types are unknown block types, regardless of whether the block type value is in the range 0x00000000 through 0x00000BAC, 0x00000BAD, in the range 0x00000BAE through 0x40000BAC, 0x40000BAD, in the range 0x40000BAE through 0x7FFFFFFF, or in the range 0x80000000 through 0xFFFFFFFF.
+
+> but not necessarily stop a tool in its tracks.  Files that have proper v1.0 blocks in place but also have extra blocks not defined in the v1.0 spec - seems to me - should be something other than v1.0 files.
+
+It seems to *me* that if we ever have to change the version number from 1.0 for compatibility reasons, we've failed in achieving the "Extensibility" goal in the introduction to the pcapng spec:
+
+	It should be possible to add new standard capabilities to the file format over time, and third parties should be able to enrich the information embedded in the file with proprietary extensions, with tools unaware of newer extensions being able to ignore them.
+
+From michael-haney at utulsa.edu  Fri Sep  4 13:41:17 2015
+From: michael-haney at utulsa.edu (Michael Haney)
+Date: Fri, 4 Sep 2015 07:41:17 -0600
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <A4A1E18D-045D-44A3-93FC-51CAD818B657@alum.mit.edu>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+ <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+ <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+ <CAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA=JDQ_vVHF-A@mail.gmail.com>
+ <A4A1E18D-045D-44A3-93FC-51CAD818B657@alum.mit.edu>
+Message-ID: <CAFTpQxh=ZrVtUrG9uKX_40iuVeG1+ttFX8Po8-3t25a-oUhKFQ@mail.gmail.com>
+
+On September 4, 2015 2:05:35 AM MDT, Guy Harris <guy at alum.mit.edu> wrote:
+>
+>On Sep 3, 2015, at 10:23 PM, Michael Haney <michael-haney at utulsa.edu>
+>wrote:
+>
+>> > capinfos network-tap.pcapng
+>> capinfos: Can't open network-tap.pcapng: The file isn't a capture
+>file in a known format
+>
+>That's the wrong report - it *should* have said that it was a pcapng
+>file with an unsupported *version*.
+>
+>Which version of capinfos was that?
+>
+
+capinfos from the wireshark-dev package on Ubuntu 14.04-lts.
+Wireshark v1.10.6.
+
+>
+>> In my mind, adding additional blocks, while keeping all the v1.0
+>blocks well-formed, should be indicated by some kind of version change
+>
+>So any time anybody creates a private block type or a custom block
+>type, the version number should be changed?
+>
+
+Yep, I agree.  v1.0 allows for custom and private blocks, and I'm
+creating a v1.0 compatible file.  It's not the same as application
+version numbers with additional features.  I see that more clearly
+now.  I guess I was assuming v1.1 would be only an extension of v1.0
+with new block types, and not a correction or change of an existing
+block type.  That would clearly make a difference in how tools try to
+process files.
+
+From guy at alum.mit.edu  Fri Sep  4 17:48:14 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 4 Sep 2015 10:48:14 -0700
+Subject: [pcap-ng-format] Addition of new content
+In-Reply-To: <CAFTpQxh=ZrVtUrG9uKX_40iuVeG1+ttFX8Po8-3t25a-oUhKFQ@mail.gmail.com>
+References: <1102129932.20150903002739@packet-foo.com>
+ <CALqNqbLJiATMe3fG-7QrJrD5xs4RMW_m4YV1=_HXJB5oomeX_Q@mail.gmail.com>
+ <CAFTpQxg=Fb1k72bha4ZpFc3mbx_cx1uTahWJ6NMEs62YsZBNRg@mail.gmail.com>
+ <ACF17D66-949C-4420-B3F8-06C0FB33C200@alum.mit.edu>
+ <CAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA=JDQ_vVHF-A@mail.gmail.com>
+ <A4A1E18D-045D-44A3-93FC-51CAD818B657@alum.mit.edu>
+ <CAFTpQxh=ZrVtUrG9uKX_40iuVeG1+ttFX8Po8-3t25a-oUhKFQ@mail.gmail.com>
+Message-ID: <C6A9990A-4319-40E3-A315-815190CBC05D@alum.mit.edu>
+
+
+On Sep 4, 2015, at 6:41 AM, Michael Haney <michael-haney at utulsa.edu> wrote:
+
+> On September 4, 2015 2:05:35 AM MDT, Guy Harris <guy at alum.mit.edu> wrote:
+>> 
+>> On Sep 3, 2015, at 10:23 PM, Michael Haney <michael-haney at utulsa.edu>
+>> wrote:
+>> 
+>>>> capinfos network-tap.pcapng
+>>> capinfos: Can't open network-tap.pcapng: The file isn't a capture
+>> file in a known format
+>> 
+>> That's the wrong report - it *should* have said that it was a pcapng
+>> file with an unsupported *version*.
+>> 
+>> Which version of capinfos was that?
+> 
+> capinfos from the wireshark-dev package on Ubuntu 14.04-lts.
+> Wireshark v1.10.6.
+
+Sadly, that's not fixed in the 1.12 branch, although it's fixed in the trunk; I'll see whether the fix can be backported.
+
+> Yep, I agree.  v1.0 allows for custom and private blocks, and I'm
+> creating a v1.0 compatible file.  It's not the same as application
+> version numbers with additional features.
+
+(Application version numbers are significantly marketing-driven.
+
+*Library* version numbers, at least in UN*Xes where they're visible to the dynamic linker, are more like what you're thinking of there; they aren't something a marketer can arbitrarily change, as they affect the functioning of software.
+
+In the SunOS 4.x versioning system (which influenced the SVR4 versioning system used by ELF-based UN*Xes), if new features are added to a library, so that programs built with the new version might not work with the old version, but programs built with the old version will still work with the new version, the minor version is changed.  (Programs built with the new version, *not* using the new features, should still work with the old version, so the run-time linker only printed a warning in that case.)  The major version is changed if existing APIs are changed in incompatible ways, such as adding a new argument.)
+
+> I see that more clearly
+> now.  I guess I was assuming v1.1 would be only an extension of v1.0
+> with new block types, and not a correction or change of an existing
+> block type.  That would clearly make a difference in how tools try to
+> process files.
+
+Yes, what the spec currently says about the version numbers is:
+
+	http://xml2rfc.tools.ietf.org/cgi-bin/xml2rfc.cgi?url=https://raw.githubusercontent.com/pcapng/pcapng/master/draft-tuexen-opsawg-pcapng.xml&modeAsFormat=html/ascii&type=ascii#rfc.section.4.1
+
+"The meaning of the fields is:
+
+	...
+
+	* Major Version: number of the current mayor version of the format. Current value is 1. This value should change if the format changes in such a way that tools that can read the new format could not read the old format (i.e., the code would have to check the version number to be able to read both formats).
+	* Minor Version: number of the current minor version of the format. Current value is 0. This value should change if the format changes in such a way that tools that can read the new format can still automatically read the new format but code that can only read the old format cannot read the new format."
+
+Perhaps we should clarify that "cannot read" means "cannot handle simply by ignoring, or blindly passing through as appropriate, blocks or options that it doesn't understand".
+
+From guy at alum.mit.edu  Sun Sep  6 08:16:07 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 6 Sep 2015 01:16:07 -0700
+Subject: [pcap-ng-format] Questions about the ISB statistic counter options
+Message-ID: <7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C@alum.mit.edu>
+
+I was looking into providing a replacement for libpcap/WinPcap's pcap_stats() call, so that
+
+	1) the set of statistics it provides can be easily extended without raising binary compatibility issues
+
+and
+
+	2) if a capture mechanism *can't* supply certain statistics, it doesn't have to provide a "fake" value of 0 or "maximum value" or....
+
+I'm thinking of something where the application provides an array of items containing:
+
+	an ISB option type code;
+
+	a "present"/"absent" flag;
+
+	a 64-bit value location;
+
+and libpcap/WinPcap fills it in, setting the "present" flag to 1 and the value location to the value for statistics it can provide and setting the "present" flag and the value location to 0 for statistics it can't provide, and with pcap_stats() and, in WinPcap, pcap_stats_ex() implemented atop that call.
+
+So, while checking to see which ISB statistics options correspond to which statistics various capture mechanisms can provide, some questions came up:
+
+	isb_filteraccept: "The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by filter starting from the beginning of the capture."
+
+	Does this include packets accepted but then dropped due to lack of capture buffer space?  I infer from the description of isb_usrdeliver that it does, but we should probably explicitly indicate that.
+
+	isb_osdrop: "The isb_osdrop option specifies the 64-bit unsigned integer number of packets dropped by the operating system starting from the beginning of the capture."
+      
+	What if packets were dropped by OS code *before* being handed to the capture mechanism?  If those are counted, most if not all packet capture mechanisms would be incapable of providing that statistic - those capture mechanisms *do* count packets *they* dropped because the capture buffer was too small, but don't count packets dropped by the OS before they even got to see them.
+
+	isb_ifdrop: "The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface due to lack of resources starting from the beginning of the capture."
+
+	Does this include "dropped because the interface overran the receive ring for the adapter" but not include, for example, "dropped because the CRC was bad"?  And does "resources" include packet capture mechanism buffers?
+
+The packet capture mechanisms out there that provide statistics provide some or all of:
+
+	the number of packets handed to the packet capture mechanism - there's no ISB statistic for that;
+
+	the number of those packets that passed the filter in that mechanism, *even if they were then discarded because there wasn't any space for them in the capture mechanism's buffers* - that sounds like isb_filteraccept;
+
+	the number of *those* packets that were discarded because there wasn't space for them in the capture mechanism's buffers - is that what isb_osdrop was intended to be?
+
+There's also
+
+	isb_usrdeliv: "The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user            starting from the beginning of the capture.  The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended."
+
+That would presumably maintained by libpcap/WinPcap itself, if by "the user" we mean "the application doing the capture" (rather than "delivered to the user" meaning "provided to userland code by the kernel").
+ 
+
+
+From the.real.hadriel at gmail.com  Sun Sep  6 22:36:00 2015
+From: the.real.hadriel at gmail.com (Hadriel Kaplan)
+Date: Sun, 6 Sep 2015 18:36:00 -0400
+Subject: [pcap-ng-format] Questions about the ISB statistic counter
+	options
+In-Reply-To: <7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C@alum.mit.edu>
+References: <7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C@alum.mit.edu>
+Message-ID: <CALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw@mail.gmail.com>
+
+On Sun, Sep 6, 2015 at 4:16 AM, Guy Harris <guy at alum.mit.edu> wrote:
+> So, while checking to see which ISB statistics options correspond to which statistics various capture mechanisms can provide, some questions came up:
+>
+>         isb_filteraccept: "The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by filter starting from the beginning of the capture."
+>
+>         Does this include packets accepted but then dropped due to lack of capture buffer space?  I infer from the description of isb_usrdeliver that it does, but we should probably explicitly indicate that.
+
+Yes, I assumed it was purely the number of packets that passed the
+filter. If they got dropped later due to other reasons, they still
+passed the filter and should be counted in this stat.
+
+One would think there should also be a isb_iffilterdrop, to count how
+many did *not* pass the filter, because I'm not sure subtraction of
+other counters safely gets the value - is it 'isb_ifrecv - (isb_ifdrop
++ isb_filteraccept)'? Or is it 'isb_ifrecv - (isb_ifdrop +
+isb_filteraccept + isb_osdrop)'? Wouldn't you have to know how/where
+the filter was implemented to know which one?
+
+
+>         isb_osdrop: "The isb_osdrop option specifies the 64-bit unsigned integer number of packets dropped by the operating system starting from the beginning of the capture."
+>
+>         What if packets were dropped by OS code *before* being handed to the capture mechanism?  If those are counted, most if not all packet capture mechanisms would be incapable of providing that statistic - those capture mechanisms *do* count packets *they* dropped because the capture buffer was too small, but don't count packets dropped by the OS before they even got to see them.
+
+I have no idea what this counter means. The wording later in the doc
+implies if_osdrop is somewhere above/after the filters, like maybe the
+pipe between dumpcap and an application using it - like for example if
+packets got dropped between dumpcap and tshark/wireshark?
+
+
+>         isb_ifdrop: "The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface due to lack of resources starting from the beginning of the capture."
+>
+>         Does this include "dropped because the interface overran the receive ring for the adapter" but not include, for example, "dropped because the CRC was bad"?  And does "resources" include packet capture mechanism buffers?
+
+I assumed it was a low-layer adapter counter - i.e., rx buffer full
+issues, but does not include drops by the capture mechanism. But I
+guess there are NICs with hardware specifically made for the sole
+purpose of capturing, for which this counter might be very confusing.
+
+I would not expect CRC errors to count for this stat, since they are
+not due to a lack of resources.
+
+
+> The packet capture mechanisms out there that provide statistics provide some or all of:
+>
+>         the number of packets handed to the packet capture mechanism - there's no ISB statistic for that;
+>
+>         the number of those packets that passed the filter in that mechanism, *even if they were then discarded because there wasn't any space for them in the capture mechanism's buffers* - that sounds like isb_filteraccept;
+>
+>         the number of *those* packets that were discarded because there wasn't space for them in the capture mechanism's buffers - is that what isb_osdrop was intended to be?
+
+I guess so?
+
+
+> There's also
+>
+>         isb_usrdeliv: "The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user            starting from the beginning of the capture.  The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended."
+>
+> That would presumably maintained by libpcap/WinPcap itself, if by "the user" we mean "the application doing the capture" (rather than "delivered to the user" meaning "provided to userland code by the kernel").
+
+More confusion - I had assumed it meant the number of packets that
+made it all the way into the pcapng file.
+
+There is also no stat for packets filtered due to something other than
+a BPF filter, like due to a tshark/wireshark read filter for example.
+
+-hadriel
+
+From guy at alum.mit.edu  Mon Sep  7 03:09:22 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 6 Sep 2015 20:09:22 -0700
+Subject: [pcap-ng-format] Questions about the ISB statistic counter
+	options
+In-Reply-To: <CALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw@mail.gmail.com>
+References: <7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C@alum.mit.edu>
+ <CALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw@mail.gmail.com>
+Message-ID: <D7C5A3CE-1A4E-475B-8EC5-2F32159F72C3@alum.mit.edu>
+
+
+On Sep 6, 2015, at 3:36 PM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+
+> On Sun, Sep 6, 2015 at 4:16 AM, Guy Harris <guy at alum.mit.edu> wrote:
+> 
+>>        isb_filteraccept: "The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by filter starting from the beginning of the capture."
+>> 
+>>        Does this include packets accepted but then dropped due to lack of capture buffer space?  I infer from the description of isb_usrdeliver that it does, but we should probably explicitly indicate that.
+> 
+> Yes, I assumed it was purely the number of packets that passed the
+> filter. If they got dropped later due to other reasons, they still
+> passed the filter and should be counted in this stat.
+> 
+> One would think there should also be a isb_iffilterdrop, to count how
+> many did *not* pass the filter, because I'm not sure subtraction of
+> other counters safely gets the value - is it 'isb_ifrecv - (isb_ifdrop
+> + isb_filteraccept)'? Or is it 'isb_ifrecv - (isb_ifdrop +
+> isb_filteraccept + isb_osdrop)'? Wouldn't you have to know how/where
+> the filter was implemented to know which one?
+
+The standard BPF pcap_stat structure has (from the OS X BPF man page):
+
+     BIOCGSTATS     (struct bpf_stat) Returns the following structure of
+                    packet statistics:
+
+                    struct bpf_stat {
+                            u_int bs_recv;    /* number of packets received */
+                            u_int bs_drop;    /* number of packets dropped */
+                    };
+
+                    The fields are:
+
+                          bs_recv the number of packets received by the
+                                  descriptor since opened or reset (including
+                                  any buffered since the last read call); and
+
+                          bs_drop the number of packets which were accepted by
+                                  the filter but dropped by the kernel because
+                                  of buffer overflows (i.e., the application's
+                                  reads aren't keeping up with the packet
+                                  traffic).
+
+
+NetBSD and WinPcap both add to their pcap_stat structure a bs_capt field (from the NetBSD man page):
+
+     BIOCGSTATS     (struct bpf_stat) Returns the following structure of
+                    packet statistics:
+
+                    struct bpf_stat {
+                            uint64_t bs_recv;
+                            uint64_t bs_drop;
+                            uint64_t bs_capt;
+                            uint64_t bs_padding[13];
+                    };
+
+                    The fields are:
+
+                          bs_recv the number of packets received by the
+                                  descriptor since opened or reset (including
+                                  any buffered since the last read call);
+
+                          bs_drop the number of packets which were accepted by
+                                  the filter but dropped by the kernel because
+                                  of buffer overflows (i.e., the application's
+                                  reads aren't keeping up with the packet
+                                  traffic); and
+                         
+                          bs_capt the number of packets accepted by the filter.
+
+(WinPcap also adds bs_capt, but the structure is different.  bs_capt and bs_drop are also handled a bit inconsistently, in that there are ways in which the count of dropped packets can be incremented for an accepted-by-the-filter *without* the count of packets accepted by the filter being incremented; that should be cleaned up.)
+
+With bs_capt, the count of those dropped by the filter is bs_recv - bs_capt, i.e. the total number of packets delivered to the BPF instance (that's what "received by the descriptor" means here) minus the number of packets that passed the filter.
+
+We could add either isb_filterdrop, with the number of packets delivered to the BPF instance being the sum of that and isb_filteraccept, or isb_filterreceive, with the number of packets dropped by the filter being the difference between isb_filterreceive and isb_filteraccept.
+
+If we provide isb_filterreceive, we at least have a way of recording bs_recv on systems that lack bs_capt (i.e., all BSD-flavored OSes, including OS X and iOS, except for NetBSD), so my inclination is to provide isb_filterreceive and isb_filteraccept.
+
+(I should probably push for the other *BSDs and OS X/iOS to somehow provide bs_capt in a way that satisfies their source and binary compatibility requirements; that might be more work for OS X than for other platforms.)
+
+Or is isb_ifrecv: "The isb_ifrecv option specifies the 64-bit unsigned integer number of packets received from the physical interface starting from the beginning of the capture." supposed to count the packets received from the physical interface *and making it all the way to the capture mechanism's filter*, so 
+
+Linux provides tp_packets, which is isb_filteraccept and thus equivalent to bs_capt, and tp_drops, is the number of packets accepted by the filter but dropped due to insufficient buffer space being available, i.e. it's equivalent to bs_drop.  It doesn't provide an equivalent to bs_recv, so, on Linux, we'd supply isb_filteraccept but neither isb_filterdrop nor isb_filterreceive, whichever of those we add.
+
+>>        isb_osdrop: "The isb_osdrop option specifies the 64-bit unsigned integer number of packets dropped by the operating system starting from the beginning of the capture."
+>> 
+>>        What if packets were dropped by OS code *before* being handed to the capture mechanism?  If those are counted, most if not all packet capture mechanisms would be incapable of providing that statistic - those capture mechanisms *do* count packets *they* dropped because the capture buffer was too small, but don't count packets dropped by the OS before they even got to see them.
+> 
+> I have no idea what this counter means. The wording later in the doc
+> implies if_osdrop is somewhere above/after the filters, like maybe the
+> pipe between dumpcap and an application using it - like for example if
+> packets got dropped between dumpcap and tshark/wireshark?
+
+If you're referring to
+
+isb_usrdeliv: "The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user starting from the beginning of the capture. The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended."
+
+I *suspect* that what "OS buffers" is intended to refer to is the buffer for the in-kernel capture mechanism.  A packet that's handed to the capture mechanism, passes the filter, and isn't dropped due to lack of buffer space is put into the capture mechanism's buffers.  The user-mode code using the mechanism, e.g. libpcap, extracts packets from that buffer either by doing read()/recv()/etc. system calls or by sharing a memory-mapped copy of the buffer.  I'm guessing that the packets that "could still be in the OS buffers" refers to packets that are in the capture mechanism's buffers but that haven't yet been extracted and processed by the user-mode code.
+
+If so, then the notion that you subtract isb_osdrop from isb_filteraccept suggests that isb_osdrop refers to packets that have been accepted by the filter but dropped after that for some reason, so it sounds like bs_drop.  Perhaps its description should explicitly note that it refers only to packets dropped after being accepted by the filter, not dropped before being handed to the filter.
+
+>>        isb_ifdrop: "The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface due to lack of resources starting from the beginning of the capture."
+>> 
+>>        Does this include "dropped because the interface overran the receive ring for the adapter" but not include, for example, "dropped because the CRC was bad"?  And does "resources" include packet capture mechanism buffers?
+> 
+> I assumed it was a low-layer adapter counter - i.e., rx buffer full
+> issues, but does not include drops by the capture mechanism. But I
+> guess there are NICs with hardware specifically made for the sole
+> purpose of capturing, for which this counter might be very confusing.
+> 
+> I would not expect CRC errors to count for this stat, since they are
+> not due to a lack of resources.
+
+For what it's worth, in libpcap 0.4 (the last release from LBL), the only platform on which ps_ifdrop was set was DEC OSF/1, sorry, Digital UNIX, sorry, Tru64 UNIX, which delivers, for each packet:
+
+	ens_dropped
+
+		The number of packets accepted by this filter but dropped because the
+		input queue was full; this is a cumulative count since the previous
+		enstamp was read from this packet filter file.  This count may be
+		completely wrong if the ENNONEXCL mode bit is set for this filter.
+
+	ens_ifoverflows
+
+		The total number of input overflows reported by the network interface
+		since the system was booted.
+
+and ps_ifdrop reflects the input overflows, so that presumably matches "packets dropped by the interface due to lack of resources", with "resources" being something *other* than capture mechanism buffer space, as that's counted by end_dropped.
+
+Linux also now gets ps_ifdrop from /proc/dev/net's "drops" column, which, from looking at a couple of drivers, appears to be for problems such as "couldn't allocate an skb", so that's also "lack of resources".
+
+We should probably make it clear that isb_ifdrop refers to packets dropped, by the adapter or its driver, *before* being handed to the capture mechanism and its filter for reasons *other* than PHY-layer errors (for example, not CRC errors).  ("By the adapter or its driver" means that if layers of the networking stack *between* the driver and the capture mechanism drop it, that wouldn't count.)
+	
+>> The packet capture mechanisms out there that provide statistics provide some or all of:
+>> 
+>>        the number of packets handed to the packet capture mechanism - there's no ISB statistic for that;
+>> 
+>>        the number of those packets that passed the filter in that mechanism, *even if they were then discarded because there wasn't any space for them in the capture mechanism's buffers* - that sounds like isb_filteraccept;
+>> 
+>>        the number of *those* packets that were discarded because there wasn't space for them in the capture mechanism's buffers - is that what isb_osdrop was intended to be?
+> 
+> I guess so?
+
+Yeah, it looks that way.
+
+>> There's also
+>> 
+>>        isb_usrdeliv: "The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user            starting from the beginning of the capture.  The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended."
+>> 
+>> That would presumably maintained by libpcap/WinPcap itself, if by "the user" we mean "the application doing the capture" (rather than "delivered to the user" meaning "provided to userland code by the kernel").
+> 
+> More confusion - I had assumed it meant the number of packets that
+> made it all the way into the pcapng file.
+
+It would count up by 1 for every packet delivered by libpcap/WinPcap to the application; if that doesn't make it to the pcapng file, that might be a result of:
+
+> There is also no stat for packets filtered due to something other than
+> a BPF filter, like due to a tshark/wireshark read filter for example.
+
+filters such as that, for example.
+
+From guy at alum.mit.edu  Sat Sep 12 08:24:02 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 12 Sep 2015 01:24:02 -0700
+Subject: [pcap-ng-format] Questions about the ISB statistic counter
+	options
+In-Reply-To: <D7C5A3CE-1A4E-475B-8EC5-2F32159F72C3@alum.mit.edu>
+References: <7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C@alum.mit.edu>
+ <CALqNqbJBSmM_brh7UPc1hkvPamwH3yB_piudFe6gMMXJ0fgZFw@mail.gmail.com>
+ <D7C5A3CE-1A4E-475B-8EC5-2F32159F72C3@alum.mit.edu>
+Message-ID: <26956B34-6375-49E6-A7D5-F704BC8A6BFD@alum.mit.edu>
+
+So here's some changes I propose to the list of options for the ISB.  I've put modified text in asterisks (plain-ASCII italicization), with a Rationale/explanation afterwards:
+
+	isb_starttime:
+
+	The isb_starttime option specifies the time the capture started; time will be stored in two blocks of four octets each. The format of the timestamp is the same as the one defined in the Enhanced Packet Block (Section 4.3).  *This option MAY appear in more than one ISB for an interface in a section, but if it does, the value of the option MUST be the same in all ISBs.*
+
+Rationale: without a time machine, you can't change history, so you can't change the time the capture started.
+
+Alternatively, you could say that a new isb_starttime indicates that the device was re-opened after, presumably, having been closed, in which case that should be explained.
+
+Alternatively alternatively, we can have an idb_starttime to indicate when the capture started, deprecate isb_starttime, and have the ISB just say when the capture *ended*.
+
+	isb_endtime:
+
+	The isb_endtime option specifies the time the capture ended; time will be stored in two blocks of four octets each. The format of the timestamp is the same as the one defined in the Enhanced Packet Block (Section 4.3). *ISBs for an interface other than the last ISB for that interface in a section MUST not have this option.*
+
+Rationale: once the capture is ended, you can't end it again without restarting it.
+
+Alternatively, if you can have multiple isb_starttimes within a section, you can also have multiple isb_endtimes.
+
+	isb_ifrecv:
+
+	The isb_ifrecv option specifies the 64-bit unsigned integer number of packets received *from the interface* starting from the beginning of the capture.
+
+	*For captures performed on a remote machine, this counts packets received from the interface on that machine.*
+
+Rationale: not all interfaces are physical, e.g. a loopback interface.
+
+Qualification added for remote capture - this is a statistic you'd get from the server, and thus could count packets not yet processed on the host doing the capture.
+
+	isb_ifdrop:
+
+	The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface *or its driver before being filtered* due to lack of resources*,* starting from the beginning of the capture.  *"Resources" includes buffer resources in networking hardware and on the host.*
+
+	*For captures performed on a remote machine, this counts only packets dropped on that machine.*
+
+Rationale: clarify what sort of resources are being discussed, and note that this covers drops by the adapter (e.g., because a packet arrives when the receive ring is full) or the driver, not drops due to the filter rejecting a packet or due to the *capture mechanism* not having enough buffer space for a packet that passed the filter.
+
+Comma inserted to separate the description of the statistic from the qualification that the counting starts at the beginning of the capture.
+
+Qualification added for remote capture - this is a statistic you'd get from the server, and thus a statistic that doesn't count, for example, network drops in the packet stream from the server.
+
+	isb_filteraccept:
+
+	The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by *the* filter*,* starting from the beginning of the capture.  *Those packets need not have been delivered to the capturing program; they might have been dropped due to insufficient space in capture buffers, or they might have been stored in a capture buffer but not yet read by the capturing program at the time the statistics were obtained.*
+
+	*For captures performed on a remote machine, this counts packets accepted on that machine.*
+
+Rationale: clarify that these packets might subsequently be dropped due to lack of resources or might not have been dropped but also might not yet have been read by the application.
+
+Comma inserted to separate the description of the statistic from the qualification that the counting starts at the beginning of the capture.
+
+Qualification added for remote capture - this is a statistic you'd get from the server, and thus could count packets not yet processed on the host doing the capture.
+
+	isb_osdrop:
+
+	The isb_osdrop option specifies the 64-bit unsigned integer number of packets *accepted by the filter but* dropped by the operating system *due to lack of resources,* starting from the beginning of the capture.
+
+	*For captures performed on a remote machine, this counts only packets dropped on that machine.*
+
+Rationale: clarify that these are drops due to lack of resources (such as buffer space) in the part of the capture path that *follows* the filtering process.
+
+Comma inserted to separate the description of the statistic from the qualification that the counting starts at the beginning of the capture.
+
+Qualification added for remote capture - this is a statistic you'd get from the server, and thus a statistic that doesn't count, for example, packets received from the server but dropped on the *client* due to lack of resources.
+
+And here are some additional options I propose:
+
+	isb_filterreceive (code 9):
+
+	The isb_filterreceive option specifies the 64-bit unsigned integer number of packets supplied to the filter, starting from the beginning of the capture.  Those packets might have been rejected by the filter, accepted by the filter but dropped due to lack of resources, or accepted and made available for processing.
+
+	*For captures performed on a remote machine, this counts packets received by the filter on that machine.*
+
+Rationale: this is the bs_recv BIOCGSTAT value from BPF and WinPcap, and we didn't yet have it.  That and isb_filteraccept lets you calculate the number of packets that *didn't* pass the filter, which is isb_filterreceive - isb_filteraccept.
+
+	isb_remotesent (code 10):
+
+	For a capture performed on a remote machine, the isb_remotesent option specifies the 64-bit unsigned integer number of packets sent from the remote machine after being captured.
+
+Rationale: this is a statistic provided by the current WinPcap remote capture code.  For the rpcap protocol, it doesn't apply if the packet stream is delivered over TCP; if it's delivered over UDP, it's determined by each packet sent by the rpcap daemon being given a packet sequence number, so that - *if* the packets are delivered in order, which UDP doesn't guarantee - packet drops can be determined.
+
+	isb_netdropped (code 11):
+
+	For a capture performed on a remote machine, the isb_netdropped option specifies the 64-bit unsigned integer number of packets sent from the remote machine, but not successfully received from the remote machine due to lack of resources.
+
+Rationale: this is a statistic provided by the current WinPcap remote capture code.  For the rpcap protocol, it doesn't apply if the packet stream is delivered over TCP; if it's delivered over UDP, it's determined by each packet sent by the rpcap daemon being given a packet sequence number, so that - *if* the packets are delivered in order, which UDP doesn't guarantee - packet drops can be determined.
+
+No, the rpcap client code doesn't handle out-of-order delivery of packets when they're delivered over UDP.
+
+From guy at alum.mit.edu  Sat Sep 12 19:15:27 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 12 Sep 2015 12:15:27 -0700
+Subject: [pcap-ng-format] Multiple capture start and end times for an
+	interface?
+In-Reply-To: <CALqNqbJBsdF3WG2+J8jC99mLDjXCgzF50iajr1Y3kjGvfXaMiw@mail.gmail.com>
+References: <04868FD2-8D21-40AE-899B-17933A4CBF11@alum.mit.edu>
+ <CALqNqbJBsdF3WG2+J8jC99mLDjXCgzF50iajr1Y3kjGvfXaMiw@mail.gmail.com>
+Message-ID: <6FE8F8D6-8131-4789-A96F-F557F7DA0ACF@alum.mit.edu>
+
+
+On Aug 29, 2015, at 7:07 PM, Hadriel Kaplan <the.real.hadriel at gmail.com> wrote:
+
+> On Wed, Aug 26, 2015 at 5:21 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>> What does it mean if there are multiple Interface Statistics Blocks with isb_starttime or isb_endtime values? Should the first isb_starttime value seen be treated as the actual start time and the last isb_endtime value seen be treated as the actual end time?
+> 
+> My 2 cents:
+> 
+> I think the logical thing would be that the statistics within the ISB
+> apply to the time range their start/end time options indicate.
+
+That changes the meaning of the start and end times from "time the capture started and time the capture ended" to "time the interval the statistics cover started and time that interval ended".
+
+> So if
+> there are two ISBs for the same interface in an SHB section, and the
+> first ISB has a start time of X and end time of Y, and the second ISB
+> has a start time of Y and end time of Z, then a reading app would sum
+> their statistic counts, to get the whole time range X-Z. If the second
+> ISB had instead a start time of X and end time of Z, then the second
+> one would be used in place of the first; i.e., it's counts are
+> cumulative and win/supersede.
+
+Is the ability to have multiple intervals - which could potentially overlap, and which could potentially not cover the entire capture - useful?  It complicates the processing.
+
+> If an ISB doesn't have a start time, then it should be implicitly
+> assumed to be the first EPB's timestamp for that interface; or 0 if
+> there is no EPB in the SHB for the same interface.[1]  If an ISB
+> doesn't have an end time, then it should be implicitly assumed to be
+> the ISB block header's timestamp. The same rules of time ranges apply
+> even with these implicit assumptions; for example, if the SHB has two
+> ISBs for the same interface, both without start and end time options,
+> the second overlaps the first and is cumulative.
+
+I.e., the second supersedes the first.
+
+> In terms of what pcapng files do right now:
+
+	...
+
+> And I believe (from code inspection not trying it) that if a ring-file
+> output mode is being used, then it only generates the ISB for each
+> interface in the last/final file, but for the whole capture time its
+> been running.
+
+Hmm.  I'd call that a dumpcap bug - it should dump out a statistics block when it closes a file, and do what's necessary to reset the counts so that the next ISB it dumps includes only statistics for that file (reset counters that it maintains, remember counters it gets from libpcap and subtract the remembered value from the next value it fetches).
+

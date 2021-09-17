@@ -1,0 +1,128 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] What would be needed to provide 64-bit dll's
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20What%20would%20be%20needed%20to%20provide%2064-bit%20dll%27s&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002266.html">
+   <LINK REL="Next"  HREF="002267.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] What would be needed to provide 64-bit dll's</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20What%20would%20be%20needed%20to%20provide%2064-bit%20dll%27s&In-Reply-To="
+       TITLE="[Winpcap-users] What would be needed to provide 64-bit dll's">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Jan 21 19:07:28 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002266.html">[Winpcap-users] What would be needed to provide 64-bit dll's
+</A></li>
+        <LI>Next message: <A HREF="002267.html">[Winpcap-users] RE: Opening a port multiple times and filters
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2270">[ date ]</a>
+              <a href="thread.html#2270">[ thread ]</a>
+              <a href="subject.html#2270">[ subject ]</a>
+              <a href="author.html#2270">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Camiel,
+
+sorry for taking so long in answering.
+
+Basically two components needs to be ported, packet.dll and wpcap.dll.
+
+For the former, the code should compile pretty easily for the x64 compiler, 
+but you need to either create makefiles for the PSDK command line x64 build 
+environment or for VS2005/VS2008 (actually migrating to VS2005 is in my 
+plans pretty soon. I'd like to get rid of VS6 from my machine...). And then 
+understand which build flavor can be compiled: packet.dll has many features 
+that get enabled/disabled depending on where packet.dll runs on. On a x64 
+machine, if it's XP64/2003 you prolly enable HAVE_IPHELPER_API and 
+HAVE_WANPACKET_SUPPORT (i don't remember the exact name of the defines). On 
+vista, only the iphelper api.
+If you support WANPACKET, you also need to recompile wanpacket.dll for x64.
+
+For the latter (wpcap.dll) things can get a lil trickier (I haven't tried 
+myself yet). Apart from the new makefile/project files (and wpcap.dll is a 
+bit complicated as it's build as a static lib, libpcap.lib linked then by 
+wpcap.dll), you need to be very careful with the defines for the size of 
+types and such (the project includes several defines in the form 
+SIZEOF_LONG=4 and similar). It's in practice a &quot;make it compile and test it 
+a lot&quot;.
+
+In the end, my best suggestion is
+1. try to compile packet.dll and make it work with the samples based on 
+packet.dll (wpdpack\examples-remote\PacketDriver).
+2. move to wpcap.dll and test it with all the samples in the wpdpack.
+3. use the sources for winpcap 4.1beta2. Do not use any other sources as a 
+reference. The reason is that the 4.1beta2 sources have been cleaned up a 
+lot, so porting could be a lil easier
+4. post any problem you encounter on the mailing list (or to winpcap-team).
+
+Hope it helps
+GV
+
+
+
+
+
+----- Original Message ----- 
+From: &quot;Camiel Vanderhoeven&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">iamcamiel at gmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, January 11, 2008 1:56 AM
+Subject: [Winpcap-users] What would be needed to provide 64-bit dll's
+
+
+&gt;<i> Hello everyone,
+</I>&gt;<i>
+</I>&gt;<i> I'm developing an application that does lots of 64-bit integer
+</I>&gt;<i> arithmetic (as it is an emulator for a 64-bit architecture), that uses
+</I>&gt;<i> winpcap (and libpcap on Linux) to provide ethernet-access to the
+</I>&gt;<i> emulated network interface.
+</I>&gt;<i>
+</I>&gt;<i> I've recently upgraded to the 64-bit version of Vista, so I can take
+</I>&gt;<i> advantage of the 64-bit features of the processor; the result is a
+</I>&gt;<i> huge performance increase. However, when compiling as 64-bit code, I
+</I>&gt;<i> can't include winpcap, cq network support.
+</I>&gt;<i>
+</I>&gt;<i> I understand that providing 64-bit developer libraries is not a
+</I>&gt;<i> high-priority, so I'd like to try to do it myself; If anyone could
+</I>&gt;<i> guide me in the right direction of what would be needed, I'd be very
+</I>&gt;<i> grateful.
+</I>&gt;<i>
+</I>&gt;<i> Thanks!
+</I>&gt;<i>
+</I>&gt;<i> Camiel.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002266.html">[Winpcap-users] What would be needed to provide 64-bit dll's
+</A></li>
+	<LI>Next message: <A HREF="002267.html">[Winpcap-users] RE: Opening a port multiple times and filters
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2270">[ date ]</a>
+              <a href="thread.html#2270">[ thread ]</a>
+              <a href="subject.html#2270">[ subject ]</a>
+              <a href="author.html#2270">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

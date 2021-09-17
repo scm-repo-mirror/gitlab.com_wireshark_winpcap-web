@@ -1,0 +1,143 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_fopen_offline not exported?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=020301c8ec87%240b2b3420%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002631.html">
+   <LINK REL="Next"  HREF="002633.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_fopen_offline not exported?</H1>
+    <B>Okraszewski, Marcin</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=020301c8ec87%240b2b3420%241a4da8c0%40NELSON2"
+       TITLE="[Winpcap-users] pcap_fopen_offline not exported?">Marcin.Okraszewski at pl.compuware.com
+       </A><BR>
+    <I>Wed Jul 23 09:07:37 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002631.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+        <LI>Next message: <A HREF="002633.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2632">[ date ]</a>
+              <a href="thread.html#2632">[ thread ]</a>
+              <a href="subject.html#2632">[ subject ]</a>
+              <a href="author.html#2632">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Right ... this might be a problem in deed :( But if I recompile winpcap
+with the same compiler as rest of the project it seems it should work.
+
+Maybe Winpcap could export an alternative function which would work on
+file descriptor? This shouldn't have the CRT compatibility issues. It
+could look like this:
+
+pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+    FILE *file = _fdopen(fd, &quot;rb&quot;);
+    if ( file == NULL ) {
+        strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+        return NULL;
+    } 
+    return pcap_fopen_offline(file, errorbuf);
+}
+
+Then also it could override pcap_fopen_offline calls with a macro:
+
+#define pcap_fopen_offline(file, errorbuf) \
+    pcap_fdopen_offline(_fileno(file), errorbuf)
+
+This together would make it compatible with libpcap.
+
+Thanks a lot for answers!
+Marcin
+
+
+The contents of this e-mail are intended for the named addressee only. It contains information that may be confidential. Unless you are the named addressee or an authorized designee, you may not copy or use it, or disclose it to anyone else. If you received it in error please notify us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company registered in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920 
+ 
+
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Gianluca Varenni
+Sent: Wednesday, July 23, 2008 7:44 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+Actually, the function has not been exported because as far as I
+remember it 
+doesn't work on Windows. The reason is the usual one with MS C RunTimes 
+(CRTs): you cannot pass FILE* handlers between modules compiled with 
+different versions of the CRT.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Tuesday, July 22, 2008 6:54 PM
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+&gt;<i>
+</I>&gt;<i> On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> I wanted to use pcap_fopen_offline which is mentioned in
+</I>documentation 
+&gt;&gt;<i> as well as available in pcap.h. Unfortunately this  function is not 
+</I>&gt;&gt;<i> exported by both 4.0.2 and 4.1 beta 4. Is it on  purpose or some 
+</I>&gt;&gt;<i> oversight?
+</I>&gt;<i>
+</I>&gt;<i> Probably an oversight.  The .def files weren't updated when the
+</I>libpcap 
+&gt;<i> base of WinPcap was updated to a version that includes 
+</I>&gt;<i> pcap_fopen_offline(); the release notes for libpcap release that first
+</I>
+&gt;<i> included them might not have mentioned that routine.
+</I>&gt;<i>
+</I>&gt;<i> (So what exactly *are* the benefits of requiring a .def file when you 
+</I>&gt;<i> build a dynamically-linked library?  No UN*X that I know of requires
+</I>that 
+&gt;<i> the exported functions be explicitly declared when you build a 
+</I>&gt;<i> dynamically-linked shared library....)
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002631.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+	<LI>Next message: <A HREF="002633.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2632">[ date ]</a>
+              <a href="thread.html#2632">[ thread ]</a>
+              <a href="subject.html#2632">[ subject ]</a>
+              <a href="author.html#2632">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

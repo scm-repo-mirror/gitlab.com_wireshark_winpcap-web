@@ -1,0 +1,240 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next_ex is not
+	updatingthepointertopcap_pkthdr structure
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20is%20not%0A%09updatingthepointertopcap_pkthdr%20structure&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002155.html">
+   <LINK REL="Next"  HREF="002157.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next_ex is not
+	updatingthepointertopcap_pkthdr structure</H1>
+    <B>Renato Ara&#250;jo Ferreira</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20is%20not%0A%09updatingthepointertopcap_pkthdr%20structure&In-Reply-To="
+       TITLE="[Winpcap-users] pcap_next_ex is not
+	updatingthepointertopcap_pkthdr structure">marina.peixe at terra.com.br
+       </A><BR>
+    <I>Thu Nov  8 01:19:29 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002155.html">[Winpcap-users] pcap_next_ex is not updating
+	thepointertopcap_pkthdr structure
+</A></li>
+        <LI>Next message: <A HREF="002157.html">[Winpcap-users] pcap_next_ex is
+	notupdatingthepointertopcap_pkthdr structure
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2156">[ date ]</a>
+              <a href="thread.html#2156">[ thread ]</a>
+              <a href="subject.html#2156">[ subject ]</a>
+              <a href="author.html#2156">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>GV,
+
+I already changed the code.
+
+
+Before:
+
+=================================================================================
+ struct Packet
+ {
+  struct pcap_pkthdr* Header;
+  const u_char* Data;
+ };
+
+ ...
+
+ while( (Results = pcap_next_ex( PcapHandler, &amp;Header, &amp;Data)) &gt;= 0 )
+ {
+   ...
+ 
+  objPacket = new Packet();
+  objPacket-&gt;Header = Header;
+  objPacket-&gt;Data = Data;
+  objCapturer-&gt;add(objPacket);
+  
+  ...
+ }
+=================================================================================
+
+
+Now:
+
+=================================================================================
+ struct Packet
+ {
+  struct timeval Timestamp;
+  bpf_u_int32 Length;
+  const u_char* Data;
+ };
+
+  ...
+
+ while( (Results = pcap_next_ex( PcapHandler, &amp;Header, &amp;Data)) &gt;= 0 )
+ {
+   ...
+ 
+  objPacket = new Packet();
+  objPacket-&gt;Timestamp.tv_sec = Header-&gt;ts.tv_sec;
+  objPacket-&gt;Timestamp.tv_usec = Header-&gt;ts.tv_usec;
+  objPacket-&gt;Length = Header-&gt;len;
+  objPacket-&gt;Data = Data;
+  objCapturer-&gt;add(objPacket);
+  
+  ...
+ }
+=================================================================================
+ 
+
+Now all appear to be working properly.
+
+
+Are you sure about copying the data array too? This array aren&#180;t malloc'ed again in each call of pcap_next_ex()? I think so, because their address are always changing.
+
+
+Thanks,
+
+Renato...
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Wednesday, November 07, 2007 10:36 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex is not updatingthepointertopcap_pkthdr structure
+
+
+  Yes, you definitely need to copy both the packet and the header returned by pcap_next_ex(). The header and the data pointer returned by pcap_next_ex() are valid up to the next call to pcap_next_ex() or pcap_close(), whatever comes first.
+
+  Have a nice day
+  GV
+
+    ----- Original Message ----- 
+    From: Renato Ara&#250;jo Ferreira 
+    To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+    Sent: Wednesday, November 07, 2007 4:14 PM
+    Subject: Re: [Winpcap-users] pcap_next_ex is not updating thepointertopcap_pkthdr structure
+
+
+    GV,
+
+    It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+    So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+    Thanks,
+
+    Renato.
+
+      ----- Original Message ----- 
+      From: Gianluca Varenni 
+      To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+      Sent: Wednesday, November 07, 2007 2:14 PM
+      Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+      This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+      Which specific adapter are you capturing from?
+
+      Have a nice day
+      GV
+        ----- Original Message ----- 
+        From: Renato Ara&#250;jo Ferreira 
+        To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+        Sent: Tuesday, November 06, 2007 9:01 PM
+        Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+        Hello,
+
+        Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+        Looking for a solution, I found this strange behavior:
+
+          struct pcap_pkthdr* Header;
+          const u_char* Data;
+          while( (Results = pcap_next_ex( PcapHandler, &amp;Header, &amp;Data)) &gt;= 0 )
+          
+        In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+        Could someone help me?
+         
+        thanks,
+         
+        Renato....
+
+
+
+------------------------------------------------------------------------
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+        <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+      <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/faa0fa49/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/faa0fa49/attachment-0001.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002155.html">[Winpcap-users] pcap_next_ex is not updating
+	thepointertopcap_pkthdr structure
+</A></li>
+	<LI>Next message: <A HREF="002157.html">[Winpcap-users] pcap_next_ex is
+	notupdatingthepointertopcap_pkthdr structure
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2156">[ date ]</a>
+              <a href="thread.html#2156">[ thread ]</a>
+              <a href="subject.html#2156">[ subject ]</a>
+              <a href="author.html#2156">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

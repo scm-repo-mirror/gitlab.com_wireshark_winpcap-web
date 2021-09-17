@@ -1,0 +1,136 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored and	PCAP_SETDIRECTION()
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20PCAP_OPENFLAG_NOCAPTURE_LOCAL%20ignored%20and%0A%09PCAP_SETDIRECTION%28%29&In-Reply-To=%3CCAHGzw102gm%3DdP9K%3Ds0Rf5j56fRV5Sr%3DdZNtfMo--Kqx2QE%3DiFg%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="005019.html">
+   <LINK REL="Next"  HREF="005021.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored and	PCAP_SETDIRECTION()</H1>
+    <B>&#39135;&#32905;&#22823;&#28784;&#20820;V5</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20PCAP_OPENFLAG_NOCAPTURE_LOCAL%20ignored%20and%0A%09PCAP_SETDIRECTION%28%29&In-Reply-To=%3CCAHGzw102gm%3DdP9K%3Ds0Rf5j56fRV5Sr%3DdZNtfMo--Kqx2QE%3DiFg%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored and	PCAP_SETDIRECTION()">hsluoyz at gmail.com
+       </A><BR>
+    <I>Thu Sep 29 02:00:34 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="005019.html">[Winpcap-users] [Auto Reply] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored	and	PCAP_SETDIRECTION()
+</A></li>
+        <LI>Next message: <A HREF="005021.html">[Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored and	PCAP_SETDIRECTION()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5020">[ date ]</a>
+              <a href="thread.html#5020">[ thread ]</a>
+              <a href="subject.html#5020">[ subject ]</a>
+              <a href="author.html#5020">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi Daniel,
+
+You can try Npcap: <A HREF="https://github.com/nmap/npcap.">https://github.com/nmap/npcap.</A>
+The releases are published here: <A HREF="https://github.com/nmap/npcap/releases">https://github.com/nmap/npcap/releases</A>
+
+It's a fork of WinPcap. And it supports latest libpcap 1.8.0 interface. So
+maybe the PCAP_SETDIRECTION function works for Npcap, if it works on latest
+libpcap. If I remembered right, The PCAP_OPENFLAG_NOCAPTURE_LOCAL flag is
+also one thing that Npcap fixed before.
+
+I have also provided a &quot;Send-to-Rx&quot; feature in Npcap and designed a bridge
+application called &quot;UserBridge&quot; to use that feature here:
+<A HREF="https://github.com/hsluoyz/UserBridge.">https://github.com/hsluoyz/UserBridge.</A> UserBridge mainly do this:
+
+If you want all received traffic on Adapter A seems like to be
+received on Adapter
+B, and all traffic sent out from Adapter B to be actually sent out from Adapter
+A
+
+&quot;Send-to-Rx&quot; means to inject packets to a network interface's receive path
+that makes the interface think it receives those packets (instead of
+sending them out). You can just use it to fulfill a customized need.
+
+
+Cheers,
+Yang
+
+
+
+On Thu, Sep 29, 2016 at 8:50 AM, Daniel Smith &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">zamadatix at gmail.com</A>&gt; wrote:
+
+&gt;<i> Hello,
+</I>&gt;<i>
+</I>&gt;<i> I have been trying to make a custom software bridge using winpcap.
+</I>&gt;<i> Unfortunately this means sending and receiving packets that arrive on a
+</I>&gt;<i> pair of interfaces which means there needs to be some sort of logic
+</I>&gt;<i> preventing infinitely copying any packet that appears in a cycle. As it is
+</I>&gt;<i> a bridge I can't apply a capture filter to match the source MAC/IP of the
+</I>&gt;<i> interfaces since many (known and uknown) MACs/IPs may need to transit the
+</I>&gt;<i> link pair. After digging through the documentation I came across two
+</I>&gt;<i> possible solutions:
+</I>&gt;<i>
+</I>&gt;<i> PCAP_SETDIRECTION(device, PCAP_D_IN) - a directional filter to the
+</I>&gt;<i> capture. Unfortunately this returns -1 as it does not seem to be supported
+</I>&gt;<i> on Windows.
+</I>&gt;<i> pcap_open() instead of pcap_open_live() - pcap_open() has flags for the
+</I>&gt;<i> 3rd argument, one of which being PCAP_OPENFLAG_NOCAPTURE_LOCAL which is
+</I>&gt;<i> supposed to prevent capturing packets sent by the driver itself.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Unfortuntaley when I launch 2 threads, one capturing on the interface and
+</I>&gt;<i> one sending, I still receive the sent packets in the capturing thread. I am
+</I>&gt;<i> using the following to open the interface in both threads: pcap_open(InterfaceName,
+</I>&gt;<i> 65536, PCAP_OPENFLAG_NOCAPTURE_LOCAL, 1000, nullptr, ErrorBuffer)
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Does anyone have any guidance on why pcap_open() might be behaving this
+</I>&gt;<i> way or another way to achieve my goal of not capturing packets libpcap
+</I>&gt;<i> itself put on the interface?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Thank you,
+</I>&gt;<i>
+</I>&gt;<i> Daniel Smith
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20160929/ccda0b57/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20160929/ccda0b57/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="005019.html">[Winpcap-users] [Auto Reply] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored	and	PCAP_SETDIRECTION()
+</A></li>
+	<LI>Next message: <A HREF="005021.html">[Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL ignored and	PCAP_SETDIRECTION()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5020">[ date ]</a>
+              <a href="thread.html#5020">[ thread ]</a>
+              <a href="subject.html#5020">[ subject ]</a>
+              <a href="author.html#5020">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

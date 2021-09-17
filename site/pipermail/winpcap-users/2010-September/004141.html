@@ -1,0 +1,258 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] timestamping and huge latency
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20timestamping%20and%20huge%20latency&In-Reply-To=00ab01cb5a45%24356b7870%24a0426950%24%40org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004114.html">
+   <LINK REL="Next"  HREF="004071.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] timestamping and huge latency</H1>
+    <B>Helmut Vaupotitsch</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20timestamping%20and%20huge%20latency&In-Reply-To=00ab01cb5a45%24356b7870%24a0426950%24%40org"
+       TITLE="[Winpcap-users] timestamping and huge latency">hv at itec-audio.com
+       </A><BR>
+    <I>Fri Sep 24 00:09:21 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004114.html">[Winpcap-users] timestamping and huge latency
+</A></li>
+        <LI>Next message: <A HREF="004071.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4141">[ date ]</a>
+              <a href="thread.html#4141">[ thread ]</a>
+              <a href="subject.html#4141">[ subject ]</a>
+              <a href="author.html#4141">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Thanks for all your detailed replies! WinPCap&#180;s timestamping method is the best way to do it, because when you are interested on timestamps, then most likely everyone is interested in the relative time between two (consecutive) packets. 
+If WinPCap would periodically &quot;resync&quot; periodically, it would result in a sudden, absolutely wrong time difference between packets for and after such a resync.
+
+&gt;<i>Another thing: if the sending and receiving/capturing systems'
+</I>&gt;<i>clocks are not synchronized with each other, then how are you measuring the supposed latency between sending and receiving/capturing?
+</I>Of course i don&#180;t measure times between different machines.  
+
+Going back to my issue, i discovered that my app itself must produce it. I&#180;m lucky about it, although i don&#180;t understand it right now:
+0) most packets were filtered by a dynamic kernel filter 
+   (just &quot;control frames&quot; and some specific audio frames from hardware reach the user mode)
+1) a receiving thread just captures and puts packets into some sort of pre-allocated ring buffer
+2) a analyzing thread gets packets from the buffer, does some processing and puts the rest 
+   into another queue (more or less &quot;control frames&quot;)
+3) the main thread processes the rest i.e. processes the commands in the &quot;control frames&quot; 
+   and sends out commands
+
+The analyzing thread is able to send audio frames directly to the sound card.
+After some days, the main thread receives answers with increasing delay between sending out commands and receiving the answer from the audio hardware, but audio frames were /NOT /delayed, therefore it must be some sort of a sync problem between the analyzing and main thread.
+In the main thread a look for packets in the idle phase, but at least every 100ms; i wonder how a increasing time drift can cause a latency of several seconds.
+
+I don&#180;t expect an answer, because it looks that it&#180;s not a WinPCap problem, i just write it down to brighten  it up for myself a little bit, sorry...
+
+Have a nice day
+Helmut
+
+
+
+&quot;Fish&quot; (David B. Trout) schrieb:
+&gt;<i>
+</I>&gt;<i> YET ANOTHER thought (sorry for the sudden flurry of emails!): 
+</I>&gt;<i> WinPCap's timestamp logic starts out as being identical to the system 
+</I>&gt;<i> time but is then incremented based on the high performance (CPU) 
+</I>&gt;<i> clock. Thus, since the high performance clock's frequency /can/ change 
+</I>&gt;<i> over time (due to the CPU being placed into power-saving mode[1]), the 
+</I>&gt;<i> high performance counter technique that WinPCap uses to timestamp its 
+</I>&gt;<i> captured packets with is /_NOT_/ accurate beyond a short period of time.
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> That is to say, for a capture session lasting only several seconds to 
+</I>&gt;<i> several minutes (several hours might be pushing it), WinPCap's 
+</I>&gt;<i> timestamp /should/ be close enough for most purposes.
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> But for a capture session lasting /_DAYS?!_/   Forget it!
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> If WinPCap would periodically &quot;resync&quot; (reinitialize) its starting 
+</I>&gt;<i> base capture time (i.e. its GetSystemTime value), then /perhaps/ the 
+</I>&gt;<i> resulting timestamps might be reasonably accurate for much, much longer.
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> But when a capture is started, WinPCap obtains the GetSystemTime value 
+</I>&gt;<i> only once at the start of the capture session and then never ever 
+</I>&gt;<i> again retrieves it. Instead, it keeps incrementing it internally (more 
+</I>&gt;<i> or less) based off of the CPU's high performance counter value.
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> I suppose one /possible/ way of working around this issue would be to 
+</I>&gt;<i> periodically (say, every couple of minutes?) start a new capture 
+</I>&gt;<i> session and then close the original capture session (so as to not lose 
+</I>&gt;<i> any packets). Thus the new capture session would, during its WinPCap 
+</I>&gt;<i> initialization, obtain a new starting/base GetSystemTime value and 
+</I>&gt;<i> thus end up essentially &quot;resyncing&quot; itself with the operating system 
+</I>&gt;<i> clock. That might work.
+</I>&gt;<i>
+</I>&gt;<i> -- 
+</I>&gt;<i>   &quot;*Fish*&quot;  (David B. Trout)
+</I>&gt;<i>     <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">_fish at softdevlabs.com_</A>
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] *On Behalf Of *Helmut 
+</I>&gt;<i> Vaupotitsch
+</I>&gt;<i> *Sent:* Tuesday, September 14, 2010 9:18 AM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> *Subject:* [Winpcap-users] timestamping and huge latency
+</I>&gt;<i> *Importance:* High
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> Hi Gianluca and all others,
+</I>&gt;<i>
+</I>&gt;<i> I am facing a major latency problem on *long lasting* capture sessions 
+</I>&gt;<i> which maybe
+</I>&gt;<i> has to do with timestamping by the driver, every hint to solve it is 
+</I>&gt;<i> appreciated:
+</I>&gt;<i>
+</I>&gt;<i> We developed a proprietary protocol to configure, manage and monitor
+</I>&gt;<i> our self-developed hardware, the config software uses WinPCap to 
+</I>&gt;<i> capture and send raw packets.
+</I>&gt;<i>
+</I>&gt;<i> Everything is working fine, but after some days of continuous 
+</I>&gt;<i> capturing i face:
+</I>&gt;<i> - On some machines, the latency between sending requests and receiving 
+</I>&gt;<i> the answer
+</I>&gt;<i>   increases to some seconds (can be up to &gt;30 secs after capturing for 
+</I>&gt;<i> a week!)
+</I>&gt;<i> Closing and re-opening the driver would solve the problem, but i 
+</I>&gt;<i> definitely need to capture
+</I>&gt;<i> for months and longer without interrupt!
+</I>&gt;<i>
+</I>&gt;<i> I know that the driver timestamp is drifting apart from the System 
+</I>&gt;<i> Time(which can be
+</I>&gt;<i> synchronized by e.g. a NTP server), therefore i timestamp the frames 
+</I>&gt;<i> my myself(which
+</I>&gt;<i> is also important if a use timeouts)
+</I>&gt;<i>
+</I>&gt;<i> *My question is:**
+</I>&gt;<i> What could be the reason(s) for huge latency on long lasting captures?
+</I>&gt;<i> *I know that the latency increases on receiving packets
+</I>&gt;<i> Currently i don&#180;t know if sending&#180;s latency also increases
+</I>&gt;<i> Maybe it has something to do with the GetSystemTimeAdjustment setting?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Thanks for reading
+</I>&gt;<i>
+</I>&gt;<i> Best regards from Austria
+</I>&gt;<i> Helmut
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Gianluca Varenni schrieb:
+</I>&gt;<i>
+</I>&gt;<i> The return value of QuerySystemTime and QueryPerformanceCounter is 
+</I>&gt;<i> synchronized at the beginning of the capture (to compute the offset between 
+</I>&gt;<i> epoch time and QueryPerformanceCounter), and then the counter and frequency 
+</I>&gt;<i> returned by QPC are used to compute the number of seconds (and microseconds) 
+</I>&gt;<i> and added to the offset.
+</I>&gt;<i>  
+</I>&gt;<i> The timestamping code is available in the source code of WinPcap, 
+</I>&gt;<i> winpcap\packetntx\driver\time_calls.h
+</I>&gt;<i>  
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>  
+</I>&gt;<i>  
+</I>&gt;<i>  
+</I>&gt;<i> --------------------------------------------------
+</I>&gt;<i> From: &quot;Jan Martinec&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">martij12 at fel.cvut.cz</A>&gt; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">martij12 at fel.cvut.cz</A>&gt;
+</I>&gt;<i> Sent: Tuesday, September 14, 2010 7:23 AM
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Subject: [Winpcap-users] timestamp
+</I>&gt;<i>  
+</I>&gt;<i>   
+</I>&gt;<i>
+</I>&gt;<i>     Hello!
+</I>&gt;<i>
+</I>&gt;<i>     I've got a question about timestamping method. I know that a timestamp
+</I>&gt;<i>
+</I>&gt;<i>     is got using method QueryPerformanceCounter (resp.
+</I>&gt;<i>
+</I>&gt;<i>     keQueryPerformanceCounter), which is a number of ticks of Performance
+</I>&gt;<i>
+</I>&gt;<i>     counter. But timestamp is by Winpcap returned in &quot;Seconds since Epoch&quot;
+</I>&gt;<i>
+</I>&gt;<i>     format. So how is the recomputation done?
+</I>&gt;<i>
+</I>&gt;<i>      
+</I>&gt;<i>
+</I>&gt;<i>     Thank you very much
+</I>&gt;<i>
+</I>&gt;<i>      
+</I>&gt;<i>
+</I>&gt;<i>     Best regards,
+</I>&gt;<i>
+</I>&gt;<i>     Jan Martinec
+</I>&gt;<i>
+</I>&gt;<i>      
+</I>&gt;<i>
+</I>&gt;<i>      
+</I>&gt;<i>
+</I>&gt;<i>     _______________________________________________
+</I>&gt;<i>
+</I>&gt;<i>     Winpcap-users mailing list
+</I>&gt;<i>
+</I>&gt;<i>     <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i>
+</I>&gt;<i>     <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>&gt;<i>
+</I>&gt;<i>         
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>  
+</I>&gt;<i>   
+</I>&gt;<i> ------------------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>   
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100924/7fcdf2dd/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100924/7fcdf2dd/attachment-0001.htm</A> 
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004114.html">[Winpcap-users] timestamping and huge latency
+</A></li>
+	<LI>Next message: <A HREF="004071.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4141">[ date ]</a>
+              <a href="thread.html#4141">[ thread ]</a>
+              <a href="subject.html#4141">[ subject ]</a>
+              <a href="author.html#4141">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

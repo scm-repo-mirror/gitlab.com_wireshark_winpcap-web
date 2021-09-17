@@ -1,0 +1,222 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] after 32 loops pcap_findalldevs() starts returning
+	0 adapters. Why?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20after%2032%20loops%20pcap_findalldevs%28%29%20starts%20returning%0A%090%20adapters.%20Why%3F&In-Reply-To=001201c674d8%249cfc0d80%2468a801c0%40bipldel001">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000986.html">
+   <LINK REL="Next"  HREF="000989.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] after 32 loops pcap_findalldevs() starts returning
+	0 adapters. Why?</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20after%2032%20loops%20pcap_findalldevs%28%29%20starts%20returning%0A%090%20adapters.%20Why%3F&In-Reply-To=001201c674d8%249cfc0d80%2468a801c0%40bipldel001"
+       TITLE="[Winpcap-users] after 32 loops pcap_findalldevs() starts returning
+	0 adapters. Why?">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Thu May 11 15:06:40 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000986.html">[Winpcap-users] after 32 loops pcap_findalldevs()
+	startsreturning0 adapters. Why?
+</A></li>
+        <LI>Next message: <A HREF="000989.html">[Winpcap-users] Re: breaking out of a pcap_next_ex() loop
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#987">[ date ]</a>
+              <a href="thread.html#987">[ thread ]</a>
+              <a href="subject.html#987">[ subject ]</a>
+              <a href="author.html#987">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>1. Why don't you use the latest version of winpcap, instead of the old 3.0?
+2. Don't use pcap_findalldevs() in an infinite loop. It's not its 
+purpose, and despite all our efforts even in latest winpcap versions it 
+still has some small memory leaks, mostly located inside the MS 
+libraries that it calls.
+
+Loris
+
+
+Test wrote:
+&gt;<i> Hi All,
+</I>&gt;<i>  
+</I>&gt;<i> We are using WinPcap 3.0 to create an application, the problem wwhich we 
+</I>&gt;<i> are encountering is after 32 loops pcap_findalldevs() starts returning 0 
+</I>&gt;<i> adapters.
+</I>&gt;<i>  
+</I>&gt;<i> We are simply counting the available adapters after 1/2 seconds . 
+</I>&gt;<i> Following is the code which we are using.Kindly advise why after approx 
+</I>&gt;<i> 32 loops it starts returning 0 adapters.
+</I>&gt;<i>  
+</I>&gt;<i> 
+</I>&gt;<i> void main()
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> int ListCount;
+</I>&gt;<i> 
+</I>&gt;<i> HANDLE handleArray[12];
+</I>&gt;<i> 
+</I>&gt;<i> pcap_t *deviceArray[12];
+</I>&gt;<i> 
+</I>&gt;<i> char errbuffer[PCAP_ERRBUF_SIZE];
+</I>&gt;<i> 
+</I>&gt;<i> pcap_if_t *allDevs;
+</I>&gt;<i> 
+</I>&gt;<i> pcap_if_t *D;
+</I>&gt;<i> 
+</I>&gt;<i> int p=0;
+</I>&gt;<i> 
+</I>&gt;<i> //FILE *lf;
+</I>&gt;<i> 
+</I>&gt;<i> //lf = fopen(&quot;C:\\Santosh\\Test.txt&quot;, &quot;a+&quot;);
+</I>&gt;<i> 
+</I>&gt;<i> //fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> while(1)
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> Sleep(500); //Retrieve All Device List
+</I>&gt;<i> 
+</I>&gt;<i> if (pcap_findalldevs(&amp;allDevs, errbuffer) == -1)
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> //If error occurs then Loop back
+</I>&gt;<i> 
+</I>&gt;<i> continue;
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> printf(&quot;\n Get List Device %d %s &quot;,p,(allDevs==NULL)?&quot;TRUE&quot;:&quot;FALSE&quot;);
+</I>&gt;<i> 
+</I>&gt;<i> //fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> ListCount = 0;
+</I>&gt;<i> 
+</I>&gt;<i> for(D=allDevs; D; D=D-&gt;next)
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> if (!(D-&gt;flags &amp; PCAP_IF_LOOPBACK))
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> //if List of devices is more than 12
+</I>&gt;<i> 
+</I>&gt;<i> if (ListCount==12)
+</I>&gt;<i> 
+</I>&gt;<i> continue;
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> //Open a device
+</I>&gt;<i> 
+</I>&gt;<i> if ((deviceArray[ListCount]=pcap_open_live(D-&gt;name, 65536, 0, 1000, 
+</I>&gt;<i> errbuffer)) == NULL)
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> //if device is disabled
+</I>&gt;<i> 
+</I>&gt;<i> printf(&quot;\n Disabled Device %d&quot;,ListCount);
+</I>&gt;<i> 
+</I>&gt;<i> // fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> continue;
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> printf(&quot;\n Active Device %d&quot;,ListCount);
+</I>&gt;<i> 
+</I>&gt;<i> // fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> //Get event Handle for the Adapter or Device
+</I>&gt;<i> 
+</I>&gt;<i> handleArray[ListCount++] = pcap_getevent(deviceArray[ListCount]);
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> else
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> printf(&quot;\n Device %s \t%s&quot;,D-&gt;name,D-&gt;description);
+</I>&gt;<i> 
+</I>&gt;<i> //fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> printf(&quot;\nPlease see CurrentADL = %d &quot;, ListCount);
+</I>&gt;<i> 
+</I>&gt;<i> //fflush(lf);
+</I>&gt;<i> 
+</I>&gt;<i> for(p=0; p &lt; ListCount; p++)
+</I>&gt;<i> 
+</I>&gt;<i> {
+</I>&gt;<i> 
+</I>&gt;<i> CloseHandle(handleArray[p]);
+</I>&gt;<i> 
+</I>&gt;<i> handleArray[p]=NULL;
+</I>&gt;<i> 
+</I>&gt;<i> deviceArray[p]=NULL;
+</I>&gt;<i> 
+</I>&gt;<i> //pcap_close(deviceArray[p]);
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> pcap_freealldevs(allDevs);
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i>  
+</I>&gt;<i> 
+</I>&gt;<i> santosh
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> ------------------------------------------------------------------------
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I></PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000986.html">[Winpcap-users] after 32 loops pcap_findalldevs()
+	startsreturning0 adapters. Why?
+</A></li>
+	<LI>Next message: <A HREF="000989.html">[Winpcap-users] Re: breaking out of a pcap_next_ex() loop
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#987">[ date ]</a>
+              <a href="thread.html#987">[ thread ]</a>
+              <a href="subject.html#987">[ subject ]</a>
+              <a href="author.html#987">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

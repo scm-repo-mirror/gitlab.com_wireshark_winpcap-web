@@ -1,0 +1,327 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap and Sockets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20and%20Sockets&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001775.html">
+   <LINK REL="Next"  HREF="001784.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap and Sockets</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20and%20Sockets&In-Reply-To="
+       TITLE="[Winpcap-users] Winpcap and Sockets">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed Mar 28 17:15:28 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001775.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+        <LI>Next message: <A HREF="001784.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1783">[ date ]</a>
+              <a href="thread.html#1783">[ thread ]</a>
+              <a href="subject.html#1783">[ subject ]</a>
+              <a href="author.html#1783">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Ian,
+
+I briefly tried your application (machine A) on my machine, and it worked 
+without any problem. The call to bind didn't fail. Attached you can find the 
+Visual Studio project I used (i just modified one of the samples of the 
+WpdPack). I used VC 2003 to compile it.
+
+Can you please try the attached project and see if it works?
+
+GV
+
+
+
+----- Original Message ----- 
+From: &quot;Ian Basham&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ianb at proconex.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, March 21, 2007 7:28 AM
+Subject: [Winpcap-users] Winpcap and Sockets
+
+
+&gt;<i> Here are 2 programs that demonstrate a problem I am having.
+</I>&gt;<i>
+</I>&gt;<i> In a nutshell, normally the program on Machine B can be run over and over 
+</I>&gt;<i> without any problems.  However, if the program on Machine A calls 
+</I>&gt;<i> pcap_open and pcap_close, then the program on Machine B can never 
+</I>&gt;<i> re-establish the socket, because the program on Machine A fails on the 
+</I>&gt;<i> call to bind.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> On Machine A, run this program.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> #include &quot;pcap.h&quot;
+</I>&gt;<i> #include &lt;winsock2.h&gt;
+</I>&gt;<i>
+</I>&gt;<i> /*************************************************************
+</I>&gt;<i>
+</I>&gt;<i>    Name:      hst3002
+</I>&gt;<i>
+</I>&gt;<i>    Desc:      This routine shutdowns and closes the socket.
+</I>&gt;<i>
+</I>&gt;<i>    Returns:   nothing
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> **************************************************************/
+</I>&gt;<i>
+</I>&gt;<i> void hst3002 ( SOCKET Socket ) {
+</I>&gt;<i>
+</I>&gt;<i>    int status;
+</I>&gt;<i>
+</I>&gt;<i>    status = shutdown (Socket, 2);
+</I>&gt;<i>    if (status == SOCKET_ERROR)    printf(&quot;shutdown failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>    status = closesocket (Socket);   if (status == SOCKET_ERROR) 
+</I>&gt;<i> printf(&quot;closesocket failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>    status = WSACleanup();
+</I>&gt;<i>    if (status == SOCKET_ERROR) printf(&quot;WSACleanup failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i> /*************************************************************
+</I>&gt;<i>
+</I>&gt;<i>    Name:      hst3001
+</I>&gt;<i>
+</I>&gt;<i>    Desc:      This routine:
+</I>&gt;<i>                   creates a socket
+</I>&gt;<i>                   sets up a socket name / address
+</I>&gt;<i>                   associates the address with the socket
+</I>&gt;<i>
+</I>&gt;<i>    Returns:   0 if successful.
+</I>&gt;<i>               1 if fails
+</I>&gt;<i>
+</I>&gt;<i> **************************************************************/
+</I>&gt;<i>
+</I>&gt;<i> SOCKET hst3001 (unsigned short port) {
+</I>&gt;<i>
+</I>&gt;<i>    WSADATA     Data;
+</I>&gt;<i>    SOCKADDR_IN SockAddr;
+</I>&gt;<i>    SOCKET      Socket;
+</I>&gt;<i>    SOCKADDR_IN hostSockAddr;
+</I>&gt;<i>    SOCKET      hostSocket;
+</I>&gt;<i>    int addrLen = sizeof (SOCKADDR_IN);
+</I>&gt;<i>
+</I>&gt;<i>    int status;
+</I>&gt;<i>
+</I>&gt;<i>    /* start Windows Socket dll */
+</I>&gt;<i>    status= WSAStartup (MAKEWORD(1,1), &amp;Data);
+</I>&gt;<i>    if (status != 0) {
+</I>&gt;<i>        return (SOCKET_ERROR);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    /* zero the socket address */
+</I>&gt;<i>    memset (&amp;SockAddr, 0, sizeof (SockAddr));
+</I>&gt;<i>
+</I>&gt;<i>    /* set the socket name */
+</I>&gt;<i>    SockAddr.sin_port = htons(port);
+</I>&gt;<i>    SockAddr.sin_family = AF_INET;
+</I>&gt;<i>    SockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+</I>&gt;<i>
+</I>&gt;<i>    /* create the socket */
+</I>&gt;<i>    Socket = socket(AF_INET, SOCK_STREAM, 0);
+</I>&gt;<i>    if (Socket == INVALID_SOCKET) {
+</I>&gt;<i>        printf(&quot;socket failed\n&quot;);
+</I>&gt;<i>        status = WSACleanup();
+</I>&gt;<i>        return (SOCKET_ERROR);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    /* associate the socket with the address */
+</I>&gt;<i>    status = bind(Socket, (LPSOCKADDR) &amp;SockAddr, sizeof(SockAddr));
+</I>&gt;<i>    if (status == SOCKET_ERROR) {
+</I>&gt;<i>        printf(&quot;bind failed\n&quot;);
+</I>&gt;<i>        return (SOCKET_ERROR);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    /* allow the socket to take a connection */
+</I>&gt;<i>    status = listen (Socket, 1);
+</I>&gt;<i>    if (status == SOCKET_ERROR) {
+</I>&gt;<i>        printf(&quot;listen failed\n&quot;);
+</I>&gt;<i>        return (SOCKET_ERROR);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>    /* accept a connectio request */
+</I>&gt;<i>    hostSocket= accept(Socket, (LPSOCKADDR) &amp;hostSockAddr, &amp;addrLen);
+</I>&gt;<i>    if (hostSocket == INVALID_SOCKET) {
+</I>&gt;<i>        return (SOCKET_ERROR);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    return (hostSocket);
+</I>&gt;<i>
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> void main(void)
+</I>&gt;<i> {
+</I>&gt;<i>
+</I>&gt;<i>    int     ei_mlen;                 /* message length (input)       */
+</I>&gt;<i>    int     numsnt;
+</I>&gt;<i>    unsigned short port = 44965;
+</I>&gt;<i>
+</I>&gt;<i>    unsigned char ei_imsg[200];
+</I>&gt;<i>
+</I>&gt;<i>    char errbuf[PCAP_ERRBUF_SIZE];
+</I>&gt;<i>
+</I>&gt;<i>    // you will need to put your own source here
+</I>&gt;<i>    char *src = &quot;\\Device\\NPF_{1A61C83D-0286-4DFF-BEC5-BFC85EBBC765}&quot;;
+</I>&gt;<i>
+</I>&gt;<i>    SOCKET      hostSocket;
+</I>&gt;<i>
+</I>&gt;<i>    pcap_t *hnd_pcap = NULL;
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  // if these next 2 lines are commented out,
+</I>&gt;<i> // program works as expected
+</I>&gt;<i>    hnd_pcap = pcap_open_live(src, 1514, 0, 10, errbuf);
+</I>&gt;<i>    pcap_close(hnd_pcap);
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>    hostSocket = hst3001 (port);
+</I>&gt;<i>
+</I>&gt;<i>    while (1) {
+</I>&gt;<i>
+</I>&gt;<i>        ei_mlen = recv (hostSocket, ei_imsg, 200, 0);
+</I>&gt;<i>        if ((ei_mlen == 0) || (ei_mlen == SOCKET_ERROR)) {
+</I>&gt;<i>            hst3002 ( hostSocket );
+</I>&gt;<i>            hostSocket = hst3001 (port);
+</I>&gt;<i>        }
+</I>&gt;<i>
+</I>&gt;<i>                Sleep(100);
+</I>&gt;<i>
+</I>&gt;<i>        // just echoing message back
+</I>&gt;<i>        numsnt= send(hostSocket, ei_imsg, ei_mlen, 0);
+</I>&gt;<i>        if (numsnt != ei_mlen) {
+</I>&gt;<i>            hst3002 ( hostSocket );
+</I>&gt;<i>            hostSocket = hst3001 ( port );
+</I>&gt;<i>        }
+</I>&gt;<i>    }
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> On Machine B, run this program.
+</I>&gt;<i>
+</I>&gt;<i> #include &lt;stdio.h&gt;
+</I>&gt;<i> #include &lt;windows.h&gt;
+</I>&gt;<i> #include &lt;winsock.h&gt;
+</I>&gt;<i>
+</I>&gt;<i> #define MAXBUFLEN 2048
+</I>&gt;<i>
+</I>&gt;<i> void main(void)
+</I>&gt;<i> {
+</I>&gt;<i>    unsigned short port = 44965;
+</I>&gt;<i>    unsigned long qtr;
+</I>&gt;<i>    int lenrcv;
+</I>&gt;<i>    int status;
+</I>&gt;<i>
+</I>&gt;<i>    unsigned char tbuffer [MAXBUFLEN];
+</I>&gt;<i>
+</I>&gt;<i>    struct hostent *serverHostent;
+</I>&gt;<i>   SOCKADDR_IN destSockAddr;
+</I>&gt;<i>   SOCKET destSocket;
+</I>&gt;<i>   WSADATA Data;
+</I>&gt;<i>
+</I>&gt;<i>    status = WSAStartup (MAKEWORD(1, 1), &amp;Data);
+</I>&gt;<i>    if (status != 0)    printf(&quot;WSAStartup unsuccessful\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>        // you will have to put the name of your host here
+</I>&gt;<i>    serverHostent = gethostbyname (&quot;LCNSIM&quot;);
+</I>&gt;<i>    if  (serverHostent == 0) printf(&quot;error in finding host\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>    memcpy(&amp;destSockAddr.sin_addr, serverHostent-&gt;h_addr, 
+</I>&gt;<i> serverHostent-&gt;h_length);
+</I>&gt;<i>    destSockAddr.sin_port = htons(port);
+</I>&gt;<i>    destSockAddr.sin_family = AF_INET;
+</I>&gt;<i>
+</I>&gt;<i>    destSocket = socket(AF_INET, SOCK_STREAM, 0);
+</I>&gt;<i>    if (destSocket == INVALID_SOCKET) {
+</I>&gt;<i>        printf(&quot;socket unsuccessful\n&quot;);
+</I>&gt;<i>        status = WSACleanup();
+</I>&gt;<i>        if (status == SOCKET_ERROR) printf(&quot;WSACleanup unsuccessful\n&quot;);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    status = connect (destSocket, (LPSOCKADDR) &amp;destSockAddr, 
+</I>&gt;<i> sizeof(destSockAddr));
+</I>&gt;<i>
+</I>&gt;<i>    if (status == SOCKET_ERROR) {
+</I>&gt;<i>        printf (&quot;connect failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>        status = closesocket(destSocket);
+</I>&gt;<i>        if (status == SOCKET_ERROR) printf(&quot;closesocket failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>        status = WSACleanup();
+</I>&gt;<i>        if (status == SOCKET_ERROR) printf(&quot;WSACleanup failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>    Sleep(1000);
+</I>&gt;<i>
+</I>&gt;<i>    ioctlsocket (destSocket, FIONREAD, &amp;qtr);
+</I>&gt;<i>
+</I>&gt;<i>    if (qtr &gt; 0) {
+</I>&gt;<i>        lenrcv = recv (destSocket, tbuffer, MAXBUFLEN, 0);
+</I>&gt;<i>    }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>        // normally all the messages would go here, but not needed for this 
+</I>&gt;<i> demo
+</I>&gt;<i>    Sleep(5000);
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>    status = closesocket(destSocket);
+</I>&gt;<i>    if (status == SOCKET_ERROR) printf(&quot;closesocket failed\n&quot;);
+</I>&gt;<i>
+</I>&gt;<i>    status = WSACleanup();
+</I>&gt;<i>    if (status == SOCKET_ERROR) printf(&quot;WSACleanup failed\n&quot;);
+</I>&gt;<i>       }
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: iflist.zip
+Type: application/octet-stream
+Size: 5630 bytes
+Desc: not available
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20070328/6321a5f4/iflist.obj">http://www.winpcap.org/pipermail/winpcap-users/attachments/20070328/6321a5f4/iflist.obj</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001775.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+	<LI>Next message: <A HREF="001784.html">[Winpcap-users] Winpcap and Sockets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1783">[ date ]</a>
+              <a href="thread.html#1783">[ thread ]</a>
+              <a href="subject.html#1783">[ subject ]</a>
+              <a href="author.html#1783">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

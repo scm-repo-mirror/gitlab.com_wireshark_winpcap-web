@@ -1,0 +1,161 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Which Packets Carry HTTP Info?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Which%20Packets%20Carry%20HTTP%20Info%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003660.html">
+   <LINK REL="Next"  HREF="003662.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Which Packets Carry HTTP Info?</H1>
+    <B>David Chang</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Which%20Packets%20Carry%20HTTP%20Info%3F&In-Reply-To="
+       TITLE="[Winpcap-users] Which Packets Carry HTTP Info?">dchang at fsautomation.com
+       </A><BR>
+    <I>Fri Feb 19 10:29:18 PST 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003660.html">[Winpcap-users] Which Packets Carry HTTP Info?
+</A></li>
+        <LI>Next message: <A HREF="003662.html">[Winpcap-users] How to measure web page loading response time?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3661">[ date ]</a>
+              <a href="thread.html#3661">[ thread ]</a>
+              <a href="subject.html#3661">[ subject ]</a>
+              <a href="author.html#3661">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Joe,
+
+Assuming your HTTP packets use the standard port (80), you should just be 
+able to use a filter such as &quot;tcp port 80&quot; with pcap_compile() and 
+pcap_setfilter().
+
+Here's an example from the winpcap documentation: 
+<A HREF="http://www.winpcap.org/docs/docs_411/html/group__wpcap__tut5.html">http://www.winpcap.org/docs/docs_411/html/group__wpcap__tut5.html</A>
+
+Once you get the packet, you need to re-assemble it.  That is, it could 
+arrive out of sequence so you need to decode the TCP header to reassemble 
+the data into the proper HTTP stream.  In order to do that, you need to 
+decode the IP header.  See: 
+<A HREF="http://www.networksorcery.com/enp/protocol/ip.htm.">http://www.networksorcery.com/enp/protocol/ip.htm.</A>  Lastly, there is an 
+ethernet header as well (usually 14 bytes).  Here's some C struct info that 
+I use...
+
+/*
+** Ethernet header (static size: 14 bytes)
+**
+** FOR DOCUMENTATION PURPOSES ONLY -- DO NOT USE IN CODE
+**
+*/
+struct sniff_ethernet_hdr
+{
+        u_char ether_dhost[6];  /* dest Ethernet address */
+        u_char ether_shost[6];  /* source Ethernet address */
+        u_char ether_type[2];   /* protocol (16-bit) */
+};
+
+/*
+** IPv4 header
+**
+** FOR DOCUMENTATION PURPOSES ONLY -- DO NOT USE IN CODE
+**
+*/
+struct sniff_ipv4_hdr
+{
+        u_char ip_hl;           /* version (4-bit), header length (4-bit) */
+        u_char ip_tos;          /* type of service */
+        u_char ip_len[2];       /* total length (16-bit) */
+        u_char ip_id[2];        /* identification (16-bit) */
+        u_char ip_off[2];       /* flags (3-bit), fragment offset (13-bit) 
+*/
+        u_char ip_ttl;          /* time to live */
+        u_char ip_p;            /* protocol */
+        u_char ip_sum[2];       /* checksum (16-bit) */
+        u_char ip_src[4];       /* source address (32-bit) */
+        u_char ip_dst[4];       /* destination address (32-bit) */
+};
+
+/*
+**  TCP header
+**
+** FOR DOCUMENTATION PURPOSES ONLY -- DO NOT USE IN CODE
+**
+*/
+struct sniff_tcp_hdr
+{
+        u_char th_sport[2];     /* source port (16-bit) */
+        u_char th_dport[2];     /* destination port (16-bit) */
+        u_char th_seq[4];       /* sequence number (32-bit) */
+        u_char th_ack[4];       /* acknowledgement number (32-bit) */
+        u_char th_off;          /* data offset (4-bit) + 4bits unused */
+        u_char th_flags;        /* 2 bits unused + 6-bit control flags */
+        u_char th_win[2];       /* window (16-bit) */
+        u_char th_sum[2];       /* checksum (16-bit) */
+        u_char th_urp[2];       /* urgent pointer (16-bit) */
+};
+
+DC
+
+----- Original Message ----- 
+From: &quot;Joe Merchant&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">joemerchant at gmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, February 19, 2010 7:16 AM
+Subject: [Winpcap-users] Which Packets Carry HTTP Info?
+
+
+&gt;<i> I've been reviewing packet info, winpcap, and other related stuff.
+</I>&gt;<i> I'm overloaded and a bit confused.
+</I>&gt;<i> I need to sniff all http traffic.If a user visits a web page, I need
+</I>&gt;<i> to sniff that page's html.
+</I>&gt;<i> I've got something very basic that works on one windows xp computer.
+</I>&gt;<i> I need it to work on windows xp,vista, win7.
+</I>&gt;<i> I need it to work if a user is on a network, a wireless connection, a
+</I>&gt;<i> home broadband connection.  Basically, if a user visits a web page on
+</I>&gt;<i> their pc, i need that page's details.
+</I>&gt;<i> That being said, from sample code I've reviewed on the net, I've seen
+</I>&gt;<i> all types of packet types (tcp, pdp, 802.11, ARP, etc.).  The sample I
+</I>&gt;<i> have running is getting http details from tcp packets.  Enter my
+</I>&gt;<i> confusion.  Do certain packet types carry http details?  So do I have
+</I>&gt;<i> to check for valid http packets within 802.11 packets, arp packets,
+</I>&gt;<i> etc?  At first I thought it was only tcp packets but the more I read,
+</I>&gt;<i> the more I'm confused.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003660.html">[Winpcap-users] Which Packets Carry HTTP Info?
+</A></li>
+	<LI>Next message: <A HREF="003662.html">[Winpcap-users] How to measure web page loading response time?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3661">[ date ]</a>
+              <a href="thread.html#3661">[ thread ]</a>
+              <a href="subject.html#3661">[ subject ]</a>
+              <a href="author.html#3661">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

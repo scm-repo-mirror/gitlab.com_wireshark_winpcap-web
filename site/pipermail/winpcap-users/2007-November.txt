@@ -1,0 +1,3192 @@
+From marina.peixe at terra.com.br  Wed Nov  7 05:01:09 2007
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Wed Nov  7 05:01:16 2007
+Subject: [Winpcap-users] pcap_next_ex is not updating the pointer to
+	pcap_pkthdr structure
+Message-ID: <012d01c820fb$36aa9c10$01fea8c0@home>
+
+Hello,
+
+Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+Looking for a solution, I found this strange behavior:
+
+  struct pcap_pkthdr* Header;
+  const u_char* Data;
+  while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+  
+In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+Could someone help me?
+ 
+thanks,
+ 
+Renato....
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071107/14089bc9/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Nov  7 16:14:00 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov  7 16:14:17 2007
+Subject: [Winpcap-users] pcap_next_ex is not updating the pointer
+	topcap_pkthdr structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home>
+Message-ID: <010301c82159$34fa3d40$1a4da8c0@NELSON2>
+
+This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+Which specific adapter are you capturing from?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, November 06, 2007 9:01 PM
+  Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+  Hello,
+
+  Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+  Looking for a solution, I found this strange behavior:
+
+    struct pcap_pkthdr* Header;
+    const u_char* Data;
+    while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+    
+  In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+  Could someone help me?
+   
+  thanks,
+   
+  Renato....
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071107/ca85690f/attachment.htm
+From marina.peixe at terra.com.br  Thu Nov  8 00:14:07 2007
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Thu Nov  8 00:14:16 2007
+Subject: [Winpcap-users] pcap_next_ex is not updating the
+	pointertopcap_pkthdr structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home>
+	<010301c82159$34fa3d40$1a4da8c0@NELSON2>
+Message-ID: <004a01c8219c$4835a870$01fea8c0@home>
+
+GV,
+
+It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+Thanks,
+
+Renato.
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 07, 2007 2:14 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+  This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+  Which specific adapter are you capturing from?
+
+  Have a nice day
+  GV
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users@winpcap.org 
+    Sent: Tuesday, November 06, 2007 9:01 PM
+    Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+    Hello,
+
+    Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+    Looking for a solution, I found this strange behavior:
+
+      struct pcap_pkthdr* Header;
+      const u_char* Data;
+      while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+      
+    In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+    Could someone help me?
+     
+    thanks,
+     
+    Renato....
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/53085d0d/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Nov  8 00:36:14 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Nov  8 00:36:35 2007
+Subject: [Winpcap-users] pcap_next_ex is not updating
+	thepointertopcap_pkthdr structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home><010301c82159$34fa3d40$1a4da8c0@NELSON2>
+	<004a01c8219c$4835a870$01fea8c0@home>
+Message-ID: <04a801c8219f$5e95ee60$1a4da8c0@NELSON2>
+
+Yes, you definitely need to copy both the packet and the header returned by pcap_next_ex(). The header and the data pointer returned by pcap_next_ex() are valid up to the next call to pcap_next_ex() or pcap_close(), whatever comes first.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 07, 2007 4:14 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex is not updating thepointertopcap_pkthdr structure
+
+
+  GV,
+
+  It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+  So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+  Thanks,
+
+  Renato.
+
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users@winpcap.org 
+    Sent: Wednesday, November 07, 2007 2:14 PM
+    Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+    This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+    Which specific adapter are you capturing from?
+
+    Have a nice day
+    GV
+      ----- Original Message ----- 
+      From: Renato Ara?jo Ferreira 
+      To: winpcap-users@winpcap.org 
+      Sent: Tuesday, November 06, 2007 9:01 PM
+      Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+      Hello,
+
+      Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+      Looking for a solution, I found this strange behavior:
+
+        struct pcap_pkthdr* Header;
+        const u_char* Data;
+        while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+        
+      In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+      Could someone help me?
+       
+      thanks,
+       
+      Renato....
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/4acddff4/attachment.htm
+From marina.peixe at terra.com.br  Thu Nov  8 01:19:29 2007
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Thu Nov  8 01:19:44 2007
+Subject: [Winpcap-users] pcap_next_ex is not
+	updatingthepointertopcap_pkthdr structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home><010301c82159$34fa3d40$1a4da8c0@NELSON2><004a01c8219c$4835a870$01fea8c0@home>
+	<04a801c8219f$5e95ee60$1a4da8c0@NELSON2>
+Message-ID: <002a01c821a5$6a3619b0$01fea8c0@home>
+
+GV,
+
+I already changed the code.
+
+
+Before:
+
+=================================================================================
+ struct Packet
+ {
+  struct pcap_pkthdr* Header;
+  const u_char* Data;
+ };
+
+ ...
+
+ while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+ {
+   ...
+ 
+  objPacket = new Packet();
+  objPacket->Header = Header;
+  objPacket->Data = Data;
+  objCapturer->add(objPacket);
+  
+  ...
+ }
+=================================================================================
+
+
+Now:
+
+=================================================================================
+ struct Packet
+ {
+  struct timeval Timestamp;
+  bpf_u_int32 Length;
+  const u_char* Data;
+ };
+
+  ...
+
+ while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+ {
+   ...
+ 
+  objPacket = new Packet();
+  objPacket->Timestamp.tv_sec = Header->ts.tv_sec;
+  objPacket->Timestamp.tv_usec = Header->ts.tv_usec;
+  objPacket->Length = Header->len;
+  objPacket->Data = Data;
+  objCapturer->add(objPacket);
+  
+  ...
+ }
+=================================================================================
+ 
+
+Now all appear to be working properly.
+
+
+Are you sure about copying the data array too? This array aren?t malloc'ed again in each call of pcap_next_ex()? I think so, because their address are always changing.
+
+
+Thanks,
+
+Renato...
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 07, 2007 10:36 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex is not updatingthepointertopcap_pkthdr structure
+
+
+  Yes, you definitely need to copy both the packet and the header returned by pcap_next_ex(). The header and the data pointer returned by pcap_next_ex() are valid up to the next call to pcap_next_ex() or pcap_close(), whatever comes first.
+
+  Have a nice day
+  GV
+
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users@winpcap.org 
+    Sent: Wednesday, November 07, 2007 4:14 PM
+    Subject: Re: [Winpcap-users] pcap_next_ex is not updating thepointertopcap_pkthdr structure
+
+
+    GV,
+
+    It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+    So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+    Thanks,
+
+    Renato.
+
+      ----- Original Message ----- 
+      From: Gianluca Varenni 
+      To: winpcap-users@winpcap.org 
+      Sent: Wednesday, November 07, 2007 2:14 PM
+      Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+      This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+      Which specific adapter are you capturing from?
+
+      Have a nice day
+      GV
+        ----- Original Message ----- 
+        From: Renato Ara?jo Ferreira 
+        To: winpcap-users@winpcap.org 
+        Sent: Tuesday, November 06, 2007 9:01 PM
+        Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+        Hello,
+
+        Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+        Looking for a solution, I found this strange behavior:
+
+          struct pcap_pkthdr* Header;
+          const u_char* Data;
+          while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+          
+        In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+        Could someone help me?
+         
+        thanks,
+         
+        Renato....
+
+
+
+------------------------------------------------------------------------
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users@winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/faa0fa49/attachment-0001.htm
+From marina.peixe at terra.com.br  Thu Nov  8 02:39:38 2007
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Thu Nov  8 02:39:48 2007
+Subject: [Winpcap-users] pcap_next_ex is
+	notupdatingthepointertopcap_pkthdr structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home><010301c82159$34fa3d40$1a4da8c0@NELSON2><004a01c8219c$4835a870$01fea8c0@home><04a801c8219f$5e95ee60$1a4da8c0@NELSON2>
+	<002a01c821a5$6a3619b0$01fea8c0@home>
+Message-ID: <000e01c821b0$9b8981e0$01fea8c0@home>
+
+OK, GV!! You were right (as usually)....
+
+Now I?m copying all the data:
+
+
+  objPacket = new Packet();
+  objPacket->Timestamp.tv_sec = Header->ts.tv_sec;
+  objPacket->Timestamp.tv_usec = Header->ts.tv_usec;
+  objPacket->Length = Header->len;
+  objPacket->Data = (u_char*) malloc(objPacket->Length);
+  memcpy_s((void*)objPacket->Data,objPacket->Length,Data,objPacket->Length);
+  objCapturer->add(objPacket);
+
+
+Is there any problem yet?
+
+
+Thanks,
+
+Renato...
+
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 07, 2007 11:19 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex is notupdatingthepointertopcap_pkthdr structure
+
+
+  GV,
+
+  I already changed the code.
+
+
+  Before:
+
+  =================================================================================
+   struct Packet
+   {
+    struct pcap_pkthdr* Header;
+    const u_char* Data;
+   };
+
+   ...
+
+   while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+   {
+     ...
+   
+    objPacket = new Packet();
+    objPacket->Header = Header;
+    objPacket->Data = Data;
+    objCapturer->add(objPacket);
+    
+    ...
+   }
+  =================================================================================
+
+
+  Now:
+
+  =================================================================================
+   struct Packet
+   {
+    struct timeval Timestamp;
+    bpf_u_int32 Length;
+    const u_char* Data;
+   };
+
+    ...
+
+   while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+   {
+     ...
+   
+    objPacket = new Packet();
+    objPacket->Timestamp.tv_sec = Header->ts.tv_sec;
+    objPacket->Timestamp.tv_usec = Header->ts.tv_usec;
+    objPacket->Length = Header->len;
+    objPacket->Data = Data;
+    objCapturer->add(objPacket);
+    
+    ...
+   }
+  =================================================================================
+   
+
+  Now all appear to be working properly.
+
+
+  Are you sure about copying the data array too? This array aren?t malloc'ed again in each call of pcap_next_ex()? I think so, because their address are always changing.
+
+
+  Thanks,
+
+  Renato...
+
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users@winpcap.org 
+    Sent: Wednesday, November 07, 2007 10:36 PM
+    Subject: Re: [Winpcap-users] pcap_next_ex is not updatingthepointertopcap_pkthdr structure
+
+
+    Yes, you definitely need to copy both the packet and the header returned by pcap_next_ex(). The header and the data pointer returned by pcap_next_ex() are valid up to the next call to pcap_next_ex() or pcap_close(), whatever comes first.
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: Renato Ara?jo Ferreira 
+      To: winpcap-users@winpcap.org 
+      Sent: Wednesday, November 07, 2007 4:14 PM
+      Subject: Re: [Winpcap-users] pcap_next_ex is not updating thepointertopcap_pkthdr structure
+
+
+      GV,
+
+      It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+      So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+      Thanks,
+
+      Renato.
+
+        ----- Original Message ----- 
+        From: Gianluca Varenni 
+        To: winpcap-users@winpcap.org 
+        Sent: Wednesday, November 07, 2007 2:14 PM
+        Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+        This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+        Which specific adapter are you capturing from?
+
+        Have a nice day
+        GV
+          ----- Original Message ----- 
+          From: Renato Ara?jo Ferreira 
+          To: winpcap-users@winpcap.org 
+          Sent: Tuesday, November 06, 2007 9:01 PM
+          Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+          Hello,
+
+          Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+          Looking for a solution, I found this strange behavior:
+
+            struct pcap_pkthdr* Header;
+            const u_char* Data;
+            while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+            
+          In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+          Could someone help me?
+           
+          thanks,
+           
+          Renato....
+
+
+
+----------------------------------------------------------------------
+
+
+          _______________________________________________
+          Winpcap-users mailing list
+          Winpcap-users@winpcap.org
+          https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users@winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/a9408258/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Nov  8 16:13:28 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Nov  8 16:13:53 2007
+Subject: [Winpcap-users] pcap_next_ex isnotupdatingthepointertopcap_pkthdr
+	structure
+References: <012d01c820fb$36aa9c10$01fea8c0@home><010301c82159$34fa3d40$1a4da8c0@NELSON2><004a01c8219c$4835a870$01fea8c0@home><04a801c8219f$5e95ee60$1a4da8c0@NELSON2><002a01c821a5$6a3619b0$01fea8c0@home>
+	<000e01c821b0$9b8981e0$01fea8c0@home>
+Message-ID: <06f101c82222$4d33c510$1a4da8c0@NELSON2>
+
+----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 07, 2007 6:39 PM
+  Subject: Re: [Winpcap-users] pcap_next_ex isnotupdatingthepointertopcap_pkthdr structure
+
+
+  OK, GV!! You were right (as usually)....
+
+  Now I?m copying all the data:
+
+
+    objPacket = new Packet();
+    objPacket->Timestamp.tv_sec = Header->ts.tv_sec;
+    objPacket->Timestamp.tv_usec = Header->ts.tv_usec;
+    objPacket->Length = Header->len;
+    objPacket->Data = (u_char*) malloc(objPacket->Length);
+    memcpy_s((void*)objPacket->Data,objPacket->Length,Data,objPacket->Length);
+    objCapturer->add(objPacket);
+
+  Is there any problem yet?
+
+No. That code should work. Be careful at calling malloc() for every packet you receive. Under heavy network traffic, calling malloc() for every packet could kill your application (as a matter of facts, malloc is slow). A better way to do that is preallocating the buffers for the packets (e.g. with the maximum packet size on your link layer). 
+
+Have a nice day
+GV
+
+
+  Thanks,
+
+  Renato...
+
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users@winpcap.org 
+    Sent: Wednesday, November 07, 2007 11:19 PM
+    Subject: Re: [Winpcap-users] pcap_next_ex is notupdatingthepointertopcap_pkthdr structure
+
+
+    GV,
+
+    I already changed the code.
+
+
+    Before:
+
+    =================================================================================
+     struct Packet
+     {
+      struct pcap_pkthdr* Header;
+      const u_char* Data;
+     };
+
+     ...
+
+     while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+     {
+       ...
+     
+      objPacket = new Packet();
+      objPacket->Header = Header;
+      objPacket->Data = Data;
+      objCapturer->add(objPacket);
+      
+      ...
+     }
+    =================================================================================
+
+
+    Now:
+
+    =================================================================================
+     struct Packet
+     {
+      struct timeval Timestamp;
+      bpf_u_int32 Length;
+      const u_char* Data;
+     };
+
+      ...
+
+     while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+     {
+       ...
+     
+      objPacket = new Packet();
+      objPacket->Timestamp.tv_sec = Header->ts.tv_sec;
+      objPacket->Timestamp.tv_usec = Header->ts.tv_usec;
+      objPacket->Length = Header->len;
+      objPacket->Data = Data;
+      objCapturer->add(objPacket);
+      
+      ...
+     }
+    =================================================================================
+     
+
+    Now all appear to be working properly.
+
+
+    Are you sure about copying the data array too? This array aren?t malloc'ed again in each call of pcap_next_ex()? I think so, because their address are always changing.
+
+
+    Thanks,
+
+    Renato...
+
+      ----- Original Message ----- 
+      From: Gianluca Varenni 
+      To: winpcap-users@winpcap.org 
+      Sent: Wednesday, November 07, 2007 10:36 PM
+      Subject: Re: [Winpcap-users] pcap_next_ex is not updatingthepointertopcap_pkthdr structure
+
+
+      Yes, you definitely need to copy both the packet and the header returned by pcap_next_ex(). The header and the data pointer returned by pcap_next_ex() are valid up to the next call to pcap_next_ex() or pcap_close(), whatever comes first.
+
+      Have a nice day
+      GV
+
+        ----- Original Message ----- 
+        From: Renato Ara?jo Ferreira 
+        To: winpcap-users@winpcap.org 
+        Sent: Wednesday, November 07, 2007 4:14 PM
+        Subject: Re: [Winpcap-users] pcap_next_ex is not updating thepointertopcap_pkthdr structure
+
+
+        GV,
+
+        It's the problem. I'm using a thread that put each packet in a queue while another thread process their data.
+
+        So I think that I need to copy the content of 'len' and 'ts' members before putting in the queue, instead of using the 'header' structure directly.
+
+        Thanks,
+
+        Renato.
+
+          ----- Original Message ----- 
+          From: Gianluca Varenni 
+          To: winpcap-users@winpcap.org 
+          Sent: Wednesday, November 07, 2007 2:14 PM
+          Subject: Re: [Winpcap-users] pcap_next_ex is not updating the pointertopcap_pkthdr structure
+
+
+          This is normal. pcap_next_ex() reuses an internal field of the pcap_t handle to return Header. And this gets rewritten for every packet.
+
+          Which specific adapter are you capturing from?
+
+          Have a nice day
+          GV
+            ----- Original Message ----- 
+            From: Renato Ara?jo Ferreira 
+            To: winpcap-users@winpcap.org 
+            Sent: Tuesday, November 06, 2007 9:01 PM
+            Subject: [Winpcap-users] pcap_next_ex is not updating the pointer topcap_pkthdr structure
+
+
+            Hello,
+
+            Im using 'pcap_next_ex()' to receive the packets in a loop, but i found a problem. A lot of packets appeared to be the same length and timestamp, but Im sure that that value was wrong, confirmed in wireshark (great tool).
+
+            Looking for a solution, I found this strange behavior:
+
+              struct pcap_pkthdr* Header;
+              const u_char* Data;
+              while( (Results = pcap_next_ex( PcapHandler, &Header, &Data)) >= 0 )
+              
+            In the code above, I can see in the debug mode that 'Data' pointer address are updated all the time, while 'Header' return a repeated address value many times. 'Header' pointer are updated only some times.
+
+            Could someone help me?
+             
+            thanks,
+             
+            Renato....
+
+
+
+--------------------------------------------------------------------
+
+
+            _______________________________________________
+            Winpcap-users mailing list
+            Winpcap-users@winpcap.org
+            https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------
+
+
+          _______________________________________________
+          Winpcap-users mailing list
+          Winpcap-users@winpcap.org
+          https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users@winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071108/8af66fba/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Nov  9 17:46:41 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Nov  9 17:47:07 2007
+Subject: [Winpcap-users] [ANNOUNCE] WinPcap 4.0.2 has been released
+Message-ID: <0e2601c822f8$7c960760$1a4da8c0@NELSON2>
+
+As of today, WinPcap 4.0.2 is available in the download section of the
+WinPcap website, http://www.winpcap.org/install/ .
+ 
+This maintenance release addresses a security vulnerability reported 
+by the iDefense Labs in a soon-to-be-released advisory. 
+Full details can be found in the change log attached at the end of 
+this message. 
+
+Gianluca Varenni
+WinPcap Team
+
+
+
+Changelog from WinPcap 4.0.1
+============================
+
+- Disabled support for monitor mode (also called TME, Table Management
+  Extensions) in the driver. This module suffers from several security
+  vulnerabilities that could result in BSODs or privilege escalation 
+  attacks. This fix addresses a security vulnerability reported by the
+  iDefense Labs. 
+  
+- Bug fixing:
+  * Added a missing NULL pointer check in pcap_open() 
+  * Fixed a misplaced #ifdef WIN32 directive in pcap_open(). 
+  * Fixed a bug in the send routine of the driver that could cause a 
+    crash under low resources conditions. 
+  * Fixed a bug in the installer causing a mis-detection of a previous
+    WinPcap installation 
+  * Minor cleanup of some #define directives in the driver (to disable
+    the TME extensions).
+
+=========
+
+
+
+
+  
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 2815 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20071109/3ca6f34a/smime.bin
+From farhanhbk at hotmail.com  Tue Nov 13 19:29:07 2007
+From: farhanhbk at hotmail.com (*farhan Khan*)
+Date: Tue Nov 13 19:29:20 2007
+Subject: [Winpcap-users] how to auto detect the interface
+Message-ID: <BAY143-W452462A9AD37388DF204AFBC800@phx.gbl>
+
+
+hi,
+i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+ 
+ 
+Regards
+Farhan
+_________________________________________________________________
+Windows Live Hotmail and Microsoft Office Outlook ? together at last. ?Get it now.
+http://office.microsoft.com/en-us/outlook/HA102225181033.aspx?pid=CL100626971033
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/6c093f8a/attachment.htm
+From dchang at fsautomation.com  Tue Nov 13 22:22:56 2007
+From: dchang at fsautomation.com (David Chang)
+Date: Tue Nov 13 22:23:03 2007
+Subject: [Winpcap-users] how to auto detect the interface
+References: <BAY143-W452462A9AD37388DF204AFBC800@phx.gbl>
+Message-ID: <02ae01c82643$bdef9ac0$6b36a8c0@ace>
+
+Farhan,
+
+Are you asking how to translate a single IP address to a particular NIC?  Or, do you actually need to sample the packet stream because you have some kind of SPAN/mirror port on a switch?
+
+By the way, which O.S. are you writing this application for?
+
+DC
+
+----- Original Message ----- 
+  From: *farhan Khan* 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, November 13, 2007 11:29 AM
+  Subject: [Winpcap-users] how to auto detect the interface
+
+
+  hi,
+  i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+   
+   
+  Regards
+  Farhan
+
+
+------------------------------------------------------------------------------
+  Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/d4053d15/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Nov 13 22:46:57 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov 13 22:47:19 2007
+Subject: [Winpcap-users] how to auto detect the interface
+References: <BAY143-W452462A9AD37388DF204AFBC800@phx.gbl>
+Message-ID: <070901c82647$18df25b0$1a4da8c0@NELSON2>
+
+You will need some heuristics to do that. If what you are interested in is IP traffic, I would probably list the adapters with their associated IP addresses. In the simple case (a machine with just one wired or wireless connection), you will get two (or three) adapters and only one of them will have a (valid) IP address associated to the adapter. And you will pick that one.
+Things get much more complicated if
+1. the machine has more than one adapter
+2. (a special case of 1.) the machine has a wired and a wireless adapter (all the modern laptops have both), and the user switches often between the adapters (or use both of them at the same time). In this case you will need to capture from both the adapters.
+
+Hope it helps
+GV
+  ----- Original Message ----- 
+  From: *farhan Khan* 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, November 13, 2007 11:29 AM
+  Subject: [Winpcap-users] how to auto detect the interface
+
+
+  hi,
+  i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+   
+   
+  Regards
+  Farhan
+
+
+------------------------------------------------------------------------------
+  Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/227ed133/attachment.htm
+From Livhu.Tshisikule at vodacom.co.za  Wed Nov 14 12:55:14 2007
+From: Livhu.Tshisikule at vodacom.co.za (Livhu Samuel Tshisikule)
+Date: Wed Nov 14 13:01:19 2007
+Subject: [Winpcap-users] Multi modems capture
+Message-ID: <2ED5EB62E6D0EC4D911C68EFB0F1452001D5D4A3@zablv02101.vodacom.corp>
+
+Hi,
+
+I am new to winpcap, I have a machine with 4 wireless modems. Currently I am not able to see separate packets on each modem. Using wireshark I see the same traffic on all the modems although it shows me different IP addresses for the each devices.
+
+How do I capture the traffic on each device?
+
+OS Windows XP
+Winpcap 4.0.1
+
+Regards
+Livhu
+
+“This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp "
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071114/f45cb0af/attachment.htm
+From farhanhbk at hotmail.com  Wed Nov 14 13:03:20 2007
+From: farhanhbk at hotmail.com (*farhan Khan*)
+Date: Wed Nov 14 13:03:33 2007
+Subject: [Winpcap-users] RE: Winpcap-users Digest, Vol 32, Issue 6
+In-Reply-To: <200711141200.lAEC0onW090747@staphna2.securesites.net>
+References: <200711141200.lAEC0onW090747@staphna2.securesites.net>
+Message-ID: <BAY143-W2822CC8A6D01898C875ACABC810@phx.gbl>
+
+
+Thanks for your replies guys , but the problem is still remain. Suppose if i create an application which work in background to capture only URLS.Then  i dont want my client to select the adapter by himself , 70% of commercial users are not technichal so instead of telling them to select their approperiate adapter for capturing packets seems not OK with my specifications. Plus i cant run two modules of winpcap on a system if i will do that then suppose a person has 3 adapter one genric dilaup, other twos are LAN  ethernet and WAN then it became like 3 threads which will work on all of these adapters to capture the TCP IP data, while one of them will be working. So thats why i want that application to detect itself that which adapter is currently perfect to catch the data. Hope you guys got the idea of it now??
+ 
+Also my OS is winxp
+ 
+> Date: Wed, 14 Nov 2007 12:00:55 +0000> From: winpcap-users-request@winpcap.org> Subject: Winpcap-users Digest, Vol 32, Issue 6> To: winpcap-users@winpcap.org> > Send Winpcap-users mailing list submissions to> winpcap-users@winpcap.org> > To subscribe or unsubscribe via the World Wide Web, visit> https://www.winpcap.org/mailman/listinfo/winpcap-users> or, via email, send a message with subject or body 'help' to> winpcap-users-request@winpcap.org> > You can reach the person managing the list at> winpcap-users-owner@winpcap.org> > When replying, please edit your Subject line so it is more specific> than "Re: Contents of Winpcap-users digest..."> > > Today's Topics:> > 1. how to auto detect the interface (*farhan Khan*)> 2. Re: how to auto detect the interface (David Chang)> 3. Re: how to auto detect the interface (Gianluca Varenni)> > > ----------------------------------------------------------------------> > Message: 1> Date: Tue, 13 Nov 2007 19:29:07 +0000> From: *farhan Khan* <farhanhbk@hotmail.com>> Subject: [Winpcap-users] how to auto detect the interface> To: <winpcap-users@winpcap.org>> Message-ID: <BAY143-W452462A9AD37388DF204AFBC800@phx.gbl>> Content-Type: text/plain; charset="windows-1252"> > > hi,> i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???> > > Regards> Farhan> _________________________________________________________________> Windows Live Hotmail and Microsoft Office Outlook ? together at last.  Get it now.> http://office.microsoft.com/en-us/outlook/HA102225181033.aspx?pid=CL100626971033> -------------- next part --------------> An HTML attachment was scrubbed...> URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/6c093f8a/attachment-0001.htm> > ------------------------------> > Message: 2> Date: Tue, 13 Nov 2007 14:22:56 -0800> From: "David Chang" <dchang@fsautomation.com>> Subject: Re: [Winpcap-users] how to auto detect the interface> To: <winpcap-users@winpcap.org>> Message-ID: <02ae01c82643$bdef9ac0$6b36a8c0@ace>> Content-Type: text/plain; charset="windows-1252"> > Farhan,> > Are you asking how to translate a single IP address to a particular NIC? Or, do you actually need to sample the packet stream because you have some kind of SPAN/mirror port on a switch?> > By the way, which O.S. are you writing this application for?> > DC> > ----- Original Message ----- > From: *farhan Khan* > To: winpcap-users@winpcap.org > Sent: Tuesday, November 13, 2007 11:29 AM> Subject: [Winpcap-users] how to auto detect the interface> > > hi,> i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???> > > Regards> Farhan> > > ------------------------------------------------------------------------------> Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! > > > ------------------------------------------------------------------------------> > > _______________________________________________> Winpcap-users mailing list> Winpcap-users@winpcap.org> https://www.winpcap.org/mailman/listinfo/winpcap-users> -------------- next part --------------> An HTML attachment was scrubbed...> URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/d4053d15/attachment-0001.htm> > ------------------------------> > Message: 3> Date: Tue, 13 Nov 2007 14:46:57 -0800> From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>> Subject: Re: [Winpcap-users] how to auto detect the interface> To: <winpcap-users@winpcap.org>> Message-ID: <070901c82647$18df25b0$1a4da8c0@NELSON2>> Content-Type: text/plain; charset="windows-1252"> > You will need some heuristics to do that. If what you are interested in is IP traffic, I would probably list the adapters with their associated IP addresses. In the simple case (a machine with just one wired or wireless connection), you will get two (or three) adapters and only one of them will have a (valid) IP address associated to the adapter. And you will pick that one.> Things get much more complicated if> 1. the machine has more than one adapter> 2. (a special case of 1.) the machine has a wired and a wireless adapter (all the modern laptops have both), and the user switches often between the adapters (or use both of them at the same time). In this case you will need to capture from both the adapters.> > Hope it helps> GV> ----- Original Message ----- > From: *farhan Khan* > To: winpcap-users@winpcap.org > Sent: Tuesday, November 13, 2007 11:29 AM> Subject: [Winpcap-users] how to auto detect the interface> > > hi,> i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???> > > Regards> Farhan> > > ------------------------------------------------------------------------------> Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! > > > ------------------------------------------------------------------------------> > > _______________________________________________> Winpcap-users mailing list> Winpcap-users@winpcap.org> https://www.winpcap.org/mailman/listinfo/winpcap-users> -------------- next part --------------> An HTML attachment was scrubbed...> URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/227ed133/attachment-0001.htm> > ------------------------------> > _______________________________________________> Winpcap-users mailing list> Winpcap-users@winpcap.org> https://www.winpcap.org/mailman/listinfo/winpcap-users> > > End of Winpcap-users Digest, Vol 32, Issue 6> ********************************************
+_________________________________________________________________
+Boo!?Scare away worms, viruses and so much more! Try Windows Live OneCare!
+http://onecare.live.com/standard/en-us/purchase/trial.aspx?s_cid=wl_hotmailnews
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071114/3d1f6564/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Nov 14 16:47:20 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 14 16:47:42 2007
+Subject: [Winpcap-users] RE: Winpcap-users Digest, Vol 32, Issue 6
+References: <200711141200.lAEC0onW090747@staphna2.securesites.net>
+	<BAY143-W2822CC8A6D01898C875ACABC810@phx.gbl>
+Message-ID: <011001c826de$061c6ae0$1a4da8c0@NELSON2>
+
+There's no direct way to do that, because there's no "perfect" interface on which all your traffic goes through. In case of IP traffic, for example, the TCP/IP protocol stack decides the best interface to use to send the traffic. In the simple case (one adapter), just list the adapters and pick the one with an IP address associated with it. In the worst case, you will need to sniff from all the interfaces. I simply don't understand the problem of having a thread that is sitting there capturing on an adapter that doesn't receive any traffic. 
+
+Hope this helps
+GV
+
+PS: please do *not* reply to the digest messages. Either reply to the original messages or at least change the subject of your email to match the one of the original message you are replying to.
+
+  ----- Original Message ----- 
+  From: *farhan Khan* 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, November 14, 2007 5:03 AM
+  Subject: [Winpcap-users] RE: Winpcap-users Digest, Vol 32, Issue 6
+
+
+
+  Thanks for your replies guys , but the problem is still remain. Suppose if i create an application which work in background to capture only URLS.Then  i dont want my client to select the adapter by himself , 70% of commercial users are not technichal so instead of telling them to select their approperiate adapter for capturing packets seems not OK with my specifications. Plus i cant run two modules of winpcap on a system if i will do that then suppose a person has 3 adapter one genric dilaup, other twos are LAN  ethernet and WAN then it became like 3 threads which will work on all of these adapters to capture the TCP IP data, while one of them will be working. So thats why i want that application to detect itself that which adapter is currently perfect to catch the data. Hope you guys got the idea of it now??
+   
+  Also my OS is winxp
+   
+
+  > Date: Wed, 14 Nov 2007 12:00:55 +0000
+  > From: winpcap-users-request@winpcap.org
+  > Subject: Winpcap-users Digest, Vol 32, Issue 6
+  > To: winpcap-users@winpcap.org
+  > 
+  > Send Winpcap-users mailing list submissions to
+  > winpcap-users@winpcap.org
+  > 
+  > To subscribe or unsubscribe via the World Wide Web, visit
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  > or, via email, send a message with subject or body 'help' to
+  > winpcap-users-request@winpcap.org
+  > 
+  > You can reach the person managing the list at
+  > winpcap-users-owner@winpcap.org
+  > 
+  > When replying, please edit your Subject line so it is more specific
+  > than "Re: Contents of Winpcap-users digest..."
+  > 
+  > 
+  > Today's Topics:
+  > 
+  > 1. how to auto detect the interface (*farhan Khan*)
+  > 2. Re: how to auto detect the interface (David Chang)
+  > 3. Re: how to auto detect the interface (Gianluca Varenni)
+  > 
+  > 
+  > ----------------------------------------------------------------------
+  > 
+  > Message: 1
+  > Date: Tue, 13 Nov 2007 19:29:07 +0000
+  > From: *farhan Khan* <farhanhbk@hotmail.com>
+  > Subject: [Winpcap-users] how to auto detect the interface
+  > To: <winpcap-users@winpcap.org>
+  > Message-ID: <BAY143-W452462A9AD37388DF204AFBC800@phx.gbl>
+  > Content-Type: text/plain; charset="windows-1252"
+  > 
+  > 
+  > hi,
+  > i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+  > 
+  > 
+  > Regards
+  > Farhan
+  > _________________________________________________________________
+  > Windows Live Hotmail and Microsoft Office Outlook ? together at last.  Get it now.
+  > http://office.microsoft.com/en-us/outlook/HA102225181033.aspx?pid=CL100626971033
+  > -------------- next part --------------
+  > An HTML attachment was scrubbed...
+  > URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/6c093f8a/attachment-0001.htm
+  > 
+  > ------------------------------
+  > 
+  > Message: 2
+  > Date: Tue, 13 Nov 2007 14:22:56 -0800
+  > From: "David Chang" <dchang@fsautomation.com>
+  > Subject: Re: [Winpcap-users] how to auto detect the interface
+  > To: <winpcap-users@winpcap.org>
+  > Message-ID: <02ae01c82643$bdef9ac0$6b36a8c0@ace>
+  > Content-Type: text/plain; charset="windows-1252"
+  > 
+  > Farhan,
+  > 
+  > Are you asking how to translate a single IP address to a particular NIC? Or, do you actually need to sample the packet stream because you have some kind of SPAN/mirror port on a switch?
+  > 
+  > By the way, which O.S. are you writing this application for?
+  > 
+  > DC
+  > 
+  > ----- Original Message ----- 
+  > From: *farhan Khan* 
+  > To: winpcap-users@winpcap.org 
+  > Sent: Tuesday, November 13, 2007 11:29 AM
+  > Subject: [Winpcap-users] how to auto detect the interface
+  > 
+  > 
+  > hi,
+  > i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+  > 
+  > 
+  > Regards
+  > Farhan
+  > 
+  > 
+  > ------------------------------------------------------------------------------
+  > Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! 
+  > 
+  > 
+  > ------------------------------------------------------------------------------
+  > 
+  > 
+  > _______________________________________________
+  > Winpcap-users mailing list
+  > Winpcap-users@winpcap.org
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  > -------------- next part --------------
+  > An HTML attachment was scrubbed...
+  > URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/d4053d15/attachment-0001.htm
+  > 
+  > ------------------------------
+  > 
+  > Message: 3
+  > Date: Tue, 13 Nov 2007 14:46:57 -0800
+  > From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+  > Subject: Re: [Winpcap-users] how to auto detect the interface
+  > To: <winpcap-users@winpcap.org>
+  > Message-ID: <070901c82647$18df25b0$1a4da8c0@NELSON2>
+  > Content-Type: text/plain; charset="windows-1252"
+  > 
+  > You will need some heuristics to do that. If what you are interested in is IP traffic, I would probably list the adapters with their associated IP addresses. In the simple case (a machine with just one wired or wireless connection), you will get two (or three) adapters and only one of them will have a (valid) IP address associated to the adapter. And you will pick that one.
+  > Things get much more complicated if
+  > 1. the machine has more than one adapter
+  > 2. (a special case of 1.) the machine has a wired and a wireless adapter (all the modern laptops have both), and the user switches often between the adapters (or use both of them at the same time). In this case you will need to capture from both the adapters.
+  > 
+  > Hope it helps
+  > GV
+  > ----- Original Message ----- 
+  > From: *farhan Khan* 
+  > To: winpcap-users@winpcap.org 
+  > Sent: Tuesday, November 13, 2007 11:29 AM
+  > Subject: [Winpcap-users] how to auto detect the interface
+  > 
+  > 
+  > hi,
+  > i am new user of this mail list, i would like to know how can i detect which interface is the correct one to capture the packets on TCP 8080/80 and 1080 etc. I want my application to select approperiate interface automatically without user's input for the interface.... Is this possible if yes then please let me know how can i do that???
+  > 
+  > 
+  > Regards
+  > Farhan
+  > 
+  > 
+  > ------------------------------------------------------------------------------
+  > Windows Live Hotmail and Microsoft Office Outlook ? together at last. Get it now! 
+  > 
+  > 
+  > ------------------------------------------------------------------------------
+  > 
+  > 
+  > _______________________________________________
+  > Winpcap-users mailing list
+  > Winpcap-users@winpcap.org
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  > -------------- next part --------------
+  > An HTML attachment was scrubbed...
+  > URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071113/227ed133/attachment-0001.htm
+  > 
+  > ------------------------------
+  > 
+  > _______________________________________________
+  > Winpcap-users mailing list
+  > Winpcap-users@winpcap.org
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  > 
+  > 
+  > End of Winpcap-users Digest, Vol 32, Issue 6
+  > ********************************************
+
+
+
+------------------------------------------------------------------------------
+  Boo! Scare away worms, viruses and so much more! Try Windows Live OneCare! Try now! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071114/0d45d763/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Wed Nov 14 16:49:48 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 14 16:50:07 2007
+Subject: [Winpcap-users] Multi modems capture
+References: <2ED5EB62E6D0EC4D911C68EFB0F1452001D5D4A3@zablv02101.vodacom.corp>
+Message-ID: <013801c826de$5e857960$1a4da8c0@NELSON2>
+
+Unfortunately windows aggregates all the traffic from the various modems into a single interface, and WinPcap does not de-multiplex such traffic. An easy workaround to the problem is to parse the MAC source/dest of each packet. Packets from different modems have a different (fake) MAC address.
+
+Hope it helps
+GV
+  ----- Original Message ----- 
+  From: Livhu Samuel Tshisikule 
+  To: 'winpcap-users@winpcap.org' 
+  Sent: Wednesday, November 14, 2007 4:55 AM
+  Subject: [Winpcap-users] Multi modems capture
+
+
+  Hi,
+
+   
+
+  I am new to winpcap, I have a machine with 4 wireless modems. Currently I am not able to see separate packets on each modem. Using wireshark I see the same traffic on all the modems although it shows me different IP addresses for the each devices.
+
+   
+
+  How do I capture the traffic on each device?
+
+   
+
+  OS Windows XP
+
+  Winpcap 4.0.1
+
+   
+
+  Regards
+
+  Livhu 
+
+  "This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp " 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071114/77939719/attachment.htm
+From Livhu.Tshisikule at vodacom.co.za  Thu Nov 15 08:04:10 2007
+From: Livhu.Tshisikule at vodacom.co.za (Livhu Samuel Tshisikule)
+Date: Thu Nov 15 08:04:26 2007
+Subject: [Winpcap-users] Multi modems capture
+In-Reply-To: <013801c826de$5e857960$1a4da8c0@NELSON2>
+Message-ID: <2ED5EB62E6D0EC4D911C68EFB0F1452001D5D4A5@zablv02101.vodacom.corp>
+
+Hi,
+
+Thanks a lot. The problem that we are having is that we make 4 connections(4 modems) to the ISP at the same time and we want to see if the data is going out/coming on the right interface. When you make a connection to the ISP the default route on the PC is the IP address of the modem. If there are more than one modem how can we prove that the packets are going out on the correct interface?
+
+Regards
+Livhu
+
+________________________________
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, November 14, 2007 6:50 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Multi modems capture
+
+Unfortunately windows aggregates all the traffic from the various modems into a single interface, and WinPcap does not de-multiplex such traffic. An easy workaround to the problem is to parse the MAC source/dest of each packet. Packets from different modems have a different (fake) MAC address.
+
+Hope it helps
+GV
+----- Original Message -----
+From: Livhu Samuel Tshisikule<mailto:Livhu.Tshisikule@vodacom.co.za>
+To: 'winpcap-users@winpcap.org'<mailto:'winpcap-users@winpcap.org'>
+Sent: Wednesday, November 14, 2007 4:55 AM
+Subject: [Winpcap-users] Multi modems capture
+
+Hi,
+
+I am new to winpcap, I have a machine with 4 wireless modems. Currently I am not able to see separate packets on each modem. Using wireshark I see the same traffic on all the modems although it shows me different IP addresses for the each devices.
+
+How do I capture the traffic on each device?
+
+OS Windows XP
+Winpcap 4.0.1
+
+Regards
+Livhu
+"This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp "
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+“This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp "
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071115/dafad2b8/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Nov 15 17:21:47 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Nov 15 17:22:13 2007
+Subject: [Winpcap-users] [ANNOUNCE] WinPcap 4.1 beta2 has been released
+Message-ID: <00bc01c827ac$019f89b0$1a4da8c0@NELSON2>
+
+As of today, WinPcap 4.1 beta2 is available in the download section of
+the WinPcap website, http://www.winpcap.org/install/ .
+
+This new software release includes several improvements and changes to
+both the library itself and its developer's pack. First of all, it 
+fixes a security vulnerability in the kernel driver reported by the 
+iDefense Labs in the security advisory available at
+  http://labs.idefense.com/intelligence/vulnerabilities/display.php?id=625
+
+It also includes the latest available snapshot of libpcap (1.0 
+branch).
+>From the developer's point of view, this version ships with a cleaned 
+up update of the developer's pack. Some header files that were wrongly
+included in the old developer's pack (including some coming from the 
+Microsoft platform SDK) have been removed. Other files have been 
+consolidated or split into internal header files (used for the build 
+of the binaries) and public header files.
+Full details can be found in the change log attached at the end of 
+this message. 
+
+Being a beta release, as usual, we encourage people to test it and 
+report any anomaly or strange behavior to the WinPcap mailing lists. 
+
+In particular, we strongly encourage all the developers to try 
+compiling all their WinPcap-based applications against the new WinPcap
+developer's pack and report any compilation issue to the winpcap-bugs 
+mailing list (winpcap-bugs<AT>winpcap.org).
+
+Gianluca Varenni
+WinPcap Team
+
+
+
+Changelog from WinPcap 4.0.1
+============================
+
+- Disabled support for monitor mode (also called TME, Table Management
+  Extensions) in the driver. This module suffers from several security
+  vulnerabilities that could result in BSODs or privilege escalation 
+  attacks. This fix addresses a security vulnerability reported by the
+  iDefense Labs at 
+  http://labs.idefense.com/intelligence/vulnerabilities/display.php?id=625
+
+- Added a small script to integrate the libpcap sources into the 
+  WinPcap tree automatically.
+
+- Moved the definition of all the I/O control codes to ioctls.h.
+
+- Cleaned up and removed some build scripts for the developer's pack.
+
+- Migrated the driver compilation environment to WDK 6000.
+
+- Enabled PreFAST driver compilation for the x64 build.
+
+- Added some doxygen directives to group the IOCTL codes and JIT 
+  definitions in proper groups.
+
+- Integrated the IOCTL codes into one single set shared by packet.dll 
+  and driver.
+
+- Modified the installer to return the win32 error code instead of -1 
+  in case of failure in the error messages.
+
+- Added some #define directives to selectively disable the TME 
+  functionality for WAN (i.e. Netmon-assisted) devices.
+
+- Added a VS2005 project to easily edit the files of the driver.
+
+- Removed some useless #include directives in the driver and 
+  packet.dll.
+
+- Migrated several conditional directives (#ifdef/#endif) to the 
+  defines of the DDK/WDK e.g. _X86_ and _AMD64_.
+
+- Added a check to warn users that remote-ext.h should not be included
+  directly.
+
+- Removed ntddndis.h from the WinPcap sources. It's included into the
+  Microsoft Platform SDK.
+
+- Removed devioctl.h from the WinPcap sources. It's included into the 
+  Microsoft DDK/WDK.
+  
+- Removed ntddpack.h from the WinPcap sources. It's an old header file
+  from the original DDK Packet sample, and it's not used by WinPcap.
+
+- Removed several useless files from the WinPcap developer's pack:
+  + all the TME extension header files
+  + devioctl.h
+  + gnuc.h
+  + ntddndis.h
+  + ntddpack.h
+  + pcap-int.h.
+
+- Bug fixing:
+  + Fixed a possible buffer overrun on x64 machines with more that 32 
+    CPUs/cores.
+  + Fixed an implicit cast problem compiling the driver on x64.
+  + Fixed a bug in the installer causing a mis-detection of a previous
+    WinPcap installation.
+  + Fixed two bugs related to memory deallocation in packet.dll. We 
+    were using free() instead of GlobalFreePtr(), and there was a 
+    missing check as to when to deallocate a chunk of memory.
+  + Added a missing NULL pointer check in pcap_open().
+  + Moved a misplaced #ifdef WIN32 in pcap_open().
+  + Fixed a bug in the send routine of the driver that could cause a 
+    crash under low resources conditions.
+
+=========
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 2815 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20071115/66216cda/smime.bin
+From gianluca.varenni at cacetech.com  Thu Nov 15 19:53:57 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Nov 15 19:54:25 2007
+Subject: [Winpcap-users] Multi modems capture
+References: <2ED5EB62E6D0EC4D911C68EFB0F1452001D5D4A5@zablv02101.vodacom.corp>
+Message-ID: <05a901c827c1$431489d0$1a4da8c0@NELSON2>
+
+As I said in my previous mail, the MAC destination of the packets that you capture on the "Generic Dialup/VPN adapter" is different for every modem on the system. The only problem is matching each MAC address with the modem. I don't remember now, but I'm kinda sure that the IP helper API returns such fake MAC addresses.
+
+Hope it helps
+GV
+
+
+
+----- Original Message ----- 
+  From: Livhu Samuel Tshisikule 
+  To: 'winpcap-users@winpcap.org' 
+  Sent: Thursday, November 15, 2007 12:04 AM
+  Subject: RE: [Winpcap-users] Multi modems capture
+
+
+  Hi, 
+
+   
+
+  Thanks a lot. The problem that we are having is that we make 4 connections(4 modems) to the ISP at the same time and we want to see if the data is going out/coming on the right interface. When you make a connection to the ISP the default route on the PC is the IP address of the modem. If there are more than one modem how can we prove that the packets are going out on the correct interface?
+
+   
+
+  Regards
+
+  Livhu
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Wednesday, November 14, 2007 6:50 PM
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Multi modems capture
+
+   
+
+  Unfortunately windows aggregates all the traffic from the various modems into a single interface, and WinPcap does not de-multiplex such traffic. An easy workaround to the problem is to parse the MAC source/dest of each packet. Packets from different modems have a different (fake) MAC address.
+
+   
+
+  Hope it helps
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Livhu Samuel Tshisikule 
+
+    To: 'winpcap-users@winpcap.org' 
+
+    Sent: Wednesday, November 14, 2007 4:55 AM
+
+    Subject: [Winpcap-users] Multi modems capture
+
+     
+
+    Hi,
+
+     
+
+    I am new to winpcap, I have a machine with 4 wireless modems. Currently I am not able to see separate packets on each modem. Using wireshark I see the same traffic on all the modems although it shows me different IP addresses for the each devices.
+
+     
+
+    How do I capture the traffic on each device?
+
+     
+
+    OS Windows XP
+
+    Winpcap 4.0.1
+
+     
+
+    Regards
+
+    Livhu 
+
+    "This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp " 
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+  "This e-mail is sent on the Terms and Conditions that can be accessed by Clicking on this link http://www.vodacom.co.za/legal/email.jsp " 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071115/a4b88f5f/attachment.htm
+From nechoe_cn at sina.com  Thu Nov 22 12:52:59 2007
+From: nechoe_cn at sina.com (nechoe_cn@sina.com)
+Date: Thu Nov 22 12:53:16 2007
+Subject: [Winpcap-users] a question
+Message-ID: <20071122125259.35911.qmail@mail3-146.sinamail.sina.com.cn>
+
+hi,
+I'm working over a platform builded with Platform Builder 4.2. I've
+developped a normal Dll&nbsp; for capture ethernet packet. There is an export"IO_Control" to open \close\initiate ..my adapter. This device use
+NDIS library version 4.0. I've problems with the function
+NDisOpenAdapter that give me the error NDIS_STATUS_ADAPTER_NOT_FOUND. I
+try to understand, reading also the newsgroup, why the open adapter
+fails but nothing. The AdapterName that I use for the function is the
+result of a registry search on HKEY_LOCAL_MACHINE\Comm\NE2000\Linkage
+and HKEY_LOCAL_MACHINE\Comm\VMini\Linkage that give me NE20001 and
+VMINI1. Both of them doesn't works. I've also reused microsoft code
+ndisconfig.c trying to recover the adapter names bind in my platform.
+I've obtained the name "PCI\RTL81391" that I've used for AdapterName
+but also this name doesn't works. The question is: what is wrong in the param "AdapterName".
+I really don't know what to do!
+many thanks
+
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1  ?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071122/f4d969d8/attachment.htm
+From essence_z at hotmail.com  Thu Nov 22 18:15:39 2007
+From: essence_z at hotmail.com (Ziara .)
+Date: Thu Nov 22 18:15:51 2007
+Subject: [Winpcap-users] unexpected warning
+Message-ID: <BLU120-W31493FB7475F9AC50DD8B182790@phx.gbl>
+
+
+Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said: 
+ 
+(C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment
+ 
+and, I don't know why??
+ 
+ 
+_________________________________________________________________
+Express yourself instantly with MSN Messenger! Download today it's FREE!
+http://messenger.msn.click-url.com/go/onm00200471ave/direct/01/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071122/287f925d/attachment.htm
+From aviad.yehezkel5 at gmail.com  Thu Nov 22 18:46:54 2007
+From: aviad.yehezkel5 at gmail.com (Aviad Yehezkel)
+Date: Thu Nov 22 18:47:01 2007
+Subject: [Winpcap-users] Problem linking to wpcap.lib
+Message-ID: <d6f916ae0711221046x4bfd85c0he5f2f8096af26432@mail.gmail.com>
+
+I need help in compiling my program.
+i installed winpcap driver + dll (the exe file) on 64 bit machine.
+i wrote a program that using pcap functions. when i am compling it in 64
+bit mode i get an unsloved link symbol to the pcap functions, but when i am
+compling it in 32 bit mode, everything is working fine. i think the
+wpcap.lib from the developer pack is for 32 bit, but i can't understand why
+it is working on 64 bit machine? - didn't the installation of winpcap
+install a dll of 64 bit?
+please help..
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071122/95d1e78c/attachment.htm
+From nechoe_cn at sina.com  Fri Nov 23 00:34:25 2007
+From: nechoe_cn at sina.com (nechoe_cn@sina.com)
+Date: Fri Nov 23 00:34:40 2007
+Subject: [Winpcap-users] unexpected warning
+Message-ID: <20071123003425.36799.qmail@mail3-146.sinamail.sina.com.cn>
+
+
+----- Original Message -----
+From:Ziara&nbsp;.&nbsp;
+To:
+Subject:[Winpcap-users]&nbsp;unexpected&nbsp;warning
+Date:07-11-23 02:15:39
+
+
+
+.hmmessage P
+{
+margin:0px;
+padding:0px
+}
+body.hmmessage
+{
+FONT-SIZE: 10pt;
+FONT-FAMILY:Tahoma
+}
+
+Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said: 
+&nbsp;
+(C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment
+&nbsp;
+and, I don't know why??
+&nbsp;
+&nbsp;
+
+
+
+Express yourself instantly with MSN Messenger! MSN Messenger _______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+&nbsp;
+sorry,i did not study builder c++~
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1  ?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/0e85bea8/attachment.htm
+From nechoe_cn at sina.com  Fri Nov 23 00:40:04 2007
+From: nechoe_cn at sina.com (nechoe_cn@sina.com)
+Date: Fri Nov 23 00:40:16 2007
+Subject: [Winpcap-users] Problem linking to wpcap.lib
+Message-ID: <20071123004004.64379.qmail@mail3-146.sinamail.sina.com.cn>
+
+
+----- Original Message -----
+From:Aviad&nbsp;Yehezkel&nbsp;
+To:winpcap-users@winpcap.org
+Subject:[Winpcap-users]&nbsp;Problem&nbsp;linking&nbsp;to&nbsp;wpcap.lib
+Date:07-11-23 02:46:54
+
+
+I need help in compiling my program.
+i installed winpcap driver + dll (the exe file) on 64 bit machine.
+i wrote a program that using pcap functions. when i am compling it in&nbsp;64 bit&nbsp;mode i get an unsloved link symbol to the pcap functions, but when i am compling it in 32 bit mode, everything is working fine. i think the wpcap.lib from the developer pack is for 32 bit, but i can't understand why it is working on 64 bit machine? - didn't the installation of winpcap install a dll&nbsp;of 64 bit?
+please help..
+&nbsp;
+_______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+&nbsp;
+if the unsloved link symbol is a lib,&nbsp;maybe there is no lib the 64 bit compiler needs&nbsp;but 32 bit&nbsp;compiler doesn't.check the oak&nbsp; or ddk,etc
+of course,32bit program can work on an 64 bit machine
+but 64bit program can not work on 32 bit machine.
+&nbsp;
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1  ?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/00078baf/attachment.htm
+From liujw at supcon.com  Fri Nov 23 01:34:35 2007
+From: liujw at supcon.com (liujianwu)
+Date: Fri Nov 23 01:34:16 2007
+Subject: [Winpcap-users] a question
+References: <20071122125259.35911.qmail@mail3-146.sinamail.sina.com.cn>
+Message-ID: <200711230934350785253@supcon.com>
+
+Hope this is helpful:
+
+The param "AdapterName" of  NDisOpenAdapter has a form of "\DEVICE\xxxxxxxx".
+Here is some example :
+"\DEVICE\NDISWANIPX","\DEVICE\NDISWANIP","\DEVICE\{CDB6F4F1-F517-4761-A2C8-6ECB8486D276}",etc...
+
+Did you forgot the prefix "\DEVICE\"?
+
+
+
+liujianwu
+2007-11-23
+
+
+
+???? nechoe_cn@sina.com
+????? 2007-11-22 21:22:01
+???? winpcap-users@winpcap.org
+??? 
+??? [Winpcap-users] a question
+
+hi,
+I'm working over a platform builded with Platform Builder 4.2. I've
+developped a normal Dll  for capture ethernet packet. There is an export"IO_Control" to open \close\initiate ..my adapter. This device use
+NDIS library version 4.0. I've problems with the function
+NDisOpenAdapter that give me the error NDIS_STATUS_ADAPTER_NOT_FOUND. I
+try to understand, reading also the newsgroup, why the open adapter
+fails but nothing. The AdapterName that I use for the function is the
+result of a registry search on HKEY_LOCAL_MACHINE\Comm\NE2000\Linkage
+and HKEY_LOCAL_MACHINE\Comm\VMini\Linkage that give me NE20001 and
+VMINI1. Both of them doesn't works. I've also reused microsoft code
+ndisconfig.c trying to recover the adapter names bind in my platform.
+I've obtained the name "PCI\RTL81391" that I've used for AdapterName
+but also this name doesn't works. The question is: what is wrong in the param "AdapterName".
+I really don't know what to do!
+many thanks
+
+
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1 ? 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/7e55c627/attachment-0001.htm
+From nechoe_cn at sina.com  Fri Nov 23 08:05:53 2007
+From: nechoe_cn at sina.com (nechoe_cn@sina.com)
+Date: Fri Nov 23 08:06:08 2007
+Subject: [Winpcap-users] a question
+Message-ID: <20071123080553.4906.qmail@mail3-146.sinamail.sina.com.cn>
+
+
+----- Original Message -----
+From:liujianwu&nbsp;
+To:winpcap-users@winpcap.org&nbsp;
+Subject:Re:&nbsp;[Winpcap-users]&nbsp;a&nbsp;question
+Date:07-11-23 09:34:35
+
+
+
+
+
+
+Hope this is helpful:
+&nbsp;
+The param "AdapterName" of&nbsp;&nbsp;NDisOpenAdapter has a form of "\DEVICE\xxxxxxxx".
+Here is some example :
+"\DEVICE\NDISWANIPX","\DEVICE\NDISWANIP","\DEVICE\{CDB6F4F1-F517-4761-A2C8-6ECB8486D276}",etc...
+&nbsp;
+Did you forgot the prefix "\DEVICE\"?
+
+
+
+
+liujianwu
+2007-11-23
+
+
+
+???? nechoe_cn@sina.com
+????? 2007-11-22&nbsp;21:22:01
+???? winpcap-users@winpcap.org
+??? 
+??? [Winpcap-users] a question
+&nbsp;
+
+hi,
+I'm working over a platform builded with Platform Builder 4.2. I've
+developped a normal Dll&nbsp; for capture ethernet packet. There is an export"IO_Control" to open \close\initiate ..my adapter. This device use
+NDIS library version 4.0. I've problems with the function
+NDisOpenAdapter that give me the error NDIS_STATUS_ADAPTER_NOT_FOUND. I
+try to understand, reading also the newsgroup, why the open adapter
+fails but nothing. The AdapterName that I use for the function is the
+result of a registry search on HKEY_LOCAL_MACHINE\Comm\NE2000\Linkage
+and HKEY_LOCAL_MACHINE\Comm\VMini\Linkage that give me NE20001 and
+VMINI1. Both of them doesn't works. I've also reused microsoft code
+ndisconfig.c trying to recover the adapter names bind in my platform.
+I've obtained the name "PCI\RTL81391" that I've used for AdapterName
+but also this name doesn't works. The question is: what is wrong in the param "AdapterName".
+I really don't know what to do!
+many thanks
+
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1 ? 
+_______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+&nbsp;
+but i am working on wince which reg table is differentfrom 2000 or xp. I know you are right on xp, but&nbsp;should i add the "\DEVICE\" on wince?&nbsp; Is "\DEVICE\NE20001" right?
+thank you very much
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1  ?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/5159510a/attachment.htm
+From aviad.yehezkel5 at gmail.com  Fri Nov 23 13:37:29 2007
+From: aviad.yehezkel5 at gmail.com (Aviad Yehezkel)
+Date: Fri Nov 23 13:37:38 2007
+Subject: [Winpcap-users] Problem linking to wpcap.lib
+Message-ID: <d6f916ae0711230537p14d525f5y36e9e1db8177d3c7@mail.gmail.com>
+
+----- Original Message -----
+From:Aviad&nbsp;Yehezkel&nbsp;
+To:winpcap-users@winpcap.org
+Subject:[Winpcap-users]&nbsp;Problem&nbsp;linking&nbsp;to&nbsp;wpcap.lib
+Date:07-11-23 02:46:54
+
+I need help in compiling my program.
+i installed winpcap driver + dll (the exe file) on 64 bit machine.
+i wrote a program that using pcap functions. when i am compling it
+in&nbsp;64 bit&nbsp;mode i get an unsloved link symbol to the pcap
+functions, but when i am compling it in 32 bit mode, everything is working
+fine. i think the wpcap.lib from the developer pack is for 32 bit, but i
+can't understand why it is working on 64 bit machine? - didn't the
+installation of winpcap install a dll&nbsp;of 64 bit?
+please help..
+&nbsp;
+_______________________________________________ Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+&nbsp;
+if the unsloved link symbol is a lib,&nbsp;maybe there is no lib the 64 bit
+compiler needs&nbsp;but 32 bit&nbsp;compiler doesn't.check the oak&nbsp; or
+ddk,etc
+of course,32bit program can work on an 64 bit machine
+but 64bit program can not work on 32 bit machine.
+&nbsp;
+
+
+
+So when i am installing the exe file of winpcap that includes the driver and
+the DLL on 64 bit machine, i understand it is installing a DLL that was
+compiled in 32 bit mode? (because the wpcap.lib in the develop pack is for
+32 bit mode).
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/40ad204d/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Nov 23 17:00:57 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Nov 23 17:01:26 2007
+Subject: [Winpcap-users] unexpected warning
+References: <20071123003425.36799.qmail@mail3-146.sinamail.sina.com.cn>
+Message-ID: <043b01c82df2$6adf8c30$1a4da8c0@NELSON2>
+
+The WinPcap developer's pack doesn't official support the Borland C++ environment, so I'm just trying to guess what's going on.
+
+What's the content of line 786 in wspiapi.h? That header file is a system include file (i.e. it doesn't come with WinPcap), so it's quite weird that the compiler spits out a warning on that file.
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: nechoe_cn@sina.com 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, November 22, 2007 4:34 PM
+  Subject: RE:[Winpcap-users] unexpected warning
+
+
+
+  ----- Original Message -----
+  From:Ziara . 
+  To:
+  Subject:[Winpcap-users] unexpected warning
+  Date:07-11-23 02:15:39
+
+  Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said: 
+   
+  (C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment
+   
+  and, I don't know why??
+   
+   
+
+
+
+
+------------------------------------------------------------------------------
+  Express yourself instantly with MSN Messenger! MSN Messenger _______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+
+  sorry,i did not study builder c++~
+
+
+
+  -------------------------------------------------------------------
+  ????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+  ===================================================================
+  ??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1 ?
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/2a416902/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Nov 23 17:07:43 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Nov 23 17:08:11 2007
+Subject: [Winpcap-users] Problem linking to wpcap.lib
+References: <d6f916ae0711221046x4bfd85c0he5f2f8096af26432@mail.gmail.com>
+Message-ID: <045501c82df3$5cd98040$1a4da8c0@NELSON2>
+
+The user level part of WinPcap (wpcap.dll and packet.dll, plus a couple other minor binaries) are 32-bit only. We do not provide 64-bit user level libraries because up to now there was not much request for that.
+
+Wrt how WinPcap works on 64bit, this is the explanation. The kernel driver (npf.sys) is 64bit. This is a requirement (kernel drivers must be 64bit on a 64bit Windows OS). The user level part is 32bit, i.e. a WinPcap-based application is always a 32-bit application. On 64bit Windows, it runs on WoW64 (Windows on Windows64) i.e. it runs in a 32bit environment, and the OS provides the necessary thunking to have the 32bit application to communicate with the 64bit kernel and 64bit kernel driver.
+
+Providing 64bit versions of the WinPcap user level libraries is definitely in our todo list, but at the moment it's a low priority task due to the very few requests we had for this feature.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Aviad Yehezkel 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, November 22, 2007 10:46 AM
+  Subject: [Winpcap-users] Problem linking to wpcap.lib
+
+
+  I need help in compiling my program.
+  i installed winpcap driver + dll (the exe file) on 64 bit machine.
+  i wrote a program that using pcap functions. when i am compling it in 64 bit mode i get an unsloved link symbol to the pcap functions, but when i am compling it in 32 bit mode, everything is working fine. i think the wpcap.lib from the developer pack is for 32 bit, but i can't understand why it is working on 64 bit machine? - didn't the installation of winpcap install a dll of 64 bit?
+  please help..
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071123/de032a49/attachment.htm
+From nechoe_cn at sina.com  Sat Nov 24 01:32:43 2007
+From: nechoe_cn at sina.com (nechoe_cn@sina.com)
+Date: Sat Nov 24 01:33:02 2007
+Subject: [Winpcap-users] a question
+Message-ID: <20071124013243.27822.qmail@mail3-146.sinamail.sina.com.cn>
+
+
+----- Original Message -----
+From:liujianwu&nbsp;
+To:winpcap-users@winpcap.org&nbsp;
+Subject:Re:&nbsp;[Winpcap-users]&nbsp;a&nbsp;question
+Date:07-11-23 09:34:35
+
+
+
+
+
+
+Hope this is helpful:
+&nbsp;
+The param "AdapterName" of&nbsp;&nbsp;NDisOpenAdapter has a form of "\DEVICE\xxxxxxxx".
+Here is some example :
+"\DEVICE\NDISWANIPX","\DEVICE\NDISWANIP","\DEVICE\{CDB6F4F1-F517-4761-A2C8-6ECB8486D276}",etc...
+&nbsp;
+Did you forgot the prefix "\DEVICE\"?
+
+
+
+
+liujianwu
+2007-11-23
+
+
+
+???? nechoe_cn@sina.com
+????? 2007-11-22&nbsp;21:22:01
+???? winpcap-users@winpcap.org
+??? 
+??? [Winpcap-users] a question
+&nbsp;
+
+hi,
+I'm working over a platform builded with Platform Builder 4.2. I've
+developped a normal Dll&nbsp; for capture ethernet packet. There is an export"IO_Control" to open \close\initiate ..my adapter. This device use
+NDIS library version 4.0. I've problems with the function
+NDisOpenAdapter that give me the error NDIS_STATUS_ADAPTER_NOT_FOUND. I
+try to understand, reading also the newsgroup, why the open adapter
+fails but nothing. The AdapterName that I use for the function is the
+result of a registry search on HKEY_LOCAL_MACHINE\Comm\NE2000\Linkage
+and HKEY_LOCAL_MACHINE\Comm\VMini\Linkage that give me NE20001 and
+VMINI1. Both of them doesn't works. I've also reused microsoft code
+ndisconfig.c trying to recover the adapter names bind in my platform.
+I've obtained the name "PCI\RTL81391" that I've used for AdapterName
+but also this name doesn't works. The question is: what is wrong in the param "AdapterName".
+I really don't know what to do!
+many thanks
+
+-----------------------------------------------------------------------------------------------
+
+but i am working on wince which reg table is differentfrom 2000 or xp. I know you are right on xp, but&nbsp;should i add the "\DEVICE\" on wince?&nbsp; Is "\DEVICE\NE20001" right?
+thank you very much
+
+-------------------------------------------------------------------
+????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+===================================================================
+??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1  ?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071124/315f9f1e/attachment-0001.htm
+From gilgil1973 at hotmail.com  Mon Nov 26 06:40:31 2007
+From: gilgil1973 at hotmail.com (leekyung moon)
+Date: Mon Nov 26 06:40:43 2007
+Subject: [Winpcap-users] SnoopSpy 2 is released.
+Message-ID: <BAY116-W1BCC38FDC9385C4AD7378C3750@phx.gbl>
+
+
+Hi, winpcap users, this is GilGil(network programmer).
+This time, I release packet capturing network security tool named "SnoopSpy 2".
+
+1. SnoopSpy 2 supports following network capture environment.
+
+[in-path]
+ARP Spoofing relaying
+L2 bridging
+Router bridging(not availabe yet)
+NAT bridging(not availabe yet)
+
+[out-of-path]
+Local capturing
+Mirror capturing(same as Local capturing)
+Remote capturing
+File capturing
+
+2. SnoopSpy 2 supports following anysis function using SnoopPlugin.
+
+TCP and UDP data change (in-path only)
+Messenger sniffing on MSN, GoogleTalk and so on
+SSL packet anysis (in-path only)
+TCP data view
+UDP paket delay (in-path only)
+
+I will upload the other plugins continually.
+Moreover, you can make your own plugin using SnoopPluginSDK.
+
+ps: If you want to use SSL packet sniffing,
+you have to launch SSLHTTPProxy.exe in public IP(A) and
+set SSL proxy IP(A) in SnoopSpy - Option - SnoopPlugin - SSL - Option - SSLProxyHost.
+
+web site : http://www.snoopspy.com
+download : http://snoopspy.springnote.com/
+lecture : http://snoopspy.springnote.com/pages/589686
+source code : http://snoopspy.springnote.com/pages/585044
+
+SnoopSpy 2 is freeware and full open source made of Borland Delphi and Microsot Vusual C++.
+I wish you to enjoy SnoopSpy 2. :)
+Thank you.
+From essence_z at hotmail.com  Mon Nov 26 14:56:49 2007
+From: essence_z at hotmail.com (Ziara .)
+Date: Mon Nov 26 14:57:02 2007
+Subject: [Winpcap-users] unexpected warning
+In-Reply-To: <043b01c82df2$6adf8c30$1a4da8c0@NELSON2>
+References: <20071123003425.36799.qmail@mail3-146.sinamail.sina.com.cn>
+	<043b01c82df2$6adf8c30$1a4da8c0@NELSON2>
+Message-ID: <BLU120-W17DFB2CB3C67923B97195082750@phx.gbl>
+
+
+Hi again! yes, I read the winpcap FAQ and in this says that I have to convert wpcap.lib and packet.lib from coff format to omf format to use in Builder c++, and I think I obtain this.
+ 
+But when I compile a example, It appear this warning, and the content of line 786 in wspiapi.h is:
+ 
+if ((iFlags & NI_NOFQDN) && (pc = strchr(pszNode, '.')))
+ 
+With this warning I can build the .exe file I don't know very well what's the meaning of the example, because when a run this .exe file, a ms-dos windows is opened and in a second it's closed, and I don't know what's is happened.
+ 
+this is the example:
+ 
+void dispatcher_handler(u_char *, const struct pcap_pkthdr *, const u_char *);
+main(int argc, char **argv){ pcap_t *fp; char errbuf[PCAP_ERRBUF_SIZE];  if(argc != 2) {  printf("usage: %s filename", argv[0]);  return -1;
+ }  /* Open the capture file */ if ((fp = pcap_open_offline(argv[1],   // name of the device       errbuf     // error buffer       )) == NULL) {  fprintf(stderr,"\nUnable to open the file %s.\n", argv[1]);  return -1; }
+ /* read and dispatch packets until EOF is reached */ pcap_loop(fp, 0, dispatcher_handler, NULL);
+ pcap_close(fp);  system("pause");
+ return 0;}
+ 
+void dispatcher_handler(u_char *temp1,      const struct pcap_pkthdr *header,      const u_char *pkt_data){ u_int i=0;
+ /* print pkt timestamp and pkt len */ printf("%ld:%ld (%ld)\n", header->ts.tv_sec, header->ts.tv_usec, header->len);
+ /* Print the packet */ for (i=1; (i < header->caplen + 1 ) ; i++) {  printf("%.2x ", pkt_data[i-1]);  if ( (i % LINE_LEN) == 0) printf("\n"); }
+ printf("\n\n");
+}
+ 
+ 
+ 
+
+
+From: gianluca.varenni@cacetech.comTo: winpcap-users@winpcap.orgSubject: Re: RE:[Winpcap-users] unexpected warningDate: Fri, 23 Nov 2007 09:00:57 -0800
+
+The WinPcap developer's pack doesn't official support the Borland C++ environment, so I'm just trying to guess what's going on.
+ 
+What's the content of line 786 in wspiapi.h? That header file is a system include file (i.e. it doesn't come with WinPcap), so it's quite weird that the compiler spits out a warning on that file.
+ 
+Have a nice day
+GV
+ 
+ 
+
+----- Original Message ----- 
+From: nechoe_cn@sina.com 
+To: winpcap-users@winpcap.org 
+Sent: Thursday, November 22, 2007 4:34 PM
+Subject: RE:[Winpcap-users] unexpected warning
+
+----- Original Message -----From:Ziara . To:Subject:[Winpcap-users] unexpected warningDate:07-11-23 02:15:39
+
+Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said:  (C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment and, I don't know why??  
+
+Express yourself instantly with MSN Messenger! MSN Messenger _______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+ 
+sorry,i did not study builder c++~-------------------------------------------------------------------????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )===================================================================??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1 ? 
+
+
+
+_______________________________________________Winpcap-users mailing listWinpcap-users@winpcap.orghttps://www.winpcap.org/mailman/listinfo/winpcap-users
+_________________________________________________________________
+Tecnolog?a, moda, motor, viajes,?suscr?bete a nuestros boletines para estar a la ?ltima
+http://newsletters.msn.com/hm/maintenanceeses.asp?L=ES&C=ES&P=WCMaintenance&Brand=WL&RU=http%3a%2f%2fmail.live.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071126/3bf3363b/attachment.htm
+From Ed.Sassone at etalk.com  Tue Nov 27 21:36:57 2007
+From: Ed.Sassone at etalk.com (Sassone, Ed)
+Date: Tue Nov 27 21:37:10 2007
+Subject: [Winpcap-users] Using filters with IP encapsulation (RFC 2003)
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD6829@irtxexser002.corporate.e-talkcorp.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/jpeg
+Size: 2792 bytes
+Desc: image001.jpg
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20071127/62a2a7ce/attachment.jpeg
+From essence_z at hotmail.com  Tue Nov 27 21:49:50 2007
+From: essence_z at hotmail.com (Ziara .)
+Date: Tue Nov 27 21:50:02 2007
+Subject: [Winpcap-users] Trying a example
+Message-ID: <BLU120-W2585A9768E68AB7930AD1882760@phx.gbl>
+
+
+Hi! I'm trying other example in Builder c++, someone can tell me why this code doesn't work? what is it wrong?
+ 
+int main(int argc, char **argv){char *net; // direccion de redchar *mask; // mascara de subredchar *dev; // nombre del dispositivo de redint ret; // codigo de retornochar errbuf[PCAP_ERRBUF_SIZE]; // buffer para mensajes de errorbpf_u_int32 netp; // direcion de red en modo rawbpf_u_int32 maskp; // mascara de red en modo rawstruct in_addr addr;
+if ((dev = pcap_lookupdev(errbuf))== NULL) //conseguimos la primera interfaz libre{        printf("ERROR %s\n",errbuf);        exit(-1);}
+printf("Nombre del dispositivo: %s\n",dev); //mostramos el nombre del dispositivo
+if ((ret = pcap_lookupnet(dev,&netp,&maskp,errbuf))==-1) //consultamos las direccion de red y las mascara{        printf("ERROR %s\n",errbuf);        exit(-1);}
+addr.s_addr = netp; //Traducimos la direccion de red a algo legible
+if ((net = inet_ntoa(addr))==NULL){        perror("inet_ntoa");        exit(-1);}printf("Direccion de Red: %s\n",net);addr.s_addr = maskp; //Idem para la mascara de subredmask = inet_ntoa(addr);
+if ((net=inet_ntoa(addr))==NULL){        perror("inet_ntoa");        exit(-1);}printf("Mascara de Red: %s\n",mask);return 0;}
+ 
+when and build and run the .exe, only appear:
+ 
+Nombre del dispostivo: /
+Direccion de Red: 0.0.0.0
+Mascara de Red: 0.0.0.0
+ 
+thanks
+_________________________________________________________________
+Tecnolog?a, moda, motor, viajes,?suscr?bete a nuestros boletines para estar a la ?ltima
+http://newsletters.msn.com/hm/maintenanceeses.asp?L=ES&C=ES&P=WCMaintenance&Brand=WL&RU=http%3a%2f%2fmail.live.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071127/74cb90f5/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Nov 28 17:37:28 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 28 17:38:00 2007
+Subject: [Winpcap-users] unexpected warning
+References: <20071123003425.36799.qmail@mail3-146.sinamail.sina.com.cn><043b01c82df2$6adf8c30$1a4da8c0@NELSON2>
+	<BLU120-W17DFB2CB3C67923B97195082750@phx.gbl>
+Message-ID: <009601c831e5$59199620$1a4da8c0@NELSON2>
+
+That line doesn't have anything to do with WinPcap (that file is part of either the Microsoft Platform SDK or the Builder C++ header files). I'm actually quite surprised that a system include file spits out such a warning.
+
+Regarding the issue of the application opening and closing immediately, have you debugged it? If you read the code, it needs a trace file name as first command line parameter. And then the sample reads the packets from the trace file and prints the length and timestamp of each packet in the file.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, November 26, 2007 6:56 AM
+  Subject: RE: [Winpcap-users] unexpected warning
+
+
+  Hi again! yes, I read the winpcap FAQ and in this says that I have to convert wpcap.lib and packet.lib from coff format to omf format to use in Builder c++, and I think I obtain this.
+   
+  But when I compile a example, It appear this warning, and the content of line 786 in wspiapi.h is:
+   
+  if ((iFlags & NI_NOFQDN) && (pc = strchr(pszNode, '.')))
+   
+  With this warning I can build the .exe file I don't know very well what's the meaning of the example, because when a run this .exe file, a ms-dos windows is opened and in a second it's closed, and I don't know what's is happened.
+   
+  this is the example:
+   
+  void dispatcher_handler(u_char *, const struct pcap_pkthdr *, const u_char *);
+  main(int argc, char **argv)
+  {
+   pcap_t *fp;
+   char errbuf[PCAP_ERRBUF_SIZE];
+   
+   if(argc != 2)
+   {
+    printf("usage: %s filename", argv[0]);
+    return -1;
+   }
+   
+   /* Open the capture file */
+   if ((fp = pcap_open_offline(argv[1],   // name of the device
+         errbuf     // error buffer
+         )) == NULL)
+   {
+    fprintf(stderr,"\nUnable to open the file %s.\n", argv[1]);
+    return -1;
+   }
+   /* read and dispatch packets until EOF is reached */
+   pcap_loop(fp, 0, dispatcher_handler, NULL);
+   pcap_close(fp);
+    system("pause");
+
+   return 0;
+  }
+   
+  void dispatcher_handler(u_char *temp1,
+        const struct pcap_pkthdr *header,
+        const u_char *pkt_data)
+  {
+   u_int i=0;
+   /* print pkt timestamp and pkt len */
+   printf("%ld:%ld (%ld)\n", header->ts.tv_sec, header->ts.tv_usec, header->len);
+   /* Print the packet */
+   for (i=1; (i < header->caplen + 1 ) ; i++)
+   {
+    printf("%.2x ", pkt_data[i-1]);
+    if ( (i % LINE_LEN) == 0) printf("\n");
+   }
+   printf("\n\n");
+  }
+   
+   
+
+
+   
+
+
+----------------------------------------------------------------------------
+    From: gianluca.varenni@cacetech.com
+    To: winpcap-users@winpcap.org
+    Subject: Re: RE:[Winpcap-users] unexpected warning
+    Date: Fri, 23 Nov 2007 09:00:57 -0800
+
+
+    The WinPcap developer's pack doesn't official support the Borland C++ environment, so I'm just trying to guess what's going on.
+
+    What's the content of line 786 in wspiapi.h? That header file is a system include file (i.e. it doesn't come with WinPcap), so it's quite weird that the compiler spits out a warning on that file.
+
+    Have a nice day
+    GV
+
+
+      ----- Original Message ----- 
+      From: nechoe_cn@sina.com 
+      To: winpcap-users@winpcap.org 
+      Sent: Thursday, November 22, 2007 4:34 PM
+      Subject: RE:[Winpcap-users] unexpected warning
+
+
+
+      ----- Original Message -----
+      From:Ziara . 
+      To:
+      Subject:[Winpcap-users] unexpected warning
+      Date:07-11-23 02:15:39
+
+      Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said: 
+       
+      (C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment
+       
+      and, I don't know why??
+       
+       
+
+
+--------------------------------------------------------------------------
+      Express yourself instantly with MSN Messenger! MSN Messenger _______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+       
+      sorry,i did not study builder c++~
+
+
+      -------------------------------------------------------------------
+      ????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+      ===================================================================
+      ??????????????????????????? http://bar.sina.com.cn/channel.php?chid=1 ? 
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+------------------------------------------------------------------------------
+  Tecnolog?a, moda, motor, viajes,?suscr?bete a nuestros boletines para estar a la ?ltima MSN Newsletters 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/78b58c84/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Nov 28 17:40:28 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 28 17:41:04 2007
+Subject: [Winpcap-users] Trying a example
+References: <BLU120-W2585A9768E68AB7930AD1882760@phx.gbl>
+Message-ID: <00c501c831e5$c40b3600$1a4da8c0@NELSON2>
+
+I suggest you to take out of the samples from the winpcap developer's pack.
+
+You are using pcap_lookupdev, which is obsolete (and on Windows it doesn't have the same semantics of pcap_lookupdev undex Unix).
+
+Please use pcap_findalldevs to get the list of adapters.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap 
+  Sent: Tuesday, November 27, 2007 1:49 PM
+  Subject: [Winpcap-users] Trying a example
+
+
+  Hi! I'm trying other example in Builder c++, someone can tell me why this code doesn't work? what is it wrong?
+   
+  int main(int argc, char **argv)
+  {
+  char *net; // direccion de red
+  char *mask; // mascara de subred
+  char *dev; // nombre del dispositivo de red
+  int ret; // codigo de retorno
+  char errbuf[PCAP_ERRBUF_SIZE]; // buffer para mensajes de error
+  bpf_u_int32 netp; // direcion de red en modo raw
+  bpf_u_int32 maskp; // mascara de red en modo raw
+  struct in_addr addr;
+  if ((dev = pcap_lookupdev(errbuf))== NULL) //conseguimos la primera interfaz libre
+  {
+          printf("ERROR %s\n",errbuf);
+          exit(-1);
+  }
+  printf("Nombre del dispositivo: %s\n",dev); //mostramos el nombre del dispositivo
+  if ((ret = pcap_lookupnet(dev,&netp,&maskp,errbuf))==-1) //consultamos las direccion de red y las mascara
+  {
+          printf("ERROR %s\n",errbuf);
+          exit(-1);
+  }
+  addr.s_addr = netp; //Traducimos la direccion de red a algo legible
+  if ((net = inet_ntoa(addr))==NULL)
+  {
+          perror("inet_ntoa");
+          exit(-1);
+  }
+  printf("Direccion de Red: %s\n",net);
+  addr.s_addr = maskp; //Idem para la mascara de subred
+  mask = inet_ntoa(addr);
+  if ((net=inet_ntoa(addr))==NULL)
+  {
+          perror("inet_ntoa");
+          exit(-1);
+  }
+  printf("Mascara de Red: %s\n",mask);
+  return 0;
+  }
+   
+  when and build and run the .exe, only appear:
+   
+  Nombre del dispostivo: /
+  Direccion de Red: 0.0.0.0
+  Mascara de Red: 0.0.0.0
+   
+  thanks
+
+
+------------------------------------------------------------------------------
+  Tecnolog?a, moda, motor, viajes,?suscr?bete a nuestros boletines para estar a la ?ltima MSN Newsletters 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/2417042b/attachment.htm
+From jomcn1 at gmail.com  Wed Nov 28 20:52:38 2007
+From: jomcn1 at gmail.com (john mcnicholas)
+Date: Wed Nov 28 20:52:53 2007
+Subject: [Winpcap-users] Trying a example
+In-Reply-To: <00c501c831e5$c40b3600$1a4da8c0@NELSON2>
+References: <BLU120-W2585A9768E68AB7930AD1882760@phx.gbl>
+	<00c501c831e5$c40b3600$1a4da8c0@NELSON2>
+Message-ID: <4bf540cf0711281252i30b0ed9doc1cf322ef72fdefe@mail.gmail.com>
+
+Ziara,
+
+Couple of points/suggs:
+
+- I'd follow GV's advice and look at the samples
+
+- I believe the obsolete api you used returned a unicode string ; i.e. every
+other byte was 0
+  hence, the single character for the name.  Plus there is a good chance it
+might return
+  "Generic Dialup Adapter" which wouldn't have been much use;
+   In short, pcap_findalldevs is a better way to go.
+
+- Note: you were also  using a WinSock api and although it wasn't necessary
+for this
+  app/api, it is probably a good idea to initialize WinSock via WSAStartup()
+and WSACleanup.
+
+good luck.
+
+John
+
+On Nov 28, 2007 12:40 PM, Gianluca Varenni <gianluca.varenni@cacetech.com>
+wrote:
+
+>  I suggest you to take out of the samples from the winpcap developer's
+> pack.
+>
+> You are using pcap_lookupdev, which is obsolete (and on Windows it doesn't
+> have the same semantics of pcap_lookupdev undex Unix).
+>
+> Please use pcap_findalldevs to get the list of adapters.
+>
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message -----
+> *From:* Ziara . <essence_z@hotmail.com>
+> *To:* winpcap <winpcap-users@winpcap.org>
+> *Sent:* Tuesday, November 27, 2007 1:49 PM
+> *Subject:* [Winpcap-users] Trying a example
+>
+> Hi! I'm trying other example in Builder c++, someone can tell me why this
+> code doesn't work? what is it wrong?
+>
+> int main(int argc, char **argv)
+> {
+> char *net; // direccion de red
+> char *mask; // mascara de subred
+> char *dev; // nombre del dispositivo de red
+> int ret; // codigo de retorno
+> char errbuf[PCAP_ERRBUF_SIZE]; // buffer para mensajes de error
+> bpf_u_int32 netp; // direcion de red en modo raw
+> bpf_u_int32 maskp; // mascara de red en modo raw
+> struct in_addr addr;
+> if ((dev = pcap_lookupdev(errbuf))== NULL) //conseguimos la primera
+> interfaz libre
+> {
+>         printf("ERROR %s\n",errbuf);
+>         exit(-1);
+> }
+> printf("Nombre del dispositivo: %s\n",dev); //mostramos el nombre del
+> dispositivo
+> if ((ret = pcap_lookupnet(dev,&netp,&maskp,errbuf))==-1) //consultamos las
+> direccion de red y las mascara
+> {
+>         printf("ERROR %s\n",errbuf);
+>         exit(-1);
+> }
+> addr.s_addr = netp; //Traducimos la direccion de red a algo legible
+> if ((net = inet_ntoa(addr))==NULL)
+> {
+>         perror("inet_ntoa");
+>         exit(-1);
+> }
+> printf("Direccion de Red: %s\n",net);
+> addr.s_addr = maskp; //Idem para la mascara de subred
+> mask = inet_ntoa(addr);
+> if ((net=inet_ntoa(addr))==NULL)
+> {
+>         perror("inet_ntoa");
+>         exit(-1);
+> }
+> printf("Mascara de Red: %s\n",mask);
+> return 0;
+> }
+>
+> when and build and run the .exe, only appear:
+>
+> Nombre del dispostivo: /
+> Direccion de Red: 0.0.0.0
+> Mascara de Red: 0.0.0.0
+>
+> thanks
+>
+> ------------------------------
+> Tecnolog?a, moda, motor, viajes,?suscr?bete a nuestros boletines para
+> estar a la ?ltima MSN Newsletters<http://newsletters.msn.com/hm/maintenanceeses.asp?L=ES&C=ES&P=WCMaintenance&Brand=WL&RU=http%3a%2f%2fmail.live.com>
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/440f7000/attachment-0001.htm
+From egas.fino at empordef-ti.pt  Wed Nov 28 21:53:19 2007
+From: egas.fino at empordef-ti.pt (=?iso-8859-1?Q?Egas_Ant=F3nio_Silva_Pacheco_Gomes_Fino?=)
+Date: Wed Nov 28 21:53:52 2007
+Subject: [Winpcap-users] RE: Winpcap-users Digest, Vol 32, Issue 16
+In-Reply-To: <200711282129.lASLTSJ8042166@staphna2.securesites.net>
+References: <200711282129.lASLTSJ8042166@staphna2.securesites.net>
+Message-ID: <284499CE-3813-4D06-BB48-399DBA451C21@mimectl>
+
+
+wert
+
+
+De: winpcap-users-request@winpcap.org
+Enviada: qua 28-11-2007 21:29
+Para: winpcap-users@winpcap.org
+Assunto: Winpcap-users Digest, Vol 32, Issue 16
+
+
+Send Winpcap-users mailing list submissions to
+	winpcap-users@winpcap.org
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+or, via email, send a message with subject or body 'help' to
+	winpcap-users-request@winpcap.org
+
+You can reach the person managing the list at
+	winpcap-users-owner@winpcap.org
+
+When replying, please edit your Subject line so it is more specific
+than "Re: Contents of Winpcap-users digest..."
+
+
+Today's Topics:
+
+   1. Re: unexpected warning (Gianluca Varenni)
+   2. Re: Trying a example (Gianluca Varenni)
+   3. Re: Trying a example (john mcnicholas)
+
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Wed, 28 Nov 2007 09:37:28 -0800
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Subject: Re: [Winpcap-users] unexpected warning
+To: <winpcap-users@winpcap.org>
+Message-ID: <009601c831e5$59199620$1a4da8c0@NELSON2>
+Content-Type: text/plain; charset="utf-8"
+
+That line doesn't have anything to do with WinPcap (that file is part of either the Microsoft Platform SDK or the Builder C++ header files). I'm actually quite surprised that a system include file spits out such a warning.
+
+Regarding the issue of the application opening and closing immediately, have you debugged it? If you read the code, it needs a trace file name as first command line parameter. And then the sample reads the packets from the trace file and prints the length and timestamp of each packet in the file.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, November 26, 2007 6:56 AM
+  Subject: RE: [Winpcap-users] unexpected warning
+
+
+  Hi again! yes, I read the winpcap FAQ and in this says that I have to convert wpcap.lib and packet.lib from coff format to omf format to use in Builder c++, and I think I obtain this.
+   
+  But when I compile a example, It appear this warning, and the content of line 786 in wspiapi.h is:
+   
+  if ((iFlags & NI_NOFQDN) && (pc = strchr(pszNode, '.')))
+   
+  With this warning I can build the .exe file I don't know very well what's the meaning of the example, because when a run this .exe file, a ms-dos windows is opened and in a second it's closed, and I don't know what's is happened.
+   
+  this is the example:
+   
+  void dispatcher_handler(u_char *, const struct pcap_pkthdr *, const u_char *);
+  main(int argc, char **argv)
+  {
+   pcap_t *fp;
+   char errbuf[PCAP_ERRBUF_SIZE];
+   
+   if(argc != 2)
+   {
+    printf("usage: %s filename", argv[0]);
+    return -1;
+   }
+   
+   /* Open the capture file */
+   if ((fp = pcap_open_offline(argv[1],   // name of the device
+         errbuf     // error buffer
+         )) == NULL)
+   {
+    fprintf(stderr,"\nUnable to open the file %s.\n", argv[1]);
+    return -1;
+   }
+   /* read and dispatch packets until EOF is reached */
+   pcap_loop(fp, 0, dispatcher_handler, NULL);
+   pcap_close(fp);
+    system("pause");
+
+   return 0;
+  }
+   
+  void dispatcher_handler(u_char *temp1,
+        const struct pcap_pkthdr *header,
+        const u_char *pkt_data)
+  {
+   u_int i=0;
+   /* print pkt timestamp and pkt len */
+   printf("%ld:%ld (%ld)\n", header->ts.tv_sec, header->ts.tv_usec, header->len);
+   /* Print the packet */
+   for (i=1; (i < header->caplen + 1 ) ; i++)
+   {
+    printf("%.2x ", pkt_data[i-1]);
+    if ( (i % LINE_LEN) == 0) printf("\n");
+   }
+   printf("\n\n");
+  }
+   
+   
+
+
+   
+
+
+----------------------------------------------------------------------------
+    From: gianluca.varenni@cacetech.com
+    To: winpcap-users@winpcap.org
+    Subject: Re: RE:[Winpcap-users] unexpected warning
+    Date: Fri, 23 Nov 2007 09:00:57 -0800
+
+
+    The WinPcap developer's pack doesn't official support the Borland C++ environment, so I'm just trying to guess what's going on.
+
+    What's the content of line 786 in wspiapi.h? That header file is a system include file (i.e. it doesn't come with WinPcap), so it's quite weird that the compiler spits out a warning on that file.
+
+    Have a nice day
+    GV
+
+
+      ----- Original Message ----- 
+      From: nechoe_cn@sina.com 
+      To: winpcap-users@winpcap.org 
+      Sent: Thursday, November 22, 2007 4:34 PM
+      Subject: RE:[Winpcap-users] unexpected warning
+
+
+
+      ----- Original Message -----
+      From:Ziara . 
+      To:
+      Subject:[Winpcap-users] unexpected warning
+      Date:07-11-23 02:15:39
+
+      Hello, I'm now in this.. I'm using winpcap with builder c++ and when I build one example, it appear one warning said: 
+       
+      (C++ Warning) wspiapi.h(786): W8060 Possibly incorrect assignment
+       
+      and, I don't know why??
+       
+       
+
+
+--------------------------------------------------------------------------
+      Express yourself instantly with MSN Messenger! MSN Messenger _______________________________________________ Winpcap-users mailing list Winpcap-users@winpcap.org https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+       
+      sorry,i did not study builder c++~
+
+
+      -------------------------------------------------------------------
+      ????? ??????? 25???( http://d1.sina.com.cn/sina/limeng3/mail_zhuiyu/2007/mail_zhuiyu_20071112.html )
+
+      ===================================================================
+      ???????,???????,?????????!( http://bar.sina.com.cn/channel.php?chid=1 ) 
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+------------------------------------------------------------------------------
+  Tecnolog?a, moda, motor, viajes,.suscr?bete a nuestros boletines para estar a la ?ltima MSN Newsletters 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/78b58c84/attachment-0001.htm
+
+------------------------------
+
+Message: 2
+Date: Wed, 28 Nov 2007 09:40:28 -0800
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Subject: Re: [Winpcap-users] Trying a example
+To: <winpcap-users@winpcap.org>
+Message-ID: <00c501c831e5$c40b3600$1a4da8c0@NELSON2>
+Content-Type: text/plain; charset="windows-1252"
+
+I suggest you to take out of the samples from the winpcap developer's pack.
+
+You are using pcap_lookupdev, which is obsolete (and on Windows it doesn't have the same semantics of pcap_lookupdev undex Unix).
+
+Please use pcap_findalldevs to get the list of adapters.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap 
+  Sent: Tuesday, November 27, 2007 1:49 PM
+  Subject: [Winpcap-users] Trying a example
+
+
+  Hi! I'm trying other example in Builder c++, someone can tell me why this code doesn't work? what is it wrong?
+   
+  int main(int argc, char **argv)
+  {
+  char *net; // direccion de red
+  char *mask; // mascara de subred
+  char *dev; // nombre del dispositivo de red
+  int ret; // codigo de retorno
+  char errbuf[PCAP_ERRBUF_SIZE]; // buffer para mensajes de error
+  bpf_u_int32 netp; // direcion de red en modo raw
+  bpf_u_int32 maskp; // mascara de red en modo raw
+  struct in_addr addr;
+  if ((dev = pcap_lookupdev(errbuf))== NULL) //conseguimos la primera interfaz libre
+  {
+          printf("ERROR %s\n",errbuf);
+          exit(-1);
+  }
+  printf("Nombre del dispositivo: %s\n",dev); //mostramos el nombre del dispositivo
+  if ((ret = pcap_lookupnet(dev,&netp,&maskp,errbuf))==-1) //consultamos las direccion de red y las mascara
+  {
+          printf("ERROR %s\n",errbuf);
+          exit(-1);
+  }
+  addr.s_addr = netp; //Traducimos la direccion de red a algo legible
+  if ((net = inet_ntoa(addr))==NULL)
+  {
+          perror("inet_ntoa");
+          exit(-1);
+  }
+  printf("Direccion de Red: %s\n",net);
+  addr.s_addr = maskp; //Idem para la mascara de subred
+  mask = inet_ntoa(addr);
+  if ((net=inet_ntoa(addr))==NULL)
+  {
+          perror("inet_ntoa");
+          exit(-1);
+  }
+  printf("Mascara de Red: %s\n",mask);
+  return 0;
+  }
+   
+  when and build and run the .exe, only appear:
+   
+  Nombre del dispostivo: /
+  Direccion de Red: 0.0.0.0
+  Mascara de Red: 0.0.0.0
+   
+  thanks
+
+
+------------------------------------------------------------------------------
+  Tecnologa, moda, motor, viajes,suscrbete a nuestros boletines para estar a la ltima MSN Newsletters 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/2417042b/attachment-0001.htm
+
+------------------------------
+
+Message: 3
+Date: Wed, 28 Nov 2007 15:52:38 -0500
+From: "john mcnicholas" <jomcn1@gmail.com>
+Subject: Re: [Winpcap-users] Trying a example
+To: winpcap-users@winpcap.org
+Message-ID:
+	<4bf540cf0711281252i30b0ed9doc1cf322ef72fdefe@mail.gmail.com>
+Content-Type: text/plain; charset="windows-1252"
+
+Ziara,
+
+Couple of points/suggs:
+
+- I'd follow GV's advice and look at the samples
+
+- I believe the obsolete api you used returned a unicode string ; i.e. every
+other byte was 0
+  hence, the single character for the name.  Plus there is a good chance it
+might return
+  "Generic Dialup Adapter" which wouldn't have been much use;
+   In short, pcap_findalldevs is a better way to go.
+
+- Note: you were also  using a WinSock api and although it wasn't necessary
+for this
+  app/api, it is probably a good idea to initialize WinSock via WSAStartup()
+and WSACleanup.
+
+good luck.
+
+John
+
+On Nov 28, 2007 12:40 PM, Gianluca Varenni <gianluca.varenni@cacetech.com>
+wrote:
+
+>  I suggest you to take out of the samples from the winpcap developer's
+> pack.
+>
+> You are using pcap_lookupdev, which is obsolete (and on Windows it doesn't
+> have the same semantics of pcap_lookupdev undex Unix).
+>
+> Please use pcap_findalldevs to get the list of adapters.
+>
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message -----
+> *From:* Ziara . <essence_z@hotmail.com>
+> *To:* winpcap <winpcap-users@winpcap.org>
+> *Sent:* Tuesday, November 27, 2007 1:49 PM
+> *Subject:* [Winpcap-users] Trying a example
+>
+> Hi! I'm trying other example in Builder c++, someone can tell me why this
+> code doesn't work? what is it wrong?
+>
+> int main(int argc, char **argv)
+> {
+> char *net; // direccion de red
+> char *mask; // mascara de subred
+> char *dev; // nombre del dispositivo de red
+> int ret; // codigo de retorno
+> char errbuf[PCAP_ERRBUF_SIZE]; // buffer para mensajes de error
+> bpf_u_int32 netp; // direcion de red en modo raw
+> bpf_u_int32 maskp; // mascara de red en modo raw
+> struct in_addr addr;
+> if ((dev = pcap_lookupdev(errbuf))== NULL) //conseguimos la primera
+> interfaz libre
+> {
+>         printf("ERROR %s\n",errbuf);
+>         exit(-1);
+> }
+> printf("Nombre del dispositivo: %s\n",dev); //mostramos el nombre del
+> dispositivo
+> if ((ret = pcap_lookupnet(dev,&netp,&maskp,errbuf))==-1) //consultamos las
+> direccion de red y las mascara
+> {
+>         printf("ERROR %s\n",errbuf);
+>         exit(-1);
+> }
+> addr.s_addr = netp; //Traducimos la direccion de red a algo legible
+> if ((net = inet_ntoa(addr))==NULL)
+> {
+>         perror("inet_ntoa");
+>         exit(-1);
+> }
+> printf("Direccion de Red: %s\n",net);
+> addr.s_addr = maskp; //Idem para la mascara de subred
+> mask = inet_ntoa(addr);
+> if ((net=inet_ntoa(addr))==NULL)
+> {
+>         perror("inet_ntoa");
+>         exit(-1);
+> }
+> printf("Mascara de Red: %s\n",mask);
+> return 0;
+> }
+>
+> when and build and run the .exe, only appear:
+>
+> Nombre del dispostivo: /
+> Direccion de Red: 0.0.0.0
+> Mascara de Red: 0.0.0.0
+>
+> thanks
+>
+> ------------------------------
+> Tecnologa, moda, motor, viajes,suscrbete a nuestros boletines para
+> estar a la ltima MSN Newsletters<http://newsletters.msn.com/hm/maintenanceeses.asp?L=ES&C=ES&P=WCMaintenance&Brand=WL&RU=http%3a%2f%2fmail.live.com>
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/440f7000/attachment.htm
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+End of Winpcap-users Digest, Vol 32, Issue 16
+*********************************************
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071128/4812b2d6/attachment-0001.htm
+From guy at alum.mit.edu  Thu Nov 29 01:05:12 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Nov 29 01:05:27 2007
+Subject: [Winpcap-users] Using filters with IP encapsulation (RFC 2003)
+In-Reply-To: <B83A28D5EA167B4E85420B8BAC9935E90DCD6829@irtxexser002.corporate.e-talkcorp.com>
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD6829@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <300B6A69-3D4E-4794-AF9D-1DAFED73501E@alum.mit.edu>
+
+
+On Nov 27, 2007, at 1:36 PM, Sassone, Ed wrote:
+
+> Is there a way to use filters with IP encapsulation?  Specifically I  
+> want to ignore the outer (encapsulation) IP header and filter on the  
+> inner IP header.
+
+Unfortunately, no; the libpcap/WinPcap code generator doesn't support  
+that.
+From vitoarh at yahoo.com  Fri Nov 30 09:48:23 2007
+From: vitoarh at yahoo.com (Vito Arh)
+Date: Fri Nov 30 09:48:36 2007
+Subject: [Winpcap-users] pushing captured data to windows pipe
+Message-ID: <350173.53822.qm@web51910.mail.re2.yahoo.com>
+
+Hello. I am trying to open pipe and send data to pipe (for later import in wireshark via wireshark -k -i  \\.\pipe\DLC_s ).
+I do it this way:
+hPipe = CreateNamedPipe( \\.\pipe\DLC_s, PIPE_ACCESS_OUTBOUND, PIPE_NOWAIT, PIPE_UNLIMITED_INSTANCES, 256, 256, 1000, NULL);
+
+ConnectNamedPipe(hPipe, NULL);
+
+dumpfile = (unsigned char*) pcap_dump_open(adhandle, argv[5]);
+
+            if(dumpfile==NULL)
+            {
+                fprintf(stderr,"\nError opening output file\n");
+                return -1;
+            }
+            printf("Dump file opened!\n");
+
+The problem is that I cannot open file with pcap_dump_open. If I try opening with FILE *output it does without errors. This function pcap_dump_open returns NULL pointer.
+How should I do that?
+The problem is that I try to sniff some interface which wireshark cannot recognise (on COM port).
+Thanks for help!
+Vito.
+
+
+
+
+      ____________________________________________________________________________________
+Get easy, one-click access to your favorites. 
+Make Yahoo! your homepage.
+http://www.yahoo.com/r/hs 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071130/35fe0d0a/attachment.htm
+From maddingue at free.fr  Fri Nov 30 13:35:44 2007
+From: maddingue at free.fr (=?iso-8859-1?b?U+liYXN0aWVu?= Aperghis-Tramoni)
+Date: Fri Nov 30 13:35:56 2007
+Subject: [Winpcap-users] pushing captured data to windows pipe
+In-Reply-To: <350173.53822.qm@web51910.mail.re2.yahoo.com>
+References: <350173.53822.qm@web51910.mail.re2.yahoo.com>
+Message-ID: <1196429744.475011b0c3ae8@imp.free.fr>
+
+Vito Arh wrote:
+
+> The problem is that I try to sniff some interface which wireshark
+> cannot recognise (on COM port).
+
+You should use Win32::SerialPort instead
+  ? http://cpan.uwinnipeg.ca/dist/Win32-SerialPort
+
+-- 
+S?bastien Aperghis-Tramoni
+
+Close the world, txEn eht nepO.

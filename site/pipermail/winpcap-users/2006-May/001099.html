@@ -1,0 +1,144 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Traffic Stats Bug
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Traffic%20Stats%20Bug&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001100.html">
+   <LINK REL="Next"  HREF="001101.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Traffic Stats Bug</H1>
+    <B>Cirix MAN</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Traffic%20Stats%20Bug&In-Reply-To="
+       TITLE="[Winpcap-users] Traffic Stats Bug">cirixman at hotmail.com
+       </A><BR>
+    <I>Tue May 30 07:48:43 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001100.html">[Winpcap-users] V4.0A - filter syntax
+</A></li>
+        <LI>Next message: <A HREF="001101.html">[Winpcap-users] System Crash
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1099">[ date ]</a>
+              <a href="thread.html#1099">[ thread ]</a>
+              <a href="subject.html#1099">[ subject ]</a>
+              <a href="author.html#1099">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello,
+
+I had write to you there is that a few times for errors during compilation. 
+Today I need again your assistance. Indeed, when I launch the function based 
+on the tutorial &#147;Gathering Statistics one the network traffic&#148; and that flow 
+networks is already in place, incoherent values are printed on the screen 
+very quickly, then at the end of 5 to 15 seconds, measurement returns to the 
+normal.
+
+It is not very well for me because I must take delivery of the values in a 
+table to make the average of it. This one is thus thereafter completely 
+distorted. On the other hand if I start flow networks right after the 
+beginning of the capture, I obtain dice the beginning, good results.
+
+This is my fonction :
+
+void packet_handler(u_char *state, const struct pcap_pkthdr *header, const 
+u_char *pkt_data)
+{
+	struct timeval *old_ts = (struct timeval *)state;
+	unsigned long int delay;
+	LARGE_INTEGER Bps,Pps;
+	struct tm *ltime;
+	char timestr[16];
+	int cpt_graph2;
+	int cpt_graph3;
+
+	delay=(header-&gt;ts.tv_sec - old_ts-&gt;tv_sec) * 1000000 - old_ts-&gt;tv_usec + 
+header-&gt;ts.tv_usec;
+	Bps.QuadPart=(((*(LONGLONG*)(pkt_data +8)) * 8 * 1000000) / (delay));
+	Pps.QuadPart=(((*(LONGLONG*)(pkt_data)) * 1000000) / (delay));
+
+	if(cpt_graph1==(graph-1))
+		for (cpt_graph2=1;cpt_graph2&lt;graph;cpt_graph2++)
+		{
+			tab_graph[cpt_graph2-1]=tab_graph[cpt_graph2];
+		}
+	tab_graph[cpt_graph1]=(Bps.QuadPart/1024);
+	if(cpt_graph1&lt;(graph-1))
+	{
+		cpt_graph1++;
+	}
+	ltime=localtime(&amp;header-&gt;ts.tv_sec);
+	strftime(timestr, sizeof timestr, &quot;%H:%M:%S&quot;, ltime);
+
+	printf(&quot;-------------------------------------------------------\n&quot;);
+	printf(&quot;Time : %s\t&quot;, timestr);
+	printf(&quot;PPS : %I64u\t\t&quot;, Pps.QuadPart);
+	printf(&quot;BPS : %I64u\n&quot;, Bps.QuadPart);
+
+	/* Calcul et affichage de la moyenne */
+
+	if((delay&lt;10000000)&amp;&amp;(Bps.QuadPart!=0))
+	{
+		cumul_pkt=cumul_pkt+(*(LONGLONG*)(pkt_data));
+		cumul_bit=cumul_bit+(*(LONGLONG*)(pkt_data +8)) * 8;
+		cumul_tps=cumul_tps+delay;
+		moyenne_pkt=(cumul_pkt* 1000000) / (cumul_tps);
+		moyenne_bit=(cumul_bit* 1000000) / (cumul_tps);
+		moyenne_kbit=(moyenne_bit/1024);
+
+		printf(&quot;Total\t\tPaquets : %I64u&quot;,cumul_pkt);
+		printf(&quot;\t\tBits : %I64u\n&quot;,cumul_bit);
+		printf(&quot;Moyenne\t\tPPS : %I64u&quot;,moyenne_pkt);
+		printf(&quot;\t\tKBPS : %I64u\n&quot;,moyenne_kbit);
+	}
+	else printf(&quot;Le calcul de la moyenne est impossible\n&quot;);
+
+	old_ts-&gt;tv_sec=header-&gt;ts.tv_sec;
+	old_ts-&gt;tv_usec=header-&gt;ts.tv_usec;
+
+	for(cpt_graph3=0;cpt_graph3&lt;(graph-1);cpt_graph3++)
+	{
+		printf(&quot;%i &quot;,tab_graph[cpt_graph3]);
+	}
+}
+
+But if you want look all my source code, you can at this link :
+<A HREF="http://s149731613.onlinehome.fr/tdfstage/sources/udpmeter.cpp">http://s149731613.onlinehome.fr/tdfstage/sources/udpmeter.cpp</A>
+
+If you have the least idea concerning this problem, thx you in advance.
+Best Regards ;)
+
+_________________________________________________________________
+Windows Live Mail : venez tester la version b&#234;ta ! 
+<A HREF="http://www.ideas.live.com/programpage.aspx?versionId=5d21c51a-b161-4314-9b0e-4911fb2b2e6d">http://www.ideas.live.com/programpage.aspx?versionId=5d21c51a-b161-4314-9b0e-4911fb2b2e6d</A>
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001100.html">[Winpcap-users] V4.0A - filter syntax
+</A></li>
+	<LI>Next message: <A HREF="001101.html">[Winpcap-users] System Crash
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1099">[ date ]</a>
+              <a href="thread.html#1099">[ thread ]</a>
+              <a href="subject.html#1099">[ subject ]</a>
+              <a href="author.html#1099">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

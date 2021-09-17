@@ -1,0 +1,569 @@
+From kenneth.d.renard.civ at mail.mil  Thu Mar 26 16:57:52 2015
+From: kenneth.d.renard.civ at mail.mil (Renard, Kenneth D CIV USARMY ARL (US))
+Date: Thu, 26 Mar 2015 16:57:52 +0000
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)
+Message-ID: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil>
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+Hello all!
+
+I am new to the pcap-ng community and wanted to express my gratitude for the
+work you have done with the specification as it can benefit us greatly.  I
+would like to propose some new ideas for block types and options that would
+help us out and hopefully others in the community.
+
+We are primarily interested in instrumenting and analyzing performance of
+wireless networks for live and virtual test events.  We are considering
+pcap-ng
+as a way to store and share network test data.  There are a few additions
+that
+would make pcap-ng very useful to our community:
+
+1.  In the Section Header Block, I propose a new option 'shb_host'.  This
+would
+be very similar to the existing shb_* fields, but specify the name of the
+host
+that executed the data collection
+
+    Name:         shb_host
+    Code:         5?
+    Length:       Variable
+    Description:  An UTF-8 string containing the name of the host
+                  used to create this section.
+    Example:      "foo.bar.com", "Sensor XYZ", "Router X, Span port 4"
+
+
+2.  A proposed new block type:  "Location Information Block".  The purpose
+is to provide some idea of where the capture is taking place.  This could
+be a descriptive location such as "DMZ", "Server Room", or "Starbucks".  For
+our purposes, it would be a geographic location specified in some format.
+Specific formats could be: "Lattitude-Longitude-Altitude", "Orientation"
+(pitch, yaw, roll), or "XYZ" (meters).  This will be helpful in correlating
+performance of wireless networks given some location and thus range
+information.  I propose some specifics here, which I would appreciate some
+feedback on.  I would like this to be useful beyond just our community.
+
+    Block Name:         Location Information Block
+    Block Type:         (4 bytes)
+    Block Total Length: (4 bytes)
+    InterfaceID:        (4 Bytes)
+    Timestamp (High):   (4 Bytes)
+    Timestamp (Low)     (4 Bytes)
+    Options:            Variable
+
+Multiple Location Information Blocks would be allowed, so there is a need
+to put a timestamp on each position record, and we should tie this to a
+specific interface mostly so that we can use its timestamp precision.
+This would also allow you to have multiple interfaces at different
+locations.
+The options would be where you store the specific location data.
+
+Proposed option definitions for Location Information Block:
+
+    Option 2:  Latitude-Longitude-Altitude (12 bytes):
+
+        Bytes 0-3:  32-bit signed integer
+                    Latitude expressed in 10^-6
+                    degrees.  Example:
+                    32786026 = 32.786026 degrees
+        Bytes 4-7:  32-bit signed integer
+                    Longitude expressed in 10^-6
+                    degrees.  Example:
+                    -96801908 = -96.801908 degrees
+        Bytes 8-11: 32-bit signed integer
+                    Altitude expressed in meters
+                    above mean sea level (MSL)
+
+    Option 3:  Orientation (12 bytes):
+				
+        Bytes 0-3:  32-bit signed integer
+                    Pitch angle expressed in 10^-6
+                    degrees.  Example: 
+                    45000000 = 45.000000 degrees
+        Bytes 4-7:  32-bit signed integer
+                    Roll angle expressed in 10^-6
+                    degrees.  Example: 
+                    115000000 = 115.00 degrees
+        Bytes 8-11: 32-bit signed integer
+                    Yaw angle expressed in 10^-6
+                    degrees.  Example: 
+                    -500000 = -0.50 degrees
+    Option 4:  X-Y-Z (12 bytes):
+
+        Bytes 0-3:  32-bit signed integer
+                    X-axis distance meters from origin
+        Bytes 4-7:  32-bit signed integer
+                    Y-axis distance meters from origin
+        Bytes 8-11: 32-bit signed integer
+                    Z-axis distance meters from origin
+
+    Option 5:  Description (Variable)
+               UTF-8 string containing some textual description of
+               location.  (e.g. "DMZ", "Server Room", or "Starbucks")
+
+All integer values would used the endian-ness as defined in the SHB.
+
+
+I would appreciate any ideas or feedback on these proposed additions.  I
+plan
+on implementing some code to generate example data files and possibly some
+visualizations of packet traffic.
+
+Thanks!
+
+-Ken Renard
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 5573 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150326/820c6142/attachment.bin>
+
+From mcr at sandelman.ca  Thu Mar 26 21:28:10 2015
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Thu, 26 Mar 2015 17:28:10 -0400
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil>
+References: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil>
+Message-ID: <11702.1427405290@sandelman.ca>
+
+
+Ken's request makes it clear that we need to resume the efforts to bring
+pcap-ng to the IETF OPS area.
+
+As to Ken's specific request: it all looks pretty sane to me.
+
+From guy at alum.mit.edu  Thu Mar 26 23:17:35 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 26 Mar 2015 16:17:35 -0700
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil>
+References: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil>
+Message-ID: <24EDB471-93B1-48A5-8C63-ABC5974E195F@alum.mit.edu>
+
+
+On Mar 26, 2015, at 9:57 AM, "Renard, Kenneth D CIV USARMY ARL (US)" <kenneth.d.renard.civ at mail.mil> wrote:
+
+> 1.  In the Section Header Block, I propose a new option 'shb_host'.  This would
+> be very similar to the existing shb_* fields, but specify the name of the host
+> that executed the data collection
+> 
+>    Name:         shb_host
+>    Code:         5?
+>    Length:       Variable
+>    Description:  An UTF-8 string containing the name of the host
+>                  used to create this section.
+>    Example:      "foo.bar.com", "Sensor XYZ", "Router X, Span port 4"
+
+"Router X, Span port 4" sounds more like a comment for an Interface Description Block than a description of the host on which the data was collected.  If the capture is being done on the router *itself* - i.e., with code running on the router, rather than with code running on a machine plugged into a span port on the router" - it'd probably be "Router X", with the interface description in the IDB being "Span port 4".  Otherwise, it'd be some name for the host plugged into the router port.
+
+The other examples seem OK.
+
+The block type makes sense to me; I don't see any issues with it.
+
+> 2.  A proposed new block type:  "Location Information Block".  The purpose
+> is to provide some idea of where the capture is taking place.  This could
+> be a descriptive location such as "DMZ", "Server Room", or "Starbucks".  For
+> our purposes, it would be a geographic location specified in some format.
+> Specific formats could be: "Lattitude-Longitude-Altitude", "Orientation"
+> (pitch, yaw, roll), or "XYZ" (meters).  This will be helpful in correlating
+> performance of wireless networks given some location and thus range
+> information.  I propose some specifics here, which I would appreciate some
+> feedback on.  I would like this to be useful beyond just our community.
+> 
+>    Block Name:         Location Information Block
+>    Block Type:         (4 bytes)
+>    Block Total Length: (4 bytes)
+>    InterfaceID:        (4 Bytes)
+>    Timestamp (High):   (4 Bytes)
+>    Timestamp (Low)     (4 Bytes)
+>    Options:            Variable
+> 
+> Multiple Location Information Blocks would be allowed,
+
+Good - laptops/tablets/smartphones *are* known as "mobile" devices for a reason. :-)
+
+> so there is a need
+> to put a timestamp on each position record, and we should tie this to a
+> specific interface mostly so that we can use its timestamp precision.
+> This would also allow you to have multiple interfaces at different
+> locations.
+
+Sounds good.  Presumably if there's no LIB for a particular interface, the location of that interface would be unknown.
+
+Presumably if you have a mobile machine with multiple interfaces (two Wi-Fi, or Wi-Fi + mobile phone modem, for example), multiple LIBs will be produced when the machine moves sufficiently to deserve that.
+
+If somebody's capturing while in motion, and we're not interested in position or orientation information when packets aren't arriving, we could have those options available for both LIBs and packet blocks, and say that the position/orientation information for a packet is unchanged from whatever the last values were for that interface if the options aren't present.  That might allow less stuff to be written if we're only interested in the position and orientation at the time packets are captured.
+
+>    Option 3:  Orientation (12 bytes):
+> 				
+>        Bytes 0-3:  32-bit signed integer
+>                    Pitch angle expressed in 10^-6
+>                    degrees.  Example: 
+>                    45000000 = 45.000000 degrees
+>        Bytes 4-7:  32-bit signed integer
+>                    Roll angle expressed in 10^-6
+>                    degrees.  Example: 
+>                    115000000 = 115.00 degrees
+>        Bytes 8-11: 32-bit signed integer
+>                    Yaw angle expressed in 10^-6
+>                    degrees.  Example: 
+>                    -500000 = -0.50 degrees
+
+That's not really *location* information; we might want to rename the block to Location/Orientation Information Block or something such as that.
+
+>    Option 4:  X-Y-Z (12 bytes):
+> 
+>        Bytes 0-3:  32-bit signed integer
+>                    X-axis distance meters from origin
+>        Bytes 4-7:  32-bit signed integer
+>                    Y-axis distance meters from origin
+>        Bytes 8-11: 32-bit signed integer
+>                    Z-axis distance meters from origin
+
+Is there a standard origin (say, the North Pole) from which those are measured, is the origin provided out of band to the program interpreting the capture, or should there be a block that supplies the origin?
+
+This also may not work well for space travel outside Earth orbit - it's about 54 billion meters from Earth to Mars:
+
+	http://www.space.com/14729-spacekids-distance-earth-mars.html
+
+If that becomes an issue, we could add a new option with 64-bit offsets.
+
+I presume less-than-meter resolution isn't required; if that becomes an issue, the 64-bit-offset could be in less-than-meter units.
+
+>    Option 5:  Description (Variable)
+>               UTF-8 string containing some textual description of
+>               location.  (e.g. "DMZ", "Server Room", or "Starbucks")
+
+Presumably we could, for example, have most LIBs, and those packet blocks that need to update location information if we go that way, not provide that option, and only provide that option if the textual description needs to be updated, so you don't, for example, repeatedly say "Starbucks" while you're walking around the coffee shop.
+
+From jasper at packet-foo.com  Fri Mar 27 10:05:24 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Fri, 27 Mar 2015 11:05:24 +0100
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <11702.1427405290@sandelman.ca>
+References: <6F2A3AE81803324BA5C20C9F52B6B66B310CC593@ucolhpkp.easf.csd.disa.mil> 
+ <11702.1427405290@sandelman.ca>
+Message-ID: <1875866201.20150327110524@packet-foo.com>
+
+Hello Michael,
+
+indeed; somehow I lost track of where we are with this at the moment,
+but  we  should  try  to get things going again. I guess we'll have to
+expect more requests for more options/block types in the future, so it
+would be good to get a process established for this.
+
+Is anyone on this list interested in working on PCAPng at Sharkfest
+2015? I'll be there and I guess it could be a good opportunity to make
+some progress when talking face to face.
+
+Cheers,
+Jasper
+
+Thursday, March 26, 2015, 10:28:10 PM, you wrote:
+
+
+> Ken's request makes it clear that we need to resume the efforts to bring
+> pcap-ng to the IETF OPS area.
+
+> As to Ken's specific request: it all looks pretty sane to me.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150327/a2d268af/attachment.bin>
+
+From kenneth.d.renard.civ at mail.mil  Mon Mar 30 13:32:55 2015
+From: kenneth.d.renard.civ at mail.mil (Renard, Kenneth D CIV USARMY ARL (US))
+Date: Mon, 30 Mar 2015 13:32:55 +0000
+Subject: [pcap-ng-format] pcap-ng-format Digest, Vol 16,
+	Issue 1 (UNCLASSIFIED)
+In-Reply-To: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+References: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+Message-ID: <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+Thanks for the feedback!  I look forward to contributing where I can to
+pcap-ng.
+
+Comments and thoughts below.
+
+-Ken Renard
+
+
+
+>>    Name:         shb_host
+>>    Code:         5?
+>>    Length:       Variable
+>>    Description:  An UTF-8 string containing the name of the host
+>>                  used to create this section.
+>>    Example:      "foo.bar.com", "Sensor XYZ", "Router X, Span port 4"
+>
+>"Router X, Span port 4" sounds more like a comment for an Interface
+>Description Block than a description of the host on which the data was
+>collected.
+
+Good point.  Agreed, that example is much better in the IDB.
+
+
+
+>> so there is a need
+>> to put a timestamp on each position record, and we should tie this to 
+>> a specific interface mostly so that we can use its timestamp precision.
+>> This would also allow you to have multiple interfaces at different 
+>> locations.
+>
+>Sounds good.  Presumably if there's no LIB for a particular interface, the
+>location of that interface would be unknown.
+>
+>Presumably if you have a mobile machine with multiple interfaces (two
+Wi-Fi,
+>or Wi-Fi + mobile phone modem, for example), multiple LIBs will be produced
+>when the machine moves sufficiently to deserve that.
+
+I think this is worthy of discussion.  It would be a waste to require (or
+infer
+that it is required) to generate a position block for each interface at each
+chosen interval.  If I had N interfaces and chose to report positions every
+second, that could get wasteful.  What do you think of a position report
+that
+references interface -1 (0xffffffff) which specifies "all interfaces" but
+would
+still need some timestamp resolution reference (default to microseconds?).
+Our specific use case does not need interface-specific locations.  What do
+others in the community think?  I prefer to keep it simple, but want to
+catch
+as many use cases as practical.
+
+
+
+>If somebody's capturing while in motion, and we're not interested in
+position
+>or orientation information when packets aren't arriving, we could have
+those
+>options available for both LIBs and packet blocks, and say that the
+position/
+>orientation information for a packet is unchanged from whatever the last
+>values were for that interface if the options aren't present.  That might
+>allow less stuff to be written if we're only interested in the position and
+>orientation at the time packets are captured.
+
+Agreed.  Frequency of location information is defined by the
+application/user.
+Example use cases might be:
+
+  1.  Set location description each time I wake up my laptop
+  2.  Synchronous stream from GPS:  Once per second, per interface.
+  3.  Every N seconds or change in position more than M meters.
+
+Location information per-packet seems extreme, but certainly valid.
+
+
+
+>Is there a standard origin (say, the North Pole) from which those are
+>measured, is the origin provided out of band to the program interpreting
+the
+>capture, or should there be a block that supplies the origin?
+>
+>This also may not work well for space travel outside Earth orbit - it's
+about
+>54 billion meters from Earth to Mars:
+
+My thoughts are that the origin would be externally-defined.  For example,
+in
+a network simulation, only XYZ coordinates might be used without an origin
+reference.  I am certainly open to a origin reference description
+(preferably
+once per SHB or IDB, versus per location block).
+
+
+
+>This also may not work well for space travel outside Earth orbit - it's
+>about 54 billion meters from Earth to Mars:
+>
+>	http://www.space.com/14729-spacekids-distance-earth-mars.html
+>
+> If that becomes an issue, we could add a new option with 64-bit offsets.
+
+Maybe an option for Astronomical Units instead of meters :-)  Good point,
+see
+below.
+
+
+
+> I presume less-than-meter resolution isn't required; if that becomes an
+> issue, the 64-bit-offset could be in less-than-meter units.
+
+I defer to the community on the need for less-than-meter or more-than-meter
+resolution.  Maybe a 64-bit version of the XYZ option where the resolution
+is defined as well?  Such as:
+
+  Option:       High-Precision-XYZ (28 bytes)
+  Resolution:   32-bit signed int representing meter resolution
+                (example:  value -6 is micrometer resolution, value 3 for
+km)
+  X location:   64-bit signed int
+  Y location:   64-bit signed int
+  Z location:   64-bit signed int
+
+
+
+>>    Option 5:  Description (Variable)
+>>               UTF-8 string containing some textual description of
+>>               location.  (e.g. "DMZ", "Server Room", or "Starbucks")
+>
+>Presumably we could, for example, have most LIBs, and those packet blocks
+>that need to update location information if we go that way, not provide
+that
+>option, and only provide that option if the textual description needs to be
+>updated, so you don't, for example, repeatedly say "Starbucks" while you're
+>walking around the coffee shop.
+
+Agreed.  If location is specified every N seconds/packets/whatever, it would
+be up the application to determine exact positions per-packet (if required).
+An application could use most recently reported position or try to
+interpolate
+positions for each packet in between location blocks.
+
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 5573 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150330/2a547231/attachment.bin>
+
+From guy at alum.mit.edu  Tue Mar 31 22:15:00 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 31 Mar 2015 15:15:00 -0700
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+References: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+ <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+Message-ID: <9C075D72-4D64-4D3F-895D-B1A03A101FA6@alum.mit.edu>
+
+
+On Mar 30, 2015, at 6:32 AM, "Renard, Kenneth D CIV USARMY ARL (US)" <kenneth.d.renard.civ at mail.mil> wrote:
+
+> I think this is worthy of discussion.  It would be a waste to require (or infer that it is required) to generate a position block for each interface at each chosen interval.  If I had N interfaces and chose to report positions every second, that could get wasteful.
+> 
+> What do you think of a position report that references interface -1 (0xffffffff) which specifies "all interfaces" but would still need some timestamp resolution reference (default to microseconds?).
+
+Wireshark, at least, allows multiple capture files to be merged into a single capture file.  What happens if you take two captures, perhaps from two different machines in different positions traveling over different paths, taken over the same time period, and merge them?
+
+Perhaps, instead, we could treat position providers similarly to interfaces, and have a "location provider information block" that gives information such as time resolution - and perhaps other information, such as source (GPS, GLONASS, Galileo, etc.), resolution, etc.?  A Location Information Block would have, instead of an interface ID, a "location provider" ID, which would be the ordinal number of the "location provider information block" within the section.
+
+A machine could have multiple location providers, including one per interface, so that'd support both "my mobile computer with its GPS, Wi-Fi, and mobile phone interface" and "my machine, gathering packets from multiple probes moving independently".
+
+Merging captures would mean assigning a new set of location provider IDs and updating LIBs to use the new IDs.
+
+If we went for per-packet location information, the option to give a location report with a packet would include both a location provider ID and location information.
+
+I suppose if we're concerned about the additional 2 to 4 bytes of location provider ID in position reports, we could have "simple" versions of the LIB and location options, with the location provider being implied to be the first one.  When merging, "simple" versions might be turned into the non-simple ones as necessary.
+
+> Agreed.  Frequency of location information is defined by the
+> application/user.
+> Example use cases might be:
+> 
+>  1.  Set location description each time I wake up my laptop
+>  2.  Synchronous stream from GPS:  Once per second, per interface.
+>  3.  Every N seconds or change in position more than M meters.
+> 
+> Location information per-packet seems extreme, but certainly valid.
+
+Well, it's an option, so it's not as if *every* packet has to have it; it could be attached as an option to a packet if the position is "significantly" different from the one for the previous packet.
+
+
+From guy at alum.mit.edu  Tue Mar 31 23:21:51 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 31 Mar 2015 16:21:51 -0700
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <9C075D72-4D64-4D3F-895D-B1A03A101FA6@alum.mit.edu>
+References: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+ <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+ <9C075D72-4D64-4D3F-895D-B1A03A101FA6@alum.mit.edu>
+Message-ID: <8C4AA26A-BD9A-4AEF-BA90-973186450F8A@alum.mit.edu>
+
+
+On Mar 31, 2015, at 3:15 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> If we went for per-packet location information, the option to give a location report with a packet would include both a location provider ID and location information.
+
+Or, instead, an Interface Description Block could include a location provider ID giving the location provider for that interface.
+
+
+From guy at alum.mit.edu  Tue Mar 31 23:23:26 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 31 Mar 2015 16:23:26 -0700
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+References: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+ <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+Message-ID: <32BC0C5C-A96E-4F39-B485-6ED3393392C9@alum.mit.edu>
+
+
+On Mar 30, 2015, at 6:32 AM, "Renard, Kenneth D CIV USARMY ARL (US)" <kenneth.d.renard.civ at mail.mil> wrote:
+
+> I defer to the community on the need for less-than-meter or more-than-meter
+> resolution.  Maybe a 64-bit version of the XYZ option where the resolution
+> is defined as well?  Such as:
+> 
+>  Option:       High-Precision-XYZ (28 bytes)
+>  Resolution:   32-bit signed int representing meter resolution
+>                (example:  value -6 is micrometer resolution, value 3 for
+> km)
+>  X location:   64-bit signed int
+>  Y location:   64-bit signed int
+>  Z location:   64-bit signed int
+
+For centimeter resolution on the Earth's surface, 32-bit integers should suffice, unless I've missed something (the Earth's circumference is about 40,008 km, so 4,000,800,000 cm).
+
+
+From guy at alum.mit.edu  Tue Mar 31 23:25:04 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 31 Mar 2015 16:25:04 -0700
+Subject: [pcap-ng-format] Proposing new block type for PCAP-NG
+	(UNCLASSIFIED)
+In-Reply-To: <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+References: <mailman.7.1427411858.1401.pcap-ng-format@winpcap.org>
+ <6F2A3AE81803324BA5C20C9F52B6B66B310CC742@ucolhpkp.easf.csd.disa.mil>
+Message-ID: <27967CF7-5B9D-4082-86F7-4F90BCF69AE6@alum.mit.edu>
+
+
+On Mar 30, 2015, at 6:32 AM, "Renard, Kenneth D CIV USARMY ARL (US)" <kenneth.d.renard.civ at mail.mil> wrote:
+
+> My thoughts are that the origin would be externally-defined.  For example,
+> in a network simulation, only XYZ coordinates might be used without an origin
+> reference.  I am certainly open to a origin reference description (preferably
+> once per SHB or IDB, versus per location block).
+
+Or once per "location provider information block", if we go with that.
+
+

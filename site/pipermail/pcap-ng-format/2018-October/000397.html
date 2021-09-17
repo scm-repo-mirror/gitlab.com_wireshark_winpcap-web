@@ -1,0 +1,130 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C20181001101821.GB3306%40al%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000402.html">
+   <LINK REL="Next"  HREF="000403.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block</H1>
+    <B>Peter Wu</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C20181001101821.GB3306%40al%3E"
+       TITLE="[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block">peter at lekensteyn.nl
+       </A><BR>
+    <I>Mon Oct  1 10:18:21 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000402.html">[pcap-ng-format] returning to IETF with pcap-ng
+</A></li>
+        <LI>Next message (by thread): <A HREF="000403.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#397">[ date ]</a>
+              <a href="thread.html#397">[ thread ]</a>
+              <a href="subject.html#397">[ subject ]</a>
+              <a href="author.html#397">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sun, Sep 30, 2018 at 07:43:04PM -0400, Michael Richardson wrote:
+&gt;<i> Peter Wu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">peter at lekensteyn.nl</A>&gt; wrote:
+</I>&gt;<i>     &gt; Requirements for block placement:
+</I>&gt;<i>     &gt; - No requirement. Producers are allowed to write the block anywhere.
+</I>&gt;<i>     &gt; Disadvantages for consumers: requires a two-pass scan to collect
+</I>&gt;<i>     &gt; secrets before they are used.
+</I>&gt;<i> 
+</I>&gt;<i> I prefer this, but I would support having a flag in the block that
+</I>&gt;<i> says that no other blocks exist in the file until at least X-bytes.
+</I>&gt;<i> 
+</I>&gt;<i> So, a producer (or something downstream of it), could scan for the
+</I>&gt;<i> blocks, move them to the front, and indicate how far into the file it cover.
+</I>&gt;<i> Naturally, if X &gt;= file size, then the work is done.
+</I>
+This could potentially break if a tool supports filtering and merging
+capture files, but without special handling of secret blocks. Block
+count or elapsed time might also be a better metric than byte size.
+
+In order to optimize scanning through a file, I think that a separate
+mechanism would be better suited. Some kind of index block, or the
+experimental &quot;Fixed Length Block&quot;.
+
+&gt;<i>     &gt; - Place secrets before the packet blocks that require them. Consumers
+</I>&gt;<i>     &gt; can read and decrypt in one pass. Disadvantage: producers cannot
+</I>&gt;<i>     &gt; always guarantee availability of secrets while writing the capture.
+</I>&gt;<i> 
+</I>&gt;<i>     &gt; - Place a single secret block before the first packet block. Consumers
+</I>&gt;<i>     &gt; can read and decrypt in one pass. Disadvantage: requires producers to
+</I>&gt;<i>     &gt; post-process (rewrite) the capture file to insert secrets.
+</I>
+
+At <A HREF="https://code.wireshark.org/review/29901,">https://code.wireshark.org/review/29901,</A> James Ko asked:
+
+&gt;<i> If multiple SDBs are supported would any known key be able to decrypt
+</I>&gt;<i> any future EPB?  The scenario is for key rotations where a new key may
+</I>&gt;<i> be distributed before (but not necessarily immediately before) any
+</I>&gt;<i> encrypted packet using that key.  Packets may arrive using a previous
+</I>&gt;<i> key before actively switching to the new key.
+</I>
+Handling of multiple blocks is not precisely specified, but one possible
+strategy (implemented in the above patch) is just to concatenate all
+identifiers + secrets as they are encountered. Any subsequent EPB can
+then indeed use any of the previously known secrets.
+
+The intended use case was to replace an out-of-band supplier of secrets.
+If instead you want to attach secrets to an individual EPB (and all
+subsequent packets), then an option might be a better idea.
+
+The secrets format is expected to include sufficient information to map
+to a secret. In the TLS case, the 256-bit ClientHello.Random field acts
+as such identifier and maps to session secrets. In the WireGuard
+protocol, the secrets block could contain Curve25519 private keys from
+which public keys can be computed (these public keys act as identifier).
+
+&gt;<i> In a Time Slotted radio the Absolute Slot Number (ASN) may be used as
+</I>&gt;<i> part of the nonce in the encryption/decryption.  Does the SDB allow
+</I>&gt;<i> for this?
+</I>
+Does the ASN act as identifier that can be found in a packet as well? If
+so, then the secrets format could define it as such.
+-- 
+Kind regards,
+Peter Wu
+<A HREF="https://lekensteyn.nl">https://lekensteyn.nl</A>
+</PRE>
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000402.html">[pcap-ng-format] returning to IETF with pcap-ng
+</A></li>
+	<LI>Next message (by thread): <A HREF="000403.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#397">[ date ]</a>
+              <a href="thread.html#397">[ thread ]</a>
+              <a href="subject.html#397">[ subject ]</a>
+              <a href="author.html#397">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

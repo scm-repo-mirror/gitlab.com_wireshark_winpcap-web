@@ -1,0 +1,441 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_stats_ex
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_stats_ex&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001621.html">
+   <LINK REL="Next"  HREF="001623.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_stats_ex</H1>
+    <B>Antonio Ocampo</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_stats_ex&In-Reply-To="
+       TITLE="[Winpcap-users] pcap_stats_ex">antonio.ocampo at gmail.com
+       </A><BR>
+    <I>Tue Nov 28 22:16:23 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001621.html">Tr: Re: [Winpcap-users] [Installer] Architecture detection ?
+</A></li>
+        <LI>Next message: <A HREF="001623.html">[Winpcap-users] pcap_stats_ex
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1622">[ date ]</a>
+              <a href="thread.html#1622">[ thread ]</a>
+              <a href="subject.html#1622">[ subject ]</a>
+              <a href="author.html#1622">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi for all
+
+When i add this line to my code
+
+pcap_stats_ex(descriptor,estadisticas);
+
+it crashed :(
+
+
+#ifndef WIN32
+ #include &lt;sys/socket.h&gt;
+ #include &lt;netinet/in.h&gt;
+#else
+ #include &lt;winsock.h&gt;
+#endif
+
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+#include &lt;math.h&gt;
+#include &quot;pcap.h&quot;
+
+
+
+/* Convierte una direcci&#243;n IPv4 num&#233;rica a cadena*/
+char *iptos(u_long in)
+{
+ static char output[12][3*4+3+1];
+ static int res;
+ u_char *p;
+
+ p = (u_char *)&amp;in;
+ res = (res + 1 == 12 ? 0 : res + 1);
+ sprintf(output[res], &quot;%d.%d.%d.%d&quot;, p[0], p[1], p[2], p[3]);
+ return output[res];
+}
+
+
+#ifndef __MINGW32__ /* Cygnus no soporta IPv6 */
+/* Convierte una direcci&#243;n IPv6 num&#233;rica a cadena*/
+
+char* ip6tos(struct sockaddr *sockaddr, char *address, int addrlen)
+{
+ socklen_t sockaddrlen;
+
+ #ifdef WIN32
+ sockaddrlen = sizeof(struct sockaddr_in6);
+ #else
+ sockaddrlen = sizeof(struct sockaddr_storage);
+ #endif
+
+ if(getnameinfo(sockaddr,sockaddrlen,address,addrlen,NULL,0, NI_NUMERICHOST)!=
+0)
+     address = NULL;
+
+ return address;
+}
+#endif /* __MINGW32__ */
+
+
+/* Imprime la informacion disponible de una interfaz dada */
+
+void describe(pcap_if_t *d, int n)
+{
+  pcap_addr_t *a;
+  char ip6str[128];
+
+  printf(&quot;%d. %s\n&quot;,n,d-&gt;name);
+
+  if (d-&gt;description)
+   printf(&quot;\tDescripcion: %s\n&quot;,d-&gt;description);
+
+  else
+   printf(&quot;\tDescripcion no disponible\n&quot;);
+
+  printf(&quot;\tLoopback: %s\n&quot;,(d-&gt;flags &amp; PCAP_IF_LOOPBACK)? &quot;Si&quot;:&quot;No&quot;); /*
+Loopback Address*/
+
+  for(a=d-&gt;addresses;a;a=a-&gt;next)     /* direcciones IP */
+  {
+    printf(&quot;\tFamilia de direcciones: #%d\n&quot;,a-&gt;addr-&gt;sa_family);
+
+    switch(a-&gt;addr-&gt;sa_family)
+    {
+      case AF_INET:
+        printf(&quot;\tNombre de la familia de direcciones : AF_INET\n&quot;);
+        if (a-&gt;addr) printf(&quot;\tDireccion: %s\n&quot;,iptos(((struct sockaddr_in
+*)a-&gt;addr)-&gt;sin_addr.s_addr));
+        if (a-&gt;netmask)printf(&quot;\tMascara de Subred: %s\n&quot;,iptos(((struct
+sockaddr_in *)a-&gt;netmask)-&gt;sin_addr.s_addr));
+        if (a-&gt;broadaddr) printf(&quot;\tDireccion de Broadcast:
+%s\n&quot;,iptos(((struct sockaddr_in *)a-&gt;broadaddr)-&gt;sin_addr.s_addr));
+        if (a-&gt;dstaddr) printf(&quot;\tDireccion de Destino: %s\n&quot;,iptos(((struct
+sockaddr_in *)a-&gt;dstaddr)-&gt;sin_addr.s_addr));
+        break;
+
+   case AF_INET6:
+        printf(&quot;\tNombre de la familia de direcciones : AF_INET6\n&quot;);
+        #ifndef __MINGW32__ /* Cygnus no soporta IPv6 */
+        if (a-&gt;addr) printf(&quot;\tDireccion: %s\n&quot;, ip6tos(a-&gt;addr, ip6str,
+sizeof(ip6str)));
+        #endif
+     break;
+
+   default:
+        printf(&quot;\tNombre desconocido de la familia de direcciones\n&quot;);
+        break;
+    }
+  }
+
+  printf(&quot;\n&quot;);
+}
+
+
+/* Funciones principales */
+
+int id_nic,cantidad_paquetes;
+pcap_if_t *nics,*d;
+struct pcap_stat *estadisticas;
+char buffer_error[PCAP_ERRBUF_SIZE];
+double retardo[65536];
+
+void reconoce_nics_y_elige_una()
+{
+    int i;
+
+    system(&quot;cls&quot;);
+
+    /* Captura la lista de NICs */
+ if(pcap_findalldevs(&amp;nics, buffer_error) == -1)
+ {
+  printf(&quot;Error en la captura de NICs: %s\n&quot;, buffer_error);
+  exit(1);
+ }
+
+ printf(&quot;\nLas NICs encontradas son:\n\n&quot;);
+
+ for(i=0,d=nics; d; d=d-&gt;next,++i) /* Imprime la informaci&#243;n de las NICs
+detectadas*/
+  describe(d,i+1);
+
+ if(i==0)
+ {
+  puts(&quot;\nNo se encontraron NICs! Verifica que Winpcap este instalado...&quot;);
+  exit(1);
+ }
+
+ while(1)
+ {
+      printf(&quot;\nIngrese el numero de interface de la cual desea capturar los
+paquetes (1-%d): &quot;,i);
+   scanf(&quot;%d&quot;, &amp;id_nic);
+
+   if(id_nic &lt; 1 || id_nic &gt; i)
+       puts(&quot;El numero de interface esta fuera del rango.&quot;);
+
+   else
+       break;
+    }
+}
+
+
+void captura_y_almacena_paquetes()
+{
+    struct pcap_pkthdr *cabecera;
+    struct tm *tiempo_cabecera,*tiempo;
+    struct bpf_program codigo_filtro;
+    const u_char *paquete;
+    pcap_t *descriptor;
+    u_int mascara_de_red;
+    char timestr[16],filtro[20]=&quot;ip&quot;,nombre[30]=&quot;paquetes.txt&quot;;
+    int i,num_paquete,res;
+    int *puntero;
+    FILE *buffer;
+
+    for(d=nics, i=0; i&lt; id_nic-1 ;d=d-&gt;next, i++); /* Ubico la NIC deseada
+*/
+
+ /* Abro el dispositivo de red y su adaptador*/
+
+ if ((descriptor= pcap_open_live(d-&gt;name, /* nombre de la NIC */
+        65536,       /* garantiza que capturo el paquete completo*/
+        1,        /* modo promiscuo (un valor diferente de cero) */
+        1000,       /* timeout */
+        buffer_error  /* almacena los posibles errores */
+        )) == NULL)
+ {
+  printf(&quot;\nNo se puede abrir el adaptador porque %s no es soportado por
+WinPcap\n&quot;, d-&gt;name);
+  pcap_freealldevs(nics); /* Libero la lista de NICs */
+  exit(1);
+ }
+
+ mascara_de_red=((struct sockaddr_in
+*)(d-&gt;addresses-&gt;netmask))-&gt;sin_addr.S_un.S_addr;
+
+    /* Compilo el filtro */
+    if (pcap_compile(descriptor,&amp;codigo_filtro,filtro,1,mascara_de_red) &lt;0 )
+ {
+  printf(&quot;\nNo se puede compilar el filtro.\n&quot;);
+  pcap_freealldevs(nics);
+  exit(1);
+ }
+
+ /* Aplico el filtro */
+ if (pcap_setfilter(descriptor,&amp;codigo_filtro)&lt;0)
+ {
+  printf(&quot;\nError aplicando el filtro.\n&quot;);
+  pcap_freealldevs(nics);
+  exit(1);
+ }
+
+    printf(&quot;Ingrese el numero maximo de paquetes a capturar: &quot;);
+ scanf(&quot;%d&quot;,&amp;cantidad_paquetes);
+ system(&quot;pause&quot;);
+    system(&quot;cls&quot;);
+    printf(&quot;\nCapturando paquetes de %s...\n\n&quot;, d-&gt;description);
+
+
+    buffer=fopen(nombre,&quot;w&quot;);   /* Abro el buffer de almacenamiento de los
+paquetes */
+    pcap_freealldevs(nics);     /* Libero la lista de NICs porque ya no la
+necesito */
+
+    for(num_paquete=1;num_paquete&lt;=cantidad_paquetes &amp;&amp; (res =
+pcap_next_ex(descriptor, &amp;cabecera, &amp;paquete)) &gt;= 0;++num_paquete)
+ {
+  if(res == 0) /* Pas&#243; timeout */
+  {
+    /*fprintf(buffer,&quot;Pasando de la zona de Kernel a la de
+usuario...\n\n&quot;);*/
+    --num_paquete; /* No incrementa la cuenta si no se ha capturado algun
+paquete */
+          continue;
+        }
+
+        /* &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
+            DEBO HALLAR EL TIEMPO CON PRECISI&#211;N DE MILISEGUNDOS */
+
+            retardo[num_paquete]=(num_paquete*239)%129;
+        /* &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;/*
+
+
+        /* convierte el timestamp a un formato entendible */
+        tiempo_cabecera=localtime(&amp;cabecera-&gt;ts.tv_sec);
+        strftime( timestr, sizeof timestr, &quot;%H:%M:%S&quot;, tiempo_cabecera);
+
+        /*Imprimo el n&#250;mero de paquete y su marca de tiempo*/
+        fprintf(buffer,&quot;%d %s.%.6d\n&quot;,num_paquete,timestr,cabecera-&gt;
+ts.tv_usec);
+
+        /*Se imprime el timestamp con precision de microsegundos*/
+/*        fprintf(buffer,&quot;Paquete #%d capturado a las %s.%.6d de %d bytes de
+longitud \n\n&quot;, num_paquete, timestr, cabecera-&gt;ts.tv_usec,
+cabecera-&gt;len);*/
+
+  for (i=1; i &lt;= cabecera-&gt;caplen ; i++) /*Imprimo el paquete*/
+  {
+   fprintf(buffer,&quot;%02X &quot;, paquete[i-1]);
+   if ( (i &amp; 15) == 0) fprintf(buffer,&quot;\n&quot;);
+  }
+
+  fprintf(buffer,&quot;100\n\n\n&quot;); /* el 100 sirve como delimitador de paquete
+*/
+ }
+
+    puts(&quot;al menos llegas&quot;);
+    pcap_stats_ex(descriptor,estadisticas);
+    puts(&quot;y aca?&quot;);
+    pcap_close(descriptor);
+    fclose(buffer);
+}
+
+
+void interpreta_paquetes()
+{
+    char entrada[30]=&quot;paquetes.txt&quot;,salida[30]=&quot;resultados.txt&quot;;
+    FILE *buffer,*res;
+    char tiempo[50],c,temp[50];
+    int flag=0,num_paquete,aux,i,byte[65536];          /* variables
+auxiliares */
+    int proto,ldatos,lip,servicio,lpaquete,lcabecera;  /* caracteristicas
+del paquete */
+
+    buffer=fopen(entrada,&quot;r&quot;);
+    res=fopen(salida,&quot;w&quot;);
+
+    while(fscanf(buffer,&quot;%d %s\n&quot;,&amp;num_paquete,tiempo)==2)
+    {
+         /* lectura del paquete almacenado en el buffer */
+        for(i=0;fscanf(buffer,&quot;%X&quot;,&amp;aux)==1 &amp;&amp; aux!=256;++i)
+         byte[i]=aux;
+
+        lpaquete=i;
+        fprintf(res,&quot;Paquete %d recibido a las %s de longitud
+%d:\n\n&quot;,num_paquete,tiempo,lpaquete);
+        fprintf(res,&quot;MAC de destino:
+%02X-%02X-%02X-%02X-%02X-%02X\n&quot;,byte[0],byte[1],byte[2],byte[3],byte[4],byte[5]);
+        fprintf(res,&quot;MAC de origen :
+%02X-%02X-%02X-%02X-%02X-%02X\n&quot;,byte[6],byte[7],byte[8],byte[9],byte[10],byte[11]);
+
+/* Si el campo Type=0x0800=2048 se trata de un paquete IP */
+        if(byte[12]*256+byte[13]!=2048)
+        {
+            flag=1;
+            continue;
+        }
+
+        fprintf(res,&quot;IPv%d\n&quot;,byte[14]/16);
+        lcabecera=(byte[14]%16)*4;
+        fprintf(res,&quot;Longitud de la cabecera: %d bytes\n&quot;,lcabecera);
+        servicio=byte[15];  /* Aqu&#237; falta una tabla */
+        lip=byte[16]*16+byte[17];
+        fprintf(res,&quot;Longitud total: %d bytes\n&quot;,lip);
+        ldatos=lip-lcabecera;
+        proto=byte[23];
+
+        switch(proto)
+        {
+            case 1:     fprintf(res,&quot;Protocolo ICMP\n&quot;);
+                        break;
+
+            case 2:     fprintf(res,&quot;Protocolo IGMP\n&quot;);
+                        break;
+
+            case 4:     fprintf(res,&quot;Protocolo IP\n&quot;);
+                        break;
+
+            case 6:     fprintf(res,&quot;Protocolo TCP\n&quot;);
+                        break;
+
+            case 17:    fprintf(res,&quot;Protocolo UDP\n&quot;);
+                        break;
+
+            case 41:    fprintf(res,&quot;Protocolo IPv6\n&quot;);
+                        break;
+
+            case 46:    fprintf(res,&quot;Protocolo RSVP\n&quot;);
+                        break;
+
+            case 58:    fprintf(res,&quot;Protocolo ICMPv6\n&quot;);
+                        break;
+
+            case 89:    fprintf(res,&quot;Protocolo OSPF\n&quot;);
+                        break;
+
+            default:    fprintf(res,&quot;Otro protocolo\n&quot;);
+        }
+
+        fprintf(res,&quot;Direccion IP de origen :
+%d.%d.%d.%d\n&quot;,byte[26],byte[27],byte[28],byte[29]);
+        fprintf(res,&quot;Direccion IP de destino:
+%d.%d.%d.%d\n&quot;,byte[30],byte[31],byte[32],byte[33]);
+        fprintf(res,&quot;Puerto de origen : %d\n&quot;,byte[34]*256+byte[35]);
+        fprintf(res,&quot;Puerto de destino: %d\n&quot;,byte[36]*256+byte[37]);
+
+        fprintf(res,&quot;\n\n&quot;);
+    }
+
+    if(flag==1) fprintf(res,&quot;El filtro no funciona!!!&quot;);
+    fclose(buffer);
+    fclose(res);
+}
+
+
+
+int main()
+{
+    reconoce_nics_y_elige_una();
+    puts(&quot;ya elegiste&quot;);
+    captura_y_almacena_paquetes();
+    puts(&quot;ya almacenaste&quot;);
+    interpreta_paquetes();
+    return 0;
+}
+
+
+
+Please help me. I need some statistics about packets.
+
+Best regards.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20061128/a12d8aaa/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20061128/a12d8aaa/attachment-0001.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001621.html">Tr: Re: [Winpcap-users] [Installer] Architecture detection ?
+</A></li>
+	<LI>Next message: <A HREF="001623.html">[Winpcap-users] pcap_stats_ex
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1622">[ date ]</a>
+              <a href="thread.html#1622">[ thread ]</a>
+              <a href="subject.html#1622">[ subject ]</a>
+              <a href="author.html#1622">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

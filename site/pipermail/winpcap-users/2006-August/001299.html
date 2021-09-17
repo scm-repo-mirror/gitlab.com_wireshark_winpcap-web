@@ -1,0 +1,156 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Using Packet.dll in an 'not-admin' session
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Using%20Packet.dll%20in%20an%20%27not-admin%27%20session&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001298.html">
+   <LINK REL="Next"  HREF="001304.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Using Packet.dll in an 'not-admin' session</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Using%20Packet.dll%20in%20an%20%27not-admin%27%20session&In-Reply-To="
+       TITLE="[Winpcap-users] Using Packet.dll in an 'not-admin' session">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sun Aug  6 22:18:53 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001298.html">[Winpcap-users] Using Packet.dll in an 'not-admin' session
+</A></li>
+        <LI>Next message: <A HREF="001304.html">[Winpcap-users] Using Packet.dll in an 'not-admin' session
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1299">[ date ]</a>
+              <a href="thread.html#1299">[ thread ]</a>
+              <a href="subject.html#1299">[ subject ]</a>
+              <a href="author.html#1299">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Eduardo,
+
+PacketGetAdapterNames uses a mixture of approaches to retrieve the adapter names, mainly IPHelperAPI and registry. But it also tries to open the adapters exported by the driver npf.sys to check that they are really available. So the driver should be started.
+
+&gt;<i>From the mails it seems that your wrapper is generating an exception (managed? unmanaged?) because PacketGetAdapterNames is failing (i.e. it's returning FALSE), and you are retrieving the error code using GetLastError(). Right? If so, what is the exact error code? 
+</I>
+Finally, you were saying that you use the Packet API because you need to retrieve some information not available with the pcap API, and you talk about PacketGetPacket. Although it's true that some functionalities are not available with the pcap API, PacketGetPacket is completely exposed through pcap_next_ex (or similar calls).
+
+Have a nice day
+GV
+
+
+
+  ----- Original Message ----- 
+  From: Eduardo Escudero S&#225;nchez 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at redtile.com</A> ; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Saturday, August 05, 2006 11:41 PM
+  Subject: Re: [Winpcap-users] Using Packet.dll in an 'not-admin' session
+
+
+  As Far as i know the PacketGetAdapterNames function looks inside the registry all the entries concerning to network adapters in the system and this action looks like one which needs privileges i think, and which has nothing in common with the starting of the NPF driver. 
+  OK the C code can't throw any exception to my C# code but the C++ code i'm using does. I will explain myself: i don't use the Packet.dll library directly pinvoking it from my C sharp code. What i have done is making an auxiliar C++ dll to manage directly the Packet.dll API and export some easy pinvokable functions to my Csharp code. So i use the packet.dll API through an auxiliar C++ dll, which was more  easy for me than trying pinvoking directly the API.
+  Im using Packet.dll because this API has some functions i need to retrieve network adapter information, for example, the packetgetpacket function to retrieve information about the number of frames received or the number of frames received with collision, etc... 
+  I think that this exception is being launched when the API tries to read the registry in a not-privileged account.
+
+   
+  2006/8/6, Thomas O'Hare &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at redtile.com</A>&gt;: 
+    FWIW...
+
+    Permissions include &quot;all&quot; dirs and files that are used in the operation.
+    IOW, System32, your home dir, your working did, your files, etc, must 
+    all have the correct permissions.
+
+    BTW, since I believe C# is Win32, why are you not using WinPCap.Dll
+    instead with the list of exported functions?
+
+    Also, when you get it working, can you mention your experiences using 
+    C#?  I am using C and C++ and I wonder which would really be better.  My
+    guess is C would be much more portable.  But I look forward to any
+    comments on this.
+
+    Thanks,
+    ~ Thomas O'Hare ~
+    President, RedTile, Inc. - DBA: RedTile Software 
+    Web, Wireless, Network, Database &amp; Systems Software
+    +1.407.295.9148 ; +49.8651.717950 ; <A HREF="http://www.RedTile.Com/">http://www.RedTile.Com/</A>
+    Operations Manager; Virtual FoxPro User Group
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at VFUG.Org</A> ; <A HREF="http://www.VFUG.Org/">http://www.VFUG.Org/</A>
+
+
+    Eduardo Escudero S&#225;nchez wrote:
+    &gt; Hi i have developed an application in C# which uses Packet.dll to capture
+    &gt; and send packets using an adapter. 
+    &gt; The problem is that i want to use that application in a session without
+    &gt; admin privileges.
+    &gt; I have posted before a message on this topic and someone told me that the
+    &gt; only thing i had to do was run a command sc config npf start= auto and 
+    &gt; that's all.
+    &gt; But the thruth is that this is not enough. When i start running my project
+    &gt; and PacketGetAdapterNames is called my program throws an exception telling
+    &gt; me that i haven't enough permissions. 
+    &gt; Can someone tell me please how can i use Packet.dll API without admin
+    &gt; privileges? thanks.
+    &gt;
+    &gt;
+    &gt; ------------------------------------------------------------------------
+    &gt;
+    &gt; _______________________________________________ 
+    &gt; Winpcap-users mailing list
+    &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+    &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+    _______________________________________________
+    Winpcap-users mailing list
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060806/9b951ff5/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060806/9b951ff5/attachment.htm</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001298.html">[Winpcap-users] Using Packet.dll in an 'not-admin' session
+</A></li>
+	<LI>Next message: <A HREF="001304.html">[Winpcap-users] Using Packet.dll in an 'not-admin' session
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1299">[ date ]</a>
+              <a href="thread.html#1299">[ thread ]</a>
+              <a href="subject.html#1299">[ subject ]</a>
+              <a href="author.html#1299">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

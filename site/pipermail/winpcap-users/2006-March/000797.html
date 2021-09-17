@@ -1,0 +1,121 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] How does windows see that the NIC has received
+	data?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20does%20windows%20see%20that%20the%20NIC%20has%20received%0A%09data%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000790.html">
+   <LINK REL="Next"  HREF="000798.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] How does windows see that the NIC has received
+	data?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20does%20windows%20see%20that%20the%20NIC%20has%20received%0A%09data%3F&In-Reply-To="
+       TITLE="[Winpcap-users] How does windows see that the NIC has received
+	data?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Mar 16 15:35:55 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000790.html">[Winpcap-users] How does windows see that the NIC has received
+	data?
+</A></li>
+        <LI>Next message: <A HREF="000798.html">[Winpcap-users] Using threads.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#797">[ date ]</a>
+              <a href="thread.html#797">[ thread ]</a>
+              <a href="subject.html#797">[ subject ]</a>
+              <a href="author.html#797">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Ramiro Polla&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ramiro86 at hotmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, March 15, 2006 12:54 PM
+Subject: [Winpcap-users] How does windows see that the NIC has received 
+data?
+
+
+&gt;<i>I was wondering... Is it absolutely necessary for winpcap to keep checking 
+</I>&gt;<i>the status of the NIC to see if there is any data?
+</I>
+What do you mean by that? If you mean &quot;polling&quot;, WinPcap does *not* poll: at 
+the driver level, WinPcap gets basically called by the NIC to receive a 
+notification of an available packet (this is actually a bit more 
+complicated, NDIS notifies WinPcap on behalf of the NIC driver). At user 
+level, basically packet.dll (and it turn wpcap.dll) blocks on an event that 
+gets signalled by the WinPcap driver when &quot;enough&quot; packets are available to 
+be trasferred to the WinPcap based application. So, even if you are thinking 
+of polling because you have a &quot;while(pcap_next_ex){}&quot; loop, you are not 
+actually polling (or better, it's not a busy wait loop). pcap_next_ex (or 
+pcap_loop/pcap_dispatch, with a slightly different behavior) will block for 
+at most &quot;timeout&quot; milliseconds before returning if no packets are available.
+
+&gt;<i> Doesn't the NIC call some interrupt when it receives data. And that 
+</I>&gt;<i> interrupt could be used to call the callback function.
+</I>&gt;<i>
+</I>&gt;<i> If it really is absolutely necessary to constantly check the NIC, how does 
+</I>&gt;<i> windows do it, and couldn't a function be made to call the callback 
+</I>&gt;<i> function at every packet received? (without the user having to ask every 
+</I>&gt;<i> time).
+</I>&gt;<i>
+</I>
+This is basically how pcap_loop/dispatch works, *but* they are basically 
+implemented in the same exact way as a &quot;while(pcap_next_ex){}&quot; loop.
+
+Basically, if you set mintocopy and timeout to reasonable values (i.e. you 
+don't change the default value of mintocopy, and you set a timeout != 0, 
+where by 0 I mean &quot;return immediately, do not block&quot;, in pcap_open_live 
+&quot;immediate&quot; is -1) your app will not spend 100% of your time busy waiting on 
+pcap_next_ex.
+
+Have a nice day
+GV
+
+
+
+&gt;<i> I know nothing about the driver, so I'm just wondering here...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000790.html">[Winpcap-users] How does windows see that the NIC has received
+	data?
+</A></li>
+	<LI>Next message: <A HREF="000798.html">[Winpcap-users] Using threads.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#797">[ date ]</a>
+              <a href="thread.html#797">[ thread ]</a>
+              <a href="subject.html#797">[ subject ]</a>
+              <a href="author.html#797">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

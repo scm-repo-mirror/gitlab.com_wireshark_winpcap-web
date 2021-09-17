@@ -1,0 +1,357 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Need help for capture packets on winxp box
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Need%20help%20for%20capture%20packets%20on%20winxp%20box&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001057.html">
+   <LINK REL="Next"  HREF="001061.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Need help for capture packets on winxp box</H1>
+    <B>yunshu at ph4nt0m.org</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Need%20help%20for%20capture%20packets%20on%20winxp%20box&In-Reply-To="
+       TITLE="[Winpcap-users] Need help for capture packets on winxp box">yunshu at ph4nt0m.org
+       </A><BR>
+    <I>Thu May 25 11:23:15 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001057.html">[Winpcap-users] Stop getting packets
+</A></li>
+        <LI>Next message: <A HREF="001061.html">Fw: Re: [Winpcap-users] Need help for capture packets on winxp box
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1058">[ date ]</a>
+              <a href="thread.html#1058">[ thread ]</a>
+              <a href="subject.html#1058">[ subject ]</a>
+              <a href="author.html#1058">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello,could you help me for this code?I'll be crazy!!It workd yesterday noon.
+But in afternoon,I did some change,it can't capture any IP Protocol packets.
+I don't know if I did the wrong judge at decoding ethernet packets.when it run,
+the protocol number is very strange.
+
+you can also see <A HREF="http://www.icylife.net/simple_capture.cpp">http://www.icylife.net/simple_capture.cpp</A>
+
+#include &lt;stdio.h&gt;
+#include &lt;winsock2.h&gt;
+#include &lt;iphlpapi.h&gt;
+#include &quot;../WpdPack/Include/packet32.h&quot;
+
+#define DEBUG
+
+#define ETH_IP   0x0800      //IP Protocol
+#define ETH_ARP   0x0806      //ARP Protocol
+
+#define TERMINAL_PORT 3389
+#define MAX_ADAPTER_NUM 10                          //number of network adapter 
+
+#define NDIS_PACKET_TYPE_PROMISCUOUS 0x0020  //promiscuous mode
+
+typedef struct ethdr        //ethernet packet
+{
+ unsigned char  eth_dst[16];      //mac address of destination host
+ unsigned char  eth_src[16];      //mac address of source host
+ unsigned short eth_type;      //ethernet type
+}ETH_HDR;
+
+typedef struct iphdr        //IP packet
+{
+ unsigned char  h_lenver;      //4 bytes Version,4 bytes IP header length 
+ unsigned char  tos;        //8 bytes TOS
+ unsigned short total_len;      //16 bytes total length
+ unsigned short ident;       //16 bytes Identification
+ unsigned short frag_and_flags;     //3 bytes flag
+ unsigned char  ttl;        //8 bytes TTL
+ unsigned char  protocol;      //8 bytes protocol(TCP, UDP or other)
+ unsigned short checksum;      //16 bytes IP header checksum
+ unsigned int   sourceip;      //32 bytes source IP address
+ unsigned int   destip;       //32 bytes distination ip address
+}IP_HDR;
+
+typedef struct tcp_hdr        //TCP header
+{
+    USHORT   th_sport;      //16 source port
+    USHORT   th_dport;      //16 distination port
+    unsigned int    th_seq;       //32 bytes sequence number
+    unsigned int    th_ack;       //32 bytes acknowledgment number
+    unsigned char th_lenres;      //4 bytes header length / reserved
+    unsigned char th_flag;      //6 bytes flag
+    USHORT   th_win;       //16 bytes window 
+    USHORT   th_sum;       //16 bytes checksum
+    USHORT   th_urp;       //16 bytes data offset
+}TCP_HDR;
+
+int main( )
+{
+    
+ PIP_ADAPTER_INFO pAdapterInfo;
+ 
+    pAdapterInfo = (IP_ADAPTER_INFO *)malloc( sizeof(IP_ADAPTER_INFO) );
+ ULONG ulOutBufLen = sizeof(IP_ADAPTER_INFO);
+    
+    //Get the buffer
+ if( GetAdaptersInfo( pAdapterInfo, &amp;ulOutBufLen) == ERROR_BUFFER_OVERFLOW )
+ {
+  free(pAdapterInfo);
+  pAdapterInfo = (IP_ADAPTER_INFO *) malloc (ulOutBufLen);
+ }
+
+ //Get network adapter information
+ int ret = 0;
+ if( (ret = GetAdaptersInfo( pAdapterInfo, &amp;ulOutBufLen)) == NO_ERROR )
+ {
+  #ifdef DEBUG
+   
+   PIP_ADAPTER_INFO pAdapter = pAdapterInfo;
+
+   int i = 1;
+  
+   while(pAdapter)
+   {
+    printf( &quot;MAC%d\n&quot;, i++ );
+    printf( &quot;Adapter Name: \t%s\n&quot;, pAdapter-&gt;AdapterName );
+    printf( &quot;Adapter Desc: \t%s\n&quot;, pAdapter-&gt;Description );
+    printf( &quot;Adapter Addr: \t%ld\n&quot;, pAdapter-&gt;Address );
+    printf( &quot;IP Address: \t%s\n&quot;, pAdapter-&gt;IpAddressList.IpAddress.String );
+    
+    pAdapter = pAdapter-&gt;Next;
+   }
+
+  #endif
+ }
+ else
+ {
+  printf( &quot;GetAdaptersInfo error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+ 
+    char openName[128] = &quot;\\Device\\NPF_&quot;;
+    
+ //if the adapter is wrong,please change pAdapterInfo-&gt;AdapterName to pAdapterInfo-&gt;Next-&gt;AdapterName 
+ //or more Next, ^_^
+    strcat( openName, pAdapterInfo-&gt;AdapterName );
+    
+ #ifdef DEBUG
+  printf( &quot;Will open&#65306;%s\n&quot;, openName );
+ #endif
+
+    //Open adapter
+ LPADAPTER hAdapter = PacketOpenAdapter( openName );
+
+ if( !hAdapter || ( hAdapter-&gt;hFile == INVALID_HANDLE_VALUE ) )
+ {
+  printf( &quot;PacketOpenAdapter error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+ 
+ #ifdef DEBUG
+  printf( &quot;PacketOpenAdapter successful\n&quot; );
+ #endif
+
+ //set promiscuous type
+ if( PacketSetHwFilter( hAdapter, NDIS_PACKET_TYPE_PROMISCUOUS ) == FALSE )
+ {
+  printf( &quot;PacketSetHwFilter promiscuous error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+ 
+ #ifdef DEBUG
+  printf( &quot;PacketSetHwFilter promiscuous successful\n&quot; );
+ #endif
+
+ //set the size of buffer
+ if( PacketSetBuff( hAdapter, 600*1024 ) == FALSE )
+ {
+  printf( &quot;PacketSetBuff error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+
+ #ifdef DEBUG
+  printf( &quot;PacketSetBuff successful\n&quot; );
+ #endif
+
+ //set time out
+ if( PacketSetReadTimeout( hAdapter, 1) == FALSE )
+ {
+  printf(&quot;PacketSetReadTimeout error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+
+ #ifdef DEBUG
+  printf( &quot;PacketSetReadTimeout successful\n&quot; );
+ #endif
+
+ LPPACKET hPacket;
+
+ if( (hPacket = PacketAllocatePacket()) == FALSE )
+ {
+  printf( &quot;PacketAllocatePacket error: %d\n&quot;, GetLastError() );
+
+  return -1;
+ }
+ 
+ #ifdef DEBUG
+  printf( &quot;PacketAllocatePackesuccessful\n&quot; );
+ #endif
+
+ char recvBuff[1024 * 500] = { 0 };
+
+ //init
+ PacketInitPacket( hPacket, (char *)recvBuff, sizeof(recvBuff) );
+
+ ETH_HDR    *ethr;
+ IP_HDR    *ipr;
+ TCP_HDR    *tcpr;
+
+ int     bytesReceived;  //bytes of received
+ char    *pBuff;    //buffer of data
+ int     off;    //offset
+ struct bpf_hdr  *hdr;    //the structure of packet
+ char    *pchar;    //the real data!!
+
+ while( 1 )
+ {
+  //recevie data
+  if( PacketReceivePacket( hAdapter,hPacket,TRUE ) == FALSE )
+  {
+      break;   
+  }
+  
+  //received length
+     bytesReceived = hPacket-&gt;ulBytesReceived;
+     
+  //data
+  pBuff = (char *)hPacket-&gt;Buffer;
+
+     off = 0;
+
+  //real data's structure |bpf_hdr|data|Padding|bpf_hdr|data|Padding|
+      while( off &lt; bytesReceived )
+  {
+   //change type
+       hdr = (struct bpf_hdr *)( pBuff+off );
+
+   //hdr-&gt;bh_hdrlen is the length of recevied packet
+      off += hdr-&gt;bh_hdrlen;
+   
+   #ifdef DEBUG
+    printf( &quot;\nlength of packet header&#65306;%d\n&quot;, hdr-&gt;bh_hdrlen );
+   #endif
+
+   //jump to real data
+        pchar = (char *)( pBuff+off );
+
+   #ifdef DEBUG
+    printf( &quot;length of data&#65306;%d\n&quot;, strlen(pchar) );
+   #endif
+
+   //jump to next packet
+      off = Packet_WORDALIGN(off+hdr-&gt;bh_caplen);
+
+   //get ethernet header
+      ethr = (ETH_HDR *)pchar;
+      
+   #ifdef DEBUG
+    printf( &quot;Protocol&#65306;%04x\n&quot;, ntohs(ethr-&gt;eth_type) );
+    printf( &quot;Source MAC&#65306;%02x:%02x:%02x:%02x:%02x:%02x\n&quot;, *(ethr-&gt;eth_src),*(ethr-&gt;eth_src+1),*(ethr-&gt;eth_src+2),*(ethr-&gt;eth_src+3),*(ethr-&gt;eth_src+4),*(ethr-&gt;eth_src+5) );
+    printf( &quot;Destination MAC&#65306;%02x:%02x:%02x:%02x:%02x:%02x\n&quot;, *(ethr-&gt;eth_dst),*(ethr-&gt;eth_dst+1),*(ethr-&gt;eth_dst+2),*(ethr-&gt;eth_dst+3),*(ethr-&gt;eth_dst+4),*(ethr-&gt;eth_dst+5) );
+            #endif
+
+        //if IP Protocol
+       if( ethr-&gt;eth_type == htons(ETH_IP) )
+   {
+                #ifdef DEBUG
+     printf( &quot;recevied IP packet\n&quot; );
+                #endif
+                      
+    //get ip header
+         ipr = (IP_HDR *)(pchar+sizeof(ETH_HDR));
+
+    if( ipr-&gt;protocol == IPPROTO_TCP )
+    {
+                    printf( &quot;recevied TCP packet\n&quot; );
+                    
+     tcpr = (TCP_HDR *)( pchar+sizeof(ETH_HDR)+sizeof(IP_HDR) );
+
+     if( tcpr-&gt;th_dport == htons(TERMINAL_PORT) )
+     {
+      #ifdef DEBUG
+       printf( &quot;recevied 3389 packet\n&quot; );
+      #endif
+      
+      printf( &quot;MAC&#65306;%s\n&quot;, ethr-&gt;eth_src );
+      printf( &quot;MAC&#65306;%s\n&quot;, ethr-&gt;eth_dst );
+      printf( &quot;IP&#65306;%d\n&quot;, ipr-&gt;sourceip );
+     }
+    }
+   }
+   else if( ethr-&gt;eth_type == htons(ETH_ARP) )
+   {
+                #ifdef DEBUG
+     printf( &quot;recevied ARP packet\n&quot; );
+                #endif
+   }
+  }
+ }
+
+ return 0;
+}
+
+
+
+
+
+
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">yunshu at ph4nt0m.org</A>
+2006-05-25
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060525/023f2483/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060525/023f2483/attachment-0001.htm</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001057.html">[Winpcap-users] Stop getting packets
+</A></li>
+	<LI>Next message: <A HREF="001061.html">Fw: Re: [Winpcap-users] Need help for capture packets on winxp box
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1058">[ date ]</a>
+              <a href="thread.html#1058">[ thread ]</a>
+              <a href="subject.html#1058">[ subject ]</a>
+              <a href="author.html#1058">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

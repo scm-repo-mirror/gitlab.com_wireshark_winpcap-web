@@ -1,0 +1,155 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20With%20Newly%20compiled%20Winpcap/Libpcap&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002122.html">
+   <LINK REL="Next"  HREF="002121.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problems With Newly compiled Winpcap/Libpcap</H1>
+    <B>Varuna De Silva</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20With%20Newly%20compiled%20Winpcap/Libpcap&In-Reply-To="
+       TITLE="[Winpcap-users] Problems With Newly compiled Winpcap/Libpcap">varunax at gmail.com
+       </A><BR>
+    <I>Mon Oct  8 12:17:35 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002122.html">[Winpcap-users] Filtering for DNS
+</A></li>
+        <LI>Next message: <A HREF="002121.html">[Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2116">[ date ]</a>
+              <a href="thread.html#2116">[ thread ]</a>
+              <a href="subject.html#2116">[ subject ]</a>
+              <a href="author.html#2116">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello,
+
+We have had several problems when trying to integrate our device
+with wireshark on windows. The following are the changes we made
+to the source tree of Libpcap
+
+We have done the following changes to fad-win32
+int
+pcap_findalldevs(pcap_if_t **alldevsp, char *errbuf)
+{
+
+....
+if (ret != -1) {
+           /*
+            * We haven't had any errors yet; do any platform-specific
+            * operations to add devices.
+            */
+           if (pcap_platform_finddevs(&amp;devlist, errbuf) &lt; 0)
+                   ret = -1;
+   }
+.....
+This comes just before.
+if (ret == -1) {
+        /*
+         * We had an error; free the list we've been constructing.
+         */
+        if (devlist != NULL) {
+            pcap_freealldevs(devlist);
+            devlist = NULL;
+        }
+    }
+
+Then we did the change to pcap-win32 as following..
+We added a pacp_find_devs() function in to it. As following
+
+int
+pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+{
+
+#ifdef HAVE_USB
+    if (muwis_platform_finddevs(alldevsp, errbuf) &lt; 0)
+        return (-1);
+#endif /* HAVE_USB */
+
+    return (0);
+}
+
+and in our pcap-muwis.c file we have a function like below
+
+int
+muwis_platform_finddevs(pcap_if_t **devlistp, char *errbuf)
+{
+
+  const char description[512]= &quot;MUWIS&quot;;
+  char name[512]=&quot;muwis&quot; ;
+  int ret = 0;
+  if (pcap_add_if(devlistp, name, 0, description, errbuf) &lt; 0){
+            /*
+             * Failure.
+             */
+            ret = -1;
+        }
+   return (ret);
+}
+
+and in the pacp_open_live() we added code to accept our device as following
+
+#ifdef HAVE_USB
+    if (strstr(device, &quot;muwis&quot;)) {
+        return muwis_open_live(device, snaplen, promisc, to_ms, ebuf);
+    }
+#endif
+
+This is just after, #ifdef HAVE_REMOTE ..... #endif Block.
+
+This muwis_open_live() just fills the pcap_t structure and
+opens our device.
+
+When we run wireshark with our own wpcap.dll when our device is
+attached to the USB port, and when we try to start our capture,
+through capture-&gt;interfaces, in windows we get an error saying
+'dumpcap needs to be closed', and there after we cannot see any
+device in the interfaces list.
+
+What is this dumpcap ? Or why this is the problem that we face?
+Please tell us of any experiences?
+
+As I found out dumpcap is a program to get the network packets.
+But why does it crashes when I have set my device to be opened
+in muwis_open_live() function.
+
+Thanks
+
+Varuna
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/0d517680/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/0d517680/attachment.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002122.html">[Winpcap-users] Filtering for DNS
+</A></li>
+	<LI>Next message: <A HREF="002121.html">[Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2116">[ date ]</a>
+              <a href="thread.html#2116">[ thread ]</a>
+              <a href="subject.html#2116">[ subject ]</a>
+              <a href="author.html#2116">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

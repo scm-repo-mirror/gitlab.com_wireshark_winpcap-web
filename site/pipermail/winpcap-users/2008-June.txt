@@ -1,0 +1,3581 @@
+From mikael at hillborg.se  Mon Jun  2 18:07:11 2008
+From: mikael at hillborg.se (Mikael Hillborg)
+Date: Mon Jun  2 18:07:45 2008
+Subject: [Winpcap-users] Active ethernet devices + PCAP_OPENFLAG_PROMISCUOUS
+	on 802.11
+Message-ID: <NHBBIFCGODOCOBBEODGMKEMLIAAA.mikael@hillborg.se>
+
+Hi,
+
+Two questions.
+
+Is it possible to check which ethernet adapters that are active / switched on?
+I call pcap_findalldevs_ex and then get a list of ethernet adapters, including 
+those that aren't connected (e.g. my wired ethernet card when I'm using the
+802.11 card). I'd like to check which ones that are active and which ones 
+that aren't even connected. A get a handle (!= NULL) back from all of them 
+when I open them with pcap_open and I can't find a way to check which 
+one that is currently in use. 
+
+So basically I get a list of three cards. These are the "generic dial up and
+VPN adapter", my ethernet adapter and the wireless card, which is by the
+way wrapped as a DLT_EN10MB device. Which brings me to the second
+question. It's actually possible to call pcap_open on the 802.11 card 
+with the flag PCAP_OPENFLAG_PROMISCUOUS and the call will return a 
+handle for me. But it's definitely not in "promiscous mode", but nevertheless 
+I get a (!= NULL) handle back. Is that the way this call works? If the 802.11 
+driver for the card doesn't support "promiscous mode" (which almost no 
+802.11 cards on Windows do IIRC) then should it really reply with a handle 
+and not NULL?
+
+Regards
+Mikael
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: winmail.dat
+Type: application/ms-tnef
+Size: 2280 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080602/1968d888/winmail.bin
+From gianluca.varenni at cacetech.com  Tue Jun  3 23:43:47 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun  3 23:44:39 2008
+Subject: [Winpcap-users] Capturing from a
+	'tap'typedeviceusing2networkcards - and how to order the packets
+References: <065401c8c02e$c20cda70$1a4da8c0@NELSON2><CE239AD8D03645FE8D366AFEC83C3604@masdev><0b4701c8c0ec$00e45d00$1a4da8c0@NELSON2><FE367913A07C0341A0885A9C2727D586A16ECD@ALHM3SRV.ae.local><FE367913A07C0341A0885A9C2727D586A16EFC@ALHM3SRV.ae.local><01e201c8c1b5$8f0cc800$1a4da8c0@NELSON2>
+	<FE367913A07C0341A0885A9C2727D586A16FD2@ALHM3SRV.ae.local>
+Message-ID: <101201c8c5d3$ac1cd080$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Maria de Fatima Requena" <MariaF.Requena@a-e.es>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, May 29, 2008 11:33 PM
+Subject: RE: [Winpcap-users] Capturing from a 
+'tap'typedeviceusing2networkcards - and how to order the packets
+
+
+> If I remove the 'update in real time' tick, when will it update?. I can't 
+> see any menu or button to 'refresh'
+>
+
+It won't, in fact. It will dump the packets to disk. When you stop the 
+capture, Wireshark will load the capture.
+
+> And according to my app, I have two different threads, one for capturing 
+> packets and another one for processing them. Thus, all database access is 
+> separated from the actual capture. Is not this enough?
+
+No. If the database is slow at inserting records, using two threads doesn't 
+help. You just move the problem to some other place. Suppose that you 
+receive 100 packets per second, that you need to insert 1 record in the DB 
+per packet, and that you can make 50 DB insertions per second. Your DB will 
+not keep up. Period. If you use two threads, you will probably use a fixed 
+size or variable size queue to connect the capture thread with the database 
+thread. If your db doesn't keep up, and you are using a fixed size queue, 
+the queue will be eventually full, and you will lose packets. If you have a 
+variable size queue, the queue will grow grow grow, and eventually you will 
+run out of memory.
+
+Hope it helps
+GV
+
+>
+>
+>
+> Mar?a de F?tima Requena Cabot (2488)
+> +34 91 787 23 00 alhambra-eidos.es
+>
+>
+> -----Mensaje original-----
+> De: winpcap-users-bounces@winpcap.org 
+> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Gianluca Varenni
+> Enviado el: jueves, 29 de mayo de 2008 19:58
+> Para: winpcap-users@winpcap.org
+> Asunto: Re: [Winpcap-users] Capturing from a 'tap' 
+> typedeviceusing2networkcards - and how to order the packets
+>
+> 100% CPU usage (and packet drops) means that your application is not fast
+> enough at processing packets.
+>
+> Some things to remember
+> - Wireshark usually loses packets at high packet rates because
+>  1. it dumps the packets to disk. Disks are SLOW.
+>  2. if you have enabled real-time update of the packets in the wireshark
+> GUI, that takes time and memory, and can affect performance
+> - in one of your previous e-mails, I seem to remember that you were 
+> dumping
+> some packet contents (or fields) in a database. Unless you are using
+>  an embedded DB in memory, databases are SLOW. They are slow because
+> normally their backing store is a disk. Hard disks are slow.
+>
+> Again, I would probably profile your application and try to locate where 
+> all
+> the CPU load is going.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- 
+> From: "Maria de Fatima Requena" <MariaF.Requena@a-e.es>
+> To: <winpcap-users@winpcap.org>
+> Sent: Thursday, May 29, 2008 4:10 AM
+> Subject: RE: [Winpcap-users] Capturing from a 'tap' type
+> deviceusing2networkcards - and how to order the packets
+>
+>
+>> Sorry, i have forgotten to mention that I'm also having a 100%CPU usage
+>> for both my app and Wireshark
+>>
+>> Thanks
+>>
+>>
+>> Mar?a de F?tima Requena Cabot (2488)
+>> +34 91 787 23 00 alhambra-eidos.es
+>>
+>>
+>>
+>> -----Mensaje original-----
+>> De: winpcap-users-bounces@winpcap.org
+>> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Maria de Fatima
+>> Requena
+>> Enviado el: jueves, 29 de mayo de 2008 12:09
+>> Para: winpcap-users@winpcap.org
+>> Asunto: RE: [Winpcap-users] Capturing from a 'tap' type device
+>> using2networkcards - and how to order the packets
+>>
+>> I have similar problems. I posted some time ago about missing packets
+>> (packets that Wireshark captured but my application didn't) but now I am
+>> in a different machine with high traffic and both Wireshark and my app
+>> miss them.
+>>
+>> Any ideas?
+>>
+>>
+>> Mar?a de F?tima Requena Cabot (2488)
+>> +34 91 787 23 00 alhambra-eidos.es
+>>
+>>
+>> -----Mensaje original-----
+>> De: winpcap-users-bounces@winpcap.org
+>> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Gianluca Varenni
+>> Enviado el: mi?rcoles, 28 de mayo de 2008 19:55
+>> Para: winpcap-users@winpcap.org
+>> Asunto: Re: [Winpcap-users] Capturing from a 'tap' type device using
+>> 2networkcards - and how to order the packets
+>>
+>>
+>> ----- Original Message ----- 
+>> From: "Michael Shiels" <MaSSoft@massoftware.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Wednesday, May 28, 2008 7:06 AM
+>> Subject: [Winpcap-users] Capturing from a 'tap' type device using 2
+>> networkcards - and how to order the packets
+>>
+>>
+>>> This problem has had a couple attempts and each has failed to get the
+>>> packets ALWAYS into the proper order.
+>>>
+>>> It seems some packets hang around for many seconds somewhere in the pcap
+>>> world, but I can't say for sure.
+>>>
+>>> The code is doing everything I could find for high speed/high volume
+>>> capturing.
+>>>
+>>> Specifically
+>>>
+>>> Timeout of '1' on pcap_open, with flags PCAP_OPENFLAG_PROMISCUOUS
+>>>
+>>> Pcap_setbuff( 5*1024*1024 )
+>>>
+>>> Pcap_setmintocopy(0)
+>>
+>> Putting mintocopy to 0 and setting the timeout to 1ms does *not* help
+>> getting better performance. It increases the responsiveness of the
+>> application, at the expense of a higher CPU load (because of the larger
+>> number of syscalls/second used to bring packets to user level).
+>>
+>>
+>>>
+>>> We then have a loop of code that gets the pcap events and does a wait
+>>> with
+>>> 1
+>>> second timeout, then polls both pcap handles till we find no data ON 
+>>> BOTH
+>>> HANDLES.  That should retrieve all packets is my understanding. We then
+>>> delay the packets in some queues for a period of time, that should allow
+>>> all
+>>> 'hardware/software' buffers to empty I expected.  Then the packets are
+>>> merged by timestamp.
+>>>
+>>> BUT under load it seems that we still some packets stuck somewhere, for
+>>> multiple seconds.  WE started by waiting for packets to be older than 5
+>>> seconds to merge, and it had problems.  Bumping the process to wait for
+>>> 30
+>>> seconds before merging packets, seems to work, but it's a supreme
+>>> hack/probably not something 100% reliable.
+>>>
+>>
+>> WinPcap does not starve the packets in the driver for all that time (5
+>> seconds or so), if you are actively reading data from the devices. How do
+>> you "poll both the pcap handler till we find no data"? Do you use two
+>> threads to do that?
+>> Also, what is the traffic load we are talking about?
+>>
+>> Have a nice day
+>> GV
+>>
+>>> ANY IDEAS?? HELP!!!!!!
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Jun  3 23:57:07 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun  3 23:57:51 2008
+Subject: [Winpcap-users] Active ethernet devices +
+	PCAP_OPENFLAG_PROMISCUOUSon 802.11
+References: <NHBBIFCGODOCOBBEODGMKEMLIAAA.mikael@hillborg.se>
+Message-ID: <101f01c8c5d5$880e3ec0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Mikael Hillborg" <mikael@hillborg.se>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, June 02, 2008 11:07 AM
+Subject: [Winpcap-users] Active ethernet devices + 
+PCAP_OPENFLAG_PROMISCUOUSon 802.11
+
+
+> Hi,
+>
+> Two questions.
+>
+> Is it possible to check which ethernet adapters that are active / switched 
+> on?
+> I call pcap_findalldevs_ex and then get a list of ethernet adapters, 
+> including
+> those that aren't connected (e.g. my wired ethernet card when I'm using 
+> the
+> 802.11 card). I'd like to check which ones that are active and which ones
+> that aren't even connected. A get a handle (!= NULL) back from all of them
+> when I open them with pcap_open and I can't find a way to check which
+> one that is currently in use.
+
+Currently there is no way to know if the an adapter is connected or not 
+(i.e.  cable connected and link-up in the case of ethernet, associated to an 
+AP in case of wireless) from WinPcap. I don't know if it's possible to get 
+such information from the IP helper API or through WMI (although I know 
+exactly that it's possible to get such information from a protocol driver).
+
+>
+> So basically I get a list of three cards. These are the "generic dial up 
+> and
+> VPN adapter", my ethernet adapter and the wireless card, which is by the
+> way wrapped as a DLT_EN10MB device. Which brings me to the second
+> question. It's actually possible to call pcap_open on the 802.11 card
+> with the flag PCAP_OPENFLAG_PROMISCUOUS and the call will return a
+> handle for me. But it's definitely not in "promiscous mode", but 
+> nevertheless
+> I get a (!= NULL) handle back. Is that the way this call works? If the 
+> 802.11
+> driver for the card doesn't support "promiscous mode" (which almost no
+> 802.11 cards on Windows do IIRC) then should it really reply with a handle
+> and not NULL?
+
+I will try to clarify some of your doubts
+- on windows pre-Vista ALL the wireless card drivers deliver "cooked" 
+Ethernet packets. The miniport driver of the wireless network card takes 
+care of converting the native 802.11 packets into ethernet packets and 
+viceversa. There is NO way to get 802.11 frames out of a normal wireless 
+card on Windows with the standard wireless card drivers. You need to use a 
+custom wireless capture solution like AirPcap.
+- On vista and beyond, *some* wireless card drivers are "native wi-fi" 
+drivers and should expose native 802.11 packets. In order to capture such 
+packets, you would need to develop a NDIS6 monitoring lightweight filter 
+driver to get such packets. WinPcap at the moment does not use such 
+technique on Vista. Even in this case, I've already seen native wi-fi 
+drivers which deliver "cooked" 802.11 frames i.e. not the original ones. 
+They mainly strip some fields e.g. transforming DATA+QOS frames into DATA 
+frames.
+- most of the wireless cards do not support promiscuous mode. The call to 
+pcap_open with PCAP_OPENFLAG_PROMISCUOUS should fail, *but* there is a bug 
+that affects all the 4.0.x releases by which pcap_open doesn't fail but you 
+don't capture any packet. You need to use one of the 4.1 beta's.
+- when promiscuous mode is supported by the wireless network card driver, 
+you usually capture the data packets sent/received by your machine, plus 
+probably the data packets on sent on the same channel (and probably on the 
+same BSSID) by other stations. The promiscuous behavior of a NIC card that 
+is associated to an AP is not documented, and changes from NIC driver to NIC 
+driver.
+
+Hope it helps
+GV
+
+>
+> Regards
+> Mikael
+>
+>
+
+
+--------------------------------------------------------------------------------
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From guy at alum.mit.edu  Wed Jun  4 00:18:05 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Jun  4 00:18:20 2008
+Subject: [Winpcap-users] Capturing from
+	a	'tap'typedeviceusing2networkcards - and how to order the packets
+In-Reply-To: <101201c8c5d3$ac1cd080$1a4da8c0@NELSON2>
+References: <065401c8c02e$c20cda70$1a4da8c0@NELSON2>
+	<CE239AD8D03645FE8D366AFEC83C3604@masdev>
+	<0b4701c8c0ec$00e45d00$1a4da8c0@NELSON2>
+	<FE367913A07C0341A0885A9C2727D586A16ECD@ALHM3SRV.ae.local>
+	<FE367913A07C0341A0885A9C2727D586A16EFC@ALHM3SRV.ae.local>
+	<01e201c8c1b5$8f0cc800$1a4da8c0@NELSON2>
+	<FE367913A07C0341A0885A9C2727D586A16FD2@ALHM3SRV.ae.local>
+	<101201c8c5d3$ac1cd080$1a4da8c0@NELSON2>
+Message-ID: <62EB692A-1DB7-4057-A608-F410E1BCCCBF@alum.mit.edu>
+
+
+On Jun 3, 2008, at 4:43 PM, Gianluca Varenni wrote:
+
+> It won't, in fact. It will dump the packets to disk. When you stop  
+> the capture, Wireshark will load the capture.
+
+I.e., "don't update the display in real time" is what you use when the  
+traffic is sufficiently heavy that you don't have enough {CPU power,  
+disk bandwidth, whatever} to keep the display up-to-date as packets  
+arrive, but you do have enough of those resources to
+
+	1) save the traffic to disk as it arrives
+
+and
+
+	2) have Wireshark count the packets and update a display of the  
+packet count.
+
+(If you don't have enough CPU even for that, use dumpcap (and if you  
+don't even have enough CPU for that, you need a faster CPU or a faster  
+memory bus or...); if you don't have enough disk bandwidth for that,  
+you need a faster disk subsystem or a faster bus between the host  
+memory and the disk subsystem.)
+From tamagawa at skygroup.jp  Wed Jun  4 00:59:05 2008
+From: tamagawa at skygroup.jp (tamagawa@skygroup.jp)
+Date: Wed Jun  4 00:59:22 2008
+Subject: [Winpcap-users] pcap_findalldevs doesn't find the new device and
+	leaks memory
+Message-ID: <4845E8D9.1020709@skygroup.jp>
+
+Hi lists,
+
+I have a problem with Winpcap4.0.2 on WindowsXP SP2.
+
+My program runs a loop in which it detects new network interface.
+When I have a new NIC in a PCI slot and boot XP, Winpcap doesn't
+find the new installed card with pcap_findalldevs. And, in the loop,
+everytime pcap_findalldevs is called, it leaks several KB memories.
+
+The problem doesn't happen after second boot. It could be that
+in case the driver for the new installed card become active after
+Winpcap is started, Winpcap can never find the card.
+
+Is there any workaround for these problems?
+
+Thanks in advance for any advice.
+
+Warm regards,
+--
+tamagawa ryuji
+
+From MariaF.Requena at a-e.es  Wed Jun  4 06:37:07 2008
+From: MariaF.Requena at a-e.es (Maria de Fatima Requena)
+Date: Wed Jun  4 06:37:25 2008
+Subject: [Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards
+	- and how to order the packets
+References: <065401c8c02e$c20cda70$1a4da8c0@NELSON2><CE239AD8D03645FE8D366AFEC83C3604@masdev><0b4701c8c0ec$00e45d00$1a4da8c0@NELSON2><FE367913A07C0341A0885A9C2727D586A16ECD@ALHM3SRV.ae.local><FE367913A07C0341A0885A9C2727D586A16EFC@ALHM3SRV.ae.local><01e201c8c1b5$8f0cc800$1a4da8c0@NELSON2><FE367913A07C0341A0885A9C2727D586A16FD2@ALHM3SRV.ae.local>
+	<101201c8c5d3$ac1cd080$1a4da8c0@NELSON2>
+Message-ID: <FE367913A07C0341A0885A9C2727D586A17577@ALHM3SRV.ae.local>
+
+
+> And according to my app, I have two different threads, one for capturing 
+> packets and another one for processing them. Thus, all database access is 
+> separated from the actual capture. Is not this enough?
+
+No. If the database is slow at inserting records, using two threads doesn't 
+help. You just move the problem to some other place. Suppose that you 
+receive 100 packets per second, that you need to insert 1 record in the DB 
+per packet, and that you can make 50 DB insertions per second. Your DB will 
+not keep up. Period. If you use two threads, you will probably use a fixed 
+size or variable size queue to connect the capture thread with the database 
+thread. If your db doesn't keep up, and you are using a fixed size queue, 
+the queue will be eventually full, and you will lose packets. If you have a 
+variable size queue, the queue will grow grow grow, and eventually you will 
+run out of memory.
+
+
+----->I'm not sure about number of packets per second, but I don't insert 1 record in the DB per packet. I am recording skinny calls. I have one record per call and I access it about 6 times (for the creation and later field updates). And for the queue, I check if it is full and write a log message that up to now has never appeared. Thus, it is never full (max_size is 1073741823)and neither I am run out of memory because the consumer thread seems to be fast enough. It is just CPU which come to full working. 
+
+I will really appreciate any other ideas
+
+Mar?a de F?tima Requena Cabot (2488)
++34 91 787 23 00 alhambra-eidos.es
+?
+
+-----Mensaje original-----
+De: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] En nombre de Gianluca Varenni
+Enviado el: mi?rcoles, 04 de junio de 2008 1:44
+Para: winpcap-users@winpcap.org
+Asunto: Re: [Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards - and how to order the packets
+
+
+----- Original Message ----- 
+From: "Maria de Fatima Requena" <MariaF.Requena@a-e.es>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, May 29, 2008 11:33 PM
+Subject: RE: [Winpcap-users] Capturing from a 
+'tap'typedeviceusing2networkcards - and how to order the packets
+
+
+> If I remove the 'update in real time' tick, when will it update?. I can't 
+> see any menu or button to 'refresh'
+>
+
+It won't, in fact. It will dump the packets to disk. When you stop the 
+capture, Wireshark will load the capture.
+
+> And according to my app, I have two different threads, one for capturing 
+> packets and another one for processing them. Thus, all database access is 
+> separated from the actual capture. Is not this enough?
+
+No. If the database is slow at inserting records, using two threads doesn't 
+help. You just move the problem to some other place. Suppose that you 
+receive 100 packets per second, that you need to insert 1 record in the DB 
+per packet, and that you can make 50 DB insertions per second. Your DB will 
+not keep up. Period. If you use two threads, you will probably use a fixed 
+size or variable size queue to connect the capture thread with the database 
+thread. If your db doesn't keep up, and you are using a fixed size queue, 
+the queue will be eventually full, and you will lose packets. If you have a 
+variable size queue, the queue will grow grow grow, and eventually you will 
+run out of memory.
+
+Hope it helps
+GV
+
+>
+>
+>
+> Mar?a de F?tima Requena Cabot (2488)
+> +34 91 787 23 00 alhambra-eidos.es
+>
+>
+> -----Mensaje original-----
+> De: winpcap-users-bounces@winpcap.org 
+> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Gianluca Varenni
+> Enviado el: jueves, 29 de mayo de 2008 19:58
+> Para: winpcap-users@winpcap.org
+> Asunto: Re: [Winpcap-users] Capturing from a 'tap' 
+> typedeviceusing2networkcards - and how to order the packets
+>
+> 100% CPU usage (and packet drops) means that your application is not fast
+> enough at processing packets.
+>
+> Some things to remember
+> - Wireshark usually loses packets at high packet rates because
+>  1. it dumps the packets to disk. Disks are SLOW.
+>  2. if you have enabled real-time update of the packets in the wireshark
+> GUI, that takes time and memory, and can affect performance
+> - in one of your previous e-mails, I seem to remember that you were 
+> dumping
+> some packet contents (or fields) in a database. Unless you are using
+>  an embedded DB in memory, databases are SLOW. They are slow because
+> normally their backing store is a disk. Hard disks are slow.
+>
+> Again, I would probably profile your application and try to locate where 
+> all
+> the CPU load is going.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- 
+> From: "Maria de Fatima Requena" <MariaF.Requena@a-e.es>
+> To: <winpcap-users@winpcap.org>
+> Sent: Thursday, May 29, 2008 4:10 AM
+> Subject: RE: [Winpcap-users] Capturing from a 'tap' type
+> deviceusing2networkcards - and how to order the packets
+>
+>
+>> Sorry, i have forgotten to mention that I'm also having a 100%CPU usage
+>> for both my app and Wireshark
+>>
+>> Thanks
+>>
+>>
+>> Mar?a de F?tima Requena Cabot (2488)
+>> +34 91 787 23 00 alhambra-eidos.es
+>>
+>>
+>>
+>> -----Mensaje original-----
+>> De: winpcap-users-bounces@winpcap.org
+>> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Maria de Fatima
+>> Requena
+>> Enviado el: jueves, 29 de mayo de 2008 12:09
+>> Para: winpcap-users@winpcap.org
+>> Asunto: RE: [Winpcap-users] Capturing from a 'tap' type device
+>> using2networkcards - and how to order the packets
+>>
+>> I have similar problems. I posted some time ago about missing packets
+>> (packets that Wireshark captured but my application didn't) but now I am
+>> in a different machine with high traffic and both Wireshark and my app
+>> miss them.
+>>
+>> Any ideas?
+>>
+>>
+>> Mar?a de F?tima Requena Cabot (2488)
+>> +34 91 787 23 00 alhambra-eidos.es
+>>
+>>
+>> -----Mensaje original-----
+>> De: winpcap-users-bounces@winpcap.org
+>> [mailto:winpcap-users-bounces@winpcap.org] En nombre de Gianluca Varenni
+>> Enviado el: mi?rcoles, 28 de mayo de 2008 19:55
+>> Para: winpcap-users@winpcap.org
+>> Asunto: Re: [Winpcap-users] Capturing from a 'tap' type device using
+>> 2networkcards - and how to order the packets
+>>
+>>
+>> ----- Original Message ----- 
+>> From: "Michael Shiels" <MaSSoft@massoftware.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Wednesday, May 28, 2008 7:06 AM
+>> Subject: [Winpcap-users] Capturing from a 'tap' type device using 2
+>> networkcards - and how to order the packets
+>>
+>>
+>>> This problem has had a couple attempts and each has failed to get the
+>>> packets ALWAYS into the proper order.
+>>>
+>>> It seems some packets hang around for many seconds somewhere in the pcap
+>>> world, but I can't say for sure.
+>>>
+>>> The code is doing everything I could find for high speed/high volume
+>>> capturing.
+>>>
+>>> Specifically
+>>>
+>>> Timeout of '1' on pcap_open, with flags PCAP_OPENFLAG_PROMISCUOUS
+>>>
+>>> Pcap_setbuff( 5*1024*1024 )
+>>>
+>>> Pcap_setmintocopy(0)
+>>
+>> Putting mintocopy to 0 and setting the timeout to 1ms does *not* help
+>> getting better performance. It increases the responsiveness of the
+>> application, at the expense of a higher CPU load (because of the larger
+>> number of syscalls/second used to bring packets to user level).
+>>
+>>
+>>>
+>>> We then have a loop of code that gets the pcap events and does a wait
+>>> with
+>>> 1
+>>> second timeout, then polls both pcap handles till we find no data ON 
+>>> BOTH
+>>> HANDLES.  That should retrieve all packets is my understanding. We then
+>>> delay the packets in some queues for a period of time, that should allow
+>>> all
+>>> 'hardware/software' buffers to empty I expected.  Then the packets are
+>>> merged by timestamp.
+>>>
+>>> BUT under load it seems that we still some packets stuck somewhere, for
+>>> multiple seconds.  WE started by waiting for packets to be older than 5
+>>> seconds to merge, and it had problems.  Bumping the process to wait for
+>>> 30
+>>> seconds before merging packets, seems to work, but it's a supreme
+>>> hack/probably not something 100% reliable.
+>>>
+>>
+>> WinPcap does not starve the packets in the driver for all that time (5
+>> seconds or so), if you are actively reading data from the devices. How do
+>> you "poll both the pcap handler till we find no data"? Do you use two
+>> threads to do that?
+>> Also, what is the traffic load we are talking about?
+>>
+>> Have a nice day
+>> GV
+>>
+>>> ANY IDEAS?? HELP!!!!!!
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From ian.hawley at synx.com  Wed Jun  4 06:44:17 2008
+From: ian.hawley at synx.com (Ian Hawley)
+Date: Wed Jun  4 06:48:52 2008
+Subject: [Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards
+	- and how to order the packets
+References: <065401c8c02e$c20cda70$1a4da8c0@NELSON2><CE239AD8D03645FE8D366AFEC83C3604@masdev><0b4701c8c0ec$00e45d00$1a4da8c0@NELSON2><FE367913A07C0341A0885A9C2727D586A16ECD@ALHM3SRV.ae.local><FE367913A07C0341A0885A9C2727D586A16EFC@ALHM3SRV.ae.local><01e201c8c1b5$8f0cc800$1a4da8c0@NELSON2><FE367913A07C0341A0885A9C2727D586A16FD2@ALHM3SRV.ae.local>
+	<101201c8c5d3$ac1cd080$1a4da8c0@NELSON2>
+Message-ID: <A823D650FB606D43836038D8C417CFC9360724@synex1.synx.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/gif
+Size: 1460 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080604/bb360e47/attachment-0001.gif
+From fish at infidels.org  Wed Jun  4 18:12:58 2008
+From: fish at infidels.org (Fish)
+Date: Wed Jun  4 18:15:47 2008
+Subject: [Winpcap-users] Active ethernet devices
+	+PCAP_OPENFLAG_PROMISCUOUSon 802.11
+In-Reply-To: <101f01c8c5d5$880e3ec0$1a4da8c0@NELSON2>
+Message-ID: <AKEJIBFKNDDGJNADIGBDAEDFHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+> Currently there is no way to know if the an adapter is connected
+> or not (i.e. cable connected and link-up in the case of ethernet,
+> associated to an  AP in case of wireless) from WinPcap. [...]
+
+Not ENTIRELY true. You can do a IOCTL_NDIS_QUERY_GLOBAL_STATS
+DeviceIoControl to the WinPCap device for the
+OID_GEN_MEDIA_CONNECT_STATUS object to determine whether a cable is
+plugged in or not. If it says there is, then one can logically
+presume the adapter is up and running. (otherwise how did the query
+succeed?!)
+
+I have a WinPcap product that does exactly that (the above) and I can
+state for a fact that it works just fine.
+
+Don't know whether wireless adapters would be any different with
+respect to the above, but I'm doubting it.
+
+HTH
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSEbbKUj11/TE7j4qEQLUjACglbP4N7u3cJS2QFrOFokCTFAnfnYAn2i+
+XlvZ73ukIDyLn8fKLz/2R0o9
+=Mpfi
+-----END PGP SIGNATURE-----
+
+From dbrockus at ou.edu  Thu Jun  5 17:01:40 2008
+From: dbrockus at ou.edu (Brockus, David P.)
+Date: Thu Jun  5 17:01:57 2008
+Subject: [Winpcap-users] Monitoring network traffic between two processes on
+	the same host?
+Message-ID: <C46D8624.228B%dbrockus@ou.edu>
+
+Hello,
+
+Is there a way to use WinPcap to monitor network traffic between two processes on the same host?
+
+I am using Server 2003 Std.  I have a user application that is communicating with a Windows service on the same host.  The service is bound to an ip address on the server (not the local loopback).  I need to be able to see the traffic between the user application and the service.  I have tried using a binary installer of Wireshark 1.0 that ships with WinPcap 4.0.2.  It is not able to see the network traffic between the two processes.
+
+The only option that seems left to me to built a second server and move the service to the 'new' server, then I can monitor the traffic.  I would like to avoid this if possible.
+
+Any ideas?
+
+Thanks,
+David
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080605/6664ed0d/attachment.htm
+From richard.horton at solstans.co.uk  Fri Jun  6 07:49:33 2008
+From: richard.horton at solstans.co.uk (Richard Horton)
+Date: Fri Jun  6 07:49:40 2008
+Subject: [Winpcap-users] Monitoring network traffic between two processes
+	on the same host?
+In-Reply-To: <C46D8624.228B%dbrockus@ou.edu>
+References: <C46D8624.228B%dbrockus@ou.edu>
+Message-ID: <56378e320806060049j47616e8xf9563d6126e72e23@mail.gmail.com>
+
+2008/6/5 Brockus, David P. <dbrockus@ou.edu>:
+> Hello,
+>
+> Is there a way to use WinPcap to monitor network traffic between two
+> processes on the same host?
+>
+
+I would not have thought this would possible,based on (my admittedly
+low) knowledge of pcap. As both processes reside on the same server
+traffic to and from each process does not need to be sent to the
+network card to be sent to the other process - this can be done in the
+IP stack itself. The pcap packet capture driver can only capture
+network traffic which is sent down or up from network card driver
+layer.
+
+-- 
+Richard Horton
+Users are like a virus: Each causing a thousand tiny crises until the
+host finally dies.
+http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian Forest Cats
+http://www.pbase.com/arimus - My online photogallery
+From fish at infidels.org  Sat Jun  7 12:51:13 2008
+From: fish at infidels.org (Fish)
+Date: Sat Jun  7 12:51:36 2008
+Subject: [Winpcap-users] Monitoring network traffic between two processes
+	onthe same host?
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDMEDNHFAA.fish@infidels.org>
+Message-ID: <AKEJIBFKNDDGJNADIGBDGEDOHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Brockus, David P. wrote:
+
+> Hello,
+> 
+> Is there a way to use WinPcap to monitor network traffic between 
+> two processes on the same host?  
+<snip>
+
+I seriously doubt it.
+
+As Richard Horton explained in his response since the intended
+recipient is on the same host there's no need to send it out the NIC.
+Thus WinPCap will never see it. (Most likely Windows simply hands the
+o/p packet from the one process off to another part of its TCP/IP
+logic such that it then gets inserted into the i/p queue of the other
+process).
+
+HOWEVER...
+
+You *might* wish to investigate Layered Service Provider (LSP):
+
+   http://en.wikipedia.org/wiki/Layered_Service_Provider
+
+   "LSPs work by intercepting Winsock 2 commands before they
+    are processed by ws2_32.dll, they can modify the commands,
+    drop a command, or just log the data which makes them a
+    powerful tool for: Network filters, Network interceptors,
+    and stream based sniffers."
+
+I've personally used LSP in the past to provide transparent proxying
+support for one of my products and it's not really that tough. About
+the only thing you have to be careful with, as I recall, is the
+actual updating of the Winsock "Catalog" in order to "install"
+("register") your code as a new Layered Service Provider. That's
+*critical*. If you screw it up your TCP/IP stack is essentially
+hosed.
+
+There's a sample in the DDK (now called WDK? Windows Driver Kit?) I
+believe (or at least there *used to be anyway!), which should be easy
+enough to modify to do whatever you need to do. In fact, as I recall,
+it is essentially *exactly* the thing you're looking for from the
+sounds of it: it was purposely designed (the sample that is) to log
+all Winsock calls (sort of like a "Spy++" for Windows Sockets). All
+you should need to do is change the "logging" logic to suit your own
+needs. <shrug>
+
+Hope that helps.
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSEqEQUj11/TE7j4qEQJmigCgmWH40eX42A4RsCc3eaomvwvns4gAoMG3
+9jRpFH4/M48fj6jHUq3KFH6/
+=wwCK
+-----END PGP SIGNATURE-----
+
+From izua.richard at gmail.com  Mon Jun  9 15:46:26 2008
+From: izua.richard at gmail.com (izua richard)
+Date: Mon Jun  9 15:46:47 2008
+Subject: [Winpcap-users] winpcap3 and winpcap4 bridge
+Message-ID: <484D5052.6070806@gmail.com>
+
+Hey!
+First of all, please don't bash if I make any mistakes, since I'm new 
+with the mailing list concept. If there is such a thing as a web 
+interface, I'd gladly use that. But for now, I'll just keep waiting for 
+my email client to yell.
+
+Anyway. My problem is as follows: I use ISIS VSM simulator, which in 
+turn uses winPcap. I develop Ethernet applications for microcontrollers. 
+This simulator can directly inject packets into my networks using 
+winPcap, but it uses version 4.
+
+I need to craft this packets somehow. Of course, I could always do it by 
+hand, but I might make a mistake, and I'll have to compute three bloody 
+checksums for a single UDP frame (ethernet, ip headers, udp checksum). I 
+have a program to do this, nemesis. It's a nice thing this can also 
+inject the packet into my network, so I can see how everything should 
+react when the simulator would send it. However, nemesis doesn't work 
+with winPcap4, it needs winPcap3. It's really awkward to keep doing 
+uninstall4/install3/uninstall3/install4.
+
+Is there some kind of bridge or compatibility layer between the two? If 
+I use ISIS with 3, it crashes. If I uses nemesis with 4, I get an error 
+for missing entry point in packet.dll.
+
+Any ideas?
+Thanks,
+Richard
+From squarerootofeggnog at gmail.com  Mon Jun  9 18:15:26 2008
+From: squarerootofeggnog at gmail.com (Tom Morgan)
+Date: Mon Jun  9 18:15:38 2008
+Subject: [Winpcap-users] Determining packet size in bytes from live capture.
+Message-ID: <be5fc2e80806091115veb5f583id8332362ef0df22f@mail.gmail.com>
+
+I am working on a program to monitor the network and keep track of the total
+number of bytes transferred. I have tried using the statistical mode (not
+sure if that is the best approach, but it seems  correct) and modifying the
+Bps.QuadPart for my purposes, but cannot seem to get things working just
+right (maybe i am just not understanding how that works). From my
+understanding "(((*(LONGLONG*)(pkt_data + 8)) * 1000000) / (delay))" will
+give you the average number of bytes per second, but i'm not certain how to
+translate that into simply the number of bytes transferred. It seems like it
+would be something simple, and perhaps I am just not looking at it the right
+way.
+
+So my main question is, how does one determine the size of a packet? I'm not
+worried about separating the header from the data, I am simply interested in
+determining and keeping track of the overall size of the packet.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080609/dd23bb90/attachment.htm
+From AmenophisIII at gmx.at  Mon Jun  9 20:14:34 2008
+From: AmenophisIII at gmx.at (AmenophisIII)
+Date: Mon Jun  9 20:14:48 2008
+Subject: [Winpcap-users] sending over slip
+Message-ID: <7g3r44dk5d044u5pr9cpe15e0lo8o8tv38@4ax.com>
+
+hi there!
+id like to use tcpreplay to test some network code. it uses libpcap
+and its developer and i are quite sure, thats the problem is not in
+his code, but libpcap (or windows) itself.
+
+he pointed me to http://www.winpcap.org/misc/faq.htm#Q-5
+
+there you wrote that transmission is not possible with ppp/wan
+connections, and that "the PPP
+protocol is translated by the OS into a fake Ethernet. You'll see
+Ethernet frames and not PPP frames."
+
+since im not using "normal" ppp, but slip i was wondering if thats
+exactly the same cause.
+i do see ethernet frames when capturing with wireshark too, although
+slip doesnt use ethernet, so im quite sure...
+if its the same...  i guess it wont change (ever), correct?
+and would like to ask, if you could add "slip" and/or "serial line
+internet protocol" somewhere into the faq, because it did not show up
+in my searches.
+
+thank you
+
+From guy at alum.mit.edu  Tue Jun 10 01:16:44 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jun 10 01:16:59 2008
+Subject: [Winpcap-users] sending over slip
+In-Reply-To: <7g3r44dk5d044u5pr9cpe15e0lo8o8tv38@4ax.com>
+References: <7g3r44dk5d044u5pr9cpe15e0lo8o8tv38@4ax.com>
+Message-ID: <2555E4ED-C6D1-49D0-9AE3-D5DC0D5B65DF@alum.mit.edu>
+
+
+On Jun 9, 2008, at 1:14 PM, AmenophisIII wrote:
+
+> since im not using "normal" ppp, but slip
+
+SLIP?  Wow.  Now *that's* a blast from the past....
+
+> i was wondering if thats
+> exactly the same cause.
+
+Probably.  I suspect SLIP plugs into the Windows networking stack the  
+same way that PPP does, i.e. through NDISWAN:
+
+	http://msdn.microsoft.com/en-us/library/ms798376.aspx
+
+or something like it.  That's the part of the OS that translates  
+incoming PPP - and probably SLIP - frames into fake Ethernet frames  
+before handing them to the Windows networking stack, and transforms  
+outgoing Ethernet frames being sent over a PPP - or probably SLIP -  
+connection into PPP or SLIP frames before handing them to the WAN  
+miniport driver.
+
+I'm not certain why it's not possible to transmit on a PPP/WAN  
+connection, but I suspect that whatever the reason is also applies to  
+SLIP/WAN connections.
+
+> i do see ethernet frames when capturing with wireshark too, although
+> slip doesnt use ethernet, so im quite sure...
+> if its the same...  i guess it wont change (ever), correct?
+
+Probably not, unless there's some way in which a driver can put itself  
+on the "other side" of NDISWAN.  I'm not sure there is any way for a  
+non-Microsoft driver (such as the WinPcap driver) to do that.
+From gianluca.varenni at cacetech.com  Tue Jun 10 18:31:17 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 10 18:32:19 2008
+Subject: [Winpcap-users] pcap_findalldevs doesn't find the new device
+	andleaks memory
+References: <4845E8D9.1020709@skygroup.jp>
+Message-ID: <019f01c8cb28$311047a0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: <tamagawa@skygroup.jp>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, June 03, 2008 5:59 PM
+Subject: [Winpcap-users] pcap_findalldevs doesn't find the new device 
+andleaks memory
+
+
+> Hi lists,
+>
+> I have a problem with Winpcap4.0.2 on WindowsXP SP2.
+>
+> My program runs a loop in which it detects new network interface.
+> When I have a new NIC in a PCI slot and boot XP, Winpcap doesn't
+> find the new installed card with pcap_findalldevs.
+
+Do you mean you hot-plug a PCI card (or PCMCIA one) in your machine? WinPcap 
+does not support hot-plugging i.e. when the WinPcap driver gets loaded, it 
+gets the list of adapters available at that point in time. In order to 
+re-enumerate the available adapters, you need to unload and reload the 
+WinPcap driver.
+
+And, in the loop,
+> everytime pcap_findalldevs is called, it leaks several KB memories.
+
+Do you have a simple application that shows such behavior? Does it happen on 
+Windows XP or on other Windows versions?
+
+>
+> The problem doesn't happen after second boot. It could be that
+> in case the driver for the new installed card become active after
+> Winpcap is started, Winpcap can never find the card.
+>
+> Is there any workaround for these problems?
+
+You need to unload before listing the adapters (pcap_findalldevs takes care 
+of reloading it in case of need). Be warned that you cannot unload the 
+driver if you are using it to capture packets at the same time. You can 
+unload the driver from the command line using "net stop npf" or using the SC 
+(Service Control) APIs, in particular ControlService with the parameter 
+SERVICE_CONTROL_STOP.
+
+Have a nice day
+GV
+
+>
+> Thanks in advance for any advice.
+>
+> Warm regards,
+> --
+> tamagawa ryuji
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Jun 10 18:38:05 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 10 18:39:07 2008
+Subject: [Winpcap-users] winpcap3 and winpcap4 bridge
+References: <484D5052.6070806@gmail.com>
+Message-ID: <01c001c8cb29$2203ef40$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "izua richard" <izua.richard@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, June 09, 2008 8:46 AM
+Subject: [Winpcap-users] winpcap3 and winpcap4 bridge
+
+
+> Hey!
+> First of all, please don't bash if I make any mistakes, since I'm new with 
+> the mailing list concept. If there is such a thing as a web interface, I'd 
+> gladly use that. But for now, I'll just keep waiting for my email client 
+> to yell.
+>
+> Anyway. My problem is as follows: I use ISIS VSM simulator, which in turn 
+> uses winPcap. I develop Ethernet applications for microcontrollers. This 
+> simulator can directly inject packets into my networks using winPcap, but 
+> it uses version 4.
+>
+> I need to craft this packets somehow. Of course, I could always do it by 
+> hand, but I might make a mistake, and I'll have to compute three bloody 
+> checksums for a single UDP frame (ethernet, ip headers, udp checksum). I 
+> have a program to do this, nemesis. It's a nice thing this can also inject 
+> the packet into my network, so I can see how everything should react when 
+> the simulator would send it. However, nemesis doesn't work with winPcap4, 
+> it needs winPcap3. It's really awkward to keep doing 
+> uninstall4/install3/uninstall3/install4.
+>
+> Is there some kind of bridge or compatibility layer between the two? If I 
+> use ISIS with 3, it crashes. If I uses nemesis with 4, I get an error for 
+> missing entry point in packet.dll.
+>
+
+WinPcap 3.x and 4.x should be completely compatible *if* they use the 
+documented APIs i.e. the API exported by wpcap.dll. I suppose that nemesis 
+uses the undocumented packet.dll API and that API can change over time. What 
+is the missing entrypoint in packet.dll? Have you tried contacting the 
+authors of nemesis?
+
+Have a nice day
+GV
+
+> Any ideas?
+> Thanks,
+> Richard
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Jun 10 18:46:36 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 10 18:47:36 2008
+Subject: [Winpcap-users] Determining packet size in bytes from live
+	capture.
+References: <be5fc2e80806091115veb5f583id8332362ef0df22f@mail.gmail.com>
+Message-ID: <01cf01c8cb2a$526d7830$1a4da8c0@NELSON2>
+
+If you use the statistical mode, whenever you call pcap_next_ex or similar you get the number of packets and the number of bytes transferred from the last call of pcap_next_ex. If you want the total amount of bytes/packets, just keep a local counter of the bytes/packets, and increment it of the number of packets/bytes received with pcap_next_ex
+
+Moreover, if you are working in statistics mode, you don't get the packet size. You get statistics. If you want to know the size of each received packets, you need to go with the normal capture mode and compute the statistics on your own.
+
+Have you looked at the sample called "tcptop" in the WinPcap developer's pack?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Tom Morgan 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, June 09, 2008 11:15 AM
+  Subject: [Winpcap-users] Determining packet size in bytes from live capture.
+
+
+  I am working on a program to monitor the network and keep track of the total number of bytes transferred. I have tried using the statistical mode (not sure if that is the best approach, but it seems  correct) and modifying the Bps.QuadPart for my purposes, but cannot seem to get things working just right (maybe i am just not understanding how that works). From my understanding "(((*(LONGLONG*)(pkt_data + 8)) * 1000000) / (delay))" will give you the average number of bytes per second, but i'm not certain how to translate that into simply the number of bytes transferred. It seems like it would be something simple, and perhaps I am just not looking at it the right way.
+
+  So my main question is, how does one determine the size of a packet? I'm not worried about separating the header from the data, I am simply interested in determining and keeping track of the overall size of the packet.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080610/facac4ee/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Jun 10 18:48:54 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 10 18:49:50 2008
+Subject: [Winpcap-users] sending over slip
+References: <7g3r44dk5d044u5pr9cpe15e0lo8o8tv38@4ax.com>
+	<2555E4ED-C6D1-49D0-9AE3-D5DC0D5B65DF@alum.mit.edu>
+Message-ID: <01d601c8cb2a$a39eafd0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, June 09, 2008 6:16 PM
+Subject: Re: [Winpcap-users] sending over slip
+
+
+>
+> On Jun 9, 2008, at 1:14 PM, AmenophisIII wrote:
+>
+>> since im not using "normal" ppp, but slip
+>
+> SLIP?  Wow.  Now *that's* a blast from the past....
+>
+>> i was wondering if thats
+>> exactly the same cause.
+>
+> Probably.  I suspect SLIP plugs into the Windows networking stack the 
+> same way that PPP does, i.e. through NDISWAN:
+>
+> http://msdn.microsoft.com/en-us/library/ms798376.aspx
+>
+> or something like it.  That's the part of the OS that translates  incoming 
+> PPP - and probably SLIP - frames into fake Ethernet frames  before handing 
+> them to the Windows networking stack, and transforms  outgoing Ethernet 
+> frames being sent over a PPP - or probably SLIP -  connection into PPP or 
+> SLIP frames before handing them to the WAN  miniport driver.
+
+Exactly.
+
+>
+> I'm not certain why it's not possible to transmit on a PPP/WAN 
+> connection, but I suspect that whatever the reason is also applies to 
+> SLIP/WAN connections.
+
+The reason is because in order to capture from PPP/WAN connections, we use 
+the Microsoft NetMon component, which does not support transmission.
+
+
+>
+>> i do see ethernet frames when capturing with wireshark too, although
+>> slip doesnt use ethernet, so im quite sure...
+>> if its the same...  i guess it wont change (ever), correct?
+>
+> Probably not, unless there's some way in which a driver can put itself  on 
+> the "other side" of NDISWAN.  I'm not sure there is any way for a 
+> non-Microsoft driver (such as the WinPcap driver) to do that.
+
+No idea either. NDISWAN is a sort of "black hole". The documentation is at 
+most sparse, inaccurate and not complete. In practice, it's completely 
+undocumented. :-(
+
+Have a nice day
+GV
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From esmond.pitt at bigpond.com  Wed Jun 11 04:37:01 2008
+From: esmond.pitt at bigpond.com (Esmond Pitt)
+Date: Wed Jun 11 04:34:50 2008
+Subject: [Winpcap-users] RE: Determining packet size in bytes from live
+	capture
+In-Reply-To: <200806101200.m5AC0GZm093639@staphna2.securesites.net>
+Message-ID: <20080611043435.OPFP1995.nskntotgx02p.mx.bigpond.com@toshibakx1wgjb>
+
+> From my understanding "(((*(LONGLONG*)(pkt_data + 8)) * 1000000) /
+(delay))" will
+give you the average number of bytes per second, but i'm not certain how to
+translate that into simply the number of bytes transferred. 
+
+The sample is a little over-elaborate, and what's actually in the packet
+isn't documented anywhere properly. The first 64 bits are the number of
+packets transferred in this sample and the second 64 bits are the number of
+bytes transferred, both in this sample period. Packets per second and
+bits/bytes per second are up to you, and that's what the example shows you
+how to do. But the raw data you want is already in the packet.
+
+EJP
+
+From gilado at radvision.com  Wed Jun 11 07:46:54 2008
+From: gilado at radvision.com (Gilad Oz)
+Date: Wed Jun 11 07:47:12 2008
+Subject: [Winpcap-users] Capture SIP messages (In UDP and TCP)
+Message-ID: <10B9B66481AB544596EF70B519D589960192FA96@rvil-mail1.RADVISION.com>
+
+Hi all,
+
+First I'm new with the Pcap sources, I'm trying to capture  SIP messages
+via my sniffer. I want to do it as fast as I can - meaning the filter
+will take place in the driver level, at kernel mode. I'm using the
+pcap_compile ( filter_string  ) and pcap_setfilter ( ) functions for
+setting the driver with my filters. The only idea for doing that was to
+filter the SIP messages by using the Filtering Expression Syntax, for
+example:  Filter the INVITE message 
+
+filter_string = udp[8:4] = 0x494E5649 && udp[12:2] = 0x5445". If you
+have a better idea you are welcome to suggest.
+
+ 
+
+I will appreciate your quick response,
+
+ 
+
+Thanks in advanced,
+
+ 
+
+Gilad
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080611/184b1c70/attachment.htm
+From MariaF.Requena at a-e.es  Thu Jun 12 06:30:09 2008
+From: MariaF.Requena at a-e.es (Maria de Fatima Requena)
+Date: Thu Jun 12 06:30:24 2008
+Subject: [Winpcap-users] Capture SIP messages (In UDP and TCP)
+References: <10B9B66481AB544596EF70B519D589960192FA96@rvil-mail1.RADVISION.com>
+Message-ID: <FE367913A07C0341A0885A9C2727D586A4CD4C@ALHM3SRV.ae.local>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/gif
+Size: 2807 bytes
+Desc: image001.gif
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080612/8a5c69bb/attachment.gif
+From alickguo at gmail.com  Thu Jun 12 07:15:12 2008
+From: alickguo at gmail.com (AlicK)
+Date: Thu Jun 12 07:15:36 2008
+Subject: [Winpcap-users] linking error in cygwin.
+Message-ID: <4850CD00.7010903@gmail.com>
+
+Hi all.
+
+I linking my project with winpcap lib (libwpcap.a,lib version is 4.1,
+size 52,398 bytes.) in cygwin then i get error info :
+
+1.Error Info:
+ gcc -Wall -Wno-format-zero-length -o eapol.o -c eapol.c
+ eapol.c:69: warning: 'eap_add_ruijie_info' defined but not used
+ eapol.c:104: warning: 'eap_add_client_info' defined but not used
+ eapol.c:126: warning: 'eap_add_client_md5' defined but not used
+ gcc -o rSu -lwpcap -lpthread eapol.o main.o md5.o supp.o
+ eapol.o:eapol.c:(.text+0x695): undefined reference to `_pcap_sendpacket'
+ eapol.o:eapol.c:(.text+0x818): undefined reference to `_pcap_next_ex'
+ eapol.o:eapol.c:(.text+0xb12): undefined reference to `_pcap_open_live'
+ eapol.o:eapol.c:(.text+0xbad): undefined reference to `_pcap_compile'
+ eapol.o:eapol.c:(.text+0xbfc): undefined reference to `_pcap_close'
+ eapol.o:eapol.c:(.text+0xc2c): undefined reference to `_pcap_setfilter'
+ eapol.o:eapol.c:(.text+0xc7b): undefined reference to `_pcap_close'
+ eapol.o:eapol.c:(.text+0xd06): undefined reference to `_pcap_close'
+ eapol.o:eapol.c:(.text+0xd55): undefined reference to `_pcap_close'
+ collect2: ld returned 1 exit status
+ make: *** [target] Error 1
+
+2.Then i nm the libwpcap.a, those function existes.
+  d000047.o:
+ 00000000 i .idata$4
+ 00000000 i .idata$5
+ 00000000 i .idata$6
+ 00000000 i .idata$7
+ 00000000 t .text
+          U __head_wpcap_dll
+ 00000000 I __imp__pcap_next_ex
+ 00000000 T _pcap_next_ex
+
+3.so i disassemble the lib, those those function only has jmp & nop
+instruction
+
+1247 00000000 <_pcap_next_ex>:
+1248    0:>--ff 25 00 00 00 00    >--jmp    *0x0
+1249    6:>--90                   >--nop
+1250    7:>--90                   >--nop
+1251 Disassembly of section .idata$7:
+
+
+
+From gilado at radvision.com  Thu Jun 12 09:44:39 2008
+From: gilado at radvision.com (Gilad Oz)
+Date: Thu Jun 12 09:45:26 2008
+Subject: [Winpcap-users] Capture SIP messages (In UDP and TCP)
+In-Reply-To: <FE367913A07C0341A0885A9C2727D586A4CD4C@ALHM3SRV.ae.local>
+References: <10B9B66481AB544596EF70B519D589960192FA96@rvil-mail1.RADVISION.com>
+	<FE367913A07C0341A0885A9C2727D586A4CD4C@ALHM3SRV.ae.local>
+Message-ID: <10B9B66481AB544596EF70B519D589960192FB39@rvil-mail1.RADVISION.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/gif
+Size: 2807 bytes
+Desc: image001.gif
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080612/74a72c2d/attachment-0001.gif
+From MariaF.Requena at a-e.es  Thu Jun 12 10:21:27 2008
+From: MariaF.Requena at a-e.es (Maria de Fatima Requena)
+Date: Thu Jun 12 10:21:38 2008
+Subject: [Winpcap-users] Capture SIP messages (In UDP and TCP)
+References: <10B9B66481AB544596EF70B519D589960192FA96@rvil-mail1.RADVISION.com><FE367913A07C0341A0885A9C2727D586A4CD4C@ALHM3SRV.ae.local>
+	<10B9B66481AB544596EF70B519D589960192FB39@rvil-mail1.RADVISION.com>
+Message-ID: <FE367913A07C0341A0885A9C2727D586A4CDEF@ALHM3SRV.ae.local>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/gif
+Size: 2807 bytes
+Desc: image001.gif
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080612/9394de77/attachment.gif
+From gilado at radvision.com  Thu Jun 12 12:22:48 2008
+From: gilado at radvision.com (Gilad Oz)
+Date: Thu Jun 12 12:23:06 2008
+Subject: [Winpcap-users] Capture SIP messages (In UDP and TCP)
+In-Reply-To: <FE367913A07C0341A0885A9C2727D586A4CDEF@ALHM3SRV.ae.local>
+References: <10B9B66481AB544596EF70B519D589960192FA96@rvil-mail1.RADVISION.com><FE367913A07C0341A0885A9C2727D586A4CD4C@ALHM3SRV.ae.local><10B9B66481AB544596EF70B519D589960192FB39@rvil-mail1.RADVISION.com>
+	<FE367913A07C0341A0885A9C2727D586A4CDEF@ALHM3SRV.ae.local>
+Message-ID: <10B9B66481AB544596EF70B519D589960192FB6B@rvil-mail1.RADVISION.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/gif
+Size: 2807 bytes
+Desc: image001.gif
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080612/e0abc068/attachment.gif
+From izua.richard at gmail.com  Fri Jun 13 12:43:32 2008
+From: izua.richard at gmail.com (izua richard)
+Date: Fri Jun 13 12:43:42 2008
+Subject: [Winpcap-users] winpcap3 and winpcap4 bridge
+In-Reply-To: <01c001c8cb29$2203ef40$1a4da8c0@NELSON2>
+References: <484D5052.6070806@gmail.com>
+	<01c001c8cb29$2203ef40$1a4da8c0@NELSON2>
+Message-ID: <48526B74.1000006@gmail.com>
+
+The missing entry point is "PacketGetNetInfo". I've contacted nemesis' 
+maintainer a few minutes ago, waiting for a reply.
+From Srinivas.Voora at etalk.com  Fri Jun 13 15:07:21 2008
+From: Srinivas.Voora at etalk.com (Voora, Srinivas)
+Date: Fri Jun 13 15:07:37 2008
+Subject: [Winpcap-users] winpcap3 and winpcap4 bridge
+In-Reply-To: <48526B74.1000006@gmail.com>
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E909AE04DA@irtxexser002.corporate.e-talkcorp.com>
+
+Here is a suggestion hope this helps. When you generate packets with the
+winpcap3.x run ethereal (wireshark latest version will try to install
+winpcap4.x, get older version) and capture the packets in a .pcap file.
+Later install the winpcap4.x and you should be able to play back the
+.pcap file as needed with a simple send packet program. 
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of izua richard
+Sent: Friday, June 13, 2008 7:44 AM
+To: winpcap-users@winpcap.org
+Subject: Re: Re: [Winpcap-users] winpcap3 and winpcap4 bridge
+
+The missing entry point is "PacketGetNetInfo". I've contacted nemesis' 
+maintainer a few minutes ago, waiting for a reply.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From vginzburg at gmail.com  Fri Jun 13 16:08:22 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Fri Jun 13 16:08:28 2008
+Subject: [Winpcap-users] winpcap and McAfee
+Message-ID: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+
+Hi All,
+
+Has anyone experienced problems with running winpcap on systems with
+McAfee antivirus installed, specifically blue screens?
+
+Thanks,
+-Victor
+From bryan at kadzban.is-a-geek.net  Fri Jun 13 16:42:34 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Fri Jun 13 16:42:51 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+Message-ID: <20080613164234.GA19718@kadzban.is-a-geek.net>
+
+On Fri, Jun 13, 2008 at 12:08:22PM -0400, Victor Ginzburg wrote:
+> Has anyone experienced problems with running winpcap on systems with
+> McAfee antivirus installed, specifically blue screens?
+
+None that looked like they were attributable to WinPcap or McAfee.  Of
+course that isn't foolproof (it's easy for a buffer overflow to mess up
+a totally different driver in kernel mode), but the few blue-screens we
+have seen were limited to machines that had an older driver installed to
+handle hardware from National Instruments.  (Of course the crash only
+happened when a user logged off without manually shutting down the
+program that had a connection to the driver open, so the "clean" close
+couldn't happen.  I suspect the driver wasn't properly handling the
+events that signal a surprise close.)
+
+I've also seen WinPcap blue-screens on a *really* old driver version
+(3.1? maybe even 3.0) when a user program makes a DeviceIoControl
+request after the wireless card is disabled.  This has nothing to do
+with McAfee, though, and 4.x fixes that issue as well.
+
+Of course, we're using McAfee 8.5, centrally-managed.  The home user
+version, or other newer product versions, might have all kinds of extra
+junk turned on that may also be interfering, I don't know...
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080613/7ea15d12/attachment.pgp
+From richard.horton at solstans.co.uk  Fri Jun 13 20:12:59 2008
+From: richard.horton at solstans.co.uk (Richard Horton)
+Date: Fri Jun 13 20:13:07 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <20080613164234.GA19718@kadzban.is-a-geek.net>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+	<20080613164234.GA19718@kadzban.is-a-geek.net>
+Message-ID: <56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+
+ Victor Ginzburg wrote:
+> Has anyone experienced problems with running winpcap on systems with
+> McAfee antivirus installed, specifically blue screens?
+>
+
+We use McAfee at work and also make very heavy and extensive use of
+both Wireshark + winpcap - no problems with either coexisting on our
+systems.
+
+Can you provide more info regarding the BSOD - might not help if its
+the usual daft message but may help shed some light on the situation.
+
+Also how repeatable is the crash? If its repeatable then disable
+McAfee and test-  just remember to reenable your AV afterwards.
+
+-- 
+Richard Horton
+Users are like a virus: Each causing a thousand tiny crises until the
+host finally dies.
+http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian Forest Cats
+http://www.pbase.com/arimus - My online photogallery
+From vginzburg at gmail.com  Fri Jun 13 20:54:33 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Fri Jun 13 20:54:43 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+	<20080613164234.GA19718@kadzban.is-a-geek.net>
+	<56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+Message-ID: <3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com>
+
+unfortunately the only thing I see after running the memory dump in WinDbg is
+
+SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+...
+IMAGE_NAME: ntoskrnl.exe
+
+no specific driver mentioned.
+
+-Victor
+
+
+On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+>  Victor Ginzburg wrote:
+> > Has anyone experienced problems with running winpcap on systems with
+> > McAfee antivirus installed, specifically blue screens?
+> >
+>
+> We use McAfee at work and also make very heavy and extensive use of
+> both Wireshark + winpcap - no problems with either coexisting on our
+> systems.
+>
+> Can you provide more info regarding the BSOD - might not help if its
+> the usual daft message but may help shed some light on the situation.
+>
+> Also how repeatable is the crash? If its repeatable then disable
+> McAfee and test-  just remember to reenable your AV afterwards.
+>
+> --
+> Richard Horton
+> Users are like a virus: Each causing a thousand tiny crises until the
+> host finally dies.
+> http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian Forest Cats
+> http://www.pbase.com/arimus - My online photogallery
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From dragonmaster4284 at yahoo.com  Wed Jun 18 04:03:58 2008
+From: dragonmaster4284 at yahoo.com (Brandon not given)
+Date: Wed Jun 18 04:04:13 2008
+Subject: [Winpcap-users] WinpCap not working
+Message-ID: <279451.95175.qm@web52001.mail.re2.yahoo.com>
+
+I am having a problem with winpcap. Apparently winpcap is unablle to detect my network interface card (nic). I have blocked out my ip address for personal reasons but left the remaining information apparent. My Link is Intel(R) Wireless WiFi Link 4965AGN [NoDB], and my NIC is Realtek RTL8168B/8111B Family PCI-E Gigabit Ethernet NIC (NDIS 6.0) [NoDB]. I am running windows vista service pack 1 edition if that helps plz i need help i have 2 programs that need to run this and neither work cause winpcap doesn't work.
+
+OS: Microsoft Windows NT Home Edition Service Pack 1 (Build 6001)
+WinPCap Version: 4.0.0.1040
+WinPCap is running properly.
+Warcraft 3 found.
+WC3Banlist Version: 3.0
+
+Local IP addresses:
+&nbsp; ---.---.-.---
+
+Available adapters:
+&nbsp; none. Looks like WinPCap is not working with your NIC or OS.
+
+Sniffing failed.
+
+Filtering not possible.
+
+Traffic occurrence:
+&nbsp; No PPPoE packets received yet.
+&nbsp; No TCP packets received yet.
+&nbsp; No incoming WC3 packets received yet.
+&nbsp; No outgoing WC3 packets received yet.
+
+WinPCap is installed properly but the selected NIC is not supported.
+
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080618/54f16025/attachment.htm
+From spicture at socal.rr.com  Wed Jun 18 07:20:50 2008
+From: spicture at socal.rr.com (Sam Picture)
+Date: Thu Jun 19 15:43:43 2008
+Subject: [Winpcap-users] WinpCap not working
+In-Reply-To: <279451.95175.qm@web52001.mail.re2.yahoo.com>
+Message-ID: <C645467822914E41852A46AA286DAC75@SHP1>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: WinPcap IFList.zip
+Type: application/x-zip-compressed
+Size: 117824 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080618/c2b8298f/WinPcapIFList-0001.bin
+From gianluca.varenni at cacetech.com  Thu Jun 19 17:03:11 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jun 19 17:04:01 2008
+Subject: [Winpcap-users] winpcap and McAfee
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+	<3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com>
+Message-ID: <0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+
+When your machine crashes, depending on how it's configured, it generates a 
+crash dump or minidump. The crash dump is called memory.dmp and it's located 
+under c:\windows (it gets overwritten at every crash), the minidumps are 
+saved in c:\windows\minidump and the name of the file contains the date of 
+the crash.
+
+It would be great if you can send the minidump directly to me. If a kernel 
+dump is generated instead, please zip it and upload it at 
+ftp://www.winpcap.org/pub/incoming/
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Victor Ginzburg" <vginzburg@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, June 13, 2008 1:54 PM
+Subject: Re: [Winpcap-users] winpcap and McAfee
+
+
+> unfortunately the only thing I see after running the memory dump in WinDbg 
+> is
+>
+> SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+> ...
+> IMAGE_NAME: ntoskrnl.exe
+>
+> no specific driver mentioned.
+>
+> -Victor
+>
+>
+> On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+>>  Victor Ginzburg wrote:
+>> > Has anyone experienced problems with running winpcap on systems with
+>> > McAfee antivirus installed, specifically blue screens?
+>> >
+>>
+>> We use McAfee at work and also make very heavy and extensive use of
+>> both Wireshark + winpcap - no problems with either coexisting on our
+>> systems.
+>>
+>> Can you provide more info regarding the BSOD - might not help if its
+>> the usual daft message but may help shed some light on the situation.
+>>
+>> Also how repeatable is the crash? If its repeatable then disable
+>> McAfee and test-  just remember to reenable your AV afterwards.
+>>
+>> --
+>> Richard Horton
+>> Users are like a virus: Each causing a thousand tiny crises until the
+>> host finally dies.
+>> http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian 
+>> Forest Cats
+>> http://www.pbase.com/arimus - My online photogallery
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Thu Jun 19 17:06:49 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jun 19 17:07:38 2008
+Subject: [Winpcap-users] WinpCap not working
+References: <279451.95175.qm@web52001.mail.re2.yahoo.com>
+Message-ID: <0a8801c8d22e$dd9a88c0$1a4da8c0@NELSON2>
+
+Did you run the WinPcap-based application with elevated privileges? You do that by right-clicking on the application link and choosing "Run as administrator".
+
+Hope this helps
+GV
+  ----- Original Message ----- 
+  From: Brandon not given 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, June 17, 2008 9:03 PM
+  Subject: [Winpcap-users] WinpCap not working
+
+
+        I am having a problem with winpcap. Apparently winpcap is unablle to detect my network interface card (nic). I have blocked out my ip address for personal reasons but left the remaining information apparent. My Link is Intel(R) Wireless WiFi Link 4965AGN [NoDB], and my NIC is Realtek RTL8168B/8111B Family PCI-E Gigabit Ethernet NIC (NDIS 6.0) [NoDB]. I am running windows vista service pack 1 edition if that helps plz i need help i have 2 programs that need to run this and neither work cause winpcap doesn't work.
+
+        OS: Microsoft Windows NT Home Edition Service Pack 1 (Build 6001)
+        WinPCap Version: 4.0.0.1040
+        WinPCap is running properly.
+        Warcraft 3 found.
+        WC3Banlist Version: 3.0
+
+        Local IP addresses:
+          ---.---.-.---
+
+        Available adapters:
+          none. Looks like WinPCap is not working with your NIC or OS.
+
+        Sniffing failed.
+
+        Filtering not possible.
+
+        Traffic occurrence:
+          No PPPoE packets received yet.
+          No TCP packets received yet.
+          No incoming WC3 packets received yet.
+          No outgoing WC3 packets received yet.
+
+        WinPCap is installed properly but the selected NIC is not supported.
+
+       
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080619/f0220cb9/attachment.htm
+From vginzburg at gmail.com  Thu Jun 19 18:40:56 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Thu Jun 19 18:41:04 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+	<20080613164234.GA19718@kadzban.is-a-geek.net>
+	<56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+	<3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com>
+	<0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+Message-ID: <3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com>
+
+Hi Gianluca,
+
+I've uploaded the crash dump from the customer Memery_victor.rar. I'm
+not sure at all that the crash is related to winpcap, although it
+happened consistently when our appplication exited. The system had
+McAfee 8.0 EWnterprise edition installed.
+
+I have another question: That system cannot start network sniffing
+(message in Event Viewer from Kernel) and winpcap cannot be
+initialized from our application either. Our application is a service.
+What could be possible reasons of it? Som McAfee or firewall setting
+maybe?
+
+Thanks,
+-Victor
+
+On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+> When your machine crashes, depending on how it's configured, it generates a
+> crash dump or minidump. The crash dump is called memory.dmp and it's located
+> under c:\windows (it gets overwritten at every crash), the minidumps are
+> saved in c:\windows\minidump and the name of the file contains the date of
+> the crash.
+>
+> It would be great if you can send the minidump directly to me. If a kernel
+> dump is generated instead, please zip it and upload it at
+> ftp://www.winpcap.org/pub/incoming/
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Victor Ginzburg" <vginzburg@gmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Friday, June 13, 2008 1:54 PM
+> Subject: Re: [Winpcap-users] winpcap and McAfee
+>
+>
+>
+> > unfortunately the only thing I see after running the memory dump in WinDbg
+> is
+> >
+> > SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+> > ...
+> > IMAGE_NAME: ntoskrnl.exe
+> >
+> > no specific driver mentioned.
+> >
+> > -Victor
+> >
+> >
+> > On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+> >
+> > >  Victor Ginzburg wrote:
+> > > > Has anyone experienced problems with running winpcap on systems with
+> > > > McAfee antivirus installed, specifically blue screens?
+> > > >
+> > >
+> > > We use McAfee at work and also make very heavy and extensive use of
+> > > both Wireshark + winpcap - no problems with either coexisting on our
+> > > systems.
+> > >
+> > > Can you provide more info regarding the BSOD - might not help if its
+> > > the usual daft message but may help shed some light on the situation.
+> > >
+> > > Also how repeatable is the crash? If its repeatable then disable
+> > > McAfee and test-  just remember to reenable your AV afterwards.
+> > >
+> > > --
+> > > Richard Horton
+> > > Users are like a virus: Each causing a thousand tiny crises until the
+> > > host finally dies.
+> > > http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian
+> Forest Cats
+> > > http://www.pbase.com/arimus - My online photogallery
+> > > _______________________________________________
+> > > Winpcap-users mailing list
+> > > Winpcap-users@winpcap.org
+> > > https://www.winpcap.org/mailman/listinfo/winpcap-users
+> > >
+> > >
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+> >
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From gianluca.varenni at cacetech.com  Thu Jun 19 22:03:40 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jun 19 22:04:24 2008
+Subject: [Winpcap-users] winpcap and McAfee
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com>
+Message-ID: <0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Victor Ginzburg" <vginzburg@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, June 19, 2008 11:40 AM
+Subject: Re: [Winpcap-users] winpcap and McAfee
+
+
+> Hi Gianluca,
+>
+> I've uploaded the crash dump from the customer Memery_victor.rar. I'm
+> not sure at all that the crash is related to winpcap, although it
+> happened consistently when our appplication exited. The system had
+> McAfee 8.0 EWnterprise edition installed.
+>
+
+I think some error occurred while uploading the file to the FTP server. It 
+seems truncated (and winrar refuses to decompress it).
+
+> I have another question: That system cannot start network sniffing
+> (message in Event Viewer from Kernel) and winpcap cannot be
+> initialized from our application either. Our application is a service.
+> What could be possible reasons of it? Som McAfee or firewall setting
+> maybe?
+
+If you use WinPcap from within a service, I suggest you to have a look at 
+these slides
+
+http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip
+
+in particular slide #9.
+
+Hope it helps
+GV
+
+
+>
+> Thanks,
+> -Victor
+>
+> On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+>> When your machine crashes, depending on how it's configured, it generates 
+>> a
+>> crash dump or minidump. The crash dump is called memory.dmp and it's 
+>> located
+>> under c:\windows (it gets overwritten at every crash), the minidumps are
+>> saved in c:\windows\minidump and the name of the file contains the date 
+>> of
+>> the crash.
+>>
+>> It would be great if you can send the minidump directly to me. If a 
+>> kernel
+>> dump is generated instead, please zip it and upload it at
+>> ftp://www.winpcap.org/pub/incoming/
+>>
+>> Have a nice day
+>> GV
+>>
+>> ----- Original Message ----- From: "Victor Ginzburg" 
+>> <vginzburg@gmail.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Friday, June 13, 2008 1:54 PM
+>> Subject: Re: [Winpcap-users] winpcap and McAfee
+>>
+>>
+>>
+>> > unfortunately the only thing I see after running the memory dump in 
+>> > WinDbg
+>> is
+>> >
+>> > SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+>> > ...
+>> > IMAGE_NAME: ntoskrnl.exe
+>> >
+>> > no specific driver mentioned.
+>> >
+>> > -Victor
+>> >
+>> >
+>> > On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+>> >
+>> > >  Victor Ginzburg wrote:
+>> > > > Has anyone experienced problems with running winpcap on systems 
+>> > > > with
+>> > > > McAfee antivirus installed, specifically blue screens?
+>> > > >
+>> > >
+>> > > We use McAfee at work and also make very heavy and extensive use of
+>> > > both Wireshark + winpcap - no problems with either coexisting on our
+>> > > systems.
+>> > >
+>> > > Can you provide more info regarding the BSOD - might not help if its
+>> > > the usual daft message but may help shed some light on the situation.
+>> > >
+>> > > Also how repeatable is the crash? If its repeatable then disable
+>> > > McAfee and test-  just remember to reenable your AV afterwards.
+>> > >
+>> > > --
+>> > > Richard Horton
+>> > > Users are like a virus: Each causing a thousand tiny crises until the
+>> > > host finally dies.
+>> > > http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian
+>> Forest Cats
+>> > > http://www.pbase.com/arimus - My online photogallery
+>> > > _______________________________________________
+>> > > Winpcap-users mailing list
+>> > > Winpcap-users@winpcap.org
+>> > > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> > >
+>> > >
+>> > _______________________________________________
+>> > Winpcap-users mailing list
+>> > Winpcap-users@winpcap.org
+>> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> >
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From vginzburg at gmail.com  Thu Jun 19 22:23:50 2008
+From: vginzburg at gmail.com (Victor Ginzburg)
+Date: Thu Jun 19 22:24:00 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com>
+	<20080613164234.GA19718@kadzban.is-a-geek.net>
+	<56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com>
+	<3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com>
+	<0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com>
+	<0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+Message-ID: <3f44765d0806191523o134010dcwd07f68289960f38e@mail.gmail.com>
+
+the previous one did get truncated, I've uploaded memory_victor1.rar,
+looks fine. thanks for the slides.
+
+-Victor
+
+On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+>
+> ----- Original Message ----- From: "Victor Ginzburg" <vginzburg@gmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Thursday, June 19, 2008 11:40 AM
+> Subject: Re: [Winpcap-users] winpcap and McAfee
+>
+>
+> > Hi Gianluca,
+> >
+> > I've uploaded the crash dump from the customer Memery_victor.rar. I'm
+> > not sure at all that the crash is related to winpcap, although it
+> > happened consistently when our appplication exited. The system had
+> > McAfee 8.0 EWnterprise edition installed.
+> >
+> >
+>
+> I think some error occurred while uploading the file to the FTP server. It
+> seems truncated (and winrar refuses to decompress it).
+>
+> > I have another question: That system cannot start network sniffing
+> > (message in Event Viewer from Kernel) and winpcap cannot be
+> > initialized from our application either. Our application is a service.
+> > What could be possible reasons of it? Som McAfee or firewall setting
+> > maybe?
+> >
+>
+> If you use WinPcap from within a service, I suggest you to have a look at
+> these slides
+>
+> http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip
+>
+> in particular slide #9.
+>
+> Hope it helps
+> GV
+>
+>
+>
+> >
+> > Thanks,
+> > -Victor
+> >
+> > On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+> >
+> > > When your machine crashes, depending on how it's configured, it
+> generates a
+> > > crash dump or minidump. The crash dump is called memory.dmp and it's
+> located
+> > > under c:\windows (it gets overwritten at every crash), the minidumps are
+> > > saved in c:\windows\minidump and the name of the file contains the date
+> of
+> > > the crash.
+> > >
+> > > It would be great if you can send the minidump directly to me. If a
+> kernel
+> > > dump is generated instead, please zip it and upload it at
+> > > ftp://www.winpcap.org/pub/incoming/
+> > >
+> > > Have a nice day
+> > > GV
+> > >
+> > > ----- Original Message ----- From: "Victor Ginzburg"
+> <vginzburg@gmail.com>
+> > > To: <winpcap-users@winpcap.org>
+> > > Sent: Friday, June 13, 2008 1:54 PM
+> > > Subject: Re: [Winpcap-users] winpcap and McAfee
+> > >
+> > >
+> > >
+> > > > unfortunately the only thing I see after running the memory dump in >
+> WinDbg
+> > > is
+> > > >
+> > > > SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+> > > > ...
+> > > > IMAGE_NAME: ntoskrnl.exe
+> > > >
+> > > > no specific driver mentioned.
+> > > >
+> > > > -Victor
+> > > >
+> > > >
+> > > > On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+> > > >
+> > > > >  Victor Ginzburg wrote:
+> > > > > > Has anyone experienced problems with running winpcap on systems >
+> > > with
+> > > > > > McAfee antivirus installed, specifically blue screens?
+> > > > > >
+> > > > >
+> > > > > We use McAfee at work and also make very heavy and extensive use of
+> > > > > both Wireshark + winpcap - no problems with either coexisting on our
+> > > > > systems.
+> > > > >
+> > > > > Can you provide more info regarding the BSOD - might not help if its
+> > > > > the usual daft message but may help shed some light on the
+> situation.
+> > > > >
+> > > > > Also how repeatable is the crash? If its repeatable then disable
+> > > > > McAfee and test-  just remember to reenable your AV afterwards.
+> > > > >
+> > > > > --
+> > > > > Richard Horton
+> > > > > Users are like a virus: Each causing a thousand tiny crises until
+> the
+> > > > > host finally dies.
+> > > > > http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian
+> > > Forest Cats
+> > > > > http://www.pbase.com/arimus - My online photogallery
+> > > > > _______________________________________________
+> > > > > Winpcap-users mailing list
+> > > > > Winpcap-users@winpcap.org
+> > > > >
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> > > > >
+> > > > >
+> > > > _______________________________________________
+> > > > Winpcap-users mailing list
+> > > > Winpcap-users@winpcap.org
+> > > >
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> > > >
+> > >
+> > > _______________________________________________
+> > > Winpcap-users mailing list
+> > > Winpcap-users@winpcap.org
+> > > https://www.winpcap.org/mailman/listinfo/winpcap-users
+> > >
+> > >
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+> >
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From gianluca.varenni at cacetech.com  Fri Jun 20 18:09:44 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jun 20 18:10:38 2008
+Subject: [Winpcap-users] winpcap and McAfee
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2><3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com><0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+	<3f44765d0806191523o134010dcwd07f68289960f38e@mail.gmail.com>
+Message-ID: <021a01c8d300$d244e3d0$1a4da8c0@NELSON2>
+
+memory_victor1.rar seems to be truncated as well :-(
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Victor Ginzburg" <vginzburg@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, June 19, 2008 3:23 PM
+Subject: Re: [Winpcap-users] winpcap and McAfee
+
+
+> the previous one did get truncated, I've uploaded memory_victor1.rar,
+> looks fine. thanks for the slides.
+>
+> -Victor
+>
+> On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+>>
+>> ----- Original Message ----- From: "Victor Ginzburg" 
+>> <vginzburg@gmail.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Thursday, June 19, 2008 11:40 AM
+>> Subject: Re: [Winpcap-users] winpcap and McAfee
+>>
+>>
+>> > Hi Gianluca,
+>> >
+>> > I've uploaded the crash dump from the customer Memery_victor.rar. I'm
+>> > not sure at all that the crash is related to winpcap, although it
+>> > happened consistently when our appplication exited. The system had
+>> > McAfee 8.0 EWnterprise edition installed.
+>> >
+>> >
+>>
+>> I think some error occurred while uploading the file to the FTP server. 
+>> It
+>> seems truncated (and winrar refuses to decompress it).
+>>
+>> > I have another question: That system cannot start network sniffing
+>> > (message in Event Viewer from Kernel) and winpcap cannot be
+>> > initialized from our application either. Our application is a service.
+>> > What could be possible reasons of it? Som McAfee or firewall setting
+>> > maybe?
+>> >
+>>
+>> If you use WinPcap from within a service, I suggest you to have a look at
+>> these slides
+>>
+>> http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip
+>>
+>> in particular slide #9.
+>>
+>> Hope it helps
+>> GV
+>>
+>>
+>>
+>> >
+>> > Thanks,
+>> > -Victor
+>> >
+>> > On 6/19/08, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+>> >
+>> > > When your machine crashes, depending on how it's configured, it
+>> generates a
+>> > > crash dump or minidump. The crash dump is called memory.dmp and it's
+>> located
+>> > > under c:\windows (it gets overwritten at every crash), the minidumps 
+>> > > are
+>> > > saved in c:\windows\minidump and the name of the file contains the 
+>> > > date
+>> of
+>> > > the crash.
+>> > >
+>> > > It would be great if you can send the minidump directly to me. If a
+>> kernel
+>> > > dump is generated instead, please zip it and upload it at
+>> > > ftp://www.winpcap.org/pub/incoming/
+>> > >
+>> > > Have a nice day
+>> > > GV
+>> > >
+>> > > ----- Original Message ----- From: "Victor Ginzburg"
+>> <vginzburg@gmail.com>
+>> > > To: <winpcap-users@winpcap.org>
+>> > > Sent: Friday, June 13, 2008 1:54 PM
+>> > > Subject: Re: [Winpcap-users] winpcap and McAfee
+>> > >
+>> > >
+>> > >
+>> > > > unfortunately the only thing I see after running the memory dump in 
+>> > > >  >
+>> WinDbg
+>> > > is
+>> > > >
+>> > > > SYSTEM_THREAD_EXCEPTION_NOT_HANDLED (7e)
+>> > > > ...
+>> > > > IMAGE_NAME: ntoskrnl.exe
+>> > > >
+>> > > > no specific driver mentioned.
+>> > > >
+>> > > > -Victor
+>> > > >
+>> > > >
+>> > > > On 6/13/08, Richard Horton <richard.horton@solstans.co.uk> wrote:
+>> > > >
+>> > > > >  Victor Ginzburg wrote:
+>> > > > > > Has anyone experienced problems with running winpcap on systems 
+>> > > > > >  >
+>> > > with
+>> > > > > > McAfee antivirus installed, specifically blue screens?
+>> > > > > >
+>> > > > >
+>> > > > > We use McAfee at work and also make very heavy and extensive use 
+>> > > > > of
+>> > > > > both Wireshark + winpcap - no problems with either coexisting on 
+>> > > > > our
+>> > > > > systems.
+>> > > > >
+>> > > > > Can you provide more info regarding the BSOD - might not help if 
+>> > > > > its
+>> > > > > the usual daft message but may help shed some light on the
+>> situation.
+>> > > > >
+>> > > > > Also how repeatable is the crash? If its repeatable then disable
+>> > > > > McAfee and test-  just remember to reenable your AV afterwards.
+>> > > > >
+>> > > > > --
+>> > > > > Richard Horton
+>> > > > > Users are like a virus: Each causing a thousand tiny crises until
+>> the
+>> > > > > host finally dies.
+>> > > > > http://www.solstans.co.uk - Solstans Japanese Bobtails and 
+>> > > > > Norwegian
+>> > > Forest Cats
+>> > > > > http://www.pbase.com/arimus - My online photogallery
+>> > > > > _______________________________________________
+>> > > > > Winpcap-users mailing list
+>> > > > > Winpcap-users@winpcap.org
+>> > > > >
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> > > > >
+>> > > > >
+>> > > > _______________________________________________
+>> > > > Winpcap-users mailing list
+>> > > > Winpcap-users@winpcap.org
+>> > > >
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> > > >
+>> > >
+>> > > _______________________________________________
+>> > > Winpcap-users mailing list
+>> > > Winpcap-users@winpcap.org
+>> > > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> > >
+>> > >
+>> > _______________________________________________
+>> > Winpcap-users mailing list
+>> > Winpcap-users@winpcap.org
+>> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> >
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From c_erdemir at yahoo.com  Sun Jun 22 13:15:42 2008
+From: c_erdemir at yahoo.com (erdemir cemal)
+Date: Sun Jun 22 13:15:54 2008
+Subject: [Winpcap-users] winpcap install
+Message-ID: <613184.93846.qm@web33611.mail.mud.yahoo.com>
+
+hi,
+i need to winpcap installation merge module to use in vs.net msi project 
+or 
+install winpcap with?copying products files.
+how can i done my goal.
+
+?*cemal erdemir
+
+
+      
+
+From dustin.johnson at cacetech.com  Sun Jun 22 14:55:48 2008
+From: dustin.johnson at cacetech.com (Dustin Johnson)
+Date: Sun Jun 22 14:56:35 2008
+Subject: [Winpcap-users] winpcap install
+In-Reply-To: <613184.93846.qm@web33611.mail.mud.yahoo.com>
+References: <613184.93846.qm@web33611.mail.mud.yahoo.com>
+Message-ID: <485E67F4.1050308@cacetech.com>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080622/10d46530/attachment.htm
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 3359 bytes
+Desc: S/MIME Cryptographic Signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080622/10d46530/smime.bin
+From raymondlim1533 at hotmail.com  Mon Jun 23 08:38:56 2008
+From: raymondlim1533 at hotmail.com (raymond lim)
+Date: Mon Jun 23 08:39:07 2008
+Subject: [Winpcap-users] Wpcap.lib on 64bits Platform
+Message-ID: <BAY120-W9C0BFEFF92FFC1BDFCC9BC1A60@phx.gbl>
+
+
+Hi,
+ 
+Would like to check whether there wpcap.lib is avaliable on 64bits platform. Currently, we could compile wpcap.lib using Visual Studio 2005 on 64 bits Vista.
+ 
+Regards
+Raymond
+_________________________________________________________________
+NEW! Get Windows Live FREE.
+http://www.get.live.com/wl/all
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080623/83300398/attachment.htm
+From ryan.fowler at thomsonreuters.com  Mon Jun 23 13:10:38 2008
+From: ryan.fowler at thomsonreuters.com (Ryan Fowler)
+Date: Mon Jun 23 13:11:29 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex()
+Message-ID: <9903BB1610F93040B9B9C70E2A099BE7044E666E@LONSMSXM03.emea.ime.reuters.com>
+
+Hi,
+
+ 
+
+I'm a bit confused as to whether or not pcap_findalldevs_ex() is the
+preferred usage.  The docs say that pcap_findalldevs() is obsolete which
+is fine, but the developers pack doesn't include them in the headers at
+all (although it appears to be in the downloadable source).  I assume
+this is an oversight in the developers pack, but then I may be missing
+something.
+
+ 
+
+Should I just be using pcap_findalldevs() or should I plan on using the
+source version?
+
+ 
+
+Thanks,
+
+Ryan
+
+ 
+
+Ryan Fowler
+Software Engineer
+
+Thomson Reuters 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080623/8f801646/attachment.htm
+From tamagawa at skygroup.jp  Tue Jun 24 02:03:33 2008
+From: tamagawa at skygroup.jp (tamagawa@skygroup.jp)
+Date: Tue Jun 24 02:04:02 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com>
+	<0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+Message-ID: <486055F5.3040408@skygroup.jp>
+
+Hello,
+
+I'm just curious:
+
+What would happen if we call Winpcap API before notifying the SCM?
+Or, why we need to notify before calling any Winpcap API?
+
+Cound be a stupid question but glad to hear any hints.
+
+Thanks in advance,
+--
+tamagawa
+
+Gianluca Varenni ????????:
+> 
+> If you use WinPcap from within a service, I suggest you to have a look 
+> at these slides
+> 
+> http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip 
+> 
+> 
+> in particular slide #9.
+> 
+
+
+From gianluca.varenni at cacetech.com  Tue Jun 24 16:46:58 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 24 16:47:45 2008
+Subject: [Winpcap-users] Wpcap.lib on 64bits Platform
+References: <BAY120-W9C0BFEFF92FFC1BDFCC9BC1A60@phx.gbl>
+Message-ID: <051e01c8d619$ebaa6b80$1a4da8c0@NELSON2>
+
+At the moment the user level components of WinPcap are 32bit only. This means that on a x64 machine, the driver is 64bit, but the user DLLs are 32bit only.
+We have definitely thought of providing both x86 and x64 user level DLLs (hence x64 LIB files) but mainly due to lack of resources and the very low number of requests for it, we have never actually worked on it.
+The main tasks in porting the user level DLLs to x64 are
+- migrate the compilation environment to VS2005 (previous do not easily support x64 compilation).
+- compile packet.dll under x64 and understand if we need different packet.dll for XP and Vista.
+- compile wpcap.dll under x64. This can be a lil tricky as this library is mostly a port of libpcap under Windows, and contains several conditional compilation definitions.
+- modify the installer to install the right DLLs on all the various supported OSes.
+- make sure that all the current samples in the devpack compile for x64 as well.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: raymond lim 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, June 23, 2008 1:38 AM
+  Subject: [Winpcap-users] Wpcap.lib on 64bits Platform
+
+
+  Hi,
+   
+  Would like to check whether there wpcap.lib is avaliable on 64bits platform. Currently, we could compile wpcap.lib using Visual Studio 2005 on 64 bits Vista.
+   
+  Regards
+  Raymond
+
+
+------------------------------------------------------------------------------
+  Make the most of what you can do on your PC and the Web, just the way you want. Windows Live 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080624/984562ad/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Jun 24 17:07:04 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 24 17:07:50 2008
+Subject: [Winpcap-users] pcap_findalldevs_ex()
+References: <9903BB1610F93040B9B9C70E2A099BE7044E666E@LONSMSXM03.emea.ime.reuters.com>
+Message-ID: <053f01c8d61c$ba463210$1a4da8c0@NELSON2>
+
+The documentation should be fixed. At the beginning we declared pcap_findalldevs as obsolete, it's definitely NOT. I committed a patch to our documentation on our source tree to remove the "obsolescence" of pcap_findalldevs.
+
+Regarding the devpack, pcap_findalldevs_ex is defined in remote-ext.h. You should *not* include that header file directly, you need to define the preprocessor definitions WPCAP and HAVE_REMOTE before including pcap.h, for example like this:
+
+#define WPCAP
+#define HAVE_REMOTE
+#include <pcap.h>
+
+Hope it helps
+GV
+  ----- Original Message ----- 
+  From: Ryan Fowler 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, June 23, 2008 6:10 AM
+  Subject: [Winpcap-users] pcap_findalldevs_ex()
+
+
+  Hi,
+
+   
+
+  I'm a bit confused as to whether or not pcap_findalldevs_ex() is the preferred usage.  The docs say that pcap_findalldevs() is obsolete which is fine, but the developers pack doesn't include them in the headers at all (although it appears to be in the downloadable source).  I assume this is an oversight in the developers pack, but then I may be missing something.
+
+   
+
+  Should I just be using pcap_findalldevs() or should I plan on using the source version?
+
+   
+
+  Thanks,
+
+  Ryan
+
+   
+
+  Ryan Fowler
+  Software Engineer
+
+  Thomson Reuters 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080624/ff98be14/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Jun 24 18:55:45 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jun 24 18:56:33 2008
+Subject: [Winpcap-users] winpcap and McAfee
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com><0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+	<486055F5.3040408@skygroup.jp>
+Message-ID: <057c01c8d62b$ea5c1460$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: <tamagawa@skygroup.jp>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, June 23, 2008 7:03 PM
+Subject: Re: [Winpcap-users] winpcap and McAfee
+
+
+> Hello,
+>
+> I'm just curious:
+>
+> What would happen if we call Winpcap API before notifying the SCM?
+> Or, why we need to notify before calling any Winpcap API?
+
+It all boils down to how the SCM works internally.
+First of all, when you call a WinPcap API, for example to list the adapters, 
+WinPcap makes sure that both the WinPcap driver and the Microsoft NetMon 
+driver (NM) are loaded into memory. Non-pnp drivers (like winpcap and 
+netmon) are managed as normal services by the OS and started on demand, 
+usually. The SCM uses a lock to protect the service database, and that lock 
+is held when you run your own service before notifying the SCM. When the SCM 
+database lock is held, no other services can start (and basically times 
+out). If in your service calls a WinPcap API, WinPcap will try to load the 
+winpcap driver and the netmon one (if needed), the SCM will try to acquire 
+the SCM database lock again and wait for a certain timeout (I think it's one 
+minute). The lock request will eventually timeout, and the WinPcap and the 
+NM drivers might not be loaded into memory.
+
+Hope this explains a bit how the SCM works.
+
+Have a nice day
+GV
+
+
+
+>
+> Cound be a stupid question but glad to hear any hints.
+>
+> Thanks in advance,
+> --
+> tamagawa
+>
+> Gianluca Varenni ????????:
+>>
+>> If you use WinPcap from within a service, I suggest you to have a look at 
+>> these slides
+>>
+>> http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip 
+>> in particular slide #9.
+>>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From wgao at broadcom.com  Tue Jun 24 19:27:00 2008
+From: wgao at broadcom.com (Wei Gao)
+Date: Tue Jun 24 19:28:25 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+In-Reply-To: <057c01c8d62b$ea5c1460$1a4da8c0@NELSON2>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>
+	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com><0bdd01c8d258$55a59890$1a4da8c0@NELSON2>
+	<486055F5.3040408@skygroup.jp> <057c01c8d62b$ea5c1460$1a4da8c0@NELSON2>
+Message-ID: <AE51D823AAA47D4A80F8E8BC856B6A880215C6D2@NT-SJCA-0752.brcm.ad.broadcom.com>
+
+I am using PacketOpenAdapter (included in Packet.dll 4.0.0) to get Wi-Fi
+adapter information (including the NPF driver handle) before continuing
+my process. However PacketOpenAdapter fails when the adapter is added to
+the system after Winpcap package is installed. It seems that the newly
+added adapter is not in Winpcap adapter information database, so
+PacketOpenAdapter fails to find it. Is there a way to resolve this?
+Particularly is there an API that can update Winpcap adapter database so
+I can always call it before continuing my process?
+
+I am running this on WinXP SP2. Thanks!
+
+
+From fish at infidels.org  Tue Jun 24 19:41:17 2008
+From: fish at infidels.org (Fish)
+Date: Tue Jun 24 19:41:42 2008
+Subject: [Winpcap-users] Wpcap.lib on 64bits Platform
+Message-ID: <AKEJIBFKNDDGJNADIGBDCEHPHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+> raymond lim  wrote:
+> 
+> > Hi,
+> >  
+> > Would like to check whether there wpcap.lib is avaliable
+> > on 64bits platform. Currently, we could compile wpcap.lib
+> > using Visual Studio 2005 on 64 bits Vista.
+> 
+> At the moment the user level components of WinPcap are 32bit 
+> only. This means that on a x64 machine, the driver is 64bit,
+> but the user DLLs are 32bit only.
+
+Which is definitely not good since it makes it virtually[1]
+impossible for people to develop/market 64-bit products that happen
+to use/need WinPcap.
+
+
+> We have definitely thought of providing both x86 and x64 user
+> level DLLs (hence x64 LIB files) but mainly due to lack of 
+> resources
+
+What resources are you lacking? Programming help? Hardware? What??
+
+
+> and the very low number of requests for it, we have never
+> actually worked on it.
+
+Perhaps the majority of people/companies needing it have not bothered
+to ask for it as they (perhaps naively but that's beside the point)
+presumed it would be provided in due time.[2]
+
+Besides, I believe the 100:1 rule of thumb probably applies: if one
+person asks for something (or complains about something) chances are
+there are 99 more feeling the same way but haven't bothered to voice
+their opinion (i.e. they're basically lurkers -- gradually losing
+patience lurkers but lurkers nonetheless). <shrug>
+
+It's just a theory mind you. :)
+
+
+> The main tasks in porting the user level DLLs to x64 are
+> 
+> - migrate the compilation environment to VS2005 (previous
+> do not easily support x64 compilation).
+> 
+> - compile packet.dll under x64 and understand if we need 
+> different packet.dll for XP and Vista.
+> 
+> - compile wpcap.dll under x64. This can be a lil tricky as
+> this library is mostly a port of libpcap under Windows, and
+> contains several conditional compilation definitions.
+> 
+> - modify the installer to install the right DLLs on all the
+> various supported OSes.
+> 
+> - make sure that all the current samples in the devpack
+> compile for x64 as well.
+
+Yep. Been there. Done that. Got the T-shirt.
+
+So if *I* can do it what's *your* excuse?  :)
+
+
+> Have a nice day
+
+You too Gianluca. :)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+[1] I say "virtually" [impossible] because, even though no 64-bit
+packet.dll is currently provided, it *is* nonetheless still possible
+to write a 64-bit program that uses WinPcap by simply having it
+(marshall? thunk? not sure of the correct terminology here) all
+WinPcap requests through a 32-bit child process via some means of
+Inter-Process Communication (which I hope you'll agree is a pain in
+the you-know-what).
+
+[2] Since you *do* after all provide a 64-bit device driver and
+besides, what good is a 64-bit operating system if you can't run
+64-bit programs on it?!
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGFN3Ej11/TE7j4qEQJonwCgyDNvqzMubQGr5d8GXY2D0a/6tAUAoIRu
+wOb4J3TODb9lNn/WYWlH+c55
+=2xv8
+-----END PGP SIGNATURE-----
+
+From tamagawa at skygroup.jp  Wed Jun 25 01:32:41 2008
+From: tamagawa at skygroup.jp (tamagawa@skygroup.jp)
+Date: Wed Jun 25 01:37:48 2008
+Subject: [Winpcap-users] winpcap and McAfee
+In-Reply-To: <057c01c8d62b$ea5c1460$1a4da8c0@NELSON2>
+References: <3f44765d0806130908o2c7557cah21a3de4f124dd9d@mail.gmail.com><20080613164234.GA19718@kadzban.is-a-geek.net><56378e320806131312s4de22e84wb8ce726c4d3e04@mail.gmail.com><3f44765d0806131354o26350340l8db3536faef10770@mail.gmail.com><0a7901c8d22e$5b75e240$1a4da8c0@NELSON2>	<3f44765d0806191140m66c5dec7rd5cf3196e733e4fa@mail.gmail.com><0bdd01c8d258$55a59890$1a4da8c0@NELSON2>	<486055F5.3040408@skygroup.jp>
+	<057c01c8d62b$ea5c1460$1a4da8c0@NELSON2>
+Message-ID: <4861A039.1030102@skygroup.jp>
+
+Hello,
+
+Thank you GV, for your very kind explanation!
+--
+tamagawa
+
+Gianluca Varenni ????????:
+> 
+> ----- Original Message ----- From: <tamagawa@skygroup.jp>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, June 23, 2008 7:03 PM
+> Subject: Re: [Winpcap-users] winpcap and McAfee
+> 
+> 
+>> Hello,
+>>
+>> I'm just curious:
+>>
+>> What would happen if we call Winpcap API before notifying the SCM?
+>> Or, why we need to notify before calling any Winpcap API?
+> 
+> It all boils down to how the SCM works internally.
+> First of all, when you call a WinPcap API, for example to list the 
+> adapters, WinPcap makes sure that both the WinPcap driver and the 
+> Microsoft NetMon driver (NM) are loaded into memory. Non-pnp drivers 
+> (like winpcap and netmon) are managed as normal services by the OS and 
+> started on demand, usually. The SCM uses a lock to protect the service 
+> database, and that lock is held when you run your own service before 
+> notifying the SCM. When the SCM database lock is held, no other services 
+> can start (and basically times out). If in your service calls a WinPcap 
+> API, WinPcap will try to load the winpcap driver and the netmon one (if 
+> needed), the SCM will try to acquire the SCM database lock again and 
+> wait for a certain timeout (I think it's one minute). The lock request 
+> will eventually timeout, and the WinPcap and the NM drivers might not be 
+> loaded into memory.
+> 
+> Hope this explains a bit how the SCM works.
+> 
+> Have a nice day
+> GV
+> 
+> 
+> 
+>>
+>> Cound be a stupid question but glad to hear any hints.
+>>
+>> Thanks in advance,
+>> -- 
+>> tamagawa
+>>
+>> Gianluca Varenni ????????:
+>>>
+>>> If you use WinPcap from within a service, I suggest you to have a 
+>>> look at these slides
+>>>
+>>> http://www.cacetech.com/SHARKFEST.08/BoF_Varenni_%20WinPcap%20Do's%20and%20Don'ts.zip 
+>>> in particular slide #9.
+>>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+
+From fish at infidels.org  Wed Jun 25 16:18:55 2008
+From: fish at infidels.org (Fish)
+Date: Wed Jun 25 16:28:01 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+In-Reply-To: <AE51D823AAA47D4A80F8E8BC856B6A880215C6D2@NT-SJCA-0752.brcm.ad.broadcom.com>
+Message-ID: <AKEJIBFKNDDGJNADIGBDAEIDHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Wei Gao wrote:
+
+> I am using PacketOpenAdapter (included in Packet.dll 4.0.0) to get
+> Wi-Fi adapter information (including the NPF driver handle) before
+> continuing my process. However PacketOpenAdapter fails when the
+> adapter is added to the system after Winpcap package is installed.
+> It seems that the newly added adapter is not in Winpcap adapter
+> information database, so
+> PacketOpenAdapter fails to find it. Is there a way to resolve this?
+
+Yes. Keep reading. :)
+
+
+> Particularly is there an API that can update Winpcap adapter
+> database so I can always call it before continuing my process?
+
+Not that I'm aware of, no.
+
+
+> I am running this on WinXP SP2. Thanks!
+
+Hopefully GV (Gianluca Varenni) will correct me if I'm wrong about
+this, but as far as I know the ONLY way capture packets on a newly
+installed adapter (i.e. on an adapter that was installed AFTER
+WinPcap had already been previously installed) is to first uninstall
+and then REINSTALL WinPcap afterwards.
+
+The way I understand it is this: whenever WinPcap is installed, it
+inserts its own protocol driver into each adapter's driver stack so
+that it can sniff the packets flowing into and out of that particular
+network adapter.
+
+If you then install a brand new adapter, it of course installs
+whatever set of device drivers it happens to need in order to use
+that particular piece of hardware, but what it DOESN'T do is
+automatically invoke WinPcap's device driver installation program.
+That is to say, whenever you install a new network adapter, WinPcap
+does NOT somehow "magically" know about it. (Neither WinPcap *nor*
+the installation program for your new adapter is psychic after all!)
+
+Thus whenever you install a new network adapter AFTER WinPcap has
+already been installed, since WinPcap's device driver is thus NOT
+inserted into that particular adapter's driver stack, there's NO
+FRICKIN' WAY for WinPcap to *ever* sniff *any* traffic on that
+particular adapter!
+
+Until, that is, you first UNINSTALL and then REINSTALL WinPcap.
+
+Once you re-install WinPcap again however [after installing your new
+adapter], the WinPcap installation program is then able, at *that*
+moment, to FINALLY "see" this new adapter of yours and to insert
+itself into that adapter's driver stack, thereby allowing you to use
+WinPcap to sniff traffic on that adapter.
+
+Do you understand now?
+
+The rule is (and Gianluca, please correct me if I'm wrong about
+this!):
+
+  Always, *always*, *ALWAYS*, re-install WinPcap after installing a
+new network adapter -- if you want to be able to use WinPcap on that
+adapter that is.
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGJv7kj11/TE7j4qEQJRJgCfTpfTDkSJlxZXoVYSAVAfe4kTYNIAnR9U
+uuDoOe3qDqYSKntlvQnG6VMH
+=rw6b
+-----END PGP SIGNATURE-----
+
+From Alex.Foygel at tradingtechnologies.com  Wed Jun 25 17:03:20 2008
+From: Alex.Foygel at tradingtechnologies.com (Alex Foygel (TT))
+Date: Wed Jun 25 17:03:32 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDAEIDHFAA.fish@infidels.org>
+References: <AE51D823AAA47D4A80F8E8BC856B6A880215C6D2@NT-SJCA-0752.brcm.ad.broadcom.com>
+	<AKEJIBFKNDDGJNADIGBDAEIDHFAA.fish@infidels.org>
+Message-ID: <8F544985CD5FE24897B348C98832060206F6131E@chiex01>
+
+Sorry for going slightly off the topic, but after reading your
+description (about WinPcap inserting its driver into the protocol
+stack), I have a question:
+
+If I have WinPcap installed on my box and am NOT running WinPcap (or
+Wireshark, or anything else of this nature) on my box now, do I incur
+any overhead because of the WinPcap driver being in my stack, as
+described in your post?
+
+Thanks,
+Alex Foygel
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Fish
+Sent: Wednesday, June 25, 2008 11:19 AM
+To: winpcap-users@winpcap.org
+Subject: RE: [Winpcap-users] PacketOpenAdapter
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Wei Gao wrote:
+
+> I am using PacketOpenAdapter (included in Packet.dll 4.0.0) to get
+> Wi-Fi adapter information (including the NPF driver handle) before
+> continuing my process. However PacketOpenAdapter fails when the
+> adapter is added to the system after Winpcap package is installed.
+> It seems that the newly added adapter is not in Winpcap adapter
+> information database, so
+> PacketOpenAdapter fails to find it. Is there a way to resolve this?
+
+Yes. Keep reading. :)
+
+
+> Particularly is there an API that can update Winpcap adapter
+> database so I can always call it before continuing my process?
+
+Not that I'm aware of, no.
+
+
+> I am running this on WinXP SP2. Thanks!
+
+Hopefully GV (Gianluca Varenni) will correct me if I'm wrong about
+this, but as far as I know the ONLY way capture packets on a newly
+installed adapter (i.e. on an adapter that was installed AFTER
+WinPcap had already been previously installed) is to first uninstall
+and then REINSTALL WinPcap afterwards.
+
+The way I understand it is this: whenever WinPcap is installed, it
+inserts its own protocol driver into each adapter's driver stack so
+that it can sniff the packets flowing into and out of that particular
+network adapter.
+
+If you then install a brand new adapter, it of course installs
+whatever set of device drivers it happens to need in order to use
+that particular piece of hardware, but what it DOESN'T do is
+automatically invoke WinPcap's device driver installation program.
+That is to say, whenever you install a new network adapter, WinPcap
+does NOT somehow "magically" know about it. (Neither WinPcap *nor*
+the installation program for your new adapter is psychic after all!)
+
+Thus whenever you install a new network adapter AFTER WinPcap has
+already been installed, since WinPcap's device driver is thus NOT
+inserted into that particular adapter's driver stack, there's NO
+FRICKIN' WAY for WinPcap to *ever* sniff *any* traffic on that
+particular adapter!
+
+Until, that is, you first UNINSTALL and then REINSTALL WinPcap.
+
+Once you re-install WinPcap again however [after installing your new
+adapter], the WinPcap installation program is then able, at *that*
+moment, to FINALLY "see" this new adapter of yours and to insert
+itself into that adapter's driver stack, thereby allowing you to use
+WinPcap to sniff traffic on that adapter.
+
+Do you understand now?
+
+The rule is (and Gianluca, please correct me if I'm wrong about
+this!):
+
+  Always, *always*, *ALWAYS*, re-install WinPcap after installing a
+new network adapter -- if you want to be able to use WinPcap on that
+adapter that is.
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGJv7kj11/TE7j4qEQJRJgCfTpfTDkSJlxZXoVYSAVAfe4kTYNIAnR9U
+uuDoOe3qDqYSKntlvQnG6VMH
+=rw6b
+-----END PGP SIGNATURE-----
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gianluca.varenni at cacetech.com  Wed Jun 25 17:59:30 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jun 25 18:00:20 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+References: <AKEJIBFKNDDGJNADIGBDAEIDHFAA.fish@infidels.org>
+Message-ID: <083f01c8d6ed$37f140d0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Fish" <fish@infidels.org>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, June 25, 2008 9:18 AM
+Subject: RE: [Winpcap-users] PacketOpenAdapter
+
+
+>
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+>
+> Wei Gao wrote:
+>
+>> I am using PacketOpenAdapter (included in Packet.dll 4.0.0) to get
+>> Wi-Fi adapter information (including the NPF driver handle) before
+>> continuing my process. However PacketOpenAdapter fails when the
+>> adapter is added to the system after Winpcap package is installed.
+>> It seems that the newly added adapter is not in Winpcap adapter
+>> information database, so
+>> PacketOpenAdapter fails to find it. Is there a way to resolve this?
+>
+> Yes. Keep reading. :)
+>
+>
+>> Particularly is there an API that can update Winpcap adapter
+>> database so I can always call it before continuing my process?
+>
+> Not that I'm aware of, no.
+>
+>
+>> I am running this on WinXP SP2. Thanks!
+>
+> Hopefully GV (Gianluca Varenni) will correct me if I'm wrong about
+
+It's wrong. The WinPcap driver detects the adapters when it gets loaded into 
+memory, not during installation (that merely registers the NPF driver as 
+part of the services in the system).
+A workaround to it is to force an unload of the driver. This can be done 
+with the SCM APIs (asking the NPF service to stop), or with the command line 
+"net stop npf". You do not need to restart the driver manually, as it gets 
+done automatically by the WinPcap API. There is just a caveat to it. You 
+cannot unload the driver if you have any open capture instances (i.e. any 
+open pcap_t handles).
+
+Have a nice day
+GV
+
+
+> this, but as far as I know the ONLY way capture packets on a newly
+> installed adapter (i.e. on an adapter that was installed AFTER
+> WinPcap had already been previously installed) is to first uninstall
+> and then REINSTALL WinPcap afterwards.
+>
+> The way I understand it is this: whenever WinPcap is installed, it
+> inserts its own protocol driver into each adapter's driver stack so
+> that it can sniff the packets flowing into and out of that particular
+> network adapter.
+>
+> If you then install a brand new adapter, it of course installs
+> whatever set of device drivers it happens to need in order to use
+> that particular piece of hardware, but what it DOESN'T do is
+> automatically invoke WinPcap's device driver installation program.
+> That is to say, whenever you install a new network adapter, WinPcap
+> does NOT somehow "magically" know about it. (Neither WinPcap *nor*
+> the installation program for your new adapter is psychic after all!)
+>
+> Thus whenever you install a new network adapter AFTER WinPcap has
+> already been installed, since WinPcap's device driver is thus NOT
+> inserted into that particular adapter's driver stack, there's NO
+> FRICKIN' WAY for WinPcap to *ever* sniff *any* traffic on that
+> particular adapter!
+>
+> Until, that is, you first UNINSTALL and then REINSTALL WinPcap.
+>
+> Once you re-install WinPcap again however [after installing your new
+> adapter], the WinPcap installation program is then able, at *that*
+> moment, to FINALLY "see" this new adapter of yours and to insert
+> itself into that adapter's driver stack, thereby allowing you to use
+> WinPcap to sniff traffic on that adapter.
+>
+> Do you understand now?
+>
+> The rule is (and Gianluca, please correct me if I'm wrong about
+> this!):
+>
+>  Always, *always*, *ALWAYS*, re-install WinPcap after installing a
+> new network adapter -- if you want to be able to use WinPcap on that
+> adapter that is.
+>
+> - -- 
+> "Fish" (David B. Trout) - fish(at)infidels.org
+> Fight Spam! Join CAUCE! <http://www.cauce.org/>
+> (Any HTML email received will be deleted unread)
+> PGP key fingerprints:
+> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: PGP 8.1
+>
+> iQA/AwUBSGJv7kj11/TE7j4qEQJRJgCfTpfTDkSJlxZXoVYSAVAfe4kTYNIAnR9U
+> uuDoOe3qDqYSKntlvQnG6VMH
+> =rw6b
+> -----END PGP SIGNATURE-----
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Jun 25 18:02:13 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jun 25 18:02:59 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+References: <AE51D823AAA47D4A80F8E8BC856B6A880215C6D2@NT-SJCA-0752.brcm.ad.broadcom.com><AKEJIBFKNDDGJNADIGBDAEIDHFAA.fish@infidels.org>
+	<8F544985CD5FE24897B348C98832060206F6131E@chiex01>
+Message-ID: <084401c8d6ed$992c2720$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Alex Foygel (TT)" <Alex.Foygel@tradingtechnologies.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, June 25, 2008 10:03 AM
+Subject: RE: [Winpcap-users] PacketOpenAdapter
+
+
+> Sorry for going slightly off the topic, but after reading your
+> description (about WinPcap inserting its driver into the protocol
+> stack), I have a question:
+>
+> If I have WinPcap installed on my box and am NOT running WinPcap (or
+> Wireshark, or anything else of this nature) on my box now, do I incur
+> any overhead because of the WinPcap driver being in my stack, as
+> described in your post?
+
+Apart from a tiny memory overhead (in the order of some 10kB, probably) due 
+to the driver being loaded into memory, no. WinPcap attaches to the actual 
+device stack of an adapter only when you open a capture instance.
+
+Have a nice day
+GV
+
+>
+> Thanks,
+> Alex Foygel
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Fish
+> Sent: Wednesday, June 25, 2008 11:19 AM
+> To: winpcap-users@winpcap.org
+> Subject: RE: [Winpcap-users] PacketOpenAdapter
+>
+>
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+>
+> Wei Gao wrote:
+>
+>> I am using PacketOpenAdapter (included in Packet.dll 4.0.0) to get
+>> Wi-Fi adapter information (including the NPF driver handle) before
+>> continuing my process. However PacketOpenAdapter fails when the
+>> adapter is added to the system after Winpcap package is installed.
+>> It seems that the newly added adapter is not in Winpcap adapter
+>> information database, so
+>> PacketOpenAdapter fails to find it. Is there a way to resolve this?
+>
+> Yes. Keep reading. :)
+>
+>
+>> Particularly is there an API that can update Winpcap adapter
+>> database so I can always call it before continuing my process?
+>
+> Not that I'm aware of, no.
+>
+>
+>> I am running this on WinXP SP2. Thanks!
+>
+> Hopefully GV (Gianluca Varenni) will correct me if I'm wrong about
+> this, but as far as I know the ONLY way capture packets on a newly
+> installed adapter (i.e. on an adapter that was installed AFTER
+> WinPcap had already been previously installed) is to first uninstall
+> and then REINSTALL WinPcap afterwards.
+>
+> The way I understand it is this: whenever WinPcap is installed, it
+> inserts its own protocol driver into each adapter's driver stack so
+> that it can sniff the packets flowing into and out of that particular
+> network adapter.
+>
+> If you then install a brand new adapter, it of course installs
+> whatever set of device drivers it happens to need in order to use
+> that particular piece of hardware, but what it DOESN'T do is
+> automatically invoke WinPcap's device driver installation program.
+> That is to say, whenever you install a new network adapter, WinPcap
+> does NOT somehow "magically" know about it. (Neither WinPcap *nor*
+> the installation program for your new adapter is psychic after all!)
+>
+> Thus whenever you install a new network adapter AFTER WinPcap has
+> already been installed, since WinPcap's device driver is thus NOT
+> inserted into that particular adapter's driver stack, there's NO
+> FRICKIN' WAY for WinPcap to *ever* sniff *any* traffic on that
+> particular adapter!
+>
+> Until, that is, you first UNINSTALL and then REINSTALL WinPcap.
+>
+> Once you re-install WinPcap again however [after installing your new
+> adapter], the WinPcap installation program is then able, at *that*
+> moment, to FINALLY "see" this new adapter of yours and to insert
+> itself into that adapter's driver stack, thereby allowing you to use
+> WinPcap to sniff traffic on that adapter.
+>
+> Do you understand now?
+>
+> The rule is (and Gianluca, please correct me if I'm wrong about
+> this!):
+>
+>  Always, *always*, *ALWAYS*, re-install WinPcap after installing a
+> new network adapter -- if you want to be able to use WinPcap on that
+> adapter that is.
+>
+> - -- 
+> "Fish" (David B. Trout) - fish(at)infidels.org
+> Fight Spam! Join CAUCE! <http://www.cauce.org/>
+> (Any HTML email received will be deleted unread)
+> PGP key fingerprints:
+> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: PGP 8.1
+>
+> iQA/AwUBSGJv7kj11/TE7j4qEQJRJgCfTpfTDkSJlxZXoVYSAVAfe4kTYNIAnR9U
+> uuDoOe3qDqYSKntlvQnG6VMH
+> =rw6b
+> -----END PGP SIGNATURE-----
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From fish at infidels.org  Wed Jun 25 19:42:11 2008
+From: fish at infidels.org (Fish)
+Date: Wed Jun 25 19:42:58 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+In-Reply-To: <083f01c8d6ed$37f140d0$1a4da8c0@NELSON2>
+Message-ID: <AKEJIBFKNDDGJNADIGBDMEIEHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+[...]
+> It's wrong. The WinPcap driver detects the adapters when it
+> gets loaded into memory, not during installation (that merely
+> registers the NPF driver as part of the services in the system).
+
+Wow. I didn't know that. Thanks!
+
+
+> A workaround to it is to force an unload of the driver. This can
+> be done with the SCM APIs (asking the NPF service to stop), or with
+> the command line "net stop npf". You do not need to restart the
+> driver manually, as it gets done automatically by the WinPcap API.
+
+Ah. Okay. That makes sense now. Thanks! (again!)  :)
+
+(Gee, you learn something new every day on this list!)  ;-)
+
+
+> There is just a caveat to it. You cannot unload the driver if you
+> have any open capture instances (i.e. any open pcap_t handles).
+
+Knew that. :)
+
+
+> Have a nice day
+
+You too Gianluca. (and thanks again for the correction!)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGKfkkj11/TE7j4qEQK4HwCg2tceVYHQHyQQAAjtgBXzbyjjyewAn1CY
+2v0QnqvxyQQjHOYFihg/nttU
+=ATDn
+-----END PGP SIGNATURE-----
+
+From wgao at broadcom.com  Wed Jun 25 21:02:09 2008
+From: wgao at broadcom.com (Wei Gao)
+Date: Wed Jun 25 21:03:56 2008
+Subject: [Winpcap-users] PacketOpenAdapter
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDMEIEHFAA.fish@infidels.org>
+References: <083f01c8d6ed$37f140d0$1a4da8c0@NELSON2>
+	<AKEJIBFKNDDGJNADIGBDMEIEHFAA.fish@infidels.org>
+Message-ID: <AE51D823AAA47D4A80F8E8BC856B6A88021DA48A@NT-SJCA-0752.brcm.ad.broadcom.com>
+
+Thank you all for the great answering and feedback.
+
+In my case, reloading the "npf" driver by doing "net stop/start npf" can
+solve the issue. The newly added adapter will be "recognized" by
+Winpcap. 
+
+Regards!
+
+ 
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Fish
+Sent: Wednesday, June 25, 2008 12:42 PM
+To: winpcap-users@winpcap.org
+Subject: RE: [Winpcap-users] PacketOpenAdapter
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+[...]
+> It's wrong. The WinPcap driver detects the adapters when it
+> gets loaded into memory, not during installation (that merely
+> registers the NPF driver as part of the services in the system).
+
+Wow. I didn't know that. Thanks!
+
+
+> A workaround to it is to force an unload of the driver. This can
+> be done with the SCM APIs (asking the NPF service to stop), or with
+> the command line "net stop npf". You do not need to restart the
+> driver manually, as it gets done automatically by the WinPcap API.
+
+Ah. Okay. That makes sense now. Thanks! (again!)  :)
+
+(Gee, you learn something new every day on this list!)  ;-)
+
+
+> There is just a caveat to it. You cannot unload the driver if you
+> have any open capture instances (i.e. any open pcap_t handles).
+
+Knew that. :)
+
+
+> Have a nice day
+
+You too Gianluca. (and thanks again for the correction!)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGKfkkj11/TE7j4qEQK4HwCg2tceVYHQHyQQAAjtgBXzbyjjyewAn1CY
+2v0QnqvxyQQjHOYFihg/nttU
+=ATDn
+-----END PGP SIGNATURE-----
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From ryan.fowler at thomsonreuters.com  Thu Jun 26 07:04:41 2008
+From: ryan.fowler at thomsonreuters.com (Ryan Fowler)
+Date: Thu Jun 26 07:05:03 2008
+Subject: [Winpcap-users] Wpcap.lib on 64bits Platform
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDCEHPHFAA.fish@infidels.org>
+References: <AKEJIBFKNDDGJNADIGBDCEHPHFAA.fish@infidels.org>
+Message-ID: <9903BB1610F93040B9B9C70E2A099BE7044E667A@LONSMSXM03.emea.ime.reuters.com>
+
+> Besides, I believe the 100:1 rule of thumb probably applies: if one
+> person asks for something (or complains about something) chances are
+> there are 99 more feeling the same way but haven't bothered to voice
+> their opinion (i.e. they're basically lurkers -- gradually losing
+> patience lurkers but lurkers nonetheless). <shrug>
+
+Hear, hear! (Here, here?)
+
+We are planning on using this in a 64-bit environment and would also
+like to see the user libraries available for that.  By my count that
+would make around 200 people now interested (or am I just a reformed
+lurker?)
+
+If it does make it into the plans for future versions, please let me
+know.
+
+In the meantime be prepared for lots of questions from us trying to get
+it compiled.
+
+Ryan
+
+-----Original Message-----
+From: Fish [mailto:fish@infidels.org] 
+Sent: 24 June 2008 20:41
+To: winpcap-users@winpcap.org
+Subject: RE: [Winpcap-users] Wpcap.lib on 64bits Platform
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+> raymond lim  wrote:
+> 
+> > Hi,
+> >  
+> > Would like to check whether there wpcap.lib is avaliable
+> > on 64bits platform. Currently, we could compile wpcap.lib
+> > using Visual Studio 2005 on 64 bits Vista.
+> 
+> At the moment the user level components of WinPcap are 32bit 
+> only. This means that on a x64 machine, the driver is 64bit,
+> but the user DLLs are 32bit only.
+
+Which is definitely not good since it makes it virtually[1]
+impossible for people to develop/market 64-bit products that happen
+to use/need WinPcap.
+
+
+> We have definitely thought of providing both x86 and x64 user
+> level DLLs (hence x64 LIB files) but mainly due to lack of 
+> resources
+
+What resources are you lacking? Programming help? Hardware? What??
+
+
+> and the very low number of requests for it, we have never
+> actually worked on it.
+
+Perhaps the majority of people/companies needing it have not bothered
+to ask for it as they (perhaps naively but that's beside the point)
+presumed it would be provided in due time.[2]
+
+Besides, I believe the 100:1 rule of thumb probably applies: if one
+person asks for something (or complains about something) chances are
+there are 99 more feeling the same way but haven't bothered to voice
+their opinion (i.e. they're basically lurkers -- gradually losing
+patience lurkers but lurkers nonetheless). <shrug>
+
+It's just a theory mind you. :)
+
+
+> The main tasks in porting the user level DLLs to x64 are
+> 
+> - migrate the compilation environment to VS2005 (previous
+> do not easily support x64 compilation).
+> 
+> - compile packet.dll under x64 and understand if we need 
+> different packet.dll for XP and Vista.
+> 
+> - compile wpcap.dll under x64. This can be a lil tricky as
+> this library is mostly a port of libpcap under Windows, and
+> contains several conditional compilation definitions.
+> 
+> - modify the installer to install the right DLLs on all the
+> various supported OSes.
+> 
+> - make sure that all the current samples in the devpack
+> compile for x64 as well.
+
+Yep. Been there. Done that. Got the T-shirt.
+
+So if *I* can do it what's *your* excuse?  :)
+
+
+> Have a nice day
+
+You too Gianluca. :)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+[1] I say "virtually" [impossible] because, even though no 64-bit
+packet.dll is currently provided, it *is* nonetheless still possible
+to write a 64-bit program that uses WinPcap by simply having it
+(marshall? thunk? not sure of the correct terminology here) all
+WinPcap requests through a 32-bit child process via some means of
+Inter-Process Communication (which I hope you'll agree is a pain in
+the you-know-what).
+
+[2] Since you *do* after all provide a 64-bit device driver and
+besides, what good is a 64-bit operating system if you can't run
+64-bit programs on it?!
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSGFN3Ej11/TE7j4qEQJonwCgyDNvqzMubQGr5d8GXY2D0a/6tAUAoIRu
+wOb4J3TODb9lNn/WYWlH+c55
+=2xv8
+-----END PGP SIGNATURE-----
+
+
+
+

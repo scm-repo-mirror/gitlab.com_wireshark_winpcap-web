@@ -1,0 +1,145 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Issue #24: Need to specify the IDB if_tzone option format
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Issue%20%2324%3A%20Need%20to%20specify%20the%20IDB%20if_tzone%0A%20option%20format&In-Reply-To=%3CCANrt0FUfXiWHaUE0VqPL7PbYAEM1mt3z7T8vBVw_adG%2BasD_7g%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000268.html">
+   <LINK REL="Next"  HREF="000277.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone option format</H1>
+    <B>Stephen Donnelly</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Issue%20%2324%3A%20Need%20to%20specify%20the%20IDB%20if_tzone%0A%20option%20format&In-Reply-To=%3CCANrt0FUfXiWHaUE0VqPL7PbYAEM1mt3z7T8vBVw_adG%2BasD_7g%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone option format">stephen.donnelly at avagotech.com
+       </A><BR>
+    <I>Wed Aug 26 02:38:27 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000268.html">[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone	option format
+</A></li>
+        <LI>Next message: <A HREF="000277.html">[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone	option format
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#273">[ date ]</a>
+              <a href="thread.html#273">[ thread ]</a>
+              <a href="subject.html#273">[ subject ]</a>
+              <a href="author.html#273">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Wed, Aug 26, 2015 at 11:41 AM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+
+&gt;<i>
+</I>&gt;<i> On Aug 25, 2015, at 3:50 PM, Stephen Donnelly &lt;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">stephen.donnelly at avagotech.com</A>&gt; wrote:
+</I>&gt;<i>
+</I>&gt;<i> The current spec says
+</I>&gt;<i>
+</I>&gt;<i>         The timestamp is a single 64-bit unsigned integer representing the
+</I>&gt;<i> number of units since 1/1/1970 00:00:00 UTC.
+</I>&gt;<i>
+</I>&gt;<i> It doesn't say &quot;units *except for those evil leap
+</I>&gt;<i> seconds!!!!!111ONE!!!!!!*&quot;, so I'd say &quot;it counts up once per unit, every
+</I>&gt;<i> unit&quot; - i.e., *not* POSIX/Windows-style - is a valid interpretation.
+</I>&gt;<i>
+</I>
+You know the pcap code base better than I, how many of the input layers
+currently 'convert' the system/POSIX time into a monotonic counter? I
+thought they just shoved the packet 'system' time stamp in there as-is.
+This means the defacto implementation is already POSIX style.
+
+&gt;<i> A monotonic count of seconds since an epoch is in practice what both TAI
+</I>&gt;<i> and GPS provide (there is a fixed offset between them due to different
+</I>&gt;<i> epochs). TAI is the default time base for PTP and IRIG-B clocks, so is
+</I>&gt;<i> often available where people really care about time stamp quality.
+</I>&gt;<i>
+</I>&gt;<i> There's &quot;time stamps&quot; in the sense of &quot;real-number coordinates on an axis
+</I>&gt;<i> with a given origin&quot;, and there's &quot;time stamps&quot; in the sense of &quot;stuff a
+</I>&gt;<i> normal human would recognize as a date and time&quot;.
+</I>&gt;<i>
+</I>&gt;<i> Most if not all capture files, including pcap and pcapng, provide time
+</I>&gt;<i> stamps that are approximations of the first of those senses; it's the
+</I>&gt;<i> capture file readers that turn them into values of the second type.
+</I>&gt;<i>
+</I>&gt;<i> If both TAI and UTC were represented as seconds that have elapsed since
+</I>&gt;<i> their individual epochs, the difference between those representations would
+</I>&gt;<i> be a constant (the difference between their epochs, if any), unaffected by
+</I>&gt;<i> leap seconds, and either one would work as a monotonic count of seconds;
+</I>&gt;<i> it's attempting to tie a monotonic counter to the rotation of the earth
+</I>&gt;<i> that causes the problem.
+</I>&gt;<i>
+</I>&gt;<i> &gt; I was not suggesting changing the 'default' time stamp definition of
+</I>&gt;<i> pcapng, but rather adding an option for the interpretation to be e.g. 'TAI'
+</I>&gt;<i> rather than 'POSIX/Windows UTC' encoding for clarity.
+</I>&gt;<i>
+</I>&gt;<i> Unfortunately, given the hardware and software on which most captures are
+</I>&gt;<i> done, it's probably not an interpretation that would allow a valid
+</I>&gt;<i> interpretation of the time stamp values.
+</I>&gt;<i>
+</I>
+Not sure what this means? I suggested allowing the capture system to
+indicate what interpretation to use, e.g. POSIX, Windows, 'monotonic UTC',
+TAI, GPS etc. Only the display tool needs to be able to interpret into a
+human readable UTC or local timezone for display. Wireshark must already
+use on leap-second tables/timezone files for this if pcap/pcapng time
+stamps are monotonic as you suggest and not POSIX.
+
+So, if we're to allow packet captures on UN*X and Windows systems, with
+&gt;<i> OS-supplied time stamps, we'd have to find *some* way to describe
+</I>&gt;<i> POSIX-style time stamps.
+</I>&gt;<i>
+</I>&gt;<i> If a &quot;unit&quot; is 1 second, then we could go with POSIX.
+</I>&gt;<i>
+</I>&gt;<i> However, if it's less than 1 second, what happens during a leap second?
+</I>&gt;<i> Does the counter keep ticking milliseconds or microseconds or nanoseconds
+</I>&gt;<i> or whatever, and then reset back to the beginning of the previous second?
+</I>
+
+That's precisely the problem I am trying to address by allowing the
+specification of a TAI time base instead of POSIX/System, so we could have
+a monotonic standard. The POSIX behavior is under-specified during leap
+seconds, implementations dependent (1). Some systems jump the clock back
+after the leap second, causing duplicates, while some 'pause' the clock
+during the leap second, messing up latency/bandwidth calculations. Some
+systems (Google) reportedly adjust their clock rate slightly over the next
+several hours/day, also messing up statistics and leading to loss of global
+synchronization.
+
+(1) <A HREF="http://www.madore.org/~david/computers/unix-leap-seconds.html">http://www.madore.org/~david/computers/unix-leap-seconds.html</A>
+
+Stephen
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150826/3ab198c5/attachment.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150826/3ab198c5/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000268.html">[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone	option format
+</A></li>
+	<LI>Next message: <A HREF="000277.html">[pcap-ng-format] Issue #24: Need to specify the IDB if_tzone	option format
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#273">[ date ]</a>
+              <a href="thread.html#273">[ thread ]</a>
+              <a href="subject.html#273">[ subject ]</a>
+              <a href="author.html#273">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

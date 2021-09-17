@@ -1,0 +1,120 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20sane%20maximum%20length%20for%0A%09block_length&In-Reply-To=%3C15430.1569013338%40localhost%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000423.html">
+   <LINK REL="Next"  HREF="000425.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length</H1>
+    <B>Michael Richardson</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20sane%20maximum%20length%20for%0A%09block_length&In-Reply-To=%3C15430.1569013338%40localhost%3E"
+       TITLE="[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length">mcr at sandelman.ca
+       </A><BR>
+    <I>Fri Sep 20 21:02:18 UTC 2019</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000423.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+        <LI>Next message (by thread): <A HREF="000425.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#424">[ date ]</a>
+              <a href="thread.html#424">[ thread ]</a>
+              <a href="subject.html#424">[ subject ]</a>
+              <a href="author.html#424">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">gharris at sonic.net</A>&gt; wrote:
+    &gt; Currently, Wireshark's pcapng reading code imposes a block size limit
+    &gt; for all blocks:
+
+    &gt; enough that * the resulting block size would be less than the previous
+    &gt; 16 MiB limit.  */ #define MAX_BLOCK_SIZE (MIN_EPB_SIZE +
+    &gt; WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+
+    &gt; WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+
+So, MIN_EPB_SIZE (28?) + 16MiB + 128KiB.
+I think that this is a fine maximum for quite a number of block types.
+I propose to introduce sane maximums for each block type, on a block type basis.
+
+    &gt;&gt; I'll put them clearly in a header, and they ought to be per
+    &gt;&gt; block-type.  Is it reasonable for the internet-draft to say something
+    &gt;&gt; about each type?
+
+    &gt; Given that we may get complaints in the future that GigantoBus messages
+    &gt; can be up to 1 GiB, so we need to increase the maximum packet size for
+    &gt; LINKTYPE_GIGANTOBUS, we can't provide a maximum EPB/PB/SPB size that
+    &gt; won't get in somebody's way in the future (other than the obvious
+    &gt; 2^31-1 - if *that's* a problem, we'd have to introduce pcapng 2.0, with
+    &gt; 64-bit block sizes and packet lengths, add new APIs, and, on 32-bit
+    &gt; platforms, just say &quot;we don't support reading RidiculoBus captures&quot;)
+
+Agreed.
+
+    &gt; Perhaps we could, as per the above arbitrarily say &quot;don't have more
+    &gt; than 128 KiB of options&quot; and &quot;for now, don't have packets bigger than
+    &gt; 16 GiB&quot;, with a warning that the maximum packet size is subject to
+    &gt; change, and have recommended maxima based on the minimum block sizes
+    &gt; and that.  _______________________________________________
+
+I can live with 16GiB as the *maximum* that we will allocate.
+I'd like to put this in the draft: every block should have a *reasonable*
+maximum.  I plan to work on a mmap() based reading API, and I that shouldn't
+have a problem with block size on 64-bit systems.  But maybe on 32-bit
+systems, it should use mmap() in some more creative way. I'm not sure
+here. Are there any good libraries to outsource this problem?
+
+I'd like to do an AIO (libuio) based writing API; apparently many have
+problems doing &gt;1GB/s captures with fwrite() and only one thread, but it
+works great if they do AIO.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>  <A HREF="http://www.sandelman.ca/">http://www.sandelman.ca/</A>        |   ruby on rails    [
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190920/4cc0db75/attachment.sig">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190920/4cc0db75/attachment.sig</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000423.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+	<LI>Next message (by thread): <A HREF="000425.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#424">[ date ]</a>
+              <a href="thread.html#424">[ thread ]</a>
+              <a href="subject.html#424">[ subject ]</a>
+              <a href="author.html#424">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

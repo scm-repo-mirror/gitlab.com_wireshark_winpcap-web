@@ -1,0 +1,201 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000062.html">
+   <LINK REL="Next"  HREF="000069.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To="
+       TITLE="[ntar-workers] On Markers and Bookmarks">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Tue Jul  5 02:21:39 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000062.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000069.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#64">[ date ]</a>
+              <a href="thread.html#64">[ thread ]</a>
+              <a href="subject.html#64">[ subject ]</a>
+              <a href="author.html#64">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Christian Kreibich&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">christian at whoop.org</A>&gt;
+To: &quot;NTAR workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Friday, July 01, 2005 7:21 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+&gt;<i> Ciao Gianluca,
+</I>&gt;<i>
+</I>&gt;<i> On Thu, 2005-06-30 at 22:48 -0700, Gianluca Varenni wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> In general, I like the idea of having some indexing records to the file. 
+</I>&gt;&gt;<i> And
+</I>&gt;&gt;<i> maybe they could be put at the very end of a section, in order to avoid
+</I>&gt;&gt;<i> recomputing the offsets).
+</I>&gt;<i>
+</I>&gt;<i> cool! That was exactly my plan with the Section End Block.
+</I>&gt;<i>
+</I>&gt;&gt;<i> My question is: what is the best/most useful
+</I>&gt;&gt;<i> indexing scheme we should use? I think it heavily depends on the 
+</I>&gt;&gt;<i> application
+</I>&gt;&gt;<i> processing the trace file. Maybe the best approach is to put some very
+</I>&gt;&gt;<i> simple markers (as several folks here on the mailing list proposed) at
+</I>&gt;&gt;<i> *reasonable* places (optional, of course), leaving the application to 
+</I>&gt;&gt;<i> build
+</I>&gt;&gt;<i> its own tree/db/whatever data structure to fast access the data.
+</I>&gt;<i>
+</I>&gt;<i> So what's the verdict on the PacketsBlock/GoPBlock idea?
+</I>
+My verdict would be to use markers and sections, and not make use of 
+GoPBlocks. Actually, I'm still thinking of what is the best approach. In 
+general GoPBlocks introduce a real hierarchy of blocks in the file format, 
+and a hierarchical file format was discarded last year when the pcap-ng was 
+first discussed.
+
+&gt;<i> Given that, I
+</I>&gt;<i> think it wouldn't be that hard to do the following:
+</I>&gt;<i>
+</I>&gt;<i> - Fix a baseline granularity for indexing, say a GoPBlock size on the
+</I>&gt;<i> order of a few megabytes. We build and index on the timestamps of the
+</I>&gt;<i> first packet in GoPBlocks, yielding the start offsets of those
+</I>&gt;<i> GoPBlocks.
+</I>&gt;<i> - The contents of an index block would encode a search tree structure.
+</I>&gt;<i> For small sections, this'll be equivalent to a list, and as the traces
+</I>&gt;<i> grow bigger, represent more and more complex trees -- think B-tree. Each
+</I>&gt;<i> node contains a number of slots (encoding of their number, or whether it
+</I>&gt;<i> can be fixed etc, to be discussed etc), each of which is labelled by a
+</I>&gt;<i> timestamp and either pointing to another node or containing a file
+</I>&gt;<i> offset.
+</I>&gt;<i>
+</I>&gt;<i> Internal node:
+</I>&gt;<i>
+</I>&gt;<i>   0                   1                   2                   3
+</I>&gt;<i>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                       Tree node ID                       |0|
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                          Node pointer                       |x|
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (High)                       |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (Low)                        |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>                                 ...
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                          Node pointer                       |x|
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (High)                       |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (Low)                        |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                          Node pointer                         |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Leaf node:
+</I>&gt;<i>
+</I>&gt;<i>   0                   1                   2                   3
+</I>&gt;<i>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                       Tree node ID                       |1|
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                       File Offset (High)                      |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                       File Offset (Low)                       |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>
+</I>&gt;<i> (MSB of first word = node type, internal (0) or leaf (1). x = unused)
+</I>&gt;<i>
+</I>&gt;<i> To navigate, you read the index block into memory, building up the tree
+</I>&gt;<i> structure, and then walk the tree to find the GoPBlock closest to what
+</I>&gt;<i> you need by comparing the timestamp you're looking for to the ones
+</I>&gt;<i> stored inside the node slots. Inside that resulting GoPBlock, you search
+</I>&gt;<i> sequentially.
+</I>&gt;<i>
+</I>&gt;<i> The other way round, you could build up the tree structure in memory as
+</I>&gt;<i> you pump out the packets and GoPBlocks, and when you stop the capture,
+</I>&gt;<i> you serialize it out as an index block inside the SEB.
+</I>&gt;<i>
+</I>&gt;<i> A 1TB file would have roughly 200K 5MB GoPBlocks. Even with generous
+</I>&gt;<i> node sizes the entire tree structure should fit within a few megabytes.
+</I>&gt;<i> (Thinking *very* back-of-envelope -- don't yell at me :)
+</I>&gt;<i>
+</I>&gt;<i> I'm pretty shafted at the moment but if you like the idea I could likely
+</I>&gt;<i> offer around a day or so per week in July to hack this up.
+</I>
+I think that the idea of the indexing block is worth more discussion, maybe 
+before trying to implement it; moreover, I'm still working quite heavily on 
+the library to clean it and offer some missing features that are needed for 
+these new block types (in particular, something to allow random access to 
+the blocks of a file).
+
+Some random issues/ideas/thoughts that came to my mind in the last days:
+- do we really need markers? can the indexing block can point to packet 
+blocks?
+- we should remember that two ntar files can be concatenated using &quot;cat&quot;. As 
+a consequence, the file offsets should be relative.
+- can the indexing block index block in multiple sections? There can be byte 
+order and interface id issues.
+- Is the timestamp information to seek in the file enough for the majority 
+of apps?
+- how is the timestamp represented? pcap-ng does not have a fixed 
+representation for the timestamp precision: the interface description block 
+contains a specific option that tells the precision of the timestamps for 
+the packets captured on that interface. By default it's microseconds.
+
+Have a nice day
+GV
+
+
+&gt;<i>
+</I>&gt;<i> Cheers,
+</I>&gt;<i> Christian.
+</I>&gt;<i> -- 
+</I>&gt;<i> ________________________________________________________________________
+</I>&gt;<i>                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+</I>&gt;<i>                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000062.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000069.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#64">[ date ]</a>
+              <a href="thread.html#64">[ thread ]</a>
+              <a href="subject.html#64">[ subject ]</a>
+              <a href="author.html#64">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

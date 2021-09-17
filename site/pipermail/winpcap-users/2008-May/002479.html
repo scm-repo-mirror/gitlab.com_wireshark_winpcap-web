@@ -1,0 +1,141 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] DMA and Kernel Buffer Issues
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20DMA%20and%20Kernel%20Buffer%20Issues&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002473.html">
+   <LINK REL="Next"  HREF="002474.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] DMA and Kernel Buffer Issues</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20DMA%20and%20Kernel%20Buffer%20Issues&In-Reply-To="
+       TITLE="[Winpcap-users] DMA and Kernel Buffer Issues">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Fri May  9 00:13:34 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002473.html">[Winpcap-users] DMA and Kernel Buffer Issues
+</A></li>
+        <LI>Next message: <A HREF="002474.html">[Winpcap-users] Remove GenericDialupAdapter from Win XP?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2479">[ date ]</a>
+              <a href="thread.html#2479">[ thread ]</a>
+              <a href="subject.html#2479">[ subject ]</a>
+              <a href="author.html#2479">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Zafer SAVAS&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">zsavas at aselsan.com.tr</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Thursday, May 08, 2008 9:03 AM
+Subject: [Winpcap-users] DMA and Kernel Buffer Issues
+
+
+&gt;<i>
+</I>&gt;<i> Hello winpcap users,
+</I>&gt;<i>
+</I>&gt;<i> I have 2 questions about packet capturing. Would someone please share 
+</I>&gt;<i> his/her knowledge about them?
+</I>&gt;<i>
+</I>&gt;<i> - Does all of the ethernet adapters support DMA transfer? I mean; after a 
+</I>&gt;<i> packet is received, is it transfered to the user side (Kernel buffer of 
+</I>&gt;<i> the winpcap library) with a DMA transfer or not?
+</I>
+All the PCI/PCIe/CardBus network cards use DMA to transfer data from the 
+board to the host. It's the only way to get the desired performance. Memory 
+mapped I/O is too slow. Also, WinPcap does not deal with DMA at all. It 
+receives the packets from the network miniport driver that controls the 
+network card. The miniport driver is responsible for managing the DMA 
+transfers with the hardware.
+
+&gt;<i>
+</I>&gt;<i> - There are two functions, pcap_setbuff() and pcap_setmintocopy(), in 
+</I>&gt;<i> winpcap. Although they are explained in winpcap documentation, would 
+</I>&gt;<i> someone please explain their functionality in detail? Has someone ever 
+</I>&gt;<i> observed their effect? Also I appreciate if someone posts a code segment 
+</I>&gt;<i> about the usage of them?
+</I>
+setbuff sets the size of the kernel ring buffer used to receive packets. 
+What happens is that the network miniport driver controlling your network 
+card delivers a packet to  the WinPcap driver npf.sys. The driver stores 
+this packet in the ring buffer. User applications periodically perform read 
+operations to drain packets out of the ring buffer up to user mode. A single 
+read from user mode retrieve multiple packets, to minimize the number of 
+system calls used to move packets from the ring buffer (in kernel mode) to 
+user mode. A signalling mechanism based on events, timeouts and mintocopy is 
+used to control the transfer.
+
+pcap_mintocopy controls this signalling mechanism. Basically, the user mode 
+code doesn't get notified immediately when a packet is available in the 
+kernel ring buffer. The user mode code gets signalled of *some* available 
+packets (thru an event) when at least &quot;mintocopy&quot; bytes are available in the 
+kernel buffer. Again, this mechanism is used to avoid reading one single 
+packet at a time from kernel mode to user mode.
+
+I hope this explains the two parameters.
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> Kind regards
+</I>&gt;<i> zafer
+</I>&gt;<i> ######################################################################
+</I>&gt;<i> Dikkat:
+</I>&gt;<i>
+</I>&gt;<i> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+</I>&gt;<i> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+</I>&gt;<i> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+</I>&gt;<i> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+</I>&gt;<i> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+</I>&gt;<i> gorusu olmak zorunda degildir.
+</I>&gt;<i>
+</I>&gt;<i> ######################################################################
+</I>&gt;<i> Attention:
+</I>&gt;<i>
+</I>&gt;<i> This e-mail message is privileged and confidential. If you are
+</I>&gt;<i> not the intended recipient please delete the message and notify
+</I>&gt;<i> the sender. E-mails to and from the company are monitored for
+</I>&gt;<i> operational reasons and in accordance with lawful business practices.
+</I>&gt;<i> Any views or opinions presented are solely those of the author and
+</I>&gt;<i> do not necessarily represent the views of the company.
+</I>&gt;<i>
+</I>&gt;<i> ######################################################################
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002473.html">[Winpcap-users] DMA and Kernel Buffer Issues
+</A></li>
+	<LI>Next message: <A HREF="002474.html">[Winpcap-users] Remove GenericDialupAdapter from Win XP?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2479">[ date ]</a>
+              <a href="thread.html#2479">[ thread ]</a>
+              <a href="subject.html#2479">[ subject ]</a>
+              <a href="author.html#2479">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

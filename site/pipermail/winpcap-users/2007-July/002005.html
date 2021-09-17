@@ -1,0 +1,99 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Performance
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Performance&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001991.html">
+   <LINK REL="Next"  HREF="002006.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Performance</H1>
+    <B>Betsy Riggins</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Performance&In-Reply-To="
+       TITLE="[Winpcap-users] Performance">epriggin at us.ibm.com
+       </A><BR>
+    <I>Fri Jul 20 20:07:24 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001991.html">[Winpcap-users] winpcap on windows CE 5.0 ?
+</A></li>
+        <LI>Next message: <A HREF="002006.html">[Winpcap-users] Performance
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2005">[ date ]</a>
+              <a href="thread.html#2005">[ thread ]</a>
+              <a href="subject.html#2005">[ subject ]</a>
+              <a href="author.html#2005">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>We are writing a tool that will basically pull IP packets from the 
+network, do some modifications and put the modified packet back on the 
+network.  We are writing this for multiple OSes and we see that 
+performance on Windows is really poor compared to the other OSes. I wanted 
+to check our design to find the most efficient method and also solicit for 
+any ideas about what would improve performance. We see very low CPU usage, 
+memory is also not constrained but packet throughput is low. We have 
+executed on single and multi-cpus with little difference in throughput.
+
+We have two different version, both showing the same performance.
+Design #1, 
+        Find adapter and open each using pcap_open (InterfaceName, 1600,
+                               PCAP_OPENFLAG_PROMISCUOUS | 
+PCAP_OPENFLAG_NOCAPTURE_LOCAL | PCAP_OPENFLAG_MAX_RESPONSIVENESS,
+                               3600, NULL, errbuf);
+        pcap_setmintocopy to 0
+        Spin off thread(s) to loop reading / modifying /sending packets 
+(we have changed the number of threads and performance seems to decrease 
+as threads increase)
+                pcap_next_ex 
+                Modify
+                pcap_sendpacket
+
+Design #2 
+        Open adapter pcap_open_live capture timeout 0
+        pcap_setmintocopy to 0 
+        Start threads (have tried 1 to 10, performance decreases with 
+threads increasing) :
+                calls pcap_loop
+                callback modifies packet
+                          pcap_sendpacket
+ 
+We have tried increasing thread priority but it did not make a significant 
+performance improvement. The modify packet code is common to linux and 
+windows so we don't think that the problem lies in that portion of the 
+code. We are running tests on 1Gb/s  ethernet and we are using the same 
+hardware for both tests. Linux is showing around 100Mb/s windows is around 
+10Mb/s.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20070720/caefdfc3/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20070720/caefdfc3/attachment.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001991.html">[Winpcap-users] winpcap on windows CE 5.0 ?
+</A></li>
+	<LI>Next message: <A HREF="002006.html">[Winpcap-users] Performance
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2005">[ date ]</a>
+              <a href="thread.html#2005">[ thread ]</a>
+              <a href="subject.html#2005">[ subject ]</a>
+              <a href="author.html#2005">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,189 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Addition of new content
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Addition%20of%20new%20content&In-Reply-To=%3CCAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA%3DJDQ_vVHF-A%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000330.html">
+   <LINK REL="Next"  HREF="000332.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Addition of new content</H1>
+    <B>Michael Haney</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Addition%20of%20new%20content&In-Reply-To=%3CCAFTpQxiS_3WHs-eCoLEo108LN70YBqAJZK38UTA%3DJDQ_vVHF-A%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Addition of new content">michael-haney at utulsa.edu
+       </A><BR>
+    <I>Fri Sep  4 05:23:03 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000330.html">[pcap-ng-format] Addition of new content
+</A></li>
+        <LI>Next message: <A HREF="000332.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#331">[ date ]</a>
+              <a href="thread.html#331">[ thread ]</a>
+              <a href="subject.html#331">[ subject ]</a>
+              <a href="author.html#331">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Thu, Sep 3, 2015 at 7:10 PM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+
+&gt;<i>
+</I>&gt;<i> On Sep 3, 2015, at 5:21 PM, Michael Haney &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">michael-haney at utulsa.edu</A>&gt;
+</I>&gt;<i> wrote:
+</I>&gt;<i>
+</I>&gt;<i> &gt; BTW (I know this isn't the best place to report a bug, but it speaks to
+</I>&gt;<i> the extensibility issue) capinfos is a great too for reading pcapng files
+</I>&gt;<i> and summarizing them because it appropriately skips well-formed blocks and
+</I>&gt;<i> block options it doesn't understand and if anything is off, it says the
+</I>&gt;<i> file is corrupted.  Very handy for development.  But if you change the
+</I>&gt;<i> &quot;pcapng version&quot; major and minor from anything other than 1.0, it says the
+</I>&gt;<i> file is corrupt.
+</I>&gt;<i>
+</I>&gt;<i> &quot;Corrupt&quot;?  OK, that's definitely a bug...
+</I>&gt;<i>
+</I>&gt;<i> ...it should say &quot;unsupported&quot; instead.
+</I>&gt;<i>
+</I>&gt;<i> But are you sure it said the file was corrupted, rather than saying
+</I>&gt;<i> something such as
+</I>&gt;<i>
+</I>&gt;<i>         File contains record data we don't support
+</I>&gt;<i>         (pcapng_read_section_header_block: unknown SHB version 1.1)
+</I>&gt;<i>
+</I>&gt;<i> which doesn't contain the word &quot;corrupted&quot;, it says &quot;we don't support&quot; and
+</I>&gt;<i> &quot;unknown SHB version&quot;?
+</I>&gt;<i>
+</I>
+You are correct.  The exact output I get from &quot;file&quot; and from &quot;capinfos&quot; is
+this (having created a file with minor version 0x0002):
+
+&gt;<i> file network-tap.pcapng
+</I>network-tap.pcapng: pcap-ng capture file - version 1.2
+
+&gt;<i> capinfos network-tap.pcapng
+</I>capinfos: Can't open network-tap.pcapng: The file isn't a capture file in a
+known format
+
+My apologies for flippantly using the word &quot;corrupt&quot; without
+double-checking my memory.  In my &quot;tinkering&quot; I definitely created many
+files reported as corrupt - because they were.
+
+
+
+&gt;<i> &gt; I would like to be able to tinker with pcapng blocks and call it &quot;1.1&quot;
+</I>&gt;<i> in the file...
+</I>&gt;<i>
+</I>&gt;<i> Any change to the minor version number should be done *only* if
+</I>&gt;<i>
+</I>&gt;<i>         1) code that can read 1.1 files can read 1.0 files with the exact
+</I>&gt;<i> same code path that reads 1.1 files;
+</I>&gt;<i>
+</I>&gt;<i>         2) code that can read 1.0 files but that has not been changed to
+</I>&gt;<i> read 1.1 files *cannot* read 1.1 files because the file cannot be
+</I>&gt;<i> understood without understanding the new blocks/options.
+</I>&gt;<i>
+</I>&gt;<i> For example, if we were to introduce a new variant of the IDB with a time
+</I>&gt;<i> stamp (not as an option, but as a fixed part of the block) giving the time
+</I>&gt;<i> capturing started on the interface, such that a file can describe an
+</I>&gt;<i> interface either with the existing IDB or with a new-format IDB, that would
+</I>&gt;<i> mean that a file using only new-format IDBs could *not* be handled by code
+</I>&gt;<i> that only knows about the old-format IDB, as it wouldn't have any IDBs it
+</I>&gt;<i> understands for any of the packets in the file.  However, code that can
+</I>&gt;<i> handle either IDB type could still read a file with the old-format IDB, so
+</I>&gt;<i> that would be a case where the minor version number would be increased.
+</I>&gt;<i>
+</I>&gt;<i> Adding some new block type that just gives more information that's useful
+</I>&gt;<i> but not necessary in order to understand the other blocks would *not* cause
+</I>&gt;<i> the minor version to be changed.
+</I>&gt;<i>
+</I>&gt;<i> So, to justify calling the file version 1.1, your tinkering would have to
+</I>&gt;<i> break the ability of existing code to read files, in which case it'd be
+</I>&gt;<i> quite appropriate for that code to report it as unsupported.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>I see your point. My confusion came from the idea that any
+pcapng-compatible code should be built to skip over blocks it doesn't
+understand, and that unknown additional blocks can safely be skipped.  In
+my mind, adding additional blocks, while keeping all the v1.0 blocks
+well-formed, should be indicated by some kind of version change but not
+necessarily stop a tool in its tracks.  Files that have proper v1.0 blocks
+in place but also have extra blocks not defined in the v1.0 spec - seems to
+me - should be something other than v1.0 files.
+
+
+&gt;<i> (A change to the *major* version would happen if code that wanted to read
+</I>&gt;<i> 1.x and 2.x code would have to use different code paths, e.g. a change to
+</I>&gt;<i> the format of the fixed portion of the SHB would require that the major
+</I>&gt;<i> version number be changed.)
+</I>&gt;<i>
+</I>
+Agreed.
+
+
+Regarding my point about capinfos being useful for debugging, this is what
+happens when it reads a file with all the blocks encrypted and everything
+else well-formed (so long as the file version is set to v1.0) but no EPBs
+it can read - note the file size:
+
+File name:           network-tap.pcapng
+File type:           Wireshark/... - pcapng
+File encapsulation:  Ethernet
+Packet size limit:   file hdr: (not set)
+Number of packets:   0
+File size:           564 kB
+Data size:           0 bytes
+Capture duration:    n/a
+Start time:          n/a
+End time:            n/a
+Data byte rate:      0 bytes/s
+Data bit rate:       0 bits/s
+Average packet size: 0.00 bytes
+Average packet rate: 0 packets/sec
+SHA1:                dedc65cf087e69261430690484995f3018e6d60f
+RIPEMD160:           ffe06e77376b67a16eb9476117c8a67555fff560
+MD5:                 4e6fec8a0945e2d6bb9dd86491a22f1c
+Strict time order:   True
+
+
+
+&gt;<i> _______________________________________________
+</I>&gt;<i> pcap-ng-format mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">pcap-ng-format at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">https://www.winpcap.org/mailman/listinfo/pcap-ng-format</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150903/9d7ee702/attachment-0001.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150903/9d7ee702/attachment-0001.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000330.html">[pcap-ng-format] Addition of new content
+</A></li>
+	<LI>Next message: <A HREF="000332.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#331">[ date ]</a>
+              <a href="thread.html#331">[ thread ]</a>
+              <a href="subject.html#331">[ subject ]</a>
+              <a href="author.html#331">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

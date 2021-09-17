@@ -1,0 +1,108 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retireving MAC Address
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=ISPUG9%248DA3293F0A0237DCC92DD8679199B268%40libero.it">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000591.html">
+   <LINK REL="Next"  HREF="000593.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retireving MAC Address</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=ISPUG9%248DA3293F0A0237DCC92DD8679199B268%40libero.it"
+       TITLE="[Winpcap-users] Retireving MAC Address">guy at alum.mit.edu
+       </A><BR>
+    <I>Sat Jan  7 11:01:56 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000591.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+        <LI>Next message: <A HREF="000593.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#592">[ date ]</a>
+              <a href="thread.html#592">[ thread ]</a>
+              <a href="subject.html#592">[ subject ]</a>
+              <a href="author.html#592">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Alessandro Baldisserri wrote:
+
+&gt;<i> There is a way to obtain MAC Address with PCAP API other than Packet API ? 
+</I>&gt;<i> 
+</I>&gt;<i> Another question:
+</I>&gt;<i> 
+</I>&gt;<i> - Is there a method to recognize only ethernet card from device list?
+</I>
+Not currently.  I want to add to a future libpcap release a 
+pcap_findalldevs_ex() API (or maybe an API with a different name), which 
+returns a list of lists of type/value pairs, with the type values being 
+the ones for the Interface Description Block in pcap-ng.
+
+That list of type values already has information for the interface name, 
+IPv4 addresses, IPv6 addresses, and descriptive strings, which covers 
+most of what pcap_findalldevs() returns.  It also has information for 
+the MAC address.
+
+However, it currently doesn't have an entry for interface flags, which 
+pcap_findalldevs() returns, or an entry for the interface type or DLT_ 
+value.
+
+A value for the interface flags should probably be added (and more 
+flags, such as &quot;does IP checksum offloading&quot;, &quot;does TCP checksum 
+offloading&quot;, and &quot;does UDP checksum offloading&quot;, should be added - that, 
+plus the per-packet direction indication, would allow tcpdump/WinDump, 
+Ethereal, etc. to avoid trying to check the checksum of packets sent out 
+on an interface that offloads them).
+
+We should perhaps also add both interface type (using SNMP ifType values 
+from
+
+	<A HREF="http://www.iana.org/assignments/ianaiftype-mib">http://www.iana.org/assignments/ianaiftype-mib</A>
+
+) and DLT_ values (which are *somewhat* correlated to interface types, 
+but not completely correlated; an interface with the ifType value 24, 
+for softwareLoopback, might have DLT_NULL on various BSDs and DLT_EN10MB 
+on Linux, for example, and an interface with the DLT_ value DLT_EN10MB 
+might have type 6 for ethernetCsmacd, or type 71 for ieee80211 if the 
+adapter and software always supply fake Ethernet headers - or it might 
+have *more than one* type, e.g. an 802.11 adapter on many BSDs, which 
+can support DLT_EN10MB for backward compatibility, DLT_IEEE80211, and 
+one of the &quot;radio header&quot; values).  (Yes, the DLT_ types are somewhat 
+redundant with the LinkType field; LinkType should be used to determine 
+what type of link-layer headers the packets actually have, while, in a 
+capture file, the list of DLT_ types indicates what it *could* support.)
+
+Adding that would let you ignore interfaces that don't have the type you 
+want.
+
+For now, you'd have to open the interface and get its type - also bear 
+in mind that non-Ethernet interfaces might still have type DLT_EN10MB.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000591.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+	<LI>Next message: <A HREF="000593.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#592">[ date ]</a>
+              <a href="thread.html#592">[ thread ]</a>
+              <a href="subject.html#592">[ subject ]</a>
+              <a href="author.html#592">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

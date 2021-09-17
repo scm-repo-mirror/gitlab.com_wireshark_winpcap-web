@@ -1,0 +1,147 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000054.html">
+   <LINK REL="Next"  HREF="000056.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To="
+       TITLE="[ntar-workers] On Markers and Bookmarks">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Fri Jul  1 05:28:54 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000054.html">[ntar-workers] Re: NTAR - PCAP next generation dump file format
+</A></li>
+        <LI>Next message: <A HREF="000056.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#55">[ date ]</a>
+              <a href="thread.html#55">[ thread ]</a>
+              <a href="subject.html#55">[ subject ]</a>
+              <a href="author.html#55">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Loris Degioanni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">loris.degioanni at gmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Thursday, June 30, 2005 10:45 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Jose M. Gonzalez wrote:
+</I>&gt;&gt;<i> Hi, My 2 cents on the markers&amp;bookmarks issue: - I think we should add 2 
+</I>&gt;&gt;<i> new block types that facilitate faster navigation on NTAR traces, namely 
+</I>&gt;&gt;<i> backward and forward blocks (REW, FF).
+</I>&gt;&gt;<i> Both REW and FF blocks will just be composed of an offset to the next 
+</I>&gt;&gt;<i> marker.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>           /---------------------------------\
+</I>&gt;&gt;<i>           |                                 |
+</I>&gt;&gt;<i> +-------+-|--+-------+-------+-----+-------+v------+-----
+</I>&gt;&gt;<i> | block | FF | block | block | ... | block | block | ...
+</I>&gt;&gt;<i> +-------+----+-------+-------+-----+-------+-------+-----
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - This solution permits just fast navigation, without the use of Vern's 
+</I>&gt;&gt;<i> tcpslice hack, which as Christian mentioned, is not bullet-proof. - This 
+</I>&gt;&gt;<i> solution is not a bookmarking method. Bookmarking, I agree with 
+</I>&gt;&gt;<i> Christian, may require something more flexible and richer than just 
+</I>&gt;&gt;<i> timestamps. Moreover, you may want to apply different bookmarkings to the 
+</I>&gt;&gt;<i> same trace. I'd store bookmarkings as different files. - SHB can't be 
+</I>&gt;&gt;<i> used for this, as they are a complete reset of the dumping process. This 
+</I>&gt;&gt;<i> means you must repeat the interface blocks after every new SHB. I prefer 
+</I>&gt;&gt;<i> adding FF/REW blocks. Same functionality than SHBs, no need for repeating 
+</I>&gt;&gt;<i> interface blocks.
+</I>&gt;<i>
+</I>&gt;<i> I like the FF/REW blocks idea, and it should be quite simple to implement. 
+</I>&gt;<i> However, do you really think that repeating interface blocks will be a big 
+</I>&gt;<i> overhead or performance hit? It's really not cler to me.
+</I>
+I like the idea, too. And, as loris said, I don't know what is the actual 
+benefit (in terms of pure speedup in the seek operations) that we can obtain 
+with this approach vs. one using multiple sections (and duplicated IDBs). I 
+hope to find some time in the next weeks to make some tests, and see what 
+happens.
+
+GV
+
+
+&gt;<i>
+</I>&gt;<i> Loris
+</I>&gt;<i>
+</I>&gt;&gt;<i> Moreover, you can spaghetti several index chains together, if you so 
+</I>&gt;&gt;<i> like. - I won't add packets/bytes/timestamps information to the REW and 
+</I>&gt;&gt;<i> FF blocks. The goal of REW and FF blocks is to permit jumping several 
+</I>&gt;&gt;<i> blocks in one step, not counting the information on them. In the forward 
+</I>&gt;&gt;<i> marker case, and assuming the file is written sequentially, I can't see 
+</I>&gt;&gt;<i> how to decide how many packets/bytes will be before the next marker when 
+</I>&gt;&gt;<i> writing the FF marker. - If the block pointed by an FF is a REW pointing 
+</I>&gt;&gt;<i> back to the FF block, and the block following the REW is another FF, 
+</I>&gt;&gt;<i> navigating in both directions would be extremely easy. This should be 
+</I>&gt;&gt;<i> made &quot;good practice,&quot; or maybe even made mandatory if using FF/REW at 
+</I>&gt;&gt;<i> all. OTOH, using FF/REW should never be
+</I>&gt;&gt;<i> made mandatory (it may be to expensive). 
+</I>&gt;&gt;<i> /---------------------------------\      /-----&gt;
+</I>&gt;&gt;<i>                 |                                 |      |
+</I>&gt;&gt;<i> +-------------+-|--+-------+-------+-----+-------+v----+-|--+--
+</I>&gt;&gt;<i> | block | REW | FF | block | block | ... | block | REW | FF |...
+</I>&gt;&gt;<i> +---------|---+^---+-------+-------+-----+-------+-|---+----+--
+</I>&gt;&gt;<i>           |    |                                   |
+</I>&gt;&gt;<i>       &lt;---/    \-----------------------------------/
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - It's easy for a dumper to add FF blocks in a sequential fashion. In 
+</I>&gt;&gt;<i> order to add a FF block, it decides the oofset it wants to use, and 
+</I>&gt;&gt;<i> writes the FF block with such offset. Then, it starts writing blocks, 
+</I>&gt;&gt;<i> decrementing the offset with each one. Following LEGO's idea, the dumper 
+</I>&gt;&gt;<i> stops dumping packets when it reaches zero. It may have to pad the rest 
+</I>&gt;&gt;<i> (yes, we need a padding block). The next block is a REW with the same 
+</I>&gt;&gt;<i> offset than the previous FF. Repeat the process until the end. 
+</I>&gt;&gt;<i> Regards. -Chema
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> ntar-workers mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000054.html">[ntar-workers] Re: NTAR - PCAP next generation dump file format
+</A></li>
+	<LI>Next message: <A HREF="000056.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#55">[ date ]</a>
+              <a href="thread.html#55">[ thread ]</a>
+              <a href="subject.html#55">[ subject ]</a>
+              <a href="author.html#55">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

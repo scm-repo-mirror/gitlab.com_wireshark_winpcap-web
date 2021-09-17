@@ -1,0 +1,125 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Sending packet
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Sending%20packet&In-Reply-To=007701c5fa94%24e43a58a0%240402a8c0%40laptop">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000541.html">
+   <LINK REL="Next"  HREF="000550.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Sending packet</H1>
+    <B>Deston High</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Sending%20packet&In-Reply-To=007701c5fa94%24e43a58a0%240402a8c0%40laptop"
+       TITLE="[Winpcap-users] Sending packet">mqx at low-axs.net
+       </A><BR>
+    <I>Tue Dec  6 21:52:49 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000541.html">[Winpcap-users] Sending packet
+</A></li>
+        <LI>Next message: <A HREF="000550.html">[Winpcap-users] Sending packet
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#542">[ date ]</a>
+              <a href="thread.html#542">[ thread ]</a>
+              <a href="subject.html#542">[ subject ]</a>
+              <a href="author.html#542">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>According your previous post you capture data and want to &quot;block&quot; (in 
+this case: reset) the connection.
+Well, when you capture the data, use pkt_data (see: pcap_next_ex()) and 
+modify the flag bits and send the modified packet.
+Might it help if you insert the data in a header structure of both ip 
+and tcp protocol.
+
+for ethernet it could look like this:
+
+typedef struct HEADER
+{
+    struct
+    {
+       ...
+    } IPHEADER;
+    struct
+    {
+       ...
+    } TCPHEADER;
+
+} HERDER;
+
+...
+initial pcap...
+set filter...
+...
+while (pcap_next_ex(handle,&amp;header,&amp;pkt_data) &gt; 0)
+{
+    HEADER *iptcpheader = (HEADER*)(pkt_data+etherheaderlen);
+    iptcpheader-&gt;tcpheader.th_flag = 4;
+    ...
+    pcap_sendpacket(handler,pkt_data,sizeof(iptcpheader)+etherheaderlen);
+}
+...
+
+very snipped example!
+
+hope it gives an idea how to do that.
+
+might helpful: <A HREF="http://de.wikipedia.org/wiki/TCP-Header">http://de.wikipedia.org/wiki/TCP-Header</A>
+there are some other good sites explaining the header with examples how 
+the header-struct looks like.
+
+D. High
+
+
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">cinias at o2.pl</A> wrote:
+
+&gt;<i> Hi Everyone,
+</I>&gt;<i>  
+</I>&gt;<i> Does enybody know how I can send a TCP Packet with RST flag?
+</I>&gt;<i>  
+</I>&gt;<i> Marcin
+</I>&gt;<i>
+</I>&gt;<i>------------------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i>_______________________________________________
+</I>&gt;<i>Winpcap-users mailing list
+</I>&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000541.html">[Winpcap-users] Sending packet
+</A></li>
+	<LI>Next message: <A HREF="000550.html">[Winpcap-users] Sending packet
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#542">[ date ]</a>
+              <a href="thread.html#542">[ thread ]</a>
+              <a href="subject.html#542">[ subject ]</a>
+              <a href="author.html#542">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

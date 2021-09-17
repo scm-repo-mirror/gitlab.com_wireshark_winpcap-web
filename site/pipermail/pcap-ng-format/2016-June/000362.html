@@ -1,0 +1,81 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Hardware%2C%20OS%2C%0A%09User%20application%22%20-%20separate%20options%20for%20%22what%20did%20the%20capture%3F%22%0A%09and%20%22what%27s%20processed%20the%20file%22%3F&In-Reply-To=%3C63EA734B-3A49-4507-8737-9847A3DE04B9%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000361.html">
+   <LINK REL="Next"  HREF="000355.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Hardware%2C%20OS%2C%0A%09User%20application%22%20-%20separate%20options%20for%20%22what%20did%20the%20capture%3F%22%0A%09and%20%22what%27s%20processed%20the%20file%22%3F&In-Reply-To=%3C63EA734B-3A49-4507-8737-9847A3DE04B9%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Jun  8 23:07:06 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000361.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+        <LI>Next message: <A HREF="000355.html">[pcap-ng-format] &quot;Hardware, OS, User application&quot; - separate options for &quot;what did the capture?&quot; and &quot;what's processed the file&quot;?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#362">[ date ]</a>
+              <a href="thread.html#362">[ thread ]</a>
+              <a href="subject.html#362">[ subject ]</a>
+              <a href="author.html#362">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Another way to deal with merging:
+
+Add a new block type, a &quot;Merged-From Section Header Block&quot;.
+
+An MFSHB, or whatever we end up calling it, has no mandatory content, only options.  It can have any option that can appear in an SHB.
+
+MFSHBs must all be immediately after an SHB or another MFSHB, so a section begins with an SHB, followed by zero or more MFSHBs, followed by the rest of the blocks in the section.
+
+When files not themselves produced by merging are merged, the merging program should, after the SHB for a section, put MFSHBs for all the sections that contributed blocks to the new section (possibly including sections that didn't, as it might not be possible to rule out sections until they've been completely processed), containing the options from that SHB.
+
+A new if_mergedfrom IDB option should be added; it has a 32-bit integral value, and multiple if_mergedfrom options can appear in an IDB.  When merging files, an IDB from an input file should have if_mergedfrom options with the ordinal numbers of the MFSHBs from the sections from which it came; &quot;sections&quot; because, if the merging program decided that interface XXX in file A and interface YYY in file B are the same interface, it should flag it as having come from both files.
+
+If files that were themselves produced by merging are merged:
+
+	1) all the MFSHBs from the input files should appear in the output file;
+
+	2) IDBs for interfaces should refer to the MFSHB for the file from which they originally came - i.e., the if_mergedfrom options should be updated to refer to the MFSHB in the output file that came from the one in its input file and to which it referred in the input file;
+
+	3) we could add an additional MFSHB for this merger-of-mergers - but if we use comments to preserve the editing history, that shouldn't be necessary.
+
+NOTE: the current pcapng spec speaks of shb_hardware, shb_os, and shb_userappl as being for the hardware/OS/application &quot;used to create this section.&quot;  That should perhaps be clarified so that it indicates what counts as &quot;creating&quot; a section - if you just open up a file in Wireshark, add a comment to a frame, and save it, that might not count as &quot;creating&quot; the section, as it already exists, but what about programs that read a file and write another file?  Should those record the information about the writing program in the SHB, and use the MFSHB (renamed to indicate that it's for more than just merging) to preserve the original file information?  Or should programs that don't do merging just add comments to indicate that the file was filtered/anonymized/etc. by some program?
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000361.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+	<LI>Next message: <A HREF="000355.html">[pcap-ng-format] &quot;Hardware, OS, User application&quot; - separate options for &quot;what did the capture?&quot; and &quot;what's processed the file&quot;?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#362">[ date ]</a>
+              <a href="thread.html#362">[ thread ]</a>
+              <a href="subject.html#362">[ subject ]</a>
+              <a href="author.html#362">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

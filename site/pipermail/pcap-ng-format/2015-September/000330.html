@@ -1,0 +1,92 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Addition of new content
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Addition%20of%20new%20content&In-Reply-To=%3CACF17D66-949C-4420-B3F8-06C0FB33C200%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000329.html">
+   <LINK REL="Next"  HREF="000331.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Addition of new content</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Addition%20of%20new%20content&In-Reply-To=%3CACF17D66-949C-4420-B3F8-06C0FB33C200%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Addition of new content">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Sep  4 01:10:56 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000329.html">[pcap-ng-format] Addition of new content
+</A></li>
+        <LI>Next message: <A HREF="000331.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#330">[ date ]</a>
+              <a href="thread.html#330">[ thread ]</a>
+              <a href="subject.html#330">[ subject ]</a>
+              <a href="author.html#330">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 3, 2015, at 5:21 PM, Michael Haney &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">michael-haney at utulsa.edu</A>&gt; wrote:
+
+&gt;<i> BTW (I know this isn't the best place to report a bug, but it speaks to the extensibility issue) capinfos is a great too for reading pcapng files and summarizing them because it appropriately skips well-formed blocks and block options it doesn't understand and if anything is off, it says the file is corrupted.  Very handy for development.  But if you change the &quot;pcapng version&quot; major and minor from anything other than 1.0, it says the file is corrupt.
+</I>
+&quot;Corrupt&quot;?  OK, that's definitely a bug...
+
+...it should say &quot;unsupported&quot; instead.
+
+But are you sure it said the file was corrupted, rather than saying something such as
+
+	File contains record data we don't support
+	(pcapng_read_section_header_block: unknown SHB version 1.1)
+
+which doesn't contain the word &quot;corrupted&quot;, it says &quot;we don't support&quot; and &quot;unknown SHB version&quot;?
+
+&gt;<i> I would like to be able to tinker with pcapng blocks and call it &quot;1.1&quot; in the file...
+</I>
+Any change to the minor version number should be done *only* if
+
+	1) code that can read 1.1 files can read 1.0 files with the exact same code path that reads 1.1 files;
+
+	2) code that can read 1.0 files but that has not been changed to read 1.1 files *cannot* read 1.1 files because the file cannot be understood without understanding the new blocks/options.
+
+For example, if we were to introduce a new variant of the IDB with a time stamp (not as an option, but as a fixed part of the block) giving the time capturing started on the interface, such that a file can describe an interface either with the existing IDB or with a new-format IDB, that would mean that a file using only new-format IDBs could *not* be handled by code that only knows about the old-format IDB, as it wouldn't have any IDBs it understands for any of the packets in the file.  However, code that can handle either IDB type could still read a file with the old-format IDB, so that would be a case where the minor version number would be increased.
+
+Adding some new block type that just gives more information that's useful but not necessary in order to understand the other blocks would *not* cause the minor version to be changed.
+
+So, to justify calling the file version 1.1, your tinkering would have to break the ability of existing code to read files, in which case it'd be quite appropriate for that code to report it as unsupported.
+
+(A change to the *major* version would happen if code that wanted to read 1.x and 2.x code would have to use different code paths, e.g. a change to the format of the fixed portion of the SHB would require that the major version number be changed.)
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000329.html">[pcap-ng-format] Addition of new content
+</A></li>
+	<LI>Next message: <A HREF="000331.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#330">[ date ]</a>
+              <a href="thread.html#330">[ thread ]</a>
+              <a href="subject.html#330">[ subject ]</a>
+              <a href="author.html#330">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

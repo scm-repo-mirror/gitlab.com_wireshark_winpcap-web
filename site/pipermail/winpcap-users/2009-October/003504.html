@@ -1,0 +1,987 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap in Intanium machine
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003503.html">
+   <LINK REL="Next"  HREF="003505.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap in Intanium machine</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To="
+       TITLE="[Winpcap-users] Winpcap in Intanium machine">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Fri Oct  9 08:15:02 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003503.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+        <LI>Next message: <A HREF="003505.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3504">[ date ]</a>
+              <a href="thread.html#3504">[ thread ]</a>
+              <a href="subject.html#3504">[ subject ]</a>
+              <a href="author.html#3504">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Windbg is the only debugger for kernel debugging. Two machines are needed if 
+you want to live debug the driver i.e. you want to step into the code and 
+not just analyze the crash dumps.
+
+Bugcheck code: it's the code of the error that the operating system 
+detected.
+
+In the output of !analyze -v, it's
+
+KERNEL_MODE_EXCEPTION_NOT_HANDLED (8e)
+with arguments
+Arg1: ffffffff80000002, The exception code that was not handled
+Arg2: e00001626df00834, The address that the exception occurred at
+Arg3: e000016276387410, Trap Frame
+Arg4: 0000000000000000
+
+The exception code 80000002 means
+a.. 0x80000002: STATUS_DATATYPE_MISALIGNMENT indicates that an unaligned 
+data reference was encountered.
+
+and it's probably because the Itanium doesn't allow unaligned access to 
+memory (i.e. if you try to access a 64bit integer, its address should be 
+aligned to 64bit). x86 and x64 do not have such requirement, and the WinPcap 
+driver relies on that.
+
+Also, you haven't configured windbg to make use of the microsoft symbol 
+server for the symbols of your version of Windows, instructions here
+
+<A HREF="http://www.microsoft.com/whdc/devtools/debugging/debugstart.mspx#a">http://www.microsoft.com/whdc/devtools/debugging/debugstart.mspx#a</A> (section 
+called &quot;About the microsoft Symbol server&quot;)
+
+Before you go any further, are you really sure you want to try having 
+WinPcap running on Itanium? Debugging kernel driver issues is not exactly 
+trivial, it requires some certain knowledge of the Windows kernel as well 
+the use of a debugger that is not exactly straight forward to use...
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: &quot; Renato Ara&#250;jo Ferreira&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">marina.peixe at terra.com.br</A>&gt;
+To: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt;
+Cc: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Thursday, October 08, 2009 7:40 PM
+Subject: Re: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+What I need to do the *second machine debug*? Only windbg?
+
+
+ On Qui 08/10/09 21:29 , &quot;Gianluca Varenni&quot; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A> 
+sent:
+&gt;<i> You cannot debug with Visual Studio. You need to use Windbg.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> In windbg you can use the watch window to watch the contents of a 
+</I>&gt;<i> variable.
+</I>&gt;<i>
+</I>&gt;<i> What is the bugcheck code?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> If you have used &quot;analyze -v&quot; after the crash, please post the entire
+</I>&gt;<i> output
+</I>&gt;<i> of !analyze -v
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i>
+</I>&gt;<i> From: &quot; Renato Ara&#250;jo Ferreira&quot; mar
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ina.peixe at terra.com.br</A>&gt;
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">users at winpc</A>
+</I>&gt;<i> ap.org&gt;
+</I>&gt;<i> Sent: Thursday, October 08, 2009 1:54 PM
+</I>&gt;<i>
+</I>&gt;<i> Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> &gt; the rigth stack:
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; NPF!GetTimeKQPC [time_calls.h @ 373]
+</I>&gt;<i>
+</I>&gt;<i> &gt; NPF!NPF_tap [read.c @ 607]
+</I>&gt;<i>
+</I>&gt;<i> &gt; NDIS
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; this line of time_calls.h:
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; dst-&gt;tv_usec = data-&gt;start[0].tv_usec +
+</I>&gt;<i>
+</I>&gt;<i> &gt; (LONG)((PTime.QuadPart%TimeFreq.QuadPart)*1000000/TimeFreq.QuadPart);
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; I will look for an way to read the content of variable. Is there any
+</I>&gt;<i> known
+</I>&gt;<i> &gt; way to run this dump in visual studio and see the content of these
+</I>&gt;<i>
+</I>&gt;<i> &gt; variables?
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; Thanks,
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; Renato A. Ferreira
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; On Qui 08/10/09 16:56 ,  Renato Ara&#250;jo Ferreira mar
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ina.peixe at terra.com.br</A>
+</I>&gt;<i> &gt; sent:
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; The smalldump combined with the npf.pdb generated a stack trace like
+</I>&gt;<i> &gt;&gt; follow
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; GetTimeKQPC
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; NPF_tap
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; NDIS
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; with a memory exaust error.... I don't remember the correct spelling
+</I>&gt;<i> &gt;&gt; because it did not make sense in source code so I didn't care to copy
+</I>&gt;<i> the
+</I>&gt;<i> &gt;&gt; information...
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; I think that because the pdb file was not the same from the sys file
+</I>&gt;<i> &gt;&gt; build,
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; as I compiled too many times before combine them. After I recompiled
+</I>&gt;<i> &gt;&gt; again
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; to be sure to use the sys/pdb generate at same build and analyse the
+</I>&gt;<i> &gt;&gt; rigth
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; infromation, but is not generating the symbols anymore and I don't
+</I>&gt;<i> know
+</I>&gt;<i> &gt;&gt; why.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; Now I'm trying a kernel dump option, that takes a long time to be
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; generated. The small dump is fast and take a few kilobytes. There are
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; only
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; this two options.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; On Qui 08/10/09 11:28 , &quot;Gianluca Varenni&quot; 
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>
+</I>&gt;<i> &gt;&gt; sent:&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; ----- Original Message ----- 
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; From: &quot; Renato Ara&#250;jo Ferreira&quot; mar
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; ina.pe
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ixe at terra.co</A>
+</I>&gt;<i> m.br&gt;&gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">users at winpc</A>
+</I>&gt;<i> &gt;&gt; &gt; ap.org&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; Sent: Wednesday, October 07, 2009 9:21 PM
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; Subject: Re: [Winpcap-users] Winpcap in Intanium machine&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; After send that last message I tried to run windump again without
+</I>&gt;<i> any
+</I>&gt;<i> &gt;&gt; &gt; &gt; parameter (that make It dump first interface of list) and this
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; machine&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; crashed again, but with another error from another SYS file (I
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; didn't&gt; save
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; the information). At this second try the crash dump was disabled
+</I>&gt;<i> by
+</I>&gt;<i> &gt;&gt; me&gt; due
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; to 36GB of ram size (a long time to dump), but I still have the
+</I>&gt;<i> first
+</I>&gt;<i> &gt;&gt; one&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; that generated the message that in last message.&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; If you enable just kernel memory dump, the memory dump is much
+</I>&gt;<i> smaller
+</I>&gt;<i> &gt;&gt; than&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; 36GB. On a normal x86/x64 machine freshly booted, it's usually
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; below&gt; 100MB.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; I used before the gdb tool to debug core files under solaris, but
+</I>&gt;<i> I
+</I>&gt;<i> &gt;&gt; never&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; did something like it under windows. I will try to start with
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; debuging&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; tools tomorow. Do you have any tip?
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; Well, the first thing you do is loading the memory dump and issue
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &quot;!analyze -v&quot; on the windbg command line.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; But I'm still afraid about DLL's. Why a wrong/problematic DLL
+</I>&gt;<i> could
+</I>&gt;<i> &gt;&gt; not&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; crash a driver that it need to access?
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; Because a driver should protect itself against bogus input from
+</I>&gt;<i> user
+</I>&gt;<i> &gt;&gt; level&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; DLLs. A driver should never ever trust any data coming from user
+</I>&gt;<i> mode
+</I>&gt;<i> &gt;&gt; and&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; should always validate it.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; So in the case of some problematic DLL, if the driver receives some
+</I>&gt;<i> &gt;&gt; bogus&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; data from the DLL, it must just fail the I/O request.&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; GV
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; Thanks,
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; Renato A. Ferreira
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; On Qua 07/10/09 17:43 , &quot;Gianluca Varenni&quot;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A> &gt; &gt; sent:
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; The crash is due to the driver, not to mismatching DLLs. Now you
+</I>&gt;<i> &gt;&gt; will&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; need
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; windbg and probably a second machine to debug the issue.&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; I would start loading the crash dump in windbg and understanding
+</I>&gt;<i> &gt;&gt; what&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; went
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; wrong.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; GV
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; ----- Original Message ----- 
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; From: &quot; Renato Ara&#250;jo Ferreira&quot; mar
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; ina.pe
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ixe at terra.co</A>
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; m.br&gt;&gt; &gt;&gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">users at winpc</A>
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; ap.org&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; Sent: Wednesday, October 07, 2009 1:07 PM&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; Subject: Re: [Winpcap-users] Winpcap in Intanium machine&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; I added the reference to IA64 in NPF.RC VERSIONINFO
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; with:&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; #elif defined(_IA64_)
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;   VALUE &quot;FileDescription&quot;,   &quot;npf.sys (NT5/6 IA64) Kernel
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; Driver&quot;&gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; After I changed the refferences to AMD64 (appear only two
+</I>&gt;<i> times
+</I>&gt;<i> &gt;&gt; and&gt; &gt;&gt; refers
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; to hUserEvent32Bit) from:
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; #ifdef _AMD64_
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; To:
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; #if defined(_AMD64_) || defined(_IA64_)&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; The compilation was sucessful, the &quot;net start npf&quot; works fine
+</I>&gt;<i> &gt;&gt; and&gt; the
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; interfaces is now appearing in return of &quot;windump -D&quot;. But
+</I>&gt;<i> when
+</I>&gt;<i> &gt;&gt; I&gt; tried
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; to
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; open wireshark, the interface list was OK showing all of then,
+</I>&gt;<i> but
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; before
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; I click at buttom to start capture (i think that was when it
+</I>&gt;<i> &gt;&gt; started&gt; to
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; count packets) the server went down with this message:&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; *** STOP: 0x0000008E
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> (0xFFFFFFFF80000002,0xE00001626B738834,0xE000016276387410,0x000000000000000
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; 0)
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; ***       NPF.sys - Address E00001626B738834 base at&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; E00001626B730000,
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; DateStamp 4acce5bf
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; I'm still trying with the DLL's (wpcap.dll and packet.dll)
+</I>&gt;<i> that
+</I>&gt;<i> &gt;&gt; I&gt; got
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; unpacking the installer, but they has the same name and I dont
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; know
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; if&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; I
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; choose the right one between vista, 2000 or amd64.&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; I will now try to compile these DLL's before try again.&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; Thanks,
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; Renato A. Ferreira
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; _______________________________________________&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; Winpcap-users mailing list
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpc</A>
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; ap.org
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; _______________________________________________&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; Winpcap-users mailing list
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpc</A>
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; ap.org
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; _______________________________________________
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; Winpcap-users mailing list
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpc</A>
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; ap.<A HREF="orghttps://www.winpcap.org/mailman/listinfo/winpcap-users">orghttps://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i>
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpc</A>
+</I>&gt;<i> ap.org
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003503.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+	<LI>Next message: <A HREF="003505.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3504">[ date ]</a>
+              <a href="thread.html#3504">[ thread ]</a>
+              <a href="subject.html#3504">[ subject ]</a>
+              <a href="author.html#3504">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

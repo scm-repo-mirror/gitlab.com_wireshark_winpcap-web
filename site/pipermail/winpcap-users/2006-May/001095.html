@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] new winpcap file format, saving also custom data ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20new%20winpcap%20file%20format%2C%20saving%20also%20custom%20data%20%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001091.html">
+   <LINK REL="Next"  HREF="001098.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] new winpcap file format, saving also custom data ?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20new%20winpcap%20file%20format%2C%20saving%20also%20custom%20data%20%3F&In-Reply-To="
+       TITLE="[Winpcap-users] new winpcap file format, saving also custom data ?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon May 29 15:29:08 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001091.html">[Winpcap-users] new winpcap file format, saving also custom data ?
+</A></li>
+        <LI>Next message: <A HREF="001098.html">[Winpcap-users] new winpcap file format, saving also custom data ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1095">[ date ]</a>
+              <a href="thread.html#1095">[ thread ]</a>
+              <a href="subject.html#1095">[ subject ]</a>
+              <a href="author.html#1095">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Tecnowatt - Massimo Sala&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">massimo.sala at tecnowatt.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Monday, May 29, 2006 5:55 AM
+Subject: [Winpcap-users] new winpcap file format, saving also custom data ?
+
+
+&gt;<i>I read about the new dump file format (not in the details, no time !).
+</I>&gt;<i>
+</I>&gt;<i> I have a little idea I think useful and also easy to code.
+</I>&gt;<i>
+</I>&gt;<i> Often while dumping network traffic, the application also gathers other
+</I>&gt;<i> information.
+</I>&gt;<i> To record all the session information, the application have to save the
+</I>&gt;<i> Winpcap file and also other files with the various custom data.
+</I>
+That's exactly the purpose of pcap-ng: allowing apps to save packets as well 
+as other information into the file.
+&gt;<i>
+</I>&gt;<i> The idea: add a few APIs to Winpcap, for example
+</I>&gt;<i>
+</I>&gt;<i> int pcap_file_add_record(pcap_t *adhandle, unsigned char *pkt_data)
+</I>&gt;<i>
+</I>&gt;<i> to save in the current dump file the application custom data.
+</I>
+Well, first of all WinPcap at the moment does not support at all the new 
+pcap-ng file format, and neither us -WinPcap Team- nor the libpcap guys have 
+discussed completely on how to integrate pcap-ng into libpcap-WinPcap. One 
+of the problems is that pcap-ng offers a large series of features that 
+cannot be exposed with the current set of pcap APIs. In particular, talking 
+about you API proposal, it's certainly useful. However the data inside a 
+pcap-ng are saved within codified blocks, that guarantee that
+1. if an app is able to decode the block (looking at the block id) it 
+processes it.
+2. if the doesn't know how to decode the block, it simply skips it.
+
+Basically the approach of pcap-ng is similar to yours, but it adds the 
+concept of block and block id's, thus allowing to save several different 
+pieces of information in an elegant (?) and cross-compatible way.
+
+How will these pcap-ng features be exposed by libpcap/WinPcap? At the moment 
+this is not completely clear. In any case, if you want to play with pcap-ng, 
+you can certainly use NTAR, the (only?) available implementation of the 
+pcap-ng specification. NTAR is available at <A HREF="http://www.winpcap.org/ntar">http://www.winpcap.org/ntar</A>
+
+&gt;<i>
+</I>&gt;<i> The Winpcap library doesn't check / parse the data, only stores the packet
+</I>&gt;<i> in the file, adding the current timestamp (like it does with the network
+</I>&gt;<i> packets).
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> When the application reads back the dump file, for example using
+</I>&gt;<i> pcap_dump_open() and pcap_next_ex(), the API read all the packets.
+</I>&gt;<i>
+</I>&gt;<i> It is sufficient a flag in the packet header to mark the packet as &quot;normal 
+</I>&gt;<i> network packet&quot;
+</I>&gt;<i> or &quot;custom data&quot;. The application knows how to handle the custom packets.
+</I>&gt;<i> Analyzer / Ethereal / other protocol analyzers skip all the custom data
+</I>&gt;<i> packets.
+</I>&gt;<i>
+</I>
+Uhm, what about older applications, that do not know about this new flag? 
+They will try to interpret the OOB data as a packet...
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> ciao, Massimo
+</I>&gt;<i> ITALY
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001091.html">[Winpcap-users] new winpcap file format, saving also custom data ?
+</A></li>
+	<LI>Next message: <A HREF="001098.html">[Winpcap-users] new winpcap file format, saving also custom data ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1095">[ date ]</a>
+              <a href="thread.html#1095">[ thread ]</a>
+              <a href="subject.html#1095">[ subject ]</a>
+              <a href="author.html#1095">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

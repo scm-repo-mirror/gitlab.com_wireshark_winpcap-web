@@ -1,0 +1,100 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WanPacket.cpp%2C%20DllMain%2C%20and%20LoadLibrary&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000301.html">
+   <LINK REL="Next"  HREF="000302.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WanPacket.cpp%2C%20DllMain%2C%20and%20LoadLibrary&In-Reply-To="
+       TITLE="[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Mon Aug 29 02:17:04 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000301.html">RES: [Winpcap-users] Mirroring and winpcap
+</A></li>
+        <LI>Next message: <A HREF="000302.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#297">[ date ]</a>
+              <a href="thread.html#297">[ thread ]</a>
+              <a href="subject.html#297">[ subject ]</a>
+              <a href="author.html#297">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I was recently looking into the WanPacket.dll sources (due to a long
+delay when starting a process that used it - the delay didn't have to do
+with it directly, but rather what else it loads, and what they do at
+load time).  I am wondering why WanPacket.cpp does a LoadLibrary on
+npp/ndisnpp.dll.  The DllMain documentation ([1]) says that calling
+LoadLibrary from inside DllMain is prohibited, and a few technical
+people at Microsoft agree ([2], [3], and [4]).  Plus, the module handle
+that LoadLibrary returns is never used (it is checked in a couple
+places, to ensure it's not NULL, but it isn't passed to GetProcAddress
+or similar).
+
+Is it only being loaded so that other functions can check whether it
+exists before using it (presumably so they don't try to use it on
+NT4/9x/ME)?  If that's the reason, then wouldn't it make more sense to
+attempt the LoadLibrary at the start of those functions, and then do the
+FreeLibrary right after checking the result?  (To keep the DLL lifetime
+correct.)  Or have a separate static-linkage variable instead of the
+module handle, and set it to 1 or 2 depending on whether LoadLibrary
+works from any of these functions, so that you don't have to call it
+more than once?  (Of course, you might not call it at all, depending on
+the functions called by the program.)
+
+(Both of these options would basically delay-load the DLL instead of
+loading it at DllMain time.  I don't believe linking directly against it
+is possible, since it's in the npp/ subdirectory of system32/.  But it
+only hosts COM stuff anyway, and COM knows how to load it when needed,
+so directly linking against it should not be required.)
+
+Or am I missing something?
+
+Thanks!
+
+[1]
+<A HREF="http://msdn.microsoft.com/library/default.asp?url=/library/en-us/dllproc/base/dllmain.asp">http://msdn.microsoft.com/library/default.asp?url=/library/en-us/dllproc/base/dllmain.asp</A>
+
+[2] <A HREF="http://blogs.msdn.com/larryosterman/archive/2004/04/23/118979.aspx">http://blogs.msdn.com/larryosterman/archive/2004/04/23/118979.aspx</A>
+
+[3] <A HREF="http://blogs.msdn.com/oldnewthing/archive/2004/01/28/63880.aspx">http://blogs.msdn.com/oldnewthing/archive/2004/01/28/63880.aspx</A>
+
+[4] <A HREF="http://blogs.msdn.com/oleglv/archive/2003/12/12/43069.aspx">http://blogs.msdn.com/oleglv/archive/2003/12/12/43069.aspx</A>
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000301.html">RES: [Winpcap-users] Mirroring and winpcap
+</A></li>
+	<LI>Next message: <A HREF="000302.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#297">[ date ]</a>
+              <a href="thread.html#297">[ thread ]</a>
+              <a href="subject.html#297">[ subject ]</a>
+              <a href="author.html#297">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

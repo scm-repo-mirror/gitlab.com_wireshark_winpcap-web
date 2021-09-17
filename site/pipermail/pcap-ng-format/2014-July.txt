@@ -1,0 +1,2424 @@
+From guy at alum.mit.edu  Fri Jul  4 23:12:06 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 4 Jul 2014 16:12:06 -0700
+Subject: [pcap-ng-format] Plans to finalize pcap-ng 1.1 spec during July
+In-Reply-To: <55231226.20120704155422@flane.de>
+References: <CACyXjPyS0v58orZL4WHvfpCOc=uMvjpDPV9wAJSFUEzDeSPbrw@mail.gmail.com>
+ <55231226.20120704155422@flane.de>
+Message-ID: <D8B8CE5C-3B76-4F29-B8BE-525353E7FC85@alum.mit.edu>
+
+
+On Jul 4, 2012, at 6:54 AM, Jasper Bongertz <jasper.bongertz at flane.de> wrote:
+
+>> 1. Specify that the block total length must be a multiple of four.
+>> This allows simple minded parses to skip blocks they don't understand
+>> without having to do any work. This aspect is ambiguous, I believe, in
+>> the draft spec. It states that the contents of the block must be
+>> aligned to 32 bits but the wording for the block total length does not
+>> stipulate that, and there are example captures where the length is
+>> two-byte aligned.
+> 
+> This is one of the things where I think we might be able to add that without increasing the version since it should be the case anyway.
+
+The spec currently says nothing explicit about that, but
+
+	1) there are references to 32-bit alignment elsewhere in the spec
+
+and
+
+> I can't remember any block structure that would not be 32 bit aligned
+
+	2) all blocks we define, and the blocks defined for the Hone project:
+
+		https://github.com/HoneProject/Linux-Sensor/blob/master/hone-pcapng.txt
+
+	   have sizes that are multiples of 4 bytes (the spec uses "aligned to 32 bits" for variable-length fields in a number of places where it presumably means "*padded* to 32 bits", as all the stuff preceding the field is aligned on a 32-bit boundary).
+
+So I'd say we should
+
+	1) clarify that "aligned to 32 bits" means "padded to a multiple of 32 bits" (probably by restating it in that fashion)
+
+and
+
+	2) indicate that lengths MUST be a multiple of 4 bytes.
+
+I don't think this needs a version number change.
+
+If there are no objections, I'll update the draft-tuexen-opsawg-pcapng.xml document in the SVN repository to reflect that.  (I assume that's the version of the document on which we should be working; it has some updates beyond what are in PCAP-DumpFileFormat.xml.)
+
+From fulvio.risso at polito.it  Mon Jul  7 16:51:45 2014
+From: fulvio.risso at polito.it (Fulvio Risso)
+Date: Mon, 07 Jul 2014 18:51:45 +0200
+Subject: [pcap-ng-format] Plans to finalize pcap-ng 1.1 spec during July
+In-Reply-To: <D8B8CE5C-3B76-4F29-B8BE-525353E7FC85@alum.mit.edu>
+References: <CACyXjPyS0v58orZL4WHvfpCOc=uMvjpDPV9wAJSFUEzDeSPbrw@mail.gmail.com>
+ <55231226.20120704155422@flane.de>
+ <D8B8CE5C-3B76-4F29-B8BE-525353E7FC85@alum.mit.edu>
+Message-ID: <53BAD021.9020607@polito.it>
+
+Dear Guy, no objections from my side.
+Thank you very much,
+
+	fulvio
+
+
+On 05/07/2014 01:12, Guy Harris wrote:
+>
+> On Jul 4, 2012, at 6:54 AM, Jasper Bongertz <jasper.bongertz at flane.de> wrote:
+>
+>>> 1. Specify that the block total length must be a multiple of four.
+>>> This allows simple minded parses to skip blocks they don't understand
+>>> without having to do any work. This aspect is ambiguous, I believe, in
+>>> the draft spec. It states that the contents of the block must be
+>>> aligned to 32 bits but the wording for the block total length does not
+>>> stipulate that, and there are example captures where the length is
+>>> two-byte aligned.
+>>
+>> This is one of the things where I think we might be able to add that without increasing the version since it should be the case anyway.
+>
+> The spec currently says nothing explicit about that, but
+>
+> 	1) there are references to 32-bit alignment elsewhere in the spec
+>
+> and
+>
+>> I can't remember any block structure that would not be 32 bit aligned
+>
+> 	2) all blocks we define, and the blocks defined for the Hone project:
+>
+> 		https://github.com/HoneProject/Linux-Sensor/blob/master/hone-pcapng.txt
+>
+> 	   have sizes that are multiples of 4 bytes (the spec uses "aligned to 32 bits" for variable-length fields in a number of places where it presumably means "*padded* to 32 bits", as all the stuff preceding the field is aligned on a 32-bit boundary).
+>
+> So I'd say we should
+>
+> 	1) clarify that "aligned to 32 bits" means "padded to a multiple of 32 bits" (probably by restating it in that fashion)
+>
+> and
+>
+> 	2) indicate that lengths MUST be a multiple of 4 bytes.
+>
+> I don't think this needs a version number change.
+>
+> If there are no objections, I'll update the draft-tuexen-opsawg-pcapng.xml document in the SVN repository to reflect that.  (I assume that's the version of the document on which we should be working; it has some updates beyond what are in PCAP-DumpFileFormat.xml.)
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+
+From guy at alum.mit.edu  Thu Jul 17 18:30:49 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 17 Jul 2014 11:30:49 -0700
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+Message-ID: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+
+If you have a pcap-ng file with a section with a given endianness, and a program that reads a pcap-ng file, processes it in some fashion, and writes out a new file, what should that program do with blocks that it doesn't understand?
+
+If a block contains integral or floating-point values more than one byte long, those values should be written out in the byte order indicated by the SHB for the section containing the block.
+
+If the program in question does not understand that block, it must, when writing the new file, either not write that block, or must write it out unmodified.
+
+The latter choice would require that it write the file section containing the block in the same byte order as the byte order of the same section in the file that it reads - *NOT* the byte order of the host running the program.
+
+I.e., whilst the code that initially creates the contents of a pcap-ng file should write that file's sections out in its own byte order, code that creates a pcap-ng file based on the contents of an existing file should perhaps write that file's sections out in the same byte order as in the existing file.
+
+Unfortunately, that won't work if the code is processing *more than one* file and blocks that would go into the same section in the output file come from sections with different byte orders.
+
+Perhaps the rule should be "if you don't understand it, don't write it", with a *possible* exception that, if it was in your byte order when you read it, you can write it out in a section with the same byte order.
+
+From guy at alum.mit.edu  Thu Jul 17 19:57:59 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 17 Jul 2014 12:57:59 -0700
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+Message-ID: <14696C2E-ABF0-4E7D-BDE1-83942C35537F@alum.mit.edu>
+
+
+On Jul 17, 2014, at 11:30 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> Perhaps the rule should be "if you don't understand it, don't write it", with a *possible* exception that, if it was in your byte order when you read it, you can write it out in a section with the same byte order.
+
+This applies not only to *blocks* you don't understand, but to *options* you don't understand.
+
+Note also that, when merging pcap-ng files, copying blocks or options you don't understand might produce an incorrect file; if, for example, you have some new block type that, like an IDB, describes some item and gives that item an ordinal number, and you have some new option for packet blocks that refers to blocks of that type by the block's ordinal number, merging files will require assigning new ordinal numbers to those blocks.
+
+This strongly suggests that the exception above should not be allowed, and if code doesn't understand a block or option, it should not write that block or option out when writing out a file.
+
+
+From tuexen at wireshark.org  Sat Jul 19 22:00:37 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sat, 19 Jul 2014 18:00:37 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+Message-ID: <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+
+On 17 Jul 2014, at 14:30, Guy Harris <guy at alum.mit.edu> wrote:
+
+> If you have a pcap-ng file with a section with a given endianness, and a program that reads a pcap-ng file, processes it in some fashion, and writes out a new file, what should that program do with blocks that it doesn't understand?
+This is an interesting question... What about using some bits in the block type to indicate
+what should be done. Basically one bit could mean:
+* stop processing of the file or continue when reading
+Another one could mean:
+* drop when writing or just copy it out.
+
+This could also apply to options...
+
+Best regards
+Michael
+> 
+> If a block contains integral or floating-point values more than one byte long, those values should be written out in the byte order indicated by the SHB for the section containing the block.
+> 
+> If the program in question does not understand that block, it must, when writing the new file, either not write that block, or must write it out unmodified.
+> 
+> The latter choice would require that it write the file section containing the block in the same byte order as the byte order of the same section in the file that it reads - *NOT* the byte order of the host running the program.
+> 
+> I.e., whilst the code that initially creates the contents of a pcap-ng file should write that file's sections out in its own byte order, code that creates a pcap-ng file based on the contents of an existing file should perhaps write that file's sections out in the same byte order as in the existing file.
+> 
+> Unfortunately, that won't work if the code is processing *more than one* file and blocks that would go into the same section in the output file come from sections with different byte orders.
+> 
+> Perhaps the rule should be "if you don't understand it, don't write it", with a *possible* exception that, if it was in your byte order when you read it, you can write it out in a section with the same byte order.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From tuexen at wireshark.org  Sat Jul 19 22:03:26 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sat, 19 Jul 2014 18:03:26 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <14696C2E-ABF0-4E7D-BDE1-83942C35537F@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <14696C2E-ABF0-4E7D-BDE1-83942C35537F@alum.mit.edu>
+Message-ID: <093F6DAC-6EB8-4D20-AE4C-400426B20C25@wireshark.org>
+
+On 17 Jul 2014, at 15:57, Guy Harris <guy at alum.mit.edu> wrote:
+
+> 
+> On Jul 17, 2014, at 11:30 AM, Guy Harris <guy at alum.mit.edu> wrote:
+> 
+>> Perhaps the rule should be "if you don't understand it, don't write it", with a *possible* exception that, if it was in your byte order when you read it, you can write it out in a section with the same byte order.
+> 
+> This applies not only to *blocks* you don't understand, but to *options* you don't understand.
+See my message sent a minute ago...
+
+Best regards
+Michael
+> 
+> Note also that, when merging pcap-ng files, copying blocks or options you don't understand might produce an incorrect file; if, for example, you have some new block type that, like an IDB, describes some item and gives that item an ordinal number, and you have some new option for packet blocks that refers to blocks of that type by the block's ordinal number, merging files will require assigning new ordinal numbers to those blocks.
+> 
+> This strongly suggests that the exception above should not be allowed, and if code doesn't understand a block or option, it should not write that block or option out when writing out a file.
+> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From mcr at sandelman.ca  Sat Jul 19 22:55:45 2014
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Sat, 19 Jul 2014 18:55:45 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+Message-ID: <6211.1405810545@sandelman.ca>
+
+
+Michael Tuexen <tuexen at wireshark.org> wrote:
+    >> If you have a pcap-ng file with a section with a given endianness, and
+    >> a program that reads a pcap-ng file, processes it in some fashion, and
+    >> writes out a new file, what should that program do with blocks that it
+    >> doesn't understand?
+
+    > This is an interesting question... What about using some bits in the
+    > block type to indicate what should be done. Basically one bit could
+    > mean: * stop processing of the file or continue when reading Another
+    > one could mean: * drop when writing or just copy it out.
+
+Yes, have a critical bit in the option space.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+
+From guy at alum.mit.edu  Sat Jul 19 22:58:50 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 19 Jul 2014 15:58:50 -0700
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+Message-ID: <FFDC2549-2957-410A-82A3-A0C6F5F5520B@alum.mit.edu>
+
+
+On Jul 19, 2014, at 3:00 PM, Michael Tuexen <tuexen at wireshark.org> wrote:
+
+> On 17 Jul 2014, at 14:30, Guy Harris <guy at alum.mit.edu> wrote:
+> 
+>> If you have a pcap-ng file with a section with a given endianness, and a program that reads a pcap-ng file, processes it in some fashion, and writes out a new file, what should that program do with blocks that it doesn't understand?
+> This is an interesting question... What about using some bits in the block type to indicate
+> what should be done. Basically one bit could mean:
+> * stop processing of the file or continue when reading
+> Another one could mean:
+> * drop when writing or just copy it out.
+> 
+> This could also apply to options...
+
+I.e., divide blocks and options into categories, and encode the category in the block type/option code?
+
+I'm not sure why we'd have a "stop processing of the file or continue when reading" bit.  I think the intent behind pcap-ng's extensibility is that unknown block types and options can always be ignored - information might be lost, but it wouldn't make it impossible to process the other blocks in the file; even if, for example, the information provided by a block or option is necessary to properly dissect packets, that information could potentially be supplied out-of-band, or the program reading the file could just stop dissecting and just show raw packet data at a point where it doesn't have enough information to continue.
+
+From guy at alum.mit.edu  Sat Jul 19 23:08:28 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 19 Jul 2014 16:08:28 -0700
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <6211.1405810545@sandelman.ca>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+ <6211.1405810545@sandelman.ca>
+Message-ID: <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+
+
+On Jul 19, 2014, at 3:55 PM, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> Michael Tuexen <tuexen at wireshark.org> wrote:
+>>> If you have a pcap-ng file with a section with a given endianness, and
+>>> a program that reads a pcap-ng file, processes it in some fashion, and
+>>> writes out a new file, what should that program do with blocks that it
+>>> doesn't understand?
+> 
+>> This is an interesting question... What about using some bits in the
+>> block type to indicate what should be done. Basically one bit could
+>> mean: * stop processing of the file or continue when reading Another
+>> one could mean: * drop when writing or just copy it out.
+> 
+> Yes, have a critical bit in the option space.
+
+By "critical bit" do you mean "if you can't understand this block, you can't understand the file", so that if you're reading the file and see a block with that bit set, you have to stop processing the file"?  An IDB would be such a block, as you can't interpret packet blocks without knowing the link-layer header type for the interface for the packet, and one might consider packet blocks to be critical, too, as there's not much to analyzer if you can't read a packet block. :-)
+
+Ideally, we wouldn't introduce those, as that'd mean there'd be pcap-ng files that no old software could read, even with a loss of information.
+
+In some sense, adding such a block would mean you've bumped the minor version number; however, using the minor version number in that fashion means you'd want to set the minor version number based on whether you're going to write out a block of that type or not, which might require going back and fixing the version number afterwards if you can't determine that ahead of time - and a program that can write to a pipe can't go back and fix the version number afterwards.
+
+So if we think there could be blocks of that sort, that'd be a reason for that bit.
+
+From tuexen at wireshark.org  Sat Jul 19 23:10:14 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sat, 19 Jul 2014 19:10:14 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <FFDC2549-2957-410A-82A3-A0C6F5F5520B@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+ <FFDC2549-2957-410A-82A3-A0C6F5F5520B@alum.mit.edu>
+Message-ID: <5D36E2F4-5267-4821-B2EB-7990DB771970@wireshark.org>
+
+On 19 Jul 2014, at 18:58, Guy Harris <guy at alum.mit.edu> wrote:
+
+> 
+> On Jul 19, 2014, at 3:00 PM, Michael Tuexen <tuexen at wireshark.org> wrote:
+> 
+>> On 17 Jul 2014, at 14:30, Guy Harris <guy at alum.mit.edu> wrote:
+>> 
+>>> If you have a pcap-ng file with a section with a given endianness, and a program that reads a pcap-ng file, processes it in some fashion, and writes out a new file, what should that program do with blocks that it doesn't understand?
+>> This is an interesting question... What about using some bits in the block type to indicate
+>> what should be done. Basically one bit could mean:
+>> * stop processing of the file or continue when reading
+>> Another one could mean:
+>> * drop when writing or just copy it out.
+>> 
+>> This could also apply to options...
+> 
+> I.e., divide blocks and options into categories, and encode the category in the block type/option code?
+> 
+> I'm not sure why we'd have a "stop processing of the file or continue when reading" bit.  I think the intent behind pcap-ng's extensibility is that unknown block types and options can always be ignored - information might be lost, but it wouldn't make it impossible to process the other blocks in the file; even if, for example, the information provided by a block or option is necessary to properly dissect packets, that information could potentially be supplied out-of-band, or the program reading the file could just stop dissecting and just show raw packet data at a point where it doesn't have enough information to continue.
+OK. Makes sense.
+
+Best regards
+Michael
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From tuexen at wireshark.org  Sat Jul 19 23:12:13 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sat, 19 Jul 2014 19:12:13 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+ <6211.1405810545@sandelman.ca>
+ <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+Message-ID: <23AF9C45-A1BE-447C-A267-BC241E525D0C@wireshark.org>
+
+On 19 Jul 2014, at 19:08, Guy Harris <guy at alum.mit.edu> wrote:
+
+> 
+> On Jul 19, 2014, at 3:55 PM, Michael Richardson <mcr at sandelman.ca> wrote:
+> 
+>> Michael Tuexen <tuexen at wireshark.org> wrote:
+>>>> If you have a pcap-ng file with a section with a given endianness, and
+>>>> a program that reads a pcap-ng file, processes it in some fashion, and
+>>>> writes out a new file, what should that program do with blocks that it
+>>>> doesn't understand?
+>> 
+>>> This is an interesting question... What about using some bits in the
+>>> block type to indicate what should be done. Basically one bit could
+>>> mean: * stop processing of the file or continue when reading Another
+>>> one could mean: * drop when writing or just copy it out.
+>> 
+>> Yes, have a critical bit in the option space.
+> 
+> By "critical bit" do you mean "if you can't understand this block, you can't understand the file", so that if you're reading the file and see a block with that bit set, you have to stop processing the file"?  An IDB would be such a block, as you can't interpret packet blocks without knowing the link-layer header type for the interface for the packet, and one might consider packet blocks to be critical, too, as there's not much to analyzer if you can't read a packet block. :-)
+> 
+> Ideally, we wouldn't introduce those, as that'd mean there'd be pcap-ng files that no old software could read, even with a loss of information.
+So if we require "ignore if not known", then the only bit we need means, copy when writing vs.
+ignore when writing. This is something you know when specifying the option/block.
+
+Best regards
+Michael
+> 
+> In some sense, adding such a block would mean you've bumped the minor version number; however, using the minor version number in that fashion means you'd want to set the minor version number based on whether you're going to write out a block of that type or not, which might require going back and fixing the version number afterwards if you can't determine that ahead of time - and a program that can write to a pipe can't go back and fix the version number afterwards.
+> 
+> So if we think there could be blocks of that sort, that'd be a reason for that bit.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From mcr at sandelman.ca  Sun Jul 20 00:06:55 2014
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Sat, 19 Jul 2014 20:06:55 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+ <6211.1405810545@sandelman.ca>
+ <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+Message-ID: <21179.1405814815@sandelman.ca>
+
+
+Guy Harris <guy at alum.mit.edu> wrote:
+    >>> This is an interesting question... What about using some bits in the
+    >>> block type to indicate what should be done. Basically one bit could
+    >>> mean: * stop processing of the file or continue when reading Another
+    >>> one could mean: * drop when writing or just copy it out.
+    >>
+    >> Yes, have a critical bit in the option space.
+
+    > By "critical bit" do you mean "if you can't understand this block, you
+    > can't understand the file", so that if you're reading the file and see
+    > a block with that bit set, you have to stop processing the file"?
+
+Yes.  It would be set rarely, but it provides the right out to the conundrum
+of wanting to both be general, and also not to fail.
+
+    > An
+    > IDB would be such a block, as you can't interpret packet blocks without
+    > knowing the link-layer header type for the interface for the packet,
+    > and one might consider packet blocks to be critical, too, as there's
+    > not much to analyzer if you can't read a packet block. :-)
+
+It could even be that there are multiple kinds of critical bit; if you are a
+tool that doesn't care about the link-layer header, because actually you are
+just slicing and dicing ("cat", "sort", etc.) the file, not interpreting the
+contents.
+
+    > Ideally, we wouldn't introduce those, as that'd mean there'd be pcap-ng
+    > files that no old software could read, even with a loss of information.
+
+Of course, there might be a --ignore-critical option.
+
+    > In some sense, adding such a block would mean you've bumped the minor
+    > version number; however, using the minor version number in that fashion
+    > means you'd want to set the minor version number based on whether
+    > you're going to write out a block of that type or not, which might
+    > require going back and fixing the version number afterwards if you
+    > can't determine that ahead of time - and a program that can write to a
+    > pipe can't go back and fix the version number afterwards.
+
+Agreed.   I don't know how often the we would not know ahead of
+time.  Certainly in the case of the capture side, we know what the link layer
+blocks need to be.
+In the case of merging files such as using literal /bin/cat, we might not know.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+From mcr at sandelman.ca  Sun Jul 20 00:07:58 2014
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Sat, 19 Jul 2014 20:07:58 -0400
+Subject: [pcap-ng-format] Reading and writing blocks you don't understand
+In-Reply-To: <23AF9C45-A1BE-447C-A267-BC241E525D0C@wireshark.org>
+References: <0751A56A-DCAF-49DB-8CB6-3CDE4B73F95A@alum.mit.edu>
+ <DDAF7CD9-8244-4D43-9086-29F16E224A60@wireshark.org>
+ <6211.1405810545@sandelman.ca>
+ <B914C0BD-3C6F-46EE-9E9F-808332A063CD@alum.mit.edu>
+ <23AF9C45-A1BE-447C-A267-BC241E525D0C@wireshark.org>
+Message-ID: <21433.1405814878@sandelman.ca>
+
+
+Michael Tuexen <tuexen at wireshark.org> wrote:
+    >>> Yes, have a critical bit in the option space.
+    >>
+    >> By "critical bit" do you mean "if you can't understand this block, you
+    >> can't understand the file", so that if you're reading the file and see
+    >> a block with that bit set, you have to stop processing the file"?  An
+    >> IDB would be such a block, as you can't interpret packet blocks
+    >> without knowing the link-layer header type for the interface for the
+    >> packet, and one might consider packet blocks to be critical, too, as
+    >> there's not much to analyzer if you can't read a packet block. :-)
+
+    >> Ideally, we wouldn't introduce those, as that'd mean there'd be
+    >> pcap-ng files that no old software could read, even with a loss of
+    >> information.
+
+    > So if we require "ignore if not known", then the only bit we need
+    > means, copy when writing vs.  ignore when writing. This is something
+    > you know when specifying the option/block.
+
+Yes, that's my point.
+We would know when assigning the option # if the info is critical.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+From mcr at sandelman.ca  Wed Jul 23 17:16:33 2014
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Wed, 23 Jul 2014 13:16:33 -0400
+Subject: [pcap-ng-format] opsarea presentation?
+Message-ID: <3410.1406135793@sandelman.ca>
+
+
+So, was pcap-ng well receives by opsarea WG this morning?
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+
+
+From tuexen at wireshark.org  Wed Jul 23 17:21:45 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Wed, 23 Jul 2014 13:21:45 -0400
+Subject: [pcap-ng-format] opsarea presentation?
+In-Reply-To: <3410.1406135793@sandelman.ca>
+References: <3410.1406135793@sandelman.ca>
+Message-ID: <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+
+On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> 
+> So, was pcap-ng well receives by opsarea WG this morning?
+There were a couple of people willing to review and contribute.
+I also got or will get contacts within Apple, Google, Microsoft
+and hopefully others. The WG chairs will talk to the AD if it
+is OK to work on that within the OPSAWG. I guess we mostly need
+concrete names of people who are willing to (and actually will)
+contribute and review. And then move the discussion to the WG
+mailing list.
+
+Best regards
+Michael
+> 
+> --
+> ]               Never tell me the odds!                 | ipv6 mesh networks [
+> ]   Michael Richardson, Sandelman Software Works        | network architect  [
+> ]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+> 
+> 
+> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From mcr at sandelman.ca  Wed Jul 23 19:58:49 2014
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Wed, 23 Jul 2014 15:58:49 -0400
+Subject: [pcap-ng-format]  opsarea presentation?
+Message-ID: <5229.1406145529@sandelman.ca>
+
+
+{resending, because my address book was confused}
+
+So, was pcap-ng well receives by opsarea WG this morning?
+
+and the reply was:
+
+Michael Tuexen <Michael.Tuexen at lurchi.franken.de> said:
+>There were a couple of people willing to review and contribute.
+>I also got or will get contacts within Apple, Google, Microsoft
+>and hopefully others. The WG chairs will talk to the AD if it
+>is OK to work on that within the OPSAWG. I guess we mostly need
+>concrete names of people who are willing to (and actually will)
+>contribute and review. And then move the discussion to the WG
+>mailing list.
+>
+>Best regards
+>Michael
+
+From marc at petit-huguenin.org  Sun Jul 27 12:35:14 2014
+From: marc at petit-huguenin.org (Marc Petit-Huguenin)
+Date: Sun, 27 Jul 2014 06:35:14 -0600
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+Message-ID: <53D4F202.2000801@petit-huguenin.org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+> 
+>> 
+>> So, was pcap-ng well receives by opsarea WG this morning?
+> There were a couple of people willing to review and contribute. I also got
+> or will get contacts within Apple, Google, Microsoft and hopefully others.
+> The WG chairs will talk to the AD if it is OK to work on that within the
+> OPSAWG. I guess we mostly need concrete names of people who are willing to
+> (and actually will) contribute and review. And then move the discussion to
+> the WG mailing list.
+> 
+
+I was one of the persons who volunteered on reviewing this draft.
+
+One issue I found in the pcapng format is that it is not possible to add a
+comment (which is generic to all block formats) in an unknown block because
+there is no way to know where the options starts without knowing the size of
+the content of a block.  A related problem is that it is not possible to
+allocate new generic options, as all specific options starts at codepoint 2.
+
+Thanks.
+
+- -- 
+Marc Petit-Huguenin
+Email: marc at petit-huguenin.org
+Blog: http://blog.marc.petit-huguenin.org
+Profile: http://www.linkedin.com/in/petithug
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1
+
+iQIcBAEBCAAGBQJT1PIBAAoJECnERZXWan7E+zwP/ipE+HIPkvsE/WBgr2i7zGcW
+0l0h2EZz7R5X4u9YRpHmJEeJQhoLm42HYYttmaFLat/yH7bW15/rIjipNvjXY6hf
+CJ38tDmbPx7kBqf4L3G1J0aqlZsUrV0IIL8sSWLmFGLdcI0L94Ju0zXiHLiDU2bz
+bHZokhMGJhTyxGfv6LkfX9P2/UPFrW5r5cpgPpEAsRqN0nbolX1+5OdvHw3OY7Os
+O+Frv1pxfz/a0rOu3eByth3/JURT3q2bNwsm+OJIkzdlBnbMbEPfJeQhAFOEGp9G
+h4LJueK++hr/6lC65M/VxksUSwqtXCZn++2Jf5zMZEdMUfck7xMD573EKYGPbF7R
+A3Ldijg26C8nZDK3dcjPgxlvUx84qoY448BY48PizvEcvnaCZN2G92YQmyXMddsy
+lDqmyqQ+dDVPMtJcy0areb79nimLVmN6dTI5RkbUnWXTqJozut09p1wNF5McWHOJ
+2CPDutlf1MCvCnnAdRYxdZflhAqgi4KMPuE+SjYjwYU3g9JeKdRWsu5qTNnIJqBi
+6NmYNYlnqvonaFh0vLgzyS2ZzvF8cxVgnwV8M/bz7N/XBRH8OgmcNyn77OVfRf0c
+4VynqLsXI7PxmnXbV7ZnkNFQJq6CdOboOOBOCHMiKLQrUWAuP3/uEcB90JqiRax5
+x/XqnuHOUX3zRMjU3RYE
+=nnvL
+-----END PGP SIGNATURE-----
+
+From jasper at packet-foo.com  Sun Jul 27 16:38:32 2014
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Sun, 27 Jul 2014 18:38:32 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <53D4F202.2000801@petit-huguenin.org>
+References: <3410.1406135793@sandelman.ca> 
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+Message-ID: <1888641841.20140727183832@packet-foo.com>
+
+Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+
+> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>> 
+>>> 
+>>> So, was pcap-ng well receives by opsarea WG this morning?
+>> There were a couple of people willing to review and contribute. I also got
+>> or will get contacts within Apple, Google, Microsoft and hopefully others.
+>> The WG chairs will talk to the AD if it is OK to work on that within the
+>> OPSAWG. I guess we mostly need concrete names of people who are willing to
+>> (and actually will) contribute and review. And then move the discussion to
+>> the WG mailing list.
+>> 
+
+> I was one of the persons who volunteered on reviewing this draft.
+
+> One issue I found in the pcapng format is that it is not possible to add a
+> comment (which is generic to all block formats) in an unknown block because
+> there is no way to know where the options starts without knowing the size of
+> the content of a block.  A related problem is that it is not possible to
+> allocate new generic options, as all specific options starts at codepoint 2.
+
+Good  points, thanks for reviewing!
+
+My point of view would be that there should not be any "unknown block"
+types, meaning that if you want to add a new block type to PCAPng you
+need to officially specify it. Also, any program reading the file
+would probably not care if an unknown block type contains a comment,
+as it cannot read the block anyway. So just being able to pull a
+comment from an otherwise unreadable block is not that important I think
+(but  I  can  see  the  point of wanting to be able to). To be able to
+allow  reading generic comments for otherwise unknown blocks we'd need
+to add a start-of-options offset indicator I guess.
+
+Regarding the ability to add generic options - there's two ways to
+deal with this I can think of in a heartbeat:
+
+1. renumber specific option IDs to leave some room between generic and
+specific options (which would require code changes for all existing
+implementations)
+
+2. make all further options non generic, even if they are useful for
+all block types - which would mean that all block types have them
+specified as if unique for that block. I can't think of any right now,
+but that doesn't mean that there could be some.
+
+Cheers,
+Jasper
+
+-- 
+Best regards,
+ Jasper                            mailto:jasper at packet-foo.com
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3708 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20140727/9d2cb43e/attachment.bin>
+
+From tuexen at wireshark.org  Sun Jul 27 17:12:26 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sun, 27 Jul 2014 19:12:26 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <1888641841.20140727183832@packet-foo.com>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com>
+Message-ID: <D88D639D-1FA1-4A54-ADD1-B93DD8C7669C@wireshark.org>
+
+On 27 Jul 2014, at 18:38, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+> 
+>> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>>> 
+>>>> 
+>>>> So, was pcap-ng well receives by opsarea WG this morning?
+>>> There were a couple of people willing to review and contribute. I also got
+>>> or will get contacts within Apple, Google, Microsoft and hopefully others.
+>>> The WG chairs will talk to the AD if it is OK to work on that within the
+>>> OPSAWG. I guess we mostly need concrete names of people who are willing to
+>>> (and actually will) contribute and review. And then move the discussion to
+>>> the WG mailing list.
+>>> 
+> 
+>> I was one of the persons who volunteered on reviewing this draft.
+> 
+>> One issue I found in the pcapng format is that it is not possible to add a
+>> comment (which is generic to all block formats) in an unknown block because
+>> there is no way to know where the options starts without knowing the size of
+>> the content of a block.  A related problem is that it is not possible to
+>> allocate new generic options, as all specific options starts at codepoint 2.
+> 
+> Good  points, thanks for reviewing!
+> 
+> My point of view would be that there should not be any "unknown block"
+> types, meaning that if you want to add a new block type to PCAPng you
+> need to officially specify it. Also, any program reading the file
+> would probably not care if an unknown block type contains a comment,
+> as it cannot read the block anyway. So just being able to pull a
+> comment from an otherwise unreadable block is not that important I think
+> (but  I  can  see  the  point of wanting to be able to). To be able to
+> allow  reading generic comments for otherwise unknown blocks we'd need
+> to add a start-of-options offset indicator I guess.
+I agree with Jasper: It is important to be able to skip unknown blocks.
+However, what is the value of being able to parse options of something
+you don't understand.
+> 
+> Regarding the ability to add generic options - there's two ways to
+> deal with this I can think of in a heartbeat:
+> 
+> 1. renumber specific option IDs to leave some room between generic and
+> specific options (which would require code changes for all existing
+> implementations)
+> 
+> 2. make all further options non generic, even if they are useful for
+> all block types - which would mean that all block types have them
+> specified as if unique for that block. I can't think of any right now,
+> but that doesn't mean that there could be some.
+I looked at option numbers. I see two options which makes sense to me:
+1. Have a pool of generic options (maybe just use the upper bit to be 0 or 1)
+  and for each block type a separate pool.
+2. Have only one pool of option numbers shared between all block types.
+Since we have 64K options, I think we could use option 2.
+
+We could also use new block types to avoid incompatibilities and possibly a
+new version numbers.
+
+I think Michael also had a suggestion to change the version number...
+
+Best regards
+Michael
+> 
+> Cheers,
+> Jasper
+> 
+> -- 
+> Best regards,
+> Jasper                            mailto:jasper at packet-foo.com
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+
+From marc at petit-huguenin.org  Sun Jul 27 17:39:12 2014
+From: marc at petit-huguenin.org (Marc Petit-Huguenin)
+Date: Sun, 27 Jul 2014 11:39:12 -0600
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+ presentation?]
+In-Reply-To: <1888641841.20140727183832@packet-foo.com>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com>
+Message-ID: <53D53940.4040103@petit-huguenin.org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+On 07/27/2014 10:38 AM, Jasper Bongertz wrote:
+> Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+> 
+>> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>>> 
+>>>> 
+>>>> So, was pcap-ng well receives by opsarea WG this morning?
+>>> There were a couple of people willing to review and contribute. I also
+>>>  got or will get contacts within Apple, Google, Microsoft and hopefully
+>>>  others. The WG chairs will talk to the AD if it is OK to work on that
+>>>  within the OPSAWG. I guess we mostly need concrete names of people who
+>>>  are willing to (and actually will) contribute and review. And then 
+>>> move the discussion to the WG mailing list.
+>>> 
+> 
+>> I was one of the persons who volunteered on reviewing this draft.
+> 
+>> One issue I found in the pcapng format is that it is not possible to add
+>>  a comment (which is generic to all block formats) in an unknown block 
+>> because there is no way to know where the options starts without knowing
+>>  the size of the content of a block.  A related problem is that it is not
+>>  possible to allocate new generic options, as all specific options starts
+>>  at codepoint 2.
+> 
+> Good  points, thanks for reviewing!
+> 
+> My point of view would be that there should not be any "unknown block" 
+> types, meaning that if you want to add a new block type to PCAPng you need
+>  to officially specify it.
+
+I am already using new blocks (with bit 31 set to 1) in my application, and
+have no plan to specify them. It would still be great to be able to annotate
+them with comments in an application that does not support my extensions.
+
+If you want to go that way, you will need to either remove the possibility to
+use private blocks types, or remove the possibility to write generic options
+in private blocks.
+
+> Also, any program reading the file would probably not care if an unknown 
+> block type contains a comment, as it cannot read the block anyway. So just
+>  being able to pull a comment from an otherwise unreadable block is not 
+> that important I think (but  I  can  see  the  point of wanting to be able 
+> to). To be able to allow  reading generic comments for otherwise unknown 
+> blocks we'd need to add a start-of-options offset indicator I guess.
+
+Here's the type of comments that I would like to be able to write:
+
+"I do not know what this block contains, but it seems to disclose private
+information"
+
+"TODO: try to track what application is writing this block"
+
+> 
+> Regarding the ability to add generic options - there's two ways to deal 
+> with this I can think of in a heartbeat:
+> 
+> 1. renumber specific option IDs to leave some room between generic and 
+> specific options (which would require code changes for all existing 
+> implementations)
+
+That would require a new pcapng version.
+
+> 
+> 2. make all further options non generic, even if they are useful for all 
+> block types - which would mean that all block types have them specified as
+>  if unique for that block. I can't think of any right now, but that doesn't
+>  mean that there could be some.
+
+I have a need for an options that is generic in my application (generic here
+means that the content of the block does not matter to the content of the
+option, like for the comment option). It probably does not matter yet because
+I allocated it in the private range (MSB set) but that means that I cannot
+request a generic one.
+
+- -- 
+Marc Petit-Huguenin
+Email: marc at petit-huguenin.org
+Blog: http://blog.marc.petit-huguenin.org
+Profile: http://www.linkedin.com/in/petithug
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1
+
+iQIcBAEBCAAGBQJT1Tk/AAoJECnERZXWan7Emj0P/0iZVPKkgRblI2V6I/x30mT3
+7+eXL+wm4C42sgnQON9Vnu9wQP4N15I4BlUwH50vxKmZPpcrgNkmHTN99GSyvTXJ
+WZ9KsS3Ds0YMzqZPVEFMgRblJRz6+lAvPPXe3eNaepU1BE6NhSlPdYSOC1zJeKmf
+T8x5Sv0B4SJnTKAo3bomqF3Rftse7VGIBB7aXsgxG/GCqaYCaNbzrzCcIzpUNG0b
+l2I/3v+ZNlpQ/icdFhE/fu6eiKu96Am3iEf8ZYUYwE1g+CMet2IsmQjiZYPP53lr
+sj7NEI0QolMXtCKiW8FMWOk4y3U1W8W0R+ykfveC+oopYX8A+F6lLn7WlZW5xtym
+BSzeJe9N4hLtcISs9LWlU9DgU5QTKKS60wMSYc+H5t5UWAGYXgApQ8pwDwXyDxXF
+FIlFT/iPrBVkJwFJnxCEDBxMj/+yNWTlzWIpRqaHpZRlYO/QdQbtsOWRUvHbzYpH
+F5RwlOTyxL+xainl4gVr29W2gaE6n0T0fLG4KeiEl3sgkPk4A8A7VOXtuSMUoGBJ
+E4AD0xfv2WZNvFsXsFfY78pjIqO52DeSm+2qiPxqXYGDktd9BL86pjVTDFhxD2FL
+7nbvPYk1GRU2ujVbeYYDdY6PfmW+zQs3YGuWZuRaAV46WvgU1qK09FoPrutXa0Ic
+SZW39Ys6487MeVWRGWz9
+=wBq6
+-----END PGP SIGNATURE-----
+
+From tuexen at wireshark.org  Sun Jul 27 18:32:20 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Sun, 27 Jul 2014 20:32:20 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <53D53940.4040103@petit-huguenin.org>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com>
+ <53D53940.4040103@petit-huguenin.org>
+Message-ID: <082DE771-2EDD-4409-83F3-768581DB417B@wireshark.org>
+
+On 27 Jul 2014, at 19:39, Marc Petit-Huguenin <marc at petit-huguenin.org> wrote:
+
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA256
+> 
+> On 07/27/2014 10:38 AM, Jasper Bongertz wrote:
+>> Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+>> 
+>>> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>>>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>>>> 
+>>>>> 
+>>>>> So, was pcap-ng well receives by opsarea WG this morning?
+>>>> There were a couple of people willing to review and contribute. I also
+>>>> got or will get contacts within Apple, Google, Microsoft and hopefully
+>>>> others. The WG chairs will talk to the AD if it is OK to work on that
+>>>> within the OPSAWG. I guess we mostly need concrete names of people who
+>>>> are willing to (and actually will) contribute and review. And then 
+>>>> move the discussion to the WG mailing list.
+>>>> 
+>> 
+>>> I was one of the persons who volunteered on reviewing this draft.
+>> 
+>>> One issue I found in the pcapng format is that it is not possible to add
+>>> a comment (which is generic to all block formats) in an unknown block 
+>>> because there is no way to know where the options starts without knowing
+>>> the size of the content of a block.  A related problem is that it is not
+>>> possible to allocate new generic options, as all specific options starts
+>>> at codepoint 2.
+>> 
+>> Good  points, thanks for reviewing!
+>> 
+>> My point of view would be that there should not be any "unknown block" 
+>> types, meaning that if you want to add a new block type to PCAPng you need
+>> to officially specify it.
+> 
+> I am already using new blocks (with bit 31 set to 1) in my application, and
+> have no plan to specify them. It would still be great to be able to annotate
+> them with comments in an application that does not support my extensions.
+How would an application do that if it skipped it while reading the file?
+Hmm. Would it make sense to allow registering them with specifying them?
+Without this, several people can use the same block types for different
+purposes...
+> 
+> If you want to go that way, you will need to either remove the possibility to
+> use private blocks types, or remove the possibility to write generic options
+> in private blocks.
+Why can't you use a generic option type on the unknown block. The option is
+just skipped, being part of something which is not understood by the reader...
+> 
+>> Also, any program reading the file would probably not care if an unknown 
+>> block type contains a comment, as it cannot read the block anyway. So just
+>> being able to pull a comment from an otherwise unreadable block is not 
+>> that important I think (but  I  can  see  the  point of wanting to be able 
+>> to). To be able to allow  reading generic comments for otherwise unknown 
+>> blocks we'd need to add a start-of-options offset indicator I guess.
+> 
+> Here's the type of comments that I would like to be able to write:
+> 
+> "I do not know what this block contains, but it seems to disclose private
+> information"
+> 
+> "TODO: try to track what application is writing this block"
+This kind of option could be at the file level, as a comment in the SHB.
+This way it could be understood by all programs reading that file. And if
+the application writing this file is really good, it puts its name as
+an shb_userappl option in the SHB block. At least dumpcap does including
+its version.
+> 
+>> 
+>> Regarding the ability to add generic options - there's two ways to deal 
+>> with this I can think of in a heartbeat:
+>> 
+>> 1. renumber specific option IDs to leave some room between generic and 
+>> specific options (which would require code changes for all existing 
+>> implementations)
+> 
+> That would require a new pcapng version.
+> 
+>> 
+>> 2. make all further options non generic, even if they are useful for all 
+>> block types - which would mean that all block types have them specified as
+>> if unique for that block. I can't think of any right now, but that doesn't
+>> mean that there could be some.
+> 
+> I have a need for an options that is generic in my application (generic here
+> means that the content of the block does not matter to the content of the
+> option, like for the comment option). It probably does not matter yet because
+> I allocated it in the private range (MSB set) but that means that I cannot
+> request a generic one.
+I really don't like the idea of having only a limited fixed set of generic
+ones... We could use the range with the highest bits 01. This would require
+us to register new values for opt_endofopt and opt_comment, but we could move
+the opt values 0 and 1 in all individual registries. That would not break existing
+code and gives ranges for generic and specific options. We could do the same for
+the MSB 1.
+
+Best regards
+Michael
+> 
+> - -- 
+> Marc Petit-Huguenin
+> Email: marc at petit-huguenin.org
+> Blog: http://blog.marc.petit-huguenin.org
+> Profile: http://www.linkedin.com/in/petithug
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1
+> 
+> iQIcBAEBCAAGBQJT1Tk/AAoJECnERZXWan7Emj0P/0iZVPKkgRblI2V6I/x30mT3
+> 7+eXL+wm4C42sgnQON9Vnu9wQP4N15I4BlUwH50vxKmZPpcrgNkmHTN99GSyvTXJ
+> WZ9KsS3Ds0YMzqZPVEFMgRblJRz6+lAvPPXe3eNaepU1BE6NhSlPdYSOC1zJeKmf
+> T8x5Sv0B4SJnTKAo3bomqF3Rftse7VGIBB7aXsgxG/GCqaYCaNbzrzCcIzpUNG0b
+> l2I/3v+ZNlpQ/icdFhE/fu6eiKu96Am3iEf8ZYUYwE1g+CMet2IsmQjiZYPP53lr
+> sj7NEI0QolMXtCKiW8FMWOk4y3U1W8W0R+ykfveC+oopYX8A+F6lLn7WlZW5xtym
+> BSzeJe9N4hLtcISs9LWlU9DgU5QTKKS60wMSYc+H5t5UWAGYXgApQ8pwDwXyDxXF
+> FIlFT/iPrBVkJwFJnxCEDBxMj/+yNWTlzWIpRqaHpZRlYO/QdQbtsOWRUvHbzYpH
+> F5RwlOTyxL+xainl4gVr29W2gaE6n0T0fLG4KeiEl3sgkPk4A8A7VOXtuSMUoGBJ
+> E4AD0xfv2WZNvFsXsFfY78pjIqO52DeSm+2qiPxqXYGDktd9BL86pjVTDFhxD2FL
+> 7nbvPYk1GRU2ujVbeYYDdY6PfmW+zQs3YGuWZuRaAV46WvgU1qK09FoPrutXa0Ic
+> SZW39Ys6487MeVWRGWz9
+> =wBq6
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From fulvio.risso at polito.it  Mon Jul 28 08:08:52 2014
+From: fulvio.risso at polito.it (Fulvio Risso)
+Date: Mon, 28 Jul 2014 10:08:52 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+ presentation?]
+In-Reply-To: <1888641841.20140727183832@packet-foo.com>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com>
+Message-ID: <53D60514.30203@polito.it>
+
+
+
+On 27/07/2014 18:38, Jasper Bongertz wrote:
+> Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+>
+>> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>>>
+>>>>
+>>>> So, was pcap-ng well receives by opsarea WG this morning?
+>>> There were a couple of people willing to review and contribute. I also got
+>>> or will get contacts within Apple, Google, Microsoft and hopefully others.
+>>> The WG chairs will talk to the AD if it is OK to work on that within the
+>>> OPSAWG. I guess we mostly need concrete names of people who are willing to
+>>> (and actually will) contribute and review. And then move the discussion to
+>>> the WG mailing list.
+>>>
+>
+>> I was one of the persons who volunteered on reviewing this draft.
+>
+>> One issue I found in the pcapng format is that it is not possible to add a
+>> comment (which is generic to all block formats) in an unknown block because
+>> there is no way to know where the options starts without knowing the size of
+>> the content of a block.  A related problem is that it is not possible to
+>> allocate new generic options, as all specific options starts at codepoint 2.
+>
+> Good  points, thanks for reviewing!
+>
+> My point of view would be that there should not be any "unknown block"
+> types, meaning that if you want to add a new block type to PCAPng you
+> need to officially specify it.
+
+I would disagree.
+
+Unknown blocks are very important in order to allow people (companies) 
+to use and extend the pcap-ng for their own purposes, without having to 
+deal with all the "standardization" process (requiring a new block).
+
+Btw, if a company has to require a block for private use, it means that 
+people around would know that the company is doing something strange, 
+which raises curiosity in the competitors, which is not always perceived 
+as a good thing.
+
+This raises in fact another question: it may be useful, in unknown 
+blocks, to reserve some space for something like a company ID, more or 
+less the same way used to define the Ethertype in Ethernet LLC/SNAP (you 
+have to specify the company OUI, which gives you the meaning of the 
+ethertype field).
+For me, given that we have 32 bits for the block ID, we can reserve 24 
+for the company OUI, leaving 7 bits for custom-made fields (the last is 
+used to say that this is a private block).
+
+For the rest of the original message, I'm fine.
+
+	fulvio
+
+> Also, any program reading the file
+> would probably not care if an unknown block type contains a comment,
+> as it cannot read the block anyway. So just being able to pull a
+> comment from an otherwise unreadable block is not that important I think
+> (but  I  can  see  the  point of wanting to be able to). To be able to
+> allow  reading generic comments for otherwise unknown blocks we'd need
+> to add a start-of-options offset indicator I guess.
+>
+> Regarding the ability to add generic options - there's two ways to
+> deal with this I can think of in a heartbeat:
+>
+> 1. renumber specific option IDs to leave some room between generic and
+> specific options (which would require code changes for all existing
+> implementations)
+>
+> 2. make all further options non generic, even if they are useful for
+> all block types - which would mean that all block types have them
+> specified as if unique for that block. I can't think of any right now,
+> but that doesn't mean that there could be some.
+>
+> Cheers,
+> Jasper
+>
+>
+>
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+
+From tuexen at wireshark.org  Mon Jul 28 09:35:04 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Mon, 28 Jul 2014 11:35:04 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <53D60514.30203@polito.it>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+Message-ID: <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+
+On 28 Jul 2014, at 10:08, Fulvio Risso <fulvio.risso at polito.it> wrote:
+
+> 
+> 
+> On 27/07/2014 18:38, Jasper Bongertz wrote:
+>> Sunday, July 27, 2014, 2:35:14 PM, Marc Petit-Huguenin wrote:
+>> 
+>>> On 07/23/2014 11:21 AM, Michael Tuexen wrote:
+>>>> On 23 Jul 2014, at 13:16, Michael Richardson <mcr at sandelman.ca> wrote:
+>>>> 
+>>>>> 
+>>>>> So, was pcap-ng well receives by opsarea WG this morning?
+>>>> There were a couple of people willing to review and contribute. I also got
+>>>> or will get contacts within Apple, Google, Microsoft and hopefully others.
+>>>> The WG chairs will talk to the AD if it is OK to work on that within the
+>>>> OPSAWG. I guess we mostly need concrete names of people who are willing to
+>>>> (and actually will) contribute and review. And then move the discussion to
+>>>> the WG mailing list.
+>>>> 
+>> 
+>>> I was one of the persons who volunteered on reviewing this draft.
+>> 
+>>> One issue I found in the pcapng format is that it is not possible to add a
+>>> comment (which is generic to all block formats) in an unknown block because
+>>> there is no way to know where the options starts without knowing the size of
+>>> the content of a block.  A related problem is that it is not possible to
+>>> allocate new generic options, as all specific options starts at codepoint 2.
+>> 
+>> Good  points, thanks for reviewing!
+>> 
+>> My point of view would be that there should not be any "unknown block"
+>> types, meaning that if you want to add a new block type to PCAPng you
+>> need to officially specify it.
+> 
+> I would disagree.
+> 
+> Unknown blocks are very important in order to allow people (companies) to use and extend the pcap-ng for their own purposes, without having to deal with all the "standardization" process (requiring a new block).
+> 
+> Btw, if a company has to require a block for private use, it means that people around would know that the company is doing something strange, which raises curiosity in the competitors, which is not always perceived as a good thing.
+We are free to chose the process to get a block. We can have a private range or also allow
+to register on a first come, first server base without requiring any information.
+So if a company is not concerned about collisions, they can just use one of the private
+blocks, if it is, it just gets one from IANA. This is very simple and a matter of days normally.
+> 
+> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+That requires that the company has an OUI...
+
+Best regards
+Michael
+> 
+> For the rest of the original message, I'm fine.
+> 
+> 	fulvio
+> 
+>> Also, any program reading the file
+>> would probably not care if an unknown block type contains a comment,
+>> as it cannot read the block anyway. So just being able to pull a
+>> comment from an otherwise unreadable block is not that important I think
+>> (but  I  can  see  the  point of wanting to be able to). To be able to
+>> allow  reading generic comments for otherwise unknown blocks we'd need
+>> to add a start-of-options offset indicator I guess.
+>> 
+>> Regarding the ability to add generic options - there's two ways to
+>> deal with this I can think of in a heartbeat:
+>> 
+>> 1. renumber specific option IDs to leave some room between generic and
+>> specific options (which would require code changes for all existing
+>> implementations)
+>> 
+>> 2. make all further options non generic, even if they are useful for
+>> all block types - which would mean that all block types have them
+>> specified as if unique for that block. I can't think of any right now,
+>> but that doesn't mean that there could be some.
+>> 
+>> Cheers,
+>> Jasper
+>> 
+>> 
+>> 
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From guy at alum.mit.edu  Mon Jul 28 09:51:32 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 28 Jul 2014 02:51:32 -0700
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+Message-ID: <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+
+
+On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org> wrote:
+
+>> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+>> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+> 
+> That requires that the company has an OUI...
+
+And the organization might not be a company.
+
+And an OUI is cheap at, err, umm, 1/100 of the price:
+
+	http://standards.ieee.org/develop/regauth/oui/index.html
+
+"This product was previously referred to as an OUI (Organizationally Unique Identifier) and is still referred to as such in many standards. OUI is an IEEE Registration Authority (RA) specific term that is referred to in various standards and may be used to identify companies on the IEEE Public Listing. A MA-L assignment includes an OUI and the right to generate various extended identifiers based on that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+
+And a public MA-L costs USD 2500.  (And that's if you don't want to keep the assignment private; *that* costs an addition USD 2890 *per year*.)
+
+A "company ID", however, is only USD 625 (plus, if you want it kept private, USD 1015 per year):
+
+	http://standards.ieee.org/develop/regauth/cid/index.html
+
+They're not exactly heavily used:
+
+	http://standards.ieee.org/develop/regauth/cid/cid.txt
+
+From anders.broman at ericsson.com  Mon Jul 28 10:59:01 2014
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Mon, 28 Jul 2014 10:59:01 +0000
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re:
+	opsarea	presentation?]
+In-Reply-To: <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+Message-ID: <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+
+Hi,
+For Vendor specific blocks why not use http://www.iana.org/assignments/enterprise-numbers or our own registry or a name string/magic number
+Or allow more than one option by assigning different tags.
+
+Something like
+       0 -31
+0 | Block Type = TBD ( Private block type ID )   
+4 | Block total lenghth
+8 | Vendor ID Type TAG                                       /* OUI/enterprise Id/String/../ */
+12| Vendor ID Type TAG length
+16| Vendor data Length
+20| Vendor data (Opaque)
+X   | pcap-ng specified options
+X+m | Block total lenght
+
+Perhaps two vendor/private blocks one per file and one intermingled with packet blocks ?
+
+Just my 2 c
+Regards
+Anders
+-----Original Message-----
+From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: den 28 juli 2014 11:52
+To: Pcap-ng file format
+Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+
+
+On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org> wrote:
+
+>> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+>> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+> 
+> That requires that the company has an OUI...
+
+And the organization might not be a company.
+
+And an OUI is cheap at, err, umm, 1/100 of the price:
+
+	http://standards.ieee.org/develop/regauth/oui/index.html
+
+"This product was previously referred to as an OUI (Organizationally Unique Identifier) and is still referred to as such in many standards. OUI is an IEEE Registration Authority (RA) specific term that is referred to in various standards and may be used to identify companies on the IEEE Public Listing. A MA-L assignment includes an OUI and the right to generate various extended identifiers based on that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+
+And a public MA-L costs USD 2500.  (And that's if you don't want to keep the assignment private; *that* costs an addition USD 2890 *per year*.)
+
+A "company ID", however, is only USD 625 (plus, if you want it kept private, USD 1015 per year):
+
+	http://standards.ieee.org/develop/regauth/cid/index.html
+
+They're not exactly heavily used:
+
+	http://standards.ieee.org/develop/regauth/cid/cid.txt
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From anders.broman at ericsson.com  Mon Jul 28 11:00:57 2014
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Mon, 28 Jul 2014 11:00:57 +0000
+Subject: [pcap-ng-format] Comments for unknown blocks [was
+	Re:	opsarea	presentation?]
+In-Reply-To: <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+Message-ID: <43C5658BA3FB7B48A6F38EED0B6253F11A9AC814@ESESSMB105.ericsson.se>
+
+
+
+-----Original Message-----
+From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Anders Broman
+Sent: den 28 juli 2014 12:59
+To: Pcap-ng file format
+Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+
+Hi,
+For Vendor specific blocks why not use http://www.iana.org/assignments/enterprise-numbers or our own registry or a name string/magic number Or allow more than one option by assigning different tags.
+
+Something like
+       0 -31
+0 | Block Type = TBD ( Private block type ID )   
+4 | Block total lenghth
+8 | Vendor ID Type TAG                                       /* OUI/enterprise Id/String/../ */
+12| Vendor ID Type TAG length
+16| Vendor data Length
+20| Vendor data (Opaque)
+X   | pcap-ng specified options
+X+m | Block total lenght
+
+Perhaps two vendor/private blocks one per file and one intermingled with packet blocks ?
+
+Example Vendor data
+0 | Vendor Block Id
+4| ....
+The vendor can then assign as many sub block types as wanted.
+
+Just my 2 c
+Regards
+Anders
+-----Original Message-----
+From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: den 28 juli 2014 11:52
+To: Pcap-ng file format
+Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+
+
+On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org> wrote:
+
+>> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+>> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+> 
+> That requires that the company has an OUI...
+
+And the organization might not be a company.
+
+And an OUI is cheap at, err, umm, 1/100 of the price:
+
+	http://standards.ieee.org/develop/regauth/oui/index.html
+
+"This product was previously referred to as an OUI (Organizationally Unique Identifier) and is still referred to as such in many standards. OUI is an IEEE Registration Authority (RA) specific term that is referred to in various standards and may be used to identify companies on the IEEE Public Listing. A MA-L assignment includes an OUI and the right to generate various extended identifiers based on that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+
+And a public MA-L costs USD 2500.  (And that's if you don't want to keep the assignment private; *that* costs an addition USD 2890 *per year*.)
+
+A "company ID", however, is only USD 625 (plus, if you want it kept private, USD 1015 per year):
+
+	http://standards.ieee.org/develop/regauth/cid/index.html
+
+They're not exactly heavily used:
+
+	http://standards.ieee.org/develop/regauth/cid/cid.txt
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From fulvio.risso at polito.it  Mon Jul 28 14:08:57 2014
+From: fulvio.risso at polito.it (Fulvio Risso)
+Date: Mon, 28 Jul 2014 16:08:57 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+ presentation?]
+In-Reply-To: <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+Message-ID: <53D65979.5070607@polito.it>
+
+Answering to everybody with a single mail.
+
+1) to Michael:
+ > if a company is not concerned about collisions, they can just
+ > use one of the private blocks, if it is, it just gets one from IANA. 
+ > This is very simple and a matter of days normally.
+
+Completely agreed.
+
+
+2) To Guy:
+The OUI proposal was just to avoid that people have to ask a code to the 
+pcap-ng folks. As this group is currently run by volunteers, we cannot 
+be sure that somebody will still be here in 20 years from now. Relying 
+on an external (and hopefully, solid) organization makes me more 
+confident that the process can continue.
+However, I was not aware of the costs for getting an OUI, actually. 
+Perhaps those are a little bit too expensive.
+
+3) To Anders.
+The proposal to use the enterprise numbers of the IANA makes perfectly 
+sense to me. No idea about costs and/or obligations.
+Not sure I've understood your proposal for the bits splitting, though :-(
+
+	fulvio
+
+
+
+On 28/07/2014 12:59, Anders Broman wrote:
+> Hi,
+> For Vendor specific blocks why not use http://www.iana.org/assignments/enterprise-numbers or our own registry or a name string/magic number
+> Or allow more than one option by assigning different tags.
+>
+> Something like
+>         0 -31
+> 0 | Block Type = TBD ( Private block type ID )
+> 4 | Block total lenghth
+> 8 | Vendor ID Type TAG                                       /* OUI/enterprise Id/String/../ */
+> 12| Vendor ID Type TAG length
+> 16| Vendor data Length
+> 20| Vendor data (Opaque)
+> X   | pcap-ng specified options
+> X+m | Block total lenght
+>
+> Perhaps two vendor/private blocks one per file and one intermingled with packet blocks ?
+>
+> Just my 2 c
+> Regards
+> Anders
+> -----Original Message-----
+> From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris
+> Sent: den 28 juli 2014 11:52
+> To: Pcap-ng file format
+> Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+>
+>
+> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org> wrote:
+>
+>>> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+>>> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+>>
+>> That requires that the company has an OUI...
+>
+> And the organization might not be a company.
+>
+> And an OUI is cheap at, err, umm, 1/100 of the price:
+>
+> 	http://standards.ieee.org/develop/regauth/oui/index.html
+>
+> "This product was previously referred to as an OUI (Organizationally Unique Identifier) and is still referred to as such in many standards. OUI is an IEEE Registration Authority (RA) specific term that is referred to in various standards and may be used to identify companies on the IEEE Public Listing. A MA-L assignment includes an OUI and the right to generate various extended identifiers based on that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>
+> And a public MA-L costs USD 2500.  (And that's if you don't want to keep the assignment private; *that* costs an addition USD 2890 *per year*.)
+>
+> A "company ID", however, is only USD 625 (plus, if you want it kept private, USD 1015 per year):
+>
+> 	http://standards.ieee.org/develop/regauth/cid/index.html
+>
+> They're not exactly heavily used:
+>
+> 	http://standards.ieee.org/develop/regauth/cid/cid.txt
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+
+From marc at petit-huguenin.org  Mon Jul 28 19:09:23 2014
+From: marc at petit-huguenin.org (Marc Petit-Huguenin)
+Date: Mon, 28 Jul 2014 13:09:23 -0600
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+ presentation?]
+In-Reply-To: <53D65979.5070607@polito.it>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+ <53D65979.5070607@polito.it>
+Message-ID: <53D69FE3.8090108@petit-huguenin.org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+On 07/28/2014 08:08 AM, Fulvio Risso wrote:
+> Answering to everybody with a single mail.
+> 
+> 1) to Michael:
+>> if a company is not concerned about collisions, they can just use one of
+>> the private blocks, if it is, it just gets one from IANA. > This is
+> very simple and a matter of days normally.
+> 
+> Completely agreed.
+> 
+> 
+> 2) To Guy: The OUI proposal was just to avoid that people have to ask a
+> code to the pcap-ng folks. As this group is currently run by volunteers, we
+> cannot be sure that somebody will still be here in 20 years from now.
+> Relying on an external (and hopefully, solid) organization makes me more
+> confident that the process can continue. However, I was not aware of the
+> costs for getting an OUI, actually. Perhaps those are a little bit too
+> expensive.
+> 
+> 3) To Anders. The proposal to use the enterprise numbers of the IANA makes
+> perfectly sense to me. No idea about costs and/or obligations.
+
+I got an enterprise-number (40544), it's free and very easy to get.
+
+> Not sure I've understood your proposal for the bits splitting, though :-(
+> 
+> fulvio
+> 
+> 
+> 
+> On 28/07/2014 12:59, Anders Broman wrote:
+>> Hi, For Vendor specific blocks why not use 
+>> http://www.iana.org/assignments/enterprise-numbers or our own registry or
+>> a name string/magic number Or allow more than one option by assigning
+>> different tags.
+>> 
+>> Something like 0 -31 0 | Block Type = TBD ( Private block type ID ) 4 |
+>> Block total lenghth 8 | Vendor ID Type TAG
+>> /* OUI/enterprise Id/String/../ */ 12| Vendor ID Type TAG length 16|
+>> Vendor data Length 20| Vendor data (Opaque) X   | pcap-ng specified
+>> options X+m | Block total lenght
+>> 
+>> Perhaps two vendor/private blocks one per file and one intermingled with 
+>> packet blocks ?
+>> 
+>> Just my 2 c Regards Anders -----Original Message----- From:
+>> pcap-ng-format-bounces at winpcap.org 
+>> [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris Sent:
+>> den 28 juli 2014 11:52 To: Pcap-ng file format Subject: Re:
+>> [pcap-ng-format] Comments for unknown blocks [was Re: opsarea 
+>> presentation?]
+>> 
+>> 
+>> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org>
+>> wrote:
+>> 
+>>>> This raises in fact another question: it may be useful, in unknown
+>>>> blocks, to reserve some space for something like a company ID, more
+>>>> or less the same way used to define the Ethertype in Ethernet
+>>>> LLC/SNAP (you have to specify the company OUI, which gives you the
+>>>> meaning of the ethertype field). For me, given that we have 32 bits
+>>>> for the block ID, we can reserve 24 for the company OUI, leaving 7
+>>>> bits for custom-made fields (the last is used to say that this is a
+>>>> private block).
+>>> 
+>>> That requires that the company has an OUI...
+>> 
+>> And the organization might not be a company.
+>> 
+>> And an OUI is cheap at, err, umm, 1/100 of the price:
+>> 
+>> http://standards.ieee.org/develop/regauth/oui/index.html
+>> 
+>> "This product was previously referred to as an OUI (Organizationally
+>> Unique Identifier) and is still referred to as such in many standards.
+>> OUI is an IEEE Registration Authority (RA) specific term that is referred
+>> to in various standards and may be used to identify companies on the IEEE
+>> Public Listing. A MA-L assignment includes an OUI and the right to
+>> generate various extended identifiers based on that OUI. It is most often
+>> used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>> 
+>> And a public MA-L costs USD 2500.  (And that's if you don't want to keep
+>> the assignment private; *that* costs an addition USD 2890 *per year*.)
+>> 
+>> A "company ID", however, is only USD 625 (plus, if you want it kept
+>> private, USD 1015 per year):
+>> 
+>> http://standards.ieee.org/develop/regauth/cid/index.html
+>> 
+>> They're not exactly heavily used:
+>> 
+>> http://standards.ieee.org/develop/regauth/cid/cid.txt 
+>> _______________________________________________ pcap-ng-format mailing
+>> list pcap-ng-format at winpcap.org 
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format 
+>> _______________________________________________ pcap-ng-format mailing
+>> list pcap-ng-format at winpcap.org 
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> _______________________________________________ pcap-ng-format mailing
+> list pcap-ng-format at winpcap.org 
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+- -- 
+Marc Petit-Huguenin
+Email: marc at petit-huguenin.org
+Blog: http://blog.marc.petit-huguenin.org
+Profile: http://www.linkedin.com/in/petithug
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1
+
+iQIcBAEBCAAGBQJT1p/jAAoJECnERZXWan7EKzsP/0823XmpzaKOhKZWcv3Zg99B
+Jqp+vW5NUwywwP5FAe+hJYxePJyD9u77gUY/rs6donm8PAdbppiINIzJlkyP9Yf0
+tiw+vgWyCxrYQVCjSrvNOvD1XCxo9PxNJvcYv4UAgAOOOuGObfv0EFvISLcxEmJh
+H51/m1Hv3OG/vx63swMCL9OrKb0uj/TVQJQm3JwXkBhqTKg+CdggmV3YXZDj21Mn
+Z41XozvwuogRA7kOBWgxfWrnqX58ReZpsdv7H1u9VxrvCHnjtBYJYcAKhzbN3/Y9
+qMCOODBMIxHZUJ+idlpwNNo1V6GTtDCcrUJZa+yjO6O83Ola+UA0zrCLfSF1gk+4
+0w+27eTPjTWI+3+Zkq4aROfnJBjP5Ynd2BUnw0GPxxAfEvKfG5dZ4EUos5QFipkm
+54Xorxx7hNfJ2RLDNuvX6v9HKCO9PNBBFTDMFxqyUbfdykjrq5YL2QvecPZ3I/gS
+E/GVpEB1HUSJVCS6IOkf+HsFT6y4y4uJOnX47LuYdJycE0lT8Z3p3U1jR1Fw3QYG
+pr/BEVA6uUWDTEHufLIidxbqeL8/8LEM7Ee97+JK8C4bbQCxJksmUdxk4MYTFe8i
+PzhokY0rphB2f76GOOw33N/djaDIgA6Bsx0/SgjqA2nOs17qxNkatmRRA+hToAXm
+YsKxPb9/YE1S5/PZT94M
+=D5qF
+-----END PGP SIGNATURE-----
+
+From tuexen at wireshark.org  Tue Jul 29 09:51:14 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Tue, 29 Jul 2014 11:51:14 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <53D65979.5070607@polito.it>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+ <53D65979.5070607@polito.it>
+Message-ID: <71E7858F-30B6-4291-9822-065AF128E47B@wireshark.org>
+
+
+On 28 Jul 2014, at 16:08, Fulvio Risso <fulvio.risso at polito.it> wrote:
+
+> Answering to everybody with a single mail.
+> 
+> 1) to Michael:
+>> if a company is not concerned about collisions, they can just
+>> use one of the private blocks, if it is, it just gets one from IANA. > This is very simple and a matter of days normally.
+> 
+> Completely agreed.
+> 
+> 
+> 2) To Guy:
+> The OUI proposal was just to avoid that people have to ask a code to the pcap-ng folks. As this group is currently run by volunteers, we cannot be sure that somebody will still be here in 20 years from now. Relying on an external (and hopefully, solid) organization makes me more confident that the process can continue.
+> However, I was not aware of the costs for getting an OUI, actually. Perhaps those are a little bit too expensive.
+Isn't using IANA a way to not rely on volunteers? I think this is one of the
+reasons for IETF standardisation.
+
+Best regards
+Michael
+> 
+> 3) To Anders.
+> The proposal to use the enterprise numbers of the IANA makes perfectly sense to me. No idea about costs and/or obligations.
+> Not sure I've understood your proposal for the bits splitting, though :-(
+> 
+> 	fulvio
+> 
+> 
+> 
+> On 28/07/2014 12:59, Anders Broman wrote:
+>> Hi,
+>> For Vendor specific blocks why not use http://www.iana.org/assignments/enterprise-numbers or our own registry or a name string/magic number
+>> Or allow more than one option by assigning different tags.
+>> 
+>> Something like
+>>       0 -31
+>> 0 | Block Type = TBD ( Private block type ID )
+>> 4 | Block total lenghth
+>> 8 | Vendor ID Type TAG                                       /* OUI/enterprise Id/String/../ */
+>> 12| Vendor ID Type TAG length
+>> 16| Vendor data Length
+>> 20| Vendor data (Opaque)
+>> X   | pcap-ng specified options
+>> X+m | Block total lenght
+>> 
+>> Perhaps two vendor/private blocks one per file and one intermingled with packet blocks ?
+>> 
+>> Just my 2 c
+>> Regards
+>> Anders
+>> -----Original Message-----
+>> From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris
+>> Sent: den 28 juli 2014 11:52
+>> To: Pcap-ng file format
+>> Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+>> 
+>> 
+>> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org> wrote:
+>> 
+>>>> This raises in fact another question: it may be useful, in unknown blocks, to reserve some space for something like a company ID, more or less the same way used to define the Ethertype in Ethernet LLC/SNAP (you have to specify the company OUI, which gives you the meaning of the ethertype field).
+>>>> For me, given that we have 32 bits for the block ID, we can reserve 24 for the company OUI, leaving 7 bits for custom-made fields (the last is used to say that this is a private block).
+>>> 
+>>> That requires that the company has an OUI...
+>> 
+>> And the organization might not be a company.
+>> 
+>> And an OUI is cheap at, err, umm, 1/100 of the price:
+>> 
+>> 	http://standards.ieee.org/develop/regauth/oui/index.html
+>> 
+>> "This product was previously referred to as an OUI (Organizationally Unique Identifier) and is still referred to as such in many standards. OUI is an IEEE Registration Authority (RA) specific term that is referred to in various standards and may be used to identify companies on the IEEE Public Listing. A MA-L assignment includes an OUI and the right to generate various extended identifiers based on that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>> 
+>> And a public MA-L costs USD 2500.  (And that's if you don't want to keep the assignment private; *that* costs an addition USD 2890 *per year*.)
+>> 
+>> A "company ID", however, is only USD 625 (plus, if you want it kept private, USD 1015 per year):
+>> 
+>> 	http://standards.ieee.org/develop/regauth/cid/index.html
+>> 
+>> They're not exactly heavily used:
+>> 
+>> 	http://standards.ieee.org/develop/regauth/cid/cid.txt
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From tuexen at wireshark.org  Tue Jul 29 09:51:30 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Tue, 29 Jul 2014 11:51:30 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea
+	presentation?]
+In-Reply-To: <53D69FE3.8090108@petit-huguenin.org>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+ <53D65979.5070607@polito.it> <53D69FE3.8090108@petit-huguenin.org>
+Message-ID: <C291D51D-048A-4E65-ABC1-E5D752170CDD@wireshark.org>
+
+On 28 Jul 2014, at 21:09, Marc Petit-Huguenin <marc at petit-huguenin.org> wrote:
+
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA256
+> 
+> On 07/28/2014 08:08 AM, Fulvio Risso wrote:
+>> Answering to everybody with a single mail.
+>> 
+>> 1) to Michael:
+>>> if a company is not concerned about collisions, they can just use one of
+>>> the private blocks, if it is, it just gets one from IANA. > This is
+>> very simple and a matter of days normally.
+>> 
+>> Completely agreed.
+>> 
+>> 
+>> 2) To Guy: The OUI proposal was just to avoid that people have to ask a
+>> code to the pcap-ng folks. As this group is currently run by volunteers, we
+>> cannot be sure that somebody will still be here in 20 years from now.
+>> Relying on an external (and hopefully, solid) organization makes me more
+>> confident that the process can continue. However, I was not aware of the
+>> costs for getting an OUI, actually. Perhaps those are a little bit too
+>> expensive.
+>> 
+>> 3) To Anders. The proposal to use the enterprise numbers of the IANA makes
+>> perfectly sense to me. No idea about costs and/or obligations.
+> 
+> I got an enterprise-number (40544), it's free and very easy to get.
+Hmm. This is from MIBs. Does enterprise-number have a fixed length?
+
+Anders: I don't understand your suggested packet format...
+
+All: The simplest way would be just to open the registry of the block type
+an a first come, first get policy. Since we have 32 bit, I think that is
+doable. This also would not require using MIB registries...
+
+Best regards
+Michael
+> 
+>> Not sure I've understood your proposal for the bits splitting, though :-(
+>> 
+>> fulvio
+>> 
+>> 
+>> 
+>> On 28/07/2014 12:59, Anders Broman wrote:
+>>> Hi, For Vendor specific blocks why not use 
+>>> http://www.iana.org/assignments/enterprise-numbers or our own registry or
+>>> a name string/magic number Or allow more than one option by assigning
+>>> different tags.
+>>> 
+>>> Something like 0 -31 0 | Block Type = TBD ( Private block type ID ) 4 |
+>>> Block total lenghth 8 | Vendor ID Type TAG
+>>> /* OUI/enterprise Id/String/../ */ 12| Vendor ID Type TAG length 16|
+>>> Vendor data Length 20| Vendor data (Opaque) X   | pcap-ng specified
+>>> options X+m | Block total lenght
+>>> 
+>>> Perhaps two vendor/private blocks one per file and one intermingled with 
+>>> packet blocks ?
+>>> 
+>>> Just my 2 c Regards Anders -----Original Message----- From:
+>>> pcap-ng-format-bounces at winpcap.org 
+>>> [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris Sent:
+>>> den 28 juli 2014 11:52 To: Pcap-ng file format Subject: Re:
+>>> [pcap-ng-format] Comments for unknown blocks [was Re: opsarea 
+>>> presentation?]
+>>> 
+>>> 
+>>> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org>
+>>> wrote:
+>>> 
+>>>>> This raises in fact another question: it may be useful, in unknown
+>>>>> blocks, to reserve some space for something like a company ID, more
+>>>>> or less the same way used to define the Ethertype in Ethernet
+>>>>> LLC/SNAP (you have to specify the company OUI, which gives you the
+>>>>> meaning of the ethertype field). For me, given that we have 32 bits
+>>>>> for the block ID, we can reserve 24 for the company OUI, leaving 7
+>>>>> bits for custom-made fields (the last is used to say that this is a
+>>>>> private block).
+>>>> 
+>>>> That requires that the company has an OUI...
+>>> 
+>>> And the organization might not be a company.
+>>> 
+>>> And an OUI is cheap at, err, umm, 1/100 of the price:
+>>> 
+>>> http://standards.ieee.org/develop/regauth/oui/index.html
+>>> 
+>>> "This product was previously referred to as an OUI (Organizationally
+>>> Unique Identifier) and is still referred to as such in many standards.
+>>> OUI is an IEEE Registration Authority (RA) specific term that is referred
+>>> to in various standards and may be used to identify companies on the IEEE
+>>> Public Listing. A MA-L assignment includes an OUI and the right to
+>>> generate various extended identifiers based on that OUI. It is most often
+>>> used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>>> 
+>>> And a public MA-L costs USD 2500.  (And that's if you don't want to keep
+>>> the assignment private; *that* costs an addition USD 2890 *per year*.)
+>>> 
+>>> A "company ID", however, is only USD 625 (plus, if you want it kept
+>>> private, USD 1015 per year):
+>>> 
+>>> http://standards.ieee.org/develop/regauth/cid/index.html
+>>> 
+>>> They're not exactly heavily used:
+>>> 
+>>> http://standards.ieee.org/develop/regauth/cid/cid.txt 
+>>> _______________________________________________ pcap-ng-format mailing
+>>> list pcap-ng-format at winpcap.org 
+>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format 
+>>> _______________________________________________ pcap-ng-format mailing
+>>> list pcap-ng-format at winpcap.org 
+>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>> 
+>> _______________________________________________ pcap-ng-format mailing
+>> list pcap-ng-format at winpcap.org 
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> 
+> 
+> - -- 
+> Marc Petit-Huguenin
+> Email: marc at petit-huguenin.org
+> Blog: http://blog.marc.petit-huguenin.org
+> Profile: http://www.linkedin.com/in/petithug
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1
+> 
+> iQIcBAEBCAAGBQJT1p/jAAoJECnERZXWan7EKzsP/0823XmpzaKOhKZWcv3Zg99B
+> Jqp+vW5NUwywwP5FAe+hJYxePJyD9u77gUY/rs6donm8PAdbppiINIzJlkyP9Yf0
+> tiw+vgWyCxrYQVCjSrvNOvD1XCxo9PxNJvcYv4UAgAOOOuGObfv0EFvISLcxEmJh
+> H51/m1Hv3OG/vx63swMCL9OrKb0uj/TVQJQm3JwXkBhqTKg+CdggmV3YXZDj21Mn
+> Z41XozvwuogRA7kOBWgxfWrnqX58ReZpsdv7H1u9VxrvCHnjtBYJYcAKhzbN3/Y9
+> qMCOODBMIxHZUJ+idlpwNNo1V6GTtDCcrUJZa+yjO6O83Ola+UA0zrCLfSF1gk+4
+> 0w+27eTPjTWI+3+Zkq4aROfnJBjP5Ynd2BUnw0GPxxAfEvKfG5dZ4EUos5QFipkm
+> 54Xorxx7hNfJ2RLDNuvX6v9HKCO9PNBBFTDMFxqyUbfdykjrq5YL2QvecPZ3I/gS
+> E/GVpEB1HUSJVCS6IOkf+HsFT6y4y4uJOnX47LuYdJycE0lT8Z3p3U1jR1Fw3QYG
+> pr/BEVA6uUWDTEHufLIidxbqeL8/8LEM7Ee97+JK8C4bbQCxJksmUdxk4MYTFe8i
+> PzhokY0rphB2f76GOOw33N/djaDIgA6Bsx0/SgjqA2nOs17qxNkatmRRA+hToAXm
+> YsKxPb9/YE1S5/PZT94M
+> =D5qF
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From anders.broman at ericsson.com  Tue Jul 29 12:18:49 2014
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Tue, 29 Jul 2014 12:18:49 +0000
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re:
+	opsarea	presentation?]
+In-Reply-To: <C291D51D-048A-4E65-ABC1-E5D752170CDD@wireshark.org>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+ <53D65979.5070607@polito.it> <53D69FE3.8090108@petit-huguenin.org>
+ <C291D51D-048A-4E65-ABC1-E5D752170CDD@wireshark.org>
+Message-ID: <43C5658BA3FB7B48A6F38EED0B6253F11A9ACA9F@ESESSMB105.ericsson.se>
+
+
+
+-----Original Message-----
+From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Michael Tuexen
+Sent: den 29 juli 2014 11:52
+To: Pcap-ng file format
+Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+
+On 28 Jul 2014, at 21:09, Marc Petit-Huguenin <marc at petit-huguenin.org> wrote:
+
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA256
+> 
+> On 07/28/2014 08:08 AM, Fulvio Risso wrote:
+>> Answering to everybody with a single mail.
+>> 
+>> 1) to Michael:
+>>> if a company is not concerned about collisions, they can just use 
+>>> one of the private blocks, if it is, it just gets one from IANA. > 
+>>> This is
+>> very simple and a matter of days normally.
+>> 
+>> Completely agreed.
+>> 
+>> 
+>> 2) To Guy: The OUI proposal was just to avoid that people have to ask 
+>> a code to the pcap-ng folks. As this group is currently run by 
+>> volunteers, we cannot be sure that somebody will still be here in 20 years from now.
+>> Relying on an external (and hopefully, solid) organization makes me 
+>> more confident that the process can continue. However, I was not 
+>> aware of the costs for getting an OUI, actually. Perhaps those are a 
+>> little bit too expensive.
+>> 
+>> 3) To Anders. The proposal to use the enterprise numbers of the IANA 
+>> makes perfectly sense to me. No idea about costs and/or obligations.
+> 
+> I got an enterprise-number (40544), it's free and very easy to get.
+Hmm. This is from MIBs. Does enterprise-number have a fixed length?
+
+
+Well it's used in a number of protocols - Diameter is one example.
+>Anders: I don't understand your suggested packet format...
+
+I was hoping to avoid doing ASCII art... basically it's a new blocktype following the convention of other pcap-ng blocks.
+The aim is to have a Vendor indicator and the vendor data. One option is to have a tag indicating what form the vendor
+Indicator takes like OUI, enterprise-number a plain string or...
+
+      0                            1                           2                             3
+      0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+w0:|   Block type (To be assigned ) of Private block
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+w1:|   Block total length
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+w2:|   Vendor indication type ( 1 = OUI, 2 = enterprise Id, 3 = Text string , ....    
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+w3:|   Vendor indication length       
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+w4:/  Vendor ID padded to 32 bit boundary
+      /
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      |   Vendor data length
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      /   Vendor data
+      /
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      /                      Options
+      /
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      |                 Block total length
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+
+All: The simplest way would be just to open the registry of the block type an a first come, first get policy. Since we have 32 bit, I think that is doable. This also would not require using MIB registries...
+
+Best regards
+Michael
+> 
+>> Not sure I've understood your proposal for the bits splitting, though 
+>> :-(
+>> 
+>> fulvio
+>> 
+>> 
+>> 
+>> On 28/07/2014 12:59, Anders Broman wrote:
+>>> Hi, For Vendor specific blocks why not use 
+>>> http://www.iana.org/assignments/enterprise-numbers or our own 
+>>> registry or a name string/magic number Or allow more than one option 
+>>> by assigning different tags.
+>>> 
+>>> Something like 0 -31 0 | Block Type = TBD ( Private block type ID ) 
+>>> 4 | Block total lenghth 8 | Vendor ID Type TAG
+>>> /* OUI/enterprise Id/String/../ */ 12| Vendor ID Type TAG length 16|
+>>> Vendor data Length 20| Vendor data (Opaque) X   | pcap-ng specified
+>>> options X+m | Block total lenght
+>>> 
+>>> Perhaps two vendor/private blocks one per file and one intermingled 
+>>> with packet blocks ?
+>>> 
+>>> Just my 2 c Regards Anders -----Original Message----- From:
+>>> pcap-ng-format-bounces at winpcap.org
+>>> [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris Sent:
+>>> den 28 juli 2014 11:52 To: Pcap-ng file format Subject: Re:
+>>> [pcap-ng-format] Comments for unknown blocks [was Re: opsarea 
+>>> presentation?]
+>>> 
+>>> 
+>>> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org>
+>>> wrote:
+>>> 
+>>>>> This raises in fact another question: it may be useful, in unknown 
+>>>>> blocks, to reserve some space for something like a company ID, 
+>>>>> more or less the same way used to define the Ethertype in Ethernet 
+>>>>> LLC/SNAP (you have to specify the company OUI, which gives you the 
+>>>>> meaning of the ethertype field). For me, given that we have 32 
+>>>>> bits for the block ID, we can reserve 24 for the company OUI, 
+>>>>> leaving 7 bits for custom-made fields (the last is used to say 
+>>>>> that this is a private block).
+>>>> 
+>>>> That requires that the company has an OUI...
+>>> 
+>>> And the organization might not be a company.
+>>> 
+>>> And an OUI is cheap at, err, umm, 1/100 of the price:
+>>> 
+>>> http://standards.ieee.org/develop/regauth/oui/index.html
+>>> 
+>>> "This product was previously referred to as an OUI (Organizationally 
+>>> Unique Identifier) and is still referred to as such in many standards.
+>>> OUI is an IEEE Registration Authority (RA) specific term that is 
+>>> referred to in various standards and may be used to identify 
+>>> companies on the IEEE Public Listing. A MA-L assignment includes an 
+>>> OUI and the right to generate various extended identifiers based on 
+>>> that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>>> 
+>>> And a public MA-L costs USD 2500.  (And that's if you don't want to 
+>>> keep the assignment private; *that* costs an addition USD 2890 *per 
+>>> year*.)
+>>> 
+>>> A "company ID", however, is only USD 625 (plus, if you want it kept 
+>>> private, USD 1015 per year):
+>>> 
+>>> http://standards.ieee.org/develop/regauth/cid/index.html
+>>> 
+>>> They're not exactly heavily used:
+>>> 
+>>> http://standards.ieee.org/develop/regauth/cid/cid.txt
+>>> _______________________________________________ pcap-ng-format 
+>>> mailing list pcap-ng-format at winpcap.org 
+>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>> _______________________________________________ pcap-ng-format 
+>>> mailing list pcap-ng-format at winpcap.org 
+>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>> 
+>> _______________________________________________ pcap-ng-format 
+>> mailing list pcap-ng-format at winpcap.org 
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> 
+> 
+> - --
+> Marc Petit-Huguenin
+> Email: marc at petit-huguenin.org
+> Blog: http://blog.marc.petit-huguenin.org
+> Profile: http://www.linkedin.com/in/petithug
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1
+> 
+> iQIcBAEBCAAGBQJT1p/jAAoJECnERZXWan7EKzsP/0823XmpzaKOhKZWcv3Zg99B
+> Jqp+vW5NUwywwP5FAe+hJYxePJyD9u77gUY/rs6donm8PAdbppiINIzJlkyP9Yf0
+> tiw+vgWyCxrYQVCjSrvNOvD1XCxo9PxNJvcYv4UAgAOOOuGObfv0EFvISLcxEmJh
+> H51/m1Hv3OG/vx63swMCL9OrKb0uj/TVQJQm3JwXkBhqTKg+CdggmV3YXZDj21Mn
+> Z41XozvwuogRA7kOBWgxfWrnqX58ReZpsdv7H1u9VxrvCHnjtBYJYcAKhzbN3/Y9
+> qMCOODBMIxHZUJ+idlpwNNo1V6GTtDCcrUJZa+yjO6O83Ola+UA0zrCLfSF1gk+4
+> 0w+27eTPjTWI+3+Zkq4aROfnJBjP5Ynd2BUnw0GPxxAfEvKfG5dZ4EUos5QFipkm
+> 54Xorxx7hNfJ2RLDNuvX6v9HKCO9PNBBFTDMFxqyUbfdykjrq5YL2QvecPZ3I/gS
+> E/GVpEB1HUSJVCS6IOkf+HsFT6y4y4uJOnX47LuYdJycE0lT8Z3p3U1jR1Fw3QYG
+> pr/BEVA6uUWDTEHufLIidxbqeL8/8LEM7Ee97+JK8C4bbQCxJksmUdxk4MYTFe8i
+> PzhokY0rphB2f76GOOw33N/djaDIgA6Bsx0/SgjqA2nOs17qxNkatmRRA+hToAXm
+> YsKxPb9/YE1S5/PZT94M
+> =D5qF
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From tuexen at wireshark.org  Tue Jul 29 12:29:22 2014
+From: tuexen at wireshark.org (Michael Tuexen)
+Date: Tue, 29 Jul 2014 14:29:22 +0200
+Subject: [pcap-ng-format] Comments for unknown blocks [was Re:
+	opsarea	presentation?]
+In-Reply-To: <43C5658BA3FB7B48A6F38EED0B6253F11A9ACA9F@ESESSMB105.ericsson.se>
+References: <3410.1406135793@sandelman.ca>
+ <FF2E1E35-1CFD-4B36-89D2-BA390DFCC95F@wireshark.org>
+ <53D4F202.2000801@petit-huguenin.org>
+ <1888641841.20140727183832@packet-foo.com> <53D60514.30203@polito.it>
+ <9F1E7EA4-5319-4EF8-A52D-C75B90DEE2DF@wireshark.org>
+ <8B61522E-80A4-4804-863E-5FBEB20BB63B@alum.mit.edu>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9AC800@ESESSMB105.ericsson.se>
+ <53D65979.5070607@polito.it> <53D69FE3.8090108@petit-huguenin.org>
+ <C291D51D-048A-4E65-ABC1-E5D752170CDD@wireshark.org>
+ <43C5658BA3FB7B48A6F38EED0B6253F11A9ACA9F@ESESSMB105.ericsson.se>
+Message-ID: <FF4CE0DB-6CF9-4840-A1A7-C16B3F20D276@wireshark.org>
+
+On 29 Jul 2014, at 14:18, Anders Broman <anders.broman at ericsson.com> wrote:
+
+> 
+> 
+> -----Original Message-----
+> From: pcap-ng-format-bounces at winpcap.org [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Michael Tuexen
+> Sent: den 29 juli 2014 11:52
+> To: Pcap-ng file format
+> Subject: Re: [pcap-ng-format] Comments for unknown blocks [was Re: opsarea presentation?]
+> 
+> On 28 Jul 2014, at 21:09, Marc Petit-Huguenin <marc at petit-huguenin.org> wrote:
+> 
+>> -----BEGIN PGP SIGNED MESSAGE-----
+>> Hash: SHA256
+>> 
+>> On 07/28/2014 08:08 AM, Fulvio Risso wrote:
+>>> Answering to everybody with a single mail.
+>>> 
+>>> 1) to Michael:
+>>>> if a company is not concerned about collisions, they can just use 
+>>>> one of the private blocks, if it is, it just gets one from IANA. > 
+>>>> This is
+>>> very simple and a matter of days normally.
+>>> 
+>>> Completely agreed.
+>>> 
+>>> 
+>>> 2) To Guy: The OUI proposal was just to avoid that people have to ask 
+>>> a code to the pcap-ng folks. As this group is currently run by 
+>>> volunteers, we cannot be sure that somebody will still be here in 20 years from now.
+>>> Relying on an external (and hopefully, solid) organization makes me 
+>>> more confident that the process can continue. However, I was not 
+>>> aware of the costs for getting an OUI, actually. Perhaps those are a 
+>>> little bit too expensive.
+>>> 
+>>> 3) To Anders. The proposal to use the enterprise numbers of the IANA 
+>>> makes perfectly sense to me. No idea about costs and/or obligations.
+>> 
+>> I got an enterprise-number (40544), it's free and very easy to get.
+> Hmm. This is from MIBs. Does enterprise-number have a fixed length?
+> 
+> 
+> Well it's used in a number of protocols - Diameter is one example.
+>> Anders: I don't understand your suggested packet format...
+> 
+> I was hoping to avoid doing ASCII art... basically it's a new blocktype following the convention of other pcap-ng blocks.
+> The aim is to have a Vendor indicator and the vendor data. One option is to have a tag indicating what form the vendor
+> Indicator takes like OUI, enterprise-number a plain string or...
+OK. I like this idea. It is pretty generic...
+
+Anyone against adding it?
+
+Best regards
+Michael
+> 
+>      0                            1                           2                             3
+>      0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> w0:|   Block type (To be assigned ) of Private block
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> w1:|   Block total length
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> w2:|   Vendor indication type ( 1 = OUI, 2 = enterprise Id, 3 = Text string , ....    
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> w3:|   Vendor indication length       
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> w4:/  Vendor ID padded to 32 bit boundary
+>      /
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      |   Vendor data length
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      /   Vendor data
+>      /
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      /                      Options
+>      /
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      |                 Block total length
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> 
+> 
+> All: The simplest way would be just to open the registry of the block type an a first come, first get policy. Since we have 32 bit, I think that is doable. This also would not require using MIB registries...
+> 
+> Best regards
+> Michael
+>> 
+>>> Not sure I've understood your proposal for the bits splitting, though 
+>>> :-(
+>>> 
+>>> fulvio
+>>> 
+>>> 
+>>> 
+>>> On 28/07/2014 12:59, Anders Broman wrote:
+>>>> Hi, For Vendor specific blocks why not use 
+>>>> http://www.iana.org/assignments/enterprise-numbers or our own 
+>>>> registry or a name string/magic number Or allow more than one option 
+>>>> by assigning different tags.
+>>>> 
+>>>> Something like 0 -31 0 | Block Type = TBD ( Private block type ID ) 
+>>>> 4 | Block total lenghth 8 | Vendor ID Type TAG
+>>>> /* OUI/enterprise Id/String/../ */ 12| Vendor ID Type TAG length 16|
+>>>> Vendor data Length 20| Vendor data (Opaque) X   | pcap-ng specified
+>>>> options X+m | Block total lenght
+>>>> 
+>>>> Perhaps two vendor/private blocks one per file and one intermingled 
+>>>> with packet blocks ?
+>>>> 
+>>>> Just my 2 c Regards Anders -----Original Message----- From:
+>>>> pcap-ng-format-bounces at winpcap.org
+>>>> [mailto:pcap-ng-format-bounces at winpcap.org] On Behalf Of Guy Harris Sent:
+>>>> den 28 juli 2014 11:52 To: Pcap-ng file format Subject: Re:
+>>>> [pcap-ng-format] Comments for unknown blocks [was Re: opsarea 
+>>>> presentation?]
+>>>> 
+>>>> 
+>>>> On Jul 28, 2014, at 2:35 AM, Michael Tuexen <tuexen at wireshark.org>
+>>>> wrote:
+>>>> 
+>>>>>> This raises in fact another question: it may be useful, in unknown 
+>>>>>> blocks, to reserve some space for something like a company ID, 
+>>>>>> more or less the same way used to define the Ethertype in Ethernet 
+>>>>>> LLC/SNAP (you have to specify the company OUI, which gives you the 
+>>>>>> meaning of the ethertype field). For me, given that we have 32 
+>>>>>> bits for the block ID, we can reserve 24 for the company OUI, 
+>>>>>> leaving 7 bits for custom-made fields (the last is used to say 
+>>>>>> that this is a private block).
+>>>>> 
+>>>>> That requires that the company has an OUI...
+>>>> 
+>>>> And the organization might not be a company.
+>>>> 
+>>>> And an OUI is cheap at, err, umm, 1/100 of the price:
+>>>> 
+>>>> http://standards.ieee.org/develop/regauth/oui/index.html
+>>>> 
+>>>> "This product was previously referred to as an OUI (Organizationally 
+>>>> Unique Identifier) and is still referred to as such in many standards.
+>>>> OUI is an IEEE Registration Authority (RA) specific term that is 
+>>>> referred to in various standards and may be used to identify 
+>>>> companies on the IEEE Public Listing. A MA-L assignment includes an 
+>>>> OUI and the right to generate various extended identifiers based on 
+>>>> that OUI. It is most often used to create IEEE 802-defined MAC addresses (EUI-48 and EUI-64)."
+>>>> 
+>>>> And a public MA-L costs USD 2500.  (And that's if you don't want to 
+>>>> keep the assignment private; *that* costs an addition USD 2890 *per 
+>>>> year*.)
+>>>> 
+>>>> A "company ID", however, is only USD 625 (plus, if you want it kept 
+>>>> private, USD 1015 per year):
+>>>> 
+>>>> http://standards.ieee.org/develop/regauth/cid/index.html
+>>>> 
+>>>> They're not exactly heavily used:
+>>>> 
+>>>> http://standards.ieee.org/develop/regauth/cid/cid.txt
+>>>> _______________________________________________ pcap-ng-format 
+>>>> mailing list pcap-ng-format at winpcap.org 
+>>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>>> _______________________________________________ pcap-ng-format 
+>>>> mailing list pcap-ng-format at winpcap.org 
+>>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>>> 
+>>> _______________________________________________ pcap-ng-format 
+>>> mailing list pcap-ng-format at winpcap.org 
+>>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>>> 
+>> 
+>> 
+>> - --
+>> Marc Petit-Huguenin
+>> Email: marc at petit-huguenin.org
+>> Blog: http://blog.marc.petit-huguenin.org
+>> Profile: http://www.linkedin.com/in/petithug
+>> -----BEGIN PGP SIGNATURE-----
+>> Version: GnuPG v1
+>> 
+>> iQIcBAEBCAAGBQJT1p/jAAoJECnERZXWan7EKzsP/0823XmpzaKOhKZWcv3Zg99B
+>> Jqp+vW5NUwywwP5FAe+hJYxePJyD9u77gUY/rs6donm8PAdbppiINIzJlkyP9Yf0
+>> tiw+vgWyCxrYQVCjSrvNOvD1XCxo9PxNJvcYv4UAgAOOOuGObfv0EFvISLcxEmJh
+>> H51/m1Hv3OG/vx63swMCL9OrKb0uj/TVQJQm3JwXkBhqTKg+CdggmV3YXZDj21Mn
+>> Z41XozvwuogRA7kOBWgxfWrnqX58ReZpsdv7H1u9VxrvCHnjtBYJYcAKhzbN3/Y9
+>> qMCOODBMIxHZUJ+idlpwNNo1V6GTtDCcrUJZa+yjO6O83Ola+UA0zrCLfSF1gk+4
+>> 0w+27eTPjTWI+3+Zkq4aROfnJBjP5Ynd2BUnw0GPxxAfEvKfG5dZ4EUos5QFipkm
+>> 54Xorxx7hNfJ2RLDNuvX6v9HKCO9PNBBFTDMFxqyUbfdykjrq5YL2QvecPZ3I/gS
+>> E/GVpEB1HUSJVCS6IOkf+HsFT6y4y4uJOnX47LuYdJycE0lT8Z3p3U1jR1Fw3QYG
+>> pr/BEVA6uUWDTEHufLIidxbqeL8/8LEM7Ee97+JK8C4bbQCxJksmUdxk4MYTFe8i
+>> PzhokY0rphB2f76GOOw33N/djaDIgA6Bsx0/SgjqA2nOs17qxNkatmRRA+hToAXm
+>> YsKxPb9/YE1S5/PZT94M
+>> =D5qF
+>> -----END PGP SIGNATURE-----
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>> 
+> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+

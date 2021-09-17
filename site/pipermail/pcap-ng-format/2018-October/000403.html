@@ -1,0 +1,141 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3CCAPvA75b2TGYBP7kE2mP2ECcfv8_9srxOvmmzGsXHF94yNnWTjw%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000397.html">
+   <LINK REL="Next"  HREF="000409.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block</H1>
+    <B>Ben Higgins</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3CCAPvA75b2TGYBP7kE2mP2ECcfv8_9srxOvmmzGsXHF94yNnWTjw%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block">ben at extrahop.com
+       </A><BR>
+    <I>Thu Oct  4 22:12:19 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000397.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+        <LI>Next message (by thread): <A HREF="000409.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#403">[ date ]</a>
+              <a href="thread.html#403">[ thread ]</a>
+              <a href="subject.html#403">[ subject ]</a>
+              <a href="author.html#403">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sun, Sep 30, 2018 at 10:47 AM Peter Wu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">peter at lekensteyn.nl</A>&gt; wrote:
+
+&gt;<i> Hi all,
+</I>&gt;<i>
+</I>&gt;<i> Earlier this year, Ben Higgins proposed a new pcapng block to store
+</I>&gt;<i> SSL/TLS session secrets that would allow users to enable decryption of
+</I>&gt;<i> packet traces without further configuration. I would like to solicit for
+</I>&gt;<i> some feedback on this proposed specification update:
+</I>&gt;<i> <A HREF="https://github.com/pcapng/pcapng/pull/54">https://github.com/pcapng/pcapng/pull/54</A>
+</I>&gt;<i>
+</I>&gt;<i> Among the open spec issues:
+</I>&gt;<i> - Are you happy with the chosen identifiers (10 for block type and
+</I>&gt;<i>   0x544c534b (&quot;TLSK&quot;) for the TLS key log secret type).
+</I>&gt;<i> - Rename the block from the original proposal (it seems based on &quot;IDB&quot;,
+</I>&gt;<i>   but &quot;Decryption Secrets Block (DSB)&quot; sounds better to me).
+</I>&gt;<i>
+</I>
+Both these sound good to me.
+
+- Is there a use case for multiple secret blocks?
+&gt;<i>
+</I>
+Certainly if you have different secret block types (so you might need one
+of each). Even for the same type it'd make it easier on producers that
+might not know the length of all secrets up front (i.e. it's filling up a
+buffer as it goes and spitting out a secret block once the buffer's full).
+
+- For multiple secret blocks, is concatenation a good merge strategy?
+&gt;<i>
+</I>
+Concatenation should work fine among TLSK blocks assuming all blocks have a
+final newline (or one is inserted if missing during concat; perhaps that
+needs to be specified).
+
+- Is this format future-proof and usable for other formats like ZigBee?
+&gt;<i>
+</I>
+Not sure if the merge strategy could be uniform among other secret formats,
+but otherwise this spec seems future-proof since a new secret type can
+entail a new secret format.
+
+
+&gt;<i> Advantages of allowing multiple blocks:
+</I>&gt;<i> - Producers can write secrets directly while writing packets.
+</I>&gt;<i> - Merging multiple capture files is simpler.
+</I>&gt;<i>
+</I>&gt;<i> Requirements for block placement:
+</I>&gt;<i> - No requirement. Producers are allowed to write the block anywhere.
+</I>&gt;<i>   Disadvantages for consumers: requires a two-pass scan to collect
+</I>&gt;<i>   secrets before they are used.
+</I>&gt;<i> - Place secrets before the packet blocks that require them. Consumers
+</I>&gt;<i>   can read and decrypt in one pass. Disadvantage: producers cannot
+</I>&gt;<i>   always guarantee availability of secrets while writing the capture.
+</I>&gt;<i>
+</I>- Place a single secret block before the first packet block. Consumers
+&gt;<i>   can read and decrypt in one pass. Disadvantage: requires producers to
+</I>&gt;<i>   post-process (rewrite) the capture file to insert secrets.
+</I>&gt;<i>
+</I>
+I'm fine with the second option given that, as you note, &quot;No requirement&quot;
+is more challenging on consumers.
+
+As these blocks contain sensitive (session) secrets, they should be
+&gt;<i> carefully handled, but that's probably a different discussion. The
+</I>&gt;<i> current Wireshark patches that implement *read-only* support is at
+</I>&gt;<i> <A HREF="https://code.wireshark.org/review/29901">https://code.wireshark.org/review/29901</A>
+</I>&gt;<i>
+</I>&gt;<i> Your feedback is welcome.
+</I>&gt;<i> --
+</I>&gt;<i> Kind regards,
+</I>&gt;<i> Peter Wu
+</I>&gt;<i> <A HREF="https://lekensteyn.nl">https://lekensteyn.nl</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> pcap-ng-format mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">pcap-ng-format at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">https://www.winpcap.org/mailman/listinfo/pcap-ng-format</A>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20181004/30bf3c60/attachment.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20181004/30bf3c60/attachment.html</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000397.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+	<LI>Next message (by thread): <A HREF="000409.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#403">[ date ]</a>
+              <a href="thread.html#403">[ thread ]</a>
+              <a href="subject.html#403">[ subject ]</a>
+              <a href="author.html#403">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

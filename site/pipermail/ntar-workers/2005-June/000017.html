@@ -1,0 +1,224 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%0A%09generationdump%20file%20formatimplementation&In-Reply-To=009101c57ba1%240e144e10%240200a8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000015.html">
+   <LINK REL="Next"  HREF="000021.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation</H1>
+    <B>LEGO</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%0A%09generationdump%20file%20formatimplementation&In-Reply-To=009101c57ba1%240e144e10%240200a8c0%40NELSON2"
+       TITLE="[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation">luis.ontanon at gmail.com
+       </A><BR>
+    <I>Tue Jun 28 11:26:43 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000015.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation
+</A></li>
+        <LI>Next message: <A HREF="000021.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP
+	nextgenerationdump file formatimplementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#17">[ date ]</a>
+              <a href="thread.html#17">[ thread ]</a>
+              <a href="subject.html#17">[ subject ]</a>
+              <a href="author.html#17">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Comments marked with --LEGO--
+
+On 6/28/05, Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at cacetech.com</A>&gt; wrote:
+&gt;<i> Comments marked with --GV--
+</I>&gt;<i> 
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i> 
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;LEGO&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">luis.ontanon at gmail.com</A>&gt;
+</I>&gt;<i> To: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at gmail.com</A>&gt;
+</I>&gt;<i> Cc: &quot;ronnie sahlberg&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ronniesahlberg at gmail.com</A>&gt;; &quot;Ethereal development&quot;
+</I>&gt;<i> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ethereal-dev at ethereal.com</A>&gt;; &quot;ntar-workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Monday, June 27, 2005 4:21 AM
+</I>&gt;<i> Subject: [ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+</I>&gt;<i> generationdump file formatimplementation
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> I was not clear at all in my last mail so I'll re-expose myself.
+</I>&gt;<i> 
+</I>&gt;<i> Please note that I'll refer to &quot;chunks&quot; for segments of data
+</I>&gt;<i> containing more records and to &quot;records&quot; to refer to atoms. I find the
+</I>&gt;<i> term block confusing (in my forma-mentis a block seems something that
+</I>&gt;<i> contains more records).
+</I>&gt;<i> 
+</I>&gt;<i> The essential point I tried to make is to have the marker-records at
+</I>&gt;<i> predictable locations in the file.
+</I>&gt;<i> That would be N*chunk_size bytes.
+</I>&gt;<i> 
+</I>&gt;<i> --GV--
+</I>&gt;<i> That's clear.
+</I>&gt;<i> --GV--
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> To archieve that we need:
+</I>&gt;<i> A padding record to fill in the space between the last packet and the
+</I>&gt;<i> location of the next marker record.
+</I>&gt;<i> And, a marker record that tell us what we have so far.
+</I>&gt;<i> 
+</I>&gt;<i> --GV--
+</I>&gt;<i> Well, I don't see why you cannot use the sections for the same purpose. You
+</I>&gt;<i> can jump between jumps easily, and we can easily add some information
+</I>&gt;<i> (either in the interface description block or by means of a sort of marker
+</I>&gt;<i> block) that tells number of packets/bytes, timestamps... In my opinion, this
+</I>&gt;<i> is one of the main uses of sections. Any other opinion about that?
+</I>--LEGO--
+You might use hsbs as &quot;chunk markers&quot; I find that more than OK. As far
+as the hsb contains the offset up to the next one (if any) [see my
+note about padding bellow].
+
+That means that we will not have to have a fixed chunk size for all
+the file but still we could skip from one hsb to the next. As far as
+enough info to know where we are and where to go its conveyed in the
+hsb that's ok.
+
+The problem, I did not consider up to now  is how while skipping do I
+find where the interface descriptions are?
+
+Once we sought forwrad several chunks most probably we've had skipped
+some. This needs a solution.
+
+We could replicate all the known interface descriptions after every
+HSB.  I don't like it... any other ideas?
+  
+--LEGO--
+
+&gt;<i> Moreover, the idea of having a padding block is troublesome: by definition,
+</I>&gt;<i> the smallest block in pcap-ng is 12 bytes. If we create a padding block
+</I>&gt;<i> because we want to support these markers at fixed locations, we need to be
+</I>&gt;<i> *very* careful of where to put these padding blocks (i.e. we need to take
+</I>&gt;<i> care of having either 0 bytes left before a new marker, or &gt;= 12 bytes,
+</I>&gt;<i> otherwise we are screwed up).
+</I>--LEGO--
+
+That's just a little more waste, the solution is somewhat trivial.
+ 
+if (packet_len + 12 &gt; remaining &amp;&amp; packet_len != remaining)  {
+    write_padding(remaining);
+    write_hsb();
+}
+
+write_packet();
+
+BTW. I believe that zero padding would be a better solution.
+ 
+--LEGO--
+&gt;<i> Finally, as I said before having these markers at fixed locations is a real
+</I>&gt;<i> pain in the neck when you have a file with multiple sections *and* the SHB
+</I>&gt;<i> does not contain the length of the section.
+</I>---LEGO---
+ The SHB is the right place for the chunk lenght option.
+
+It's just a matter whether it could, should or  MUST be there. 
+
+I believe it must be there. Even more, I would say it's value MUST be
+between 2Mb and 16Mb.
+---LEGO---
+
+&gt;<i> --GV--
+</I>&gt;<i> 
+</I>&gt;<i> Another point is not to have to seek backwards to fill in fields while
+</I>&gt;<i> dumping. Neither I like the Idea of having to keep a whole chunk in
+</I>&gt;<i> memory nor to have to keep more than few very essential state
+</I>&gt;<i> variables.
+</I>&gt;<i> 
+</I>&gt;<i> --GV--
+</I>&gt;<i> I totally agree with you.
+</I>&gt;<i> --GV--
+</I>&gt;<i> 
+</I>&gt;<i> I think either the file header or the HSB should tell which chunk-size
+</I>&gt;<i> we are using.
+</I>&gt;<i> The whole dump-file should use one an only one chunk-size.
+</I>&gt;<i> 
+</I>&gt;<i> --GV--
+</I>&gt;<i> No. A file contains multiple sections (possibly coming from multiple cat'ted
+</I>&gt;<i> files). So *if* we really want to use this chunks approach, the chunk size
+</I>&gt;<i> should be saved in the SHB.
+</I>&gt;<i> --GV--
+</I>--LEGO--
+
+   I volunteer to write a ntar-cat that either takes the chunk_size of
+the first hsb or allows the user to set it.
+
+--LEGO--
+&gt;<i> 
+</I>&gt;<i> On 6/27/05, Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at gmail.com</A>&gt; wrote:
+</I>&gt;<i> &gt; In general, I prefer your solution over Ronnie's one: the basic idea of
+</I>&gt;<i> &gt; pcap-ng was to create not too much nesting in the file, so at the moment
+</I>&gt;<i> &gt; we
+</I>&gt;<i> &gt; basically have two levels, sections and blocks. In the future it's
+</I>&gt;<i> &gt; possible/probable that we will have some nesting, especially to support
+</I>&gt;<i> &gt; compressed and cyphered blocks.
+</I>&gt;<i> 
+</I>&gt;<i> I like it that way. Nesting stuff would mean either to seek back to
+</I>&gt;<i> write the length or to keep in memory a whole meta-record before
+</I>&gt;<i> writing. I do not like either solution.
+</I>&gt;<i> 
+</I>&gt;<i> [snip]
+</I>&gt;<i> &gt; In my opinion the marker should contain the following informations
+</I>&gt;<i> &gt; - number of packets up to the next &quot;marker block&quot;
+</I>&gt;<i> This is a forward reference
+</I>&gt;<i> &gt; - number of bytes up to the next &quot;marker block&quot;
+</I>&gt;<i> my point is we should know this before even reading the first marker-record.
+</I>&gt;<i> &gt; - timestamp of the first and last packet up to the next &quot;marker block&quot;
+</I>&gt;<i> I would put those before the marker record.
+</I>&gt;<i> &gt; - offset to the next &quot;marker block&quot;
+</I>&gt;<i> In my scenario we know it beforehand
+</I>&gt;<i> &gt; - other??
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>
+
+-- 
+This information is top security. When you have read it, destroy yourself.
+-- Marshall McLuhan
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000015.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation
+</A></li>
+	<LI>Next message: <A HREF="000021.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP
+	nextgenerationdump file formatimplementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#17">[ date ]</a>
+              <a href="thread.html#17">[ thread ]</a>
+              <a href="subject.html#17">[ subject ]</a>
+              <a href="author.html#17">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

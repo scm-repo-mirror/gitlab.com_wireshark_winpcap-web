@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Seekable file layouts etc
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000063.html">
+   <LINK REL="Next"  HREF="000067.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Seekable file layouts etc</H1>
+    <B>Alexander Dupuy</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To="
+       TITLE="[ntar-workers] Seekable file layouts etc">alex.dupuy at counterstorm.com
+       </A><BR>
+    <I>Wed Jul  6 12:54:37 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000063.html">[ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+</A></li>
+        <LI>Next message: <A HREF="000067.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#65">[ date ]</a>
+              <a href="thread.html#65">[ thread ]</a>
+              <a href="subject.html#65">[ subject ]</a>
+              <a href="author.html#65">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni writes:
+&gt;<i> Well, in any case if a trace file is truncated (for any reason, download
+</I>&gt;<i> error, dumper app crashing....), it's not a valid pcap-ng file. If you
+</I>&gt;<i> concatenate such a file with another (even correct) one, you end having
+</I>&gt;<i> garbage.
+</I>
+Unfortunately, truncated trace files are quite common, generally as a result of 
+leaving packet capture running until the filesystem fills up...  And, 
+inevitably, those trace files get concatenated.
+
+I actually modified libpcap's savefile support to allow it to resynchronize in 
+cases like this; basically, when a packet header seemed to be garbage (capture 
+length &gt; packet length, non-zero timezone offset field [never used by any 
+version of libpcap/tcpdump], or some other failed sanity check) it would look 
+backwards in the (saved) previous packet data searching for a file header.  (I 
+also modified it to handle the special case of concatenated non-truncated 
+capture files, where a file header appeared in place of a packet header, but it 
+sounds like NTAR already deals well with this.)
+
+This did not require a seek, or even special stdio buffering, it just used the 
+library buffers for packet header and data, so that the capture data from the 
+last packet was still available after reading the next packet header.  This 
+approach was not 100% reliable, but did allow recovery from most cases of 
+concatenated trace files.
+
+It would be very nice if there was some similar sanity checking that could be 
+performed on NTAR packet block headers (I suspect the best bet would be a valid 
+option field - either four bytes of zeros or a complete chain ending in EOOB). 
+  With the special magic for SPB headers, resynchronization in this case should 
+not be too difficult.
+
+@alex
+-- 
+mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">dupuy at counterstorm.com</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000063.html">[ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+</A></li>
+	<LI>Next message: <A HREF="000067.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#65">[ date ]</a>
+              <a href="thread.html#65">[ thread ]</a>
+              <a href="subject.html#65">[ subject ]</a>
+              <a href="author.html#65">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

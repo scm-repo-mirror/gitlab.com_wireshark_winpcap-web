@@ -1,0 +1,121 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Anyone have current Packet32 source?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Anyone%20have%20current%20Packet32%20source%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003423.html">
+   <LINK REL="Next"  HREF="003387.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Anyone have current Packet32 source?</H1>
+    <B>Dennis Drew</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Anyone%20have%20current%20Packet32%20source%3F&In-Reply-To="
+       TITLE="[Winpcap-users] Anyone have current Packet32 source?">drewcrewof2 at yahoo.com
+       </A><BR>
+    <I>Thu Aug 13 11:03:11 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003423.html">[Winpcap-users] compiling npf driver and packet library on vista
+</A></li>
+        <LI>Next message: <A HREF="003387.html">[Winpcap-users] Anyone have current Packet32 source?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3386">[ date ]</a>
+              <a href="thread.html#3386">[ thread ]</a>
+              <a href="subject.html#3386">[ subject ]</a>
+              <a href="author.html#3386">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Anyone have current Packet32 source?
+
+The code I see in the packetNtx download is not the same as the code supplied as a compiled .dll. This code section does not repond the the Sync flag and it also runs VERY, very slow... like one packet per second so the loop at &quot;do{&quot; must be broken.
+&#160;
+Any help on pointing me to a fully functional packet dll will be appreciated.
+&#160;
+Thnaks,
+Dennis (The other Dennis!)
+
+INT PacketSendPackets( EMCallBack CB, LPADAPTER AdapterObject, PVOID PacketBuff, ULONG Size, BOOLEAN Sync)
+{
+BOOLEAN Res;
+DWORD BytesTransfered, TotBytesTransfered=0;
+LARGE_INTEGER StartTicks, CurTicks, TargetTicks, TimeFreq;
+TRACE_ENTER(structtimeval BufStartTime;intnCt = 0, nCount = 0;&quot;PacketSendPackets&quot;);#ifdef
+{
+TRACE_PRINT(
+TRACE_EXIT(
+}HAVE_WANPACKET_APIif(AdapterObject-&gt;Flags == INFO_FLAG_NDISWAN_ADAPTER)&quot;PacketSendPackets: packet sending not allowed on wan adapters&quot;);&quot;PacketSendPackets&quot;);return0;#endif// HAVE_WANPACKET_API#ifdefHAVE_NPFIM_APIif(AdapterObject-&gt;Flags == INFO_FLAG_NPFIM_DEVICE)
+{
+TRACE_PRINT(&quot;PacketSendPackets: packet sending not allowed on npfim adapters&quot;);
+TRACE_EXIT(&quot;PacketSendPackets&quot;);
+return 0;
+}#endif// HAVE_NPFIM_API#ifdef
+{
+TRACE_PRINT(
+TRACE_EXIT(
+}HAVE_AIRPCAP_APIif(AdapterObject-&gt;Flags == INFO_FLAG_AIRPCAP_CARD)&quot;PacketSendPackets: packet sending not allowed on airpcap adapters&quot;);&quot;PacketSendPackets&quot;);return0;#endif// HAVE_AIRPCAP_API{if(AdapterObject-&gt;Flags == INFO_FLAG_NDIS_ADAPTER)// Obtain starting timestamp of the bufferBufStartTime.tv_sec = ((
+BufStartTime.tv_usec = ((structtimeval*)(PacketBuff))-&gt;tv_sec;structtimeval*)(PacketBuff))-&gt;tv_usec;// Retrieve the reference time countersQueryPerformanceCounter(&amp;StartTicks);
+QueryPerformanceFrequency(&amp;TimeFreq);
+CurTicks.QuadPart = StartTicks.QuadPart;do{// Send the data to the driver//TODO Res is NEVER checked, this is REALLY bad.Res = (BOOLEAN)DeviceIoControl(AdapterObject-&gt;hFile,
+(Sync)?BIOCSENDPACKETSSYNC:BIOCSENDPACKETSNOSYNC,
+(PCHAR)PacketBuff + TotBytesTransfered,
+Size - TotBytesTransfered,
+NULL,
+0,
+&amp;BytesTransfered,
+NULL);
+TotBytesTransfered += BytesTransfered;// Exit from the loop on termination or errorif(TotBytesTransfered &gt;= Size || Res != TRUE)break;// calculate the time interval to wait before sending the next packetTargetTicks.QuadPart = StartTicks.QuadPart +
+(LONGLONG)
+((((
+(((
+(TimeFreq.QuadPart) / 1000000;
+}structtimeval*)((PCHAR)PacketBuff + TotBytesTransfered))-&gt;tv_sec - BufStartTime.tv_sec) * 1000000 +structtimeval*)((PCHAR)PacketBuff + TotBytesTransfered))-&gt;tv_usec - BufStartTime.tv_usec)) *&#160;// Wait until the time interval has elapsedQueryPerformanceCounter(&amp;CurTicks);
+}
+}while( CurTicks.QuadPart &lt;= TargetTicks.QuadPart )while(TRUE);else{
+TRACE_PRINT1(
+TotBytesTransfered = 0;
+}
+TRACE_EXIT(
+}&quot;Request to write on an unknown device type (%u)&quot;, AdapterObject-&gt;Flags);&quot;PacketSendPackets&quot;);returnTotBytesTransfered;&#160;
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20090813/0e0d28b5/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20090813/0e0d28b5/attachment.htm</A> 
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003423.html">[Winpcap-users] compiling npf driver and packet library on vista
+</A></li>
+	<LI>Next message: <A HREF="003387.html">[Winpcap-users] Anyone have current Packet32 source?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3386">[ date ]</a>
+              <a href="thread.html#3386">[ thread ]</a>
+              <a href="subject.html#3386">[ subject ]</a>
+              <a href="author.html#3386">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

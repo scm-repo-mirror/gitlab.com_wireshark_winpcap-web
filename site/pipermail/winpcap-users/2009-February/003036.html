@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] IGMP Woes
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20IGMP%20Woes&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003053.html">
+   <LINK REL="Next"  HREF="003038.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] IGMP Woes</H1>
+    <B>Charles Rumford</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20IGMP%20Woes&In-Reply-To="
+       TITLE="[Winpcap-users] IGMP Woes">charlesr at cs.drexel.edu
+       </A><BR>
+    <I>Thu Feb 19 19:26:23 PST 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003053.html">[Winpcap-users] Adapter description bug
+</A></li>
+        <LI>Next message: <A HREF="003038.html">[Winpcap-users] IGMP Woes
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3036">[ date ]</a>
+              <a href="thread.html#3036">[ thread ]</a>
+              <a href="subject.html#3036">[ subject ]</a>
+              <a href="author.html#3036">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I'm currently developing an application that captures IGMP packets.
+The architecture of the application uses the Windows Event Handling
+system to detect packets that are ready to be read, but I have hit a
+snag in the development. After generating the HANDLE and handing it
+off to WaitForMultipleEvents(), when an IGMP packet comes in, an event
+isn't raised. When the  same code is used to generate the pcap_t and
+pcap_loop() is used, IGMP packets are picked up. The IGMP packets also
+show up in WireShark.
+
+If the filter is changed to &quot;igmp or ip multicast&quot;, multicast traffic
+is picked up. I'm generating the IGMPs using VLC. They are generated
+when an attempt at starting a multicast stream.
+
+I have attached the code.
+
+Is there any insight into what could be causing this, or how to fix it?
+
+--
+Charles Rumford
+Quick meaningless comic non sequitur.
+
+
+CODE:
+#include &lt;iostream&gt;
+#include &quot;pcap.h&quot;
+#include &quot;remote-ext.h&quot;
+#include &lt;iphlpapi.h&gt;
+#include &quot;Win32-Extensions.h&quot;
+#include &quot;core/log.h&quot;
+#include &quot;core/config.h&quot;
+
+static const int BUFSIZE = 10000;
+static const int ADDRSIZE = 20;
+static const int ERR_SLEEP = 2000;
+static const int ERR_THRESH = 3;
+static const int REBOOT_THRESH = 10000;
+
+//used to display the incoming packets
+void process(u_char *arg, const struct pcap_pkthdr* pkthdr, const
+u_char * packet) {
+
+ int i=0, *counter = (int *) arg;
+ std::cout &lt;&lt; &quot;Count  : &quot; &lt;&lt; ++(counter) &lt;&lt; std::endl;
+ std::cout &lt;&lt; &quot;Size   : &quot; &lt;&lt; pkthdr-&gt;len &lt;&lt; std::endl;
+ std::cout &lt;&lt; &quot;Payload: &quot; &lt;&lt; std::endl;
+ for(i=0; i&lt;pkthdr-&gt;len; i++)
+ {
+   if(isprint(packet[i]))
+     std::cout &lt;&lt; packet[i];
+   else
+     std::cout &lt;&lt; &quot;. &quot;;
+
+   if( (i%32 == 0 &amp;&amp; i!=0) || i==pkthdr-&gt;len-1)
+     std::cout &lt;&lt; std::endl;
+ }
+}
+
+
+int main (int argc, char *argv[]) {
+ if(argc != 2)
+ {
+     MINM_ERR(&quot;A device is needed. Please give provide one&quot;);
+     ShowDevices();
+     return 1;
+ }
+ char errbuff[PCAP_ERRBUF_SIZE];
+ std::string device = argv[1];
+ std::string ip = LookupIP(device);
+
+ //set up the pcap_t
+ pcap_t *pcapDevice;
+ if((pcapDevice = pcap_open_live(device.c_str(),
+     65535, 0, 1000, errbuff)) == NULL) {
+   MINM_ERR(&quot;`1Could not open device \&quot;&quot;+device+&quot;\&quot;&quot;);
+   MINM_ERR(errbuff);
+   return true;
+ }
+
+ bpf_u_int32 network;
+ bpf_u_int32 netmask;
+
+ if (pcap_lookupnet(device.c_str(),
+                    &amp;network, &amp;netmask, errbuff) == -1) {
+   MINM_ERR(&quot;Could not look up netmask&quot;);
+   return true;
+ }
+
+ //set up a filter
+ std::string filterStr = &quot;( igmp )&quot;;
+ struct bpf_program filter;
+
+ if (pcap_compile(pcapDevice, &amp;filter,
+       (char*) filterStr.c_str(),
+       1, netmask) == -1 ) {
+   MINM_ERR(&quot;Trouble compiling filter \'&quot;&lt;&lt; filterStr &lt;&lt; &quot;\'&quot;);
+   return true;
+ }
+
+ if( pcap_setfilter( pcapDevice, &amp;filter) !=0 ) {
+   MINM_ERR(&quot;Filter could not be set\n&quot; &lt;&lt; pcap_geterr(pcapDevice));
+   return true;
+ }
+
+ //setup a simple event handler
+ HANDLE foo[1];
+ foo[0] = pcap_getevent(pcapDevice);
+ DWORD rv = WaitForMultipleObjects(1,foo,false,-1);
+ if(rv == WAIT_FAILED)
+ {
+   throw &quot;ERROR: The WaitForMultipleObjects has an error&quot;;
+ }
+ MINM_LOG(rv);
+
+
+//  using pcap_loop()
+
+//  int count=0;
+//  pcap_loop(pcapDevice, -1, process, (u_char *) &amp;count);
+
+ return false;
+
+}
+
+-- 
+Charles Rumford
+Quick meaningless comic non sequitur.
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003053.html">[Winpcap-users] Adapter description bug
+</A></li>
+	<LI>Next message: <A HREF="003038.html">[Winpcap-users] IGMP Woes
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3036">[ date ]</a>
+              <a href="thread.html#3036">[ thread ]</a>
+              <a href="subject.html#3036">[ subject ]</a>
+              <a href="author.html#3036">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

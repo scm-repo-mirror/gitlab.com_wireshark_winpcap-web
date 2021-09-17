@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Win32 gui programs
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Win32%20gui%20programs&In-Reply-To=BAY114-DAV1122295E760A4BDAE7A2B6CBF30%40phx.gbl">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000707.html">
+   <LINK REL="Next"  HREF="000714.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Win32 gui programs</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Win32%20gui%20programs&In-Reply-To=BAY114-DAV1122295E760A4BDAE7A2B6CBF30%40phx.gbl"
+       TITLE="[Winpcap-users] Win32 gui programs">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Feb 24 21:58:29 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000707.html">[Winpcap-users] Win32 gui programs
+</A></li>
+        <LI>Next message: <A HREF="000714.html">[Winpcap-users] Win32 gui programs
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#708">[ date ]</a>
+              <a href="thread.html#708">[ thread ]</a>
+              <a href="subject.html#708">[ subject ]</a>
+              <a href="author.html#708">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Feb 24, 2006, at 11:16 AM, Ramiro Polla wrote:
+
+&gt;<i> What is the best method to listen on interfaces on win32?
+</I>&gt;<i> Using threads for pcap_loop? Using pcap_next_ex in the main message  
+</I>&gt;<i> loop?
+</I>
+...or use whatever the API is for getting the handle for arriving  
+packets, and have the main message loop do MsgWaitForMultipleEvents()  
+(if it doesn't do so already - I don't know how Windows message loops  
+tend to be done on Windows) so that it waits for GUI messages *and*  
+arriving packets and, when an event arrives on that handle, use  
+pcap_dispatch() to process the packets that are available at the  
+time.  (I'm not a Windows GUI programming expert - I'm not a UNIX+X  
+GUI programming expert, either, but I know enough that a similar  
+technique would be used there, by adding a selectable FD for the  
+pcap_t to the main GUI loop.)
+
+(I'd look up the name of the routine, but the links to the WinPcap  
+documentation appear no longer to be in an obvious place on the  
+WinPcap Web site.)
+
+&gt;<i> I'm currently using pcap_next_ex in the main message loop, but on  
+</I>&gt;<i> heavy loaded networks, it takes a really long time for the packets  
+</I>&gt;<i> to get processed.
+</I>
+&quot;Processed&quot; in what sense?  Does your application do a lot of work on  
+each packet?
+
+&gt;<i> Also, do packets get dropped if they take too long to be processed?
+</I>
+Possibly - if packets arrive faster than the application using  
+libpcap/WinPcap can consume them, when the buffer being used for  
+packets fills up, packets will be discarded.
+
+&gt;<i> I want to be able to process all packets as soon as possible,  
+</I>&gt;<i> without losing responsiveness in the gui.
+</I>
+You *might* want to do all time-consuming (especially CPU-time- 
+consuming) packet processing in another thread, then - I presume  
+that, on a single-processor machine, the thread with the main GUI  
+message loop would probably end up running at a higher priority than  
+the thread doing the CPU-time-consuming packet processing and, if  
+it's blocked waiting for a message and one arrives, it will preempt  
+the packet processing thread, and on a multiprocessor machine (a  
+machine with one hyperthreaded processor is probably best thought of  
+as a uniprocessor machine in this context, but a dual-core machine  
+would be dual-processor) the two threads could run at the same time  
+with no preemption required.
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000707.html">[Winpcap-users] Win32 gui programs
+</A></li>
+	<LI>Next message: <A HREF="000714.html">[Winpcap-users] Win32 gui programs
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#708">[ date ]</a>
+              <a href="thread.html#708">[ thread ]</a>
+              <a href="subject.html#708">[ subject ]</a>
+              <a href="author.html#708">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

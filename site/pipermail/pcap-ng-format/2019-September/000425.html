@@ -1,0 +1,116 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] [tcpdump-workers] sane maximum length for block_length
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20sane%20maximum%20length%20for%0A%20block_length&In-Reply-To=%3CB5ED2978-54E1-45E5-A25E-E32670604E0A%40sonic.net%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000424.html">
+   <LINK REL="Next"  HREF="000426.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] [tcpdump-workers] sane maximum length for block_length</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%5Btcpdump-workers%5D%20sane%20maximum%20length%20for%0A%20block_length&In-Reply-To=%3CB5ED2978-54E1-45E5-A25E-E32670604E0A%40sonic.net%3E"
+       TITLE="[pcap-ng-format] [tcpdump-workers] sane maximum length for block_length">gharris at sonic.net
+       </A><BR>
+    <I>Tue Sep 24 09:17:11 UTC 2019</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000424.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length
+</A></li>
+        <LI>Next message (by thread): <A HREF="000426.html">[pcap-ng-format] EPB hash algorithms
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#425">[ date ]</a>
+              <a href="thread.html#425">[ thread ]</a>
+              <a href="subject.html#425">[ subject ]</a>
+              <a href="author.html#425">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sep 20, 2019, at 2:02 PM, Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>&gt; wrote:
+
+&gt;<i> Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">gharris at sonic.net</A>&gt; wrote:
+</I>&gt;&gt;<i> Currently, Wireshark's pcapng reading code imposes a block size limit
+</I>&gt;&gt;<i> for all blocks:
+</I>&gt;<i> 
+</I>&gt;&gt;<i> enough that * the resulting block size would be less than the previous
+</I>&gt;&gt;<i> 16 MiB limit.  */ #define MAX_BLOCK_SIZE (MIN_EPB_SIZE +
+</I>&gt;&gt;<i> WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+</I>&gt;<i> 
+</I>&gt;&gt;<i> WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+</I>&gt;<i> 
+</I>&gt;<i> So, MIN_EPB_SIZE (28?) + 16MiB + 128KiB.
+</I>&gt;<i> I think that this is a fine maximum for quite a number of block types.
+</I>&gt;<i> I propose to introduce sane maximums for each block type, on a block type basis.
+</I>
+Your recent checkin has an SHB maximum size of 1 MiB.
+
+An SHB is 24 bytes of fixed data plus option, so that allows almost 1 MiB of options.
+
+The size of an EPB is 28 + packet data size (padded to a multiple of 4 bytes) plus options, so your Wireshark-derived maximum size for an EPB is pretty much based on a maximum 128 KiB of options.
+
+Is there a reason to have different maximum-bytes-of-options values for different blocks?  If not, I'm OK with a maximum of either 128 KiB or 1 MiB (or other reasonable values) for the maximum number of option bytes.  The maximum size of an option is 4 plus 65536 (maximum option value size, rounded up to a multiple of 4), so 128 KiB is slightly under 2 maximum-sized options.  1 MiB wouldn't be enough to store all of *War and Peace* in a sequence of comment options (storing it in an English translation; storing it in the initial Russian would be worse, as that's two bytes per letter in UTF-8), but *The Great Gatsby* would fit. :-)
+
+&gt;<i> I can live with 16GiB as the *maximum* that we will allocate.
+</I>&gt;<i> I'd like to put this in the draft: every block should have a *reasonable*
+</I>&gt;<i> maximum.  I plan to work on a mmap() based reading API,
+</I>
+Note that memory-mapping means that, on a read error, the program will probably die with a signal (UN*X) or exception (Windows).  Disks are pretty reliable, so you probably won't get many EIOs from the disk (I *did* get them at Sun when some SMD disk was failing, but that was the mid-to-late 1980's).  However:
+
+	if the drive is removable, the user unplugging the drive could cause an error;
+
+	if the &quot;drive&quot; is a share mounted from a file server, unless it's an uninterruptible NFS hard mount, either ^Cing a hard mount or getting a timeout on other mounts could cause an error.
+
+At Apple, at least some software only used mmap() for files on a local, non-removable drive.  fstatfs() might be able to tell you whether the file is on a local drive (the MNT_LOCAL flag on at least some BSD-flavored OSes; checking the file system type field against known non-local file systems on Linux, although the latter is less robust).  I don't remember offhand how you distinguish volumes on removable vs. non-removable media.
+
+&gt;<i> and I that shouldn't
+</I>&gt;<i> have a problem with block size on 64-bit systems.  But maybe on 32-bit
+</I>&gt;<i> systems, it should use mmap() in some more creative way.
+</I>
+Map in a region of the file and, if you need something outside that region, uncap the old region and map the new region.
+
+&gt;<i> I'm not sure here. Are there any good libraries to outsource this problem?
+</I>
+I don't know of any offhand.
+
+&gt;<i> I'd like to do an AIO (libuio)
+</I>
+libuio or libaio:
+
+	<A HREF="https://pagure.io/libaio">https://pagure.io/libaio</A>
+
+?
+
+Using POSIX aio_ routines would allow it to work on at least some other UN*Xes as well.  I guess the Windows equivalent is $QIOW^Woverlapped I/O.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000424.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length
+</A></li>
+	<LI>Next message (by thread): <A HREF="000426.html">[pcap-ng-format] EPB hash algorithms
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#425">[ date ]</a>
+              <a href="thread.html#425">[ thread ]</a>
+              <a href="subject.html#425">[ subject ]</a>
+              <a href="author.html#425">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

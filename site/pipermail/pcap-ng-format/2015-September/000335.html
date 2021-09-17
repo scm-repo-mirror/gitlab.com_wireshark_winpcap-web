@@ -1,0 +1,108 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Questions about the ISB statistic counter options
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Questions%20about%20the%20ISB%20statistic%20counter%20options&In-Reply-To=%3C7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000334.html">
+   <LINK REL="Next"  HREF="000336.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Questions about the ISB statistic counter options</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Questions%20about%20the%20ISB%20statistic%20counter%20options&In-Reply-To=%3C7E4D9D30-5E59-49FF-9EF6-0C928A1FB50C%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Questions about the ISB statistic counter options">guy at alum.mit.edu
+       </A><BR>
+    <I>Sun Sep  6 08:16:07 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000334.html">[pcap-ng-format] Addition of new content
+</A></li>
+        <LI>Next message: <A HREF="000336.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#335">[ date ]</a>
+              <a href="thread.html#335">[ thread ]</a>
+              <a href="subject.html#335">[ subject ]</a>
+              <a href="author.html#335">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I was looking into providing a replacement for libpcap/WinPcap's pcap_stats() call, so that
+
+	1) the set of statistics it provides can be easily extended without raising binary compatibility issues
+
+and
+
+	2) if a capture mechanism *can't* supply certain statistics, it doesn't have to provide a &quot;fake&quot; value of 0 or &quot;maximum value&quot; or....
+
+I'm thinking of something where the application provides an array of items containing:
+
+	an ISB option type code;
+
+	a &quot;present&quot;/&quot;absent&quot; flag;
+
+	a 64-bit value location;
+
+and libpcap/WinPcap fills it in, setting the &quot;present&quot; flag to 1 and the value location to the value for statistics it can provide and setting the &quot;present&quot; flag and the value location to 0 for statistics it can't provide, and with pcap_stats() and, in WinPcap, pcap_stats_ex() implemented atop that call.
+
+So, while checking to see which ISB statistics options correspond to which statistics various capture mechanisms can provide, some questions came up:
+
+	isb_filteraccept: &quot;The isb_filteraccept option specifies the 64-bit unsigned integer number of packets accepted by filter starting from the beginning of the capture.&quot;
+
+	Does this include packets accepted but then dropped due to lack of capture buffer space?  I infer from the description of isb_usrdeliver that it does, but we should probably explicitly indicate that.
+
+	isb_osdrop: &quot;The isb_osdrop option specifies the 64-bit unsigned integer number of packets dropped by the operating system starting from the beginning of the capture.&quot;
+      
+	What if packets were dropped by OS code *before* being handed to the capture mechanism?  If those are counted, most if not all packet capture mechanisms would be incapable of providing that statistic - those capture mechanisms *do* count packets *they* dropped because the capture buffer was too small, but don't count packets dropped by the OS before they even got to see them.
+
+	isb_ifdrop: &quot;The isb_ifdrop option specifies the 64-bit unsigned integer number of packets dropped by the interface due to lack of resources starting from the beginning of the capture.&quot;
+
+	Does this include &quot;dropped because the interface overran the receive ring for the adapter&quot; but not include, for example, &quot;dropped because the CRC was bad&quot;?  And does &quot;resources&quot; include packet capture mechanism buffers?
+
+The packet capture mechanisms out there that provide statistics provide some or all of:
+
+	the number of packets handed to the packet capture mechanism - there's no ISB statistic for that;
+
+	the number of those packets that passed the filter in that mechanism, *even if they were then discarded because there wasn't any space for them in the capture mechanism's buffers* - that sounds like isb_filteraccept;
+
+	the number of *those* packets that were discarded because there wasn't space for them in the capture mechanism's buffers - is that what isb_osdrop was intended to be?
+
+There's also
+
+	isb_usrdeliv: &quot;The isb_usrdeliv option specifies the 64-bit unsigned integer number of packets delivered to the user            starting from the beginning of the capture.  The value contained in this field can be different from the value 'isb_filteraccept - isb_osdrop' because some packets could still be in the OS buffers when the capture ended.&quot;
+
+That would presumably maintained by libpcap/WinPcap itself, if by &quot;the user&quot; we mean &quot;the application doing the capture&quot; (rather than &quot;delivered to the user&quot; meaning &quot;provided to userland code by the kernel&quot;).
+ 
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000334.html">[pcap-ng-format] Addition of new content
+</A></li>
+	<LI>Next message: <A HREF="000336.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#335">[ date ]</a>
+              <a href="thread.html#335">[ thread ]</a>
+              <a href="subject.html#335">[ subject ]</a>
+              <a href="author.html#335">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,97 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Pcap_next_ex and pointer to packet data
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Pcap_next_ex%20and%20pointer%20to%20packet%20data&In-Reply-To=%3CC8A0AE2C-2A43-46F6-9AF1-DB61EBD6F870%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004951.html">
+   <LINK REL="Next"  HREF="004953.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Pcap_next_ex and pointer to packet data</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Pcap_next_ex%20and%20pointer%20to%20packet%20data&In-Reply-To=%3CC8A0AE2C-2A43-46F6-9AF1-DB61EBD6F870%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] Pcap_next_ex and pointer to packet data">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Jul 22 18:20:20 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004951.html">[Winpcap-users] Pcap_next_ex and pointer to packet data
+</A></li>
+        <LI>Next message: <A HREF="004953.html">[Winpcap-users] master f2899a8: Add a note about libpcap line	endings.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4952">[ date ]</a>
+              <a href="thread.html#4952">[ thread ]</a>
+              <a href="subject.html#4952">[ subject ]</a>
+              <a href="author.html#4952">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jul 22, 2015, at 7:06 AM, &quot;Matias Chapresto&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">matias.chapresto at nektra.com</A>&gt; wrote:
+
+&gt;<i> I'm using pcap_next_ex to capture packets. And if I understand this right, if I put a 1000ms timeout, then pcap_next_ex will fill out the buffer and wait a second before returning.
+</I>
+For all flavors of *pcap that buffer packets, which includes WinPcap, as well as libpcap on *BSD, OS X, Digital/Tru64 UNIX, Solaris, and newer versions of libpcap on newer versions of Linux (and &quot;newer&quot; doesn't have to be all that new, these days), the way to think about the buffer and timeout is:
+
+	There is, in the OS kernel-mode code, a set of buffers for each pcap_t opened for live capture with libpcap/WinPcap.
+
+	As packets arrive, they are added to the current buffer by the capture mechanism code in the kernel.  If there's no room in the current buffer for the packet, that buffer is marked as &quot;full&quot;, and, if the next buffer in the set isn't full, it makes that the current buffer and puts the packet in that buffer, otherwise it discards the packet (the packet might still be processed by the main networking stack, it's just not provided to the program trying to do capturing).
+
+	There is also, in *pcap, a buffer in user-mode.
+
+	When an attempt is made to read a packet from *pcap, if there's a packet remaining in the user-mode buffer, that packet is provided.
+
+	Otherwise, an attempt is made to read the contents of the oldest kernel-mode buffer from the capture mechanism.
+
+	If that buffer is full, the attempt succeeds, the data in that buffer is copied to the user-mode buffer, and that kernel-mode buffer is marked as no longer being full.  (For memory-mapped capture mechanisms, such as the ones Linux and FreeBSD provide, it's a bit different, but this is probably close enough for the purposes of this explanation.)
+
+	Otherwise, the timer is started, and the attempt to read blocks until either the buffer becomes full or the timer expires.  Once either of those happens, the data in the buffer is copied to the user-mode buffer, and that buffer is marked as no longer being full.
+
+So:
+
+	1) pcap_next_ex() will not necessarily wait a second before returning - it could even return *immediately*;
+
+	2) pcap_next_ex() does not fill the kernel-mode buffers at all, it only fills the user-mode buffer, and only does that if it's empty.
+
+&gt;<i> If that is the case, then what does the packet_data* point to?
+</I>
+It points to the packet it just delivered.
+
+&gt;<i> Because in 1 second, many packets should've been processed, so when the function returns, where are all the payloads of all those packets?
+</I>
+In the user-mode buffer.  If you've called pcap_next_ex(), and there are more packets in the user-mode buffer following the one returned by that call to pcap_next_ex(), the next call to pcap_next_ex() will return the packet following the one returned by the preceding call to pcap_next_ex().  If there aren't any more packets left, it'll try to read the next bufferful of packets from the in-kernel capture mechanism.
+
+Note that if, when the timer expires, *no* packets have arrived, the attempt to read data into the user-mode buffer from the in-kernel buffer will provide *no* data, and pcap_next_ex() will return 0 rather than 1.  This is *not* an error; just keep reading.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004951.html">[Winpcap-users] Pcap_next_ex and pointer to packet data
+</A></li>
+	<LI>Next message: <A HREF="004953.html">[Winpcap-users] master f2899a8: Add a note about libpcap line	endings.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4952">[ date ]</a>
+              <a href="thread.html#4952">[ thread ]</a>
+              <a href="subject.html#4952">[ subject ]</a>
+              <a href="author.html#4952">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

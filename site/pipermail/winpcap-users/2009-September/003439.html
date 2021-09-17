@@ -1,0 +1,105 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] how Wireshark get linktype?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20how%20Wireshark%20get%20linktype%3F&In-Reply-To=d521a2310909011748m7ccfb044je889d5aaf5fb84b%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003437.html">
+   <LINK REL="Next"  HREF="003440.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] how Wireshark get linktype?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20how%20Wireshark%20get%20linktype%3F&In-Reply-To=d521a2310909011748m7ccfb044je889d5aaf5fb84b%40mail.gmail.com"
+       TITLE="[Winpcap-users] how Wireshark get linktype?">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Sep  1 18:42:32 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003437.html">[Winpcap-users] [Wireshark-dev]  how Wireshark get linktype?
+</A></li>
+        <LI>Next message: <A HREF="003440.html">[Winpcap-users] how Wireshark get linktype?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3439">[ date ]</a>
+              <a href="thread.html#3439">[ thread ]</a>
+              <a href="subject.html#3439">[ subject ]</a>
+              <a href="author.html#3439">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 1, 2009, at 5:48 PM, Joshua (Shiwei) Zhao wrote:
+
+&gt;<i> No it's not airpcap.
+</I>
+Then, as Gianluca noted, getting DLT_IEEE802_11_RADIO or  
+DLT_IEEE802_11 is not supported in WinPcap.
+
+&gt;<i> I have the driver source code and it does return media type as
+</I>&gt;<i> NdisMedium802_11_Radio
+</I>
+(Do you mean NdisMediumRadio80211?)
+
+&gt;<i> if it receives an OID as I mentioned earlier.
+</I>
+That's not a standard NDIS medium type according to
+
+	<A HREF="http://msdn.microsoft.com/en-us/library/cc514150.aspx">http://msdn.microsoft.com/en-us/library/cc514150.aspx</A>
+
+and that's NDIS 6.0 documentation, so it's not even in NDIS 6.0, much  
+less the 5.x that WinPcap supports.  If the driver returns that in  
+response to OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, I don't  
+know whether Microsoft will guarantee that it will work.
+
+NdisMediumRadio80211 is also not a standard NDIS medium type.
+
+I have the impression that the AirPcap driver is *NOT* an NDIS driver;  
+the AirPcap device can be used for capturing traffic, but it can't be  
+used as a regular network device.  I think WinPcap communicates with  
+the AirPcap driver with a special private interface, not through NDIS.
+
+&gt;<i> But the driver never sees a request for those OIDs.
+</I>
+If you look at, for example, the WinPcap 4.0.2 source, you see that  
+PacketGetLinkLayerFromRegistry(), in packetNtx/Dll/AdInfo.c, requests  
+the medium type with OID_GEN_MEDIA_IN_USE.
+
+&gt;<i> In Wireshark I also tried to add code to send OIDs request to the
+</I>&gt;<i> driver, using wpcap_packet_request(). If I define a new OID on both
+</I>&gt;<i> side, it works fine. However, when I send an OID of
+</I>&gt;<i> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+</I>&gt;<i> this OID. It's lost somewhere? I still cannot figure out....
+</I>
+Perhaps there's something wrong with the driver?  Perhaps NDIS gets  
+confused if it reports a medium type that's not one of the ones  
+defined by NDIS?
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003437.html">[Winpcap-users] [Wireshark-dev]  how Wireshark get linktype?
+</A></li>
+	<LI>Next message: <A HREF="003440.html">[Winpcap-users] how Wireshark get linktype?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3439">[ date ]</a>
+              <a href="thread.html#3439">[ thread ]</a>
+              <a href="subject.html#3439">[ subject ]</a>
+              <a href="author.html#3439">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

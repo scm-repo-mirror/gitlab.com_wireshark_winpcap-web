@@ -1,0 +1,147 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Question about how to interpertate the pkt_data
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Question%20about%20how%20to%20interpertate%20the%20pkt_data&In-Reply-To=71DB043A-604C-4BD5-88E0-EDC04B8CCB48%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002965.html">
+   <LINK REL="Next"  HREF="002969.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Question about how to interpertate the pkt_data</H1>
+    <B>Wu Bo (ST-VS/EAP2.3)</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Question%20about%20how%20to%20interpertate%20the%20pkt_data&In-Reply-To=71DB043A-604C-4BD5-88E0-EDC04B8CCB48%40alum.mit.edu"
+       TITLE="[Winpcap-users] Question about how to interpertate the pkt_data">Bo.Wu at us.bosch.com
+       </A><BR>
+    <I>Mon Jan 19 15:49:02 GMT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002965.html">[Winpcap-users] Question about how to interpertate the pkt_data
+</A></li>
+        <LI>Next message: <A HREF="002969.html">[Winpcap-users] Question about how to interpertate the pkt_data
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2967">[ date ]</a>
+              <a href="thread.html#2967">[ thread ]</a>
+              <a href="subject.html#2967">[ subject ]</a>
+              <a href="author.html#2967">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hey guys, 
+
+4) How can we find out whether the data contains password and user name?
+I look at the wireshark's data and know that somewhere it contains user
+name, and the password is decrypted, anyone know where does these two
+located?
+
+A: That depends on the protocol being used.
+
+Q: If I'm using either UDP or TCP, what bytes are containing these
+information?
+
+5) I'm curring using whether 100Mb and 1000Mb ethernet. If I called
+pcap_datalink(), does this function return DLT_EN10MB? 
+
+
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Guy Harris
+Sent: Friday, January 16, 2009 6:14 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Question about how to interpertate the
+pkt_data
+
+
+On Jan 16, 2009, at 2:56 PM, Wu Bo (ST-VS/EAP2.3) wrote:
+&gt;<i> I have a question about how to interperated the raw(hex) data.
+</I>&gt;<i> 1) I get data from wireshark and found out that first 14 bytes from  
+</I>&gt;<i> pkt_data is about Ethernet II?
+</I>&gt;<i>
+</I>If the packet is an Ethernet packet (the link-layer type returned by  
+pcap_datalink() is DLT_EN10MB), then the first 14 bytes of the packet  
+are the Ethernet header.
+
+&gt;<i> 2) next 20 bytes from pkt_data is Internet Protocol?
+</I>&gt;<i>
+</I>If the packet is an IPv4 packet (for example, if it's an Ethernet  
+packet with a link-layer type of 0x0800), then the next 20 bytes are  
+the fixed-length portion of the IPv4 header.
+
+There might also be options, making the header longer than 20 bytes;  
+see RFC 791 for details:
+
+	<A HREF="http://tools.ietf.org/html/rfc791">http://tools.ietf.org/html/rfc791</A>
+&gt;<i> 3) What about the rest of the bytes, I know they represent some  
+</I>&gt;<i> different data, such as ICMP, TCP, SSL, TLSV1, UDP, etc. How can we  
+</I>&gt;<i> distinct the data between all these protocols? How do we know the  
+</I>&gt;<i> data we received is TCP protocol, or ICMP protocol, or SSL protocol?
+</I>&gt;<i>
+</I>SSL runs over TCP, so if the data is SSL the data received *is* TCP  
+data.
+
+ICMP, UDP, TCP, and some other protocols (such as SCTP) run on top of  
+IP.
+
+The IPv4 header has a &quot;Protocol&quot; field that indicates whether what  
+follows the IPv4 header is ICMP, UDP, TCP, etc..
+
+To determine whether a TCP packet is SSL/TLS, you can check whether  
+the source or destination port number is 443; if it is, the packet  
+probably contains SSL/TLS-over-TCP data.  SSL/TLS are used by other  
+protocols, however; for example, if SMTP (mail protocol) is being  
+carried over SSL/TLS, the only way to determine that is to see the  
+STARTTLS in the beginning of the connection.
+&gt;<i> 4) How can we find out whether the data contains password and user  
+</I>&gt;<i> name? I look at the wireshark's data and know that somethere it  
+</I>&gt;<i> contains user name, and the password is decryted, anyone know where  
+</I>&gt;<i> does these two located?
+</I>&gt;<i>
+</I>That depends on the protocol being used.
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002965.html">[Winpcap-users] Question about how to interpertate the pkt_data
+</A></li>
+	<LI>Next message: <A HREF="002969.html">[Winpcap-users] Question about how to interpertate the pkt_data
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2967">[ date ]</a>
+              <a href="thread.html#2967">[ thread ]</a>
+              <a href="subject.html#2967">[ subject ]</a>
+              <a href="author.html#2967">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

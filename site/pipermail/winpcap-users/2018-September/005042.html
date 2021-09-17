@@ -1,0 +1,352 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Sending packets to own NIC
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Sending%20packets%20to%20own%20NIC&In-Reply-To=%3CCA%2By8H7G4vrYf4WCDt0%3DxyV63s%2BY66dWF0UpxE_y4omVz1Nq%2ByA%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="005041.html">
+   <LINK REL="Next"  HREF="005037.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Sending packets to own NIC</H1>
+    <B>Reznicencu Sergiu</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Sending%20packets%20to%20own%20NIC&In-Reply-To=%3CCA%2By8H7G4vrYf4WCDt0%3DxyV63s%2BY66dWF0UpxE_y4omVz1Nq%2ByA%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Sending packets to own NIC">sergiureznicencu at gmail.com
+       </A><BR>
+    <I>Wed Sep 26 15:41:44 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="005041.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+        <LI>Next message (by thread): <A HREF="005037.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5042">[ date ]</a>
+              <a href="thread.html#5042">[ thread ]</a>
+              <a href="subject.html#5042">[ subject ]</a>
+              <a href="author.html#5042">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>compute_tcp_checksum() calculates checksum for tcp. Set to zero the
+checksum field before using this function.
+getPayload() writes the tcp payload to buffer if a certain threshold is
+passed(20bytes).
+     header-&gt;the header got from pcap_next_ex
+     data     -&gt;pointer to where the packet data starts
+
+getPayloadPointer() returns a pointer to where tcp payload starts (same
+params as above)
+getIp()/getTCP() return pointers to ip header/tcp header.
+
+În mie., 26 sept. 2018 la 18:36, Reznicencu Sergiu &lt;
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">sergiureznicencu at gmail.com</A>&gt; a scris:
+
+&gt;<i> Yes. I finally did it. I was wrong about resending packets vor
+</I>&gt;<i> verification. Once the checksum has been validated on all layers the packet
+</I>&gt;<i> is just accepted. I saw that sometimes this conversation is getting posted
+</I>&gt;<i> online and I would like to post a very helpful code for the tcp checksum.
+</I>&gt;<i> The one I got was wrong in almost two sections. If you see anything wrong
+</I>&gt;<i> correct it but for me it worked quite well:
+</I>&gt;<i>
+</I>&gt;<i> u_short compute_tcp_checksum(IpHeader *pIph, unsigned short  *ipPayload,
+</I>&gt;<i> int payload_size) {
+</I>&gt;<i>     unsigned short prot_tcp = 6;
+</I>&gt;<i>     int len_tcp = payload_size;
+</I>&gt;<i>     long sum;
+</I>&gt;<i>     int i;
+</I>&gt;<i>     sum = 0;
+</I>&gt;<i>
+</I>&gt;<i>     /* Check if the tcp length is even or odd.  Add padding if odd. */
+</I>&gt;<i>     if ((len_tcp % 2) == 1) {
+</I>&gt;<i>         ipPayload[len_tcp] = 0;  // Empty space in the ip buffer should be
+</I>&gt;<i> 0 anyway.
+</I>&gt;<i>         len_tcp += 1; // incrase length to make even.
+</I>&gt;<i>     }
+</I>&gt;<i>
+</I>&gt;<i>     /* add the pseudo header */
+</I>&gt;<i>     /*
+</I>&gt;<i>     //If src and dest are decalred as int32
+</I>&gt;<i>     uint32_t src = ntohl(pIph-&gt;src);
+</I>&gt;<i>     uint32_t dest = ntohl(pIph-&gt;dest);
+</I>&gt;<i>     sum += (((unsigned short *)&amp;src)[0]);
+</I>&gt;<i>     sum += (((unsigned short *)&amp;src)[1]);
+</I>&gt;<i>     sum += (((unsigned short *)&amp;dest)[0]);
+</I>&gt;<i>     sum += (((unsigned short *)&amp;dest)[1]);
+</I>&gt;<i>     sum += payload_size; // already in host format.
+</I>&gt;<i>     sum += prot_tcp; // already in host format.*/
+</I>&gt;<i>
+</I>&gt;<i>     sum+= (256*pIph-&gt;src[0]+pIph-&gt;src[1]);//Big endian
+</I>&gt;<i>     sum += (256*pIph-&gt;src[2] + pIph-&gt;src[3]);
+</I>&gt;<i>     sum +=(256*pIph-&gt;dest[0] +  pIph-&gt;dest[1]);
+</I>&gt;<i>     sum += (256*pIph-&gt;dest[2] +  pIph-&gt;dest[3]);
+</I>&gt;<i>
+</I>&gt;<i>     sum += payload_size; // already in host format....do not replace with
+</I>&gt;<i> len_tcp..payload is always payload and len_tcp changes when payload byte
+</I>&gt;<i> count is odd
+</I>&gt;<i>     sum += prot_tcp; // already in host format.
+</I>&gt;<i>     /*
+</I>&gt;<i>       calculate the checksum for the tcp header and payload
+</I>&gt;<i>       len_tcp represents number of 8-bit bytes,
+</I>&gt;<i>       we are working with 16-bit words so divide len_tcp by 2.
+</I>&gt;<i>     */
+</I>&gt;<i>     for (i = 0; i &lt; (len_tcp / 2); i++) {
+</I>&gt;<i>         sum += ntohs(ipPayload[i]);
+</I>&gt;<i>     }
+</I>&gt;<i>
+</I>&gt;<i>     // keep only the last 16 bits of the 32 bit calculated sum and add the
+</I>&gt;<i> carries
+</I>&gt;<i>     sum = (sum &amp; 0xFFFF) + (sum &gt;&gt; 16);
+</I>&gt;<i>     sum += (sum &gt;&gt; 16);
+</I>&gt;<i>
+</I>&gt;<i>     // Take the bitwise complement of sum
+</I>&gt;<i>     sum = ~sum;
+</I>&gt;<i>
+</I>&gt;<i>     return htons(((unsigned short)sum));
+</I>&gt;<i> }
+</I>&gt;<i> Other problems with ip header is that is it not always sizeof(struct)!
+</I>&gt;<i> There are Options in it that may change it. This applies to tcp too. Here's
+</I>&gt;<i> another code to help calculate where these layers begin:
+</I>&gt;<i>
+</I>&gt;<i> IpHeader* getIp(const uint8_t *data) {
+</I>&gt;<i>     return (IpHeader *)(data + sizeof(EthHeader));
+</I>&gt;<i> }
+</I>&gt;<i> TCPHeader* getTCP(const uint8_t *data) {
+</I>&gt;<i>     IpHeader *ip = getIp(data);
+</I>&gt;<i>     int ip_len = (ip-&gt;ihl &amp; 0xF) * 4;
+</I>&gt;<i>     return (TCPHeader*)(data + sizeof(EthHeader) + ip_len);
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i> void getPayload(char buffer[65000], pcap_pkthdr *header, const uint8_t
+</I>&gt;<i> *data,IpHeader *ip,TCPHeader *tcp) {
+</I>&gt;<i>     uint8_t ip_len = (ip-&gt;ihl &amp; 0xF) * 4;
+</I>&gt;<i>     uint8_t tcp_len = ((tcp-&gt;th_offx2 &amp; 0xF0)&gt;&gt;4) * 4;
+</I>&gt;<i>
+</I>&gt;<i>     __int64 payload_size = (__int64)header-&gt;caplen- (sizeof(EthHeader)+
+</I>&gt;<i> ip_len + tcp_len);// (__int64)header-&gt;caplen - 0x42;// -sizeof(EthHeader) -
+</I>&gt;<i> sizeof(IpHeader) - sizeof(TCPHeader);
+</I>&gt;<i>     if (payload_size &lt;= 0 || payload_size &lt; 20) {
+</I>&gt;<i>         buffer[0] = 0;
+</I>&gt;<i>         return;
+</I>&gt;<i>     }
+</I>&gt;<i>
+</I>&gt;<i>     memcpy(buffer, data + (sizeof(EthHeader) + ip_len + tcp_len),
+</I>&gt;<i> min(payload_size, 65000-1));
+</I>&gt;<i>     buffer[min(payload_size, 65000-1)] = 0;
+</I>&gt;<i> }
+</I>&gt;<i> const uint8_t* getPayloadPointer(pcap_pkthdr *header, const uint8_t
+</I>&gt;<i> *data,  IpHeader *ip, TCPHeader *tcp) {
+</I>&gt;<i>     uint8_t ip_len = (ip-&gt;ihl &amp; 0xF) * 4;
+</I>&gt;<i>     uint8_t tcp_len = ((tcp-&gt;th_offx2 &amp; 0xF0) &gt;&gt; 4) * 4;
+</I>&gt;<i>
+</I>&gt;<i>     __int64 payload_size = (__int64)header-&gt;caplen - (sizeof(EthHeader) +
+</I>&gt;<i> ip_len + tcp_len);// (__int64)header-&gt;caplen - 0x42;// -sizeof(EthHeader) -
+</I>&gt;<i> sizeof(IpHeader) - sizeof(TCPHeader);
+</I>&gt;<i>
+</I>&gt;<i>     if (payload_size &lt;= 0 || payload_size &lt; 20) {
+</I>&gt;<i>         return NULL;
+</I>&gt;<i>     }
+</I>&gt;<i>
+</I>&gt;<i>     return (data + (sizeof(EthHeader) + ip_len + tcp_len));
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i> And these are the structured that I used:
+</I>&gt;<i>
+</I>&gt;<i> struct EthHeader {
+</I>&gt;<i>     uint8_t dest[6];
+</I>&gt;<i>     uint8_t src[6];
+</I>&gt;<i>     uint16_t ethertype;
+</I>&gt;<i> };
+</I>&gt;<i>
+</I>&gt;<i> struct IpHeader {
+</I>&gt;<i>     u_char  ihl;        // Version (4 bits) + Internet header length (4
+</I>&gt;<i> bits)
+</I>&gt;<i>     u_char  tos;            // Type of service
+</I>&gt;<i>     u_short len;           // Total length
+</I>&gt;<i>     u_short frag_id; // Identification
+</I>&gt;<i>     u_short frag_offs;       // Flags (3 bits) + Fragment offset (13 bits)
+</I>&gt;<i>     u_char  ttl;            // Time to live
+</I>&gt;<i>     u_char  proto;          // Protocol
+</I>&gt;<i>     u_short csum;            // Header checksum
+</I>&gt;<i>     uint8_t src[4];      // Source address
+</I>&gt;<i>     uint8_t dest[4];     // Destination address
+</I>&gt;<i>     //u_int   op_pad;         // Option + Padding
+</I>&gt;<i>     /*uint8_t ihl;
+</I>&gt;<i>     uint8_t tos;
+</I>&gt;<i>     uint16_t len;
+</I>&gt;<i>     uint16_t frag_id;
+</I>&gt;<i>     uint8_t frag_offs;
+</I>&gt;<i>     uint8_t ttl;
+</I>&gt;<i>     uint8_t proto;
+</I>&gt;<i>     uint16_t csum;*/
+</I>&gt;<i>     //uint8_t src[4];
+</I>&gt;<i>     //uint8_t dest[4];
+</I>&gt;<i> };
+</I>&gt;<i>
+</I>&gt;<i> struct ArpHeader {
+</I>&gt;<i>     uint16_t htype;
+</I>&gt;<i>     uint16_t ptype;
+</I>&gt;<i>     uint8_t hlen;
+</I>&gt;<i>     uint8_t plen;
+</I>&gt;<i>     uint16_t op;
+</I>&gt;<i>     uint8_t sender_mac[6];
+</I>&gt;<i>     uint8_t sender_ip[4];
+</I>&gt;<i>     uint8_t target_mac[6];
+</I>&gt;<i>     uint8_t target_ip[4];
+</I>&gt;<i> };
+</I>&gt;<i> // TCP header
+</I>&gt;<i> //typedef struct tcp_header
+</I>&gt;<i> //{
+</I>&gt;<i> //    u_short src_port; // Source port
+</I>&gt;<i> //    u_short dest_port; // Destination port
+</I>&gt;<i> //    u_int sequence; // Sequence Number
+</I>&gt;<i> //    u_int acknum; // Acknowledgement number
+</I>&gt;<i> //    u_char th_off; // Header length
+</I>&gt;<i> //    u_char flags; // packet flags
+</I>&gt;<i> //    u_short win; // Window size
+</I>&gt;<i> //    u_short crc; // Header Checksum
+</I>&gt;<i> //    u_short urgptr; // Urgent pointer...still don't know what this is...
+</I>&gt;<i> //} TCPHeader;
+</I>&gt;<i>
+</I>&gt;<i> typedef u_int tcp_seq;
+</I>&gt;<i>
+</I>&gt;<i> struct TCPHeader {
+</I>&gt;<i>     u_short source_port;    /* source port */
+</I>&gt;<i>     u_short dest_port;    /* destination port */
+</I>&gt;<i>     tcp_seq th_seq;        /* sequence number */
+</I>&gt;<i>     tcp_seq th_ack;        /* acknowledgement number */
+</I>&gt;<i>     u_char th_offx2;    /* data offset, rsvd */
+</I>&gt;<i> #define TH_OFF(th)    (((th)-&gt;th_offx2 &amp; 0xf0) &gt;&gt; 4)
+</I>&gt;<i>     u_char th_flags;
+</I>&gt;<i> #define TH_FIN 0x01
+</I>&gt;<i> #define TH_SYN 0x02
+</I>&gt;<i> #define TH_RST 0x04
+</I>&gt;<i> #define TH_PUSH 0x08
+</I>&gt;<i> #define TH_ACK 0x10
+</I>&gt;<i> #define TH_URG 0x20
+</I>&gt;<i> #define TH_ECE 0x40
+</I>&gt;<i> #define TH_CWR 0x80
+</I>&gt;<i> #define TH_FLAGS (TH_FIN|TH_SYN|TH_RST|TH_ACK|TH_URG|TH_ECE|TH_CWR)
+</I>&gt;<i>     u_short th_win;        /* window */
+</I>&gt;<i>     u_short th_sum;        /* checksum */
+</I>&gt;<i>     u_short th_urp;        /* urgent pointer */
+</I>&gt;<i> };
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> În lun., 24 sept. 2018 la 19:21, Reznicencu Sergiu &lt;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">sergiureznicencu at gmail.com</A>&gt; a scris:
+</I>&gt;<i>
+</I>&gt;&gt;<i> Weird enough: I have managed to even alter the tcp payload. I had some
+</I>&gt;&gt;<i> problems with the tcp payload but now I see why before I couldn't change
+</I>&gt;&gt;<i> the ip checksum...this would lead to an invalid checksum at the tcp layer
+</I>&gt;&gt;<i> because the tcp checksum includes both src and dest ip.
+</I>&gt;&gt;<i> When I saw that I could change the tcp payload I injected an redirection
+</I>&gt;&gt;<i> http header to divert traffic to my server. I should note that I spoofed
+</I>&gt;&gt;<i> one way(I could see all &quot;victim's&quot; packets from the gateway but not the
+</I>&gt;&gt;<i> packets sent by the client...so that everything would be faster). Now comes
+</I>&gt;&gt;<i> the problem: the injected payload was quicly unrecognized by the other
+</I>&gt;&gt;<i> computer
+</I>&gt;&gt;<i> . This lead me to think that once a client receives a packet it checks
+</I>&gt;&gt;<i> the checksum but it also sends pack the packet for confirmation. This is
+</I>&gt;&gt;<i> the only explanation for why the client refused the redirect packet(it
+</I>&gt;&gt;<i> would have sent it back to the server and the server would not-acknowldge
+</I>&gt;&gt;<i> it...). So this is a dead end.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Back to the ip method: Once I realized that I shoud recalculate the tcp
+</I>&gt;&gt;<i> checksum I went on to patch the ip layer. Now I have serious problems with
+</I>&gt;&gt;<i> this one. I tried every checksum function I could find on internet but none
+</I>&gt;&gt;<i> works(don't worry..I am not a copycat-I read and understand the code I
+</I>&gt;&gt;<i> copy). I have a strong feeling the checksum is incorrect because on
+</I>&gt;&gt;<i> big/little endianness mismatch(this was the case with the code I took for
+</I>&gt;&gt;<i> tcp checksum).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Update. Actually I solved it. I found a good method for recalculating the
+</I>&gt;&gt;<i> checksum it appears to work. About sending packets to own NIC. Another
+</I>&gt;&gt;<i> method. Send the packet to router(set dest mac to gateway) and set the dest
+</I>&gt;&gt;<i> ip to mine. The router will check the ip and forward the packet back to my
+</I>&gt;&gt;<i> computer. My system will think the source is the victim. Is this a good
+</I>&gt;&gt;<i> ideea? (I already tried it but it seems I still have problems with tcp
+</I>&gt;&gt;<i> checksum and out -of-order packets...I wonder why..).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> În dum., 23 sept. 2018 la 21:00, Mark Pizzolato - Winpcap-Users &lt;
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-20040408 at subscriptions.pizzolato.net</A>&gt; a scris:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> On Sunday, September 23, 2018 at 10:20 AM, Guy Harris wrote:
+</I>&gt;&gt;&gt;<i> &gt; On Sep 23, 2018, at 4:37 AM, Reznicencu Sergiu
+</I>&gt;&gt;&gt;<i> &gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">sergiureznicencu at gmail.com</A>&gt; wrote:
+</I>&gt;&gt;&gt;<i> &gt;
+</I>&gt;&gt;&gt;<i> &gt; &gt; I forgot to mention that I already recalculate the ip checksum. It
+</I>&gt;&gt;&gt;<i> is weird that
+</I>&gt;&gt;&gt;<i> &gt; I cann see in wireshark the packets that I modified and resnt.
+</I>&gt;&gt;&gt;<i> Shouldn't the
+</I>&gt;&gt;&gt;<i> &gt; packets be in &quot;loopback&quot;?
+</I>&gt;&gt;&gt;<i> &gt;
+</I>&gt;&gt;&gt;<i> &gt; On most UN*Xes, yes; they will show up on the loopback interface (lo0
+</I>&gt;&gt;&gt;<i> or lo).
+</I>&gt;&gt;&gt;<i> &gt;
+</I>&gt;&gt;&gt;<i> &gt; On Windows, there isn't such an interface.  WinPcap doesn't capture
+</I>&gt;&gt;&gt;<i> that
+</I>&gt;&gt;&gt;<i> &gt; traffic;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Actually, WinPcap, by default, does capture all traffic you transmit
+</I>&gt;&gt;&gt;<i> using
+</I>&gt;&gt;&gt;<i> pcap_sendpacket() on a pcap_t handle (unless you're filtering to exclude
+</I>&gt;&gt;&gt;<i> it).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> That transmitted traffic will in fact be received by the host system's
+</I>&gt;&gt;&gt;<i> network
+</I>&gt;&gt;&gt;<i> Stack (presuming matching MAC and IP address values on the interface
+</I>&gt;&gt;&gt;<i> your
+</I>&gt;&gt;&gt;<i> pcap_t handle is connected to).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> This receipt will be in addition to the fact that the host system's
+</I>&gt;&gt;&gt;<i> network
+</I>&gt;&gt;&gt;<i> stack will also have received the original traffic which you've
+</I>&gt;&gt;&gt;<i> rewritten.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> WinPcap is not a facility that will let you capture traffic and inhibit
+</I>&gt;&gt;&gt;<i> its
+</I>&gt;&gt;&gt;<i> reception by the host system's network stack.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> - Mark Pizzolato
+</I>&gt;&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20180926/f318e114/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20180926/f318e114/attachment-0001.html</A>&gt;
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="005041.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+	<LI>Next message (by thread): <A HREF="005037.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5042">[ date ]</a>
+              <a href="thread.html#5042">[ thread ]</a>
+              <a href="subject.html#5042">[ subject ]</a>
+              <a href="author.html#5042">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

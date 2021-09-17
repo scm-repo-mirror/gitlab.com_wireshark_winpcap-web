@@ -1,0 +1,94 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] problem with pcap_packetsend
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20problem%20with%20pcap_packetsend&In-Reply-To=4548D602.5000204%40rtlab.cs.nthu.edu.tw">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001563.html">
+   <LINK REL="Next"  HREF="001565.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] problem with pcap_packetsend</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20problem%20with%20pcap_packetsend&In-Reply-To=4548D602.5000204%40rtlab.cs.nthu.edu.tw"
+       TITLE="[Winpcap-users] problem with pcap_packetsend">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Wed Nov  1 17:46:17 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001563.html">[Winpcap-users] problem with pcap_packetsend
+</A></li>
+        <LI>Next message: <A HREF="001565.html">[Winpcap-users] Is there a COM interface?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1564">[ date ]</a>
+              <a href="thread.html#1564">[ thread ]</a>
+              <a href="subject.html#1564">[ subject ]</a>
+              <a href="author.html#1564">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Thu, Nov 02, 2006 at 01:14:42AM +0800, Horatio wrote:
+&gt;<i> Gianluca Varenni,
+</I>&gt;<i> 
+</I>&gt;<i> I think you are right. Thank you very much.
+</I>&gt;<i> I forgot the limit of Ethernet frame size......I'm such an idiot!
+</I>&gt;<i> 
+</I>&gt;<i> The computer in private network sends a frame with 1514bytes (sent by
+</I>&gt;<i> MSN Messenger, a TCP segment of a reassembled PDU),
+</I>&gt;<i> and then I add the PPPoE/PPP header. Now the frame is 1522bytes.
+</I>&gt;<i> 
+</I>&gt;<i> But the MSN Messenger on the computer which directly access Internet on
+</I>&gt;<i> PPPoE, that frame is 1502bytes including PPPoE/PPP header.
+</I>&gt;<i> MSN is so smart to detect it and adjust the frame size!? How did it do this?
+</I>
+No, it's not that MSN messenger is that smart.  It's that the OS TCP/IP
+stack is that smart.
+
+Ethernet devices have a maximum data size of 1500.  The IP layer knows
+this limit, and sets the IP MTU to (1500 - IPheadersize).  The TCP layer
+likewise knows IP's MTU, and sets its MSS to (MTU - TCPheadersize).
+
+So in the end, TCP will never generate a segment whose total size is
+larger than the Ethernet layer's maximum.  (Well, excluding extra IP
+header options.  But those are rare.)  If the TCP stream is larger than
+the MSS, it gets segmented.  If the IP packet data count is larger than
+the MTU, the IP packets get fragmented.  If the Ethernet frame tries to
+transmit more data than it's able to, you get an error.
+
+Anyway, the fix would be to lower the MTU on your virtual interface.  Or
+be prepared to handle IP fragmentation.
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 191 bytes
+Desc: not available
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20061101/79edfca2/attachment.pgp">http://www.winpcap.org/pipermail/winpcap-users/attachments/20061101/79edfca2/attachment.pgp</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001563.html">[Winpcap-users] problem with pcap_packetsend
+</A></li>
+	<LI>Next message: <A HREF="001565.html">[Winpcap-users] Is there a COM interface?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1564">[ date ]</a>
+              <a href="thread.html#1564">[ thread ]</a>
+              <a href="subject.html#1564">[ subject ]</a>
+              <a href="author.html#1564">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

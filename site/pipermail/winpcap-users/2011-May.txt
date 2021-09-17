@@ -1,0 +1,850 @@
+From Gianluca.Varenni at riverbed.com  Mon May  2 10:58:37 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Mon, 2 May 2011 10:58:37 -0700
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+In-Reply-To: <004301cc0369$3faf3c40$bf0db4c0$@inventivelabs.com>
+References: <004301cc0369$3faf3c40$bf0db4c0$@inventivelabs.com>
+Message-ID: <AF250ADA3E79E64A97672D195AA114E1012D122F@MAILBOXES.nbttech.com>
+
+Monroe,
+
+Are you using the *same* hardware and the same network card? Also, is the same NIC used for something else (e.g. normal LAN connection) or it's a dedicated NIC?
+
+The flags that you indicated are not used when sending packets out. The NIC will *not* calculate the IP/UDP checksums for you when transmitting with WinPcap. There is a specific negotiation process that happens between the NIC driver and the protocol driver in order to use checksum offloading. WinPcap does not support it.
+
+There shouldn't be any difference if the hardware and test conditions are the same. Also, are the two machines using a fresh, clean installation of Win7 and Vista?
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Monroe Comstock
+Sent: Monday, April 25, 2011 9:53 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+
+Hello again,
+
+I apologize for the flurry of questions.  I'm head down developing my application at the moment and I have run into an odd behavior that I'd like to inquire about.
+
+I've got an application that sends about 500 packets (about 300 bytes each) every 10ms using the pcap_sendqueue_transmit function.  I'm also using QueryPerformanceCounter to record the time it takes to do the send.  My
+thread that sends the packets uses its own instance of a pcap_t.   I've also
+tried many combinations of PCAP_OPENFLAG_MAX_RESPONSIVENESS and PCAP_OPENFLAG_NOCAPTURE_LOCAL to see it they have any impact, yet they don't appear to.
+
+What I've found is that on a Vista machine (Core2 Duo 3Ghz) I can send these packets consistently in 5ms or less.  However on a Win7 (Core i7 2.8Ghz) the same call, using the exact same code, takes upwards of 60ms (consistently) to send the same amount of data.  Moreover, if I disable the pcap send functionality on the Win7 box and just use a normal winsock send, winsock out performs pcap_sendqueue_transmit by a huge margin (about 15ms to send).
+Be advised that I am NOT using time stamps and I send with "sync" set to 0.
+
+Both machines have good NICs (GigE) with checksum offloading, although for some reason I still seem to need to calculate the IP and UDP checksums before I add the packets to the queue (Shouldn't the NIC card calculate these for me?) .  But I digress...
+
+So, my question is:  Does Windows 7 have some negative effect on the performance of pcap_sendqueue_transmit that would cause it to have a 10 fold increase in the transmission time?  Or have I forgotten something elementary?
+
+Thanks again for all your help!
+
+Monroe
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From monroe at inventivelabs.com  Mon May  2 12:26:11 2011
+From: monroe at inventivelabs.com (Monroe Comstock)
+Date: Mon, 2 May 2011 13:26:11 -0600
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+Message-ID: <04a201cc08fe$cc4374b0$64ca5e10$@inventivelabs.com>
+
+GV,
+
+The NIC Cards are the exact same (Marvell Yukon 88E8056 Gig-E), and the
+motherboards are from the same manufacturer (ASUS).  They are both on the
+Local Lan although there is no additional traffic since this is in my
+sandbox.
+
+Good to know about the checksum offloading.  Not a big deal. Calculating the
+checksums is not a factor in my performance tests, as I am only calculating
+the time it takes to call and return from the pcap_sendqueue_transmit
+method.
+
+Again, the systems are similar, but not exact matches.  They are not fresh
+installs, although the WIN7 is fairly recent and is the one that is lagging.
+Is there some check that can be performed to see if the protocol stack is
+out of whack?
+
+Referring to the Win7 installation, I'm curious as to why the winsock method
+of sending the packets (one at a time) would be faster than using the
+pcap_sendqueue_transmit.    As I mentioned, on Vista I can send the lot in
+5ms using pcap_sendqueue_transmit, On Win7, winsock can do it in 15ms (one
+at a time) , but pcap_sendqueue_transmit is taking upwards of 60ms.
+
+Is there some special logging that can be turned on to try to isolate the
+delay?
+
+Greatly appreciated,
+
+Monroe
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+winpcap-users-request at winpcap.org
+Sent: Monday, May 02, 2011 1:00 PM
+To: winpcap-users at winpcap.org
+Subject: Winpcap-users Digest, Vol 74, Issue 1
+
+Send Winpcap-users mailing list submissions to
+	winpcap-users at winpcap.org
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+or, via email, send a message with subject or body 'help' to
+	winpcap-users-request at winpcap.org
+
+You can reach the person managing the list at
+	winpcap-users-owner at winpcap.org
+
+When replying, please edit your Subject line so it is more specific than
+"Re: Contents of Winpcap-users digest..."
+
+
+Today's Topics:
+
+   1. Re: Win7 pcap_sendqueue_transmit performance (Gianluca Varenni)
+
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Mon, 2 May 2011 10:58:37 -0700
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+Message-ID:
+	<AF250ADA3E79E64A97672D195AA114E1012D122F at MAILBOXES.nbttech.com>
+Content-Type: text/plain; charset="us-ascii"
+
+Monroe,
+
+Are you using the *same* hardware and the same network card? Also, is the
+same NIC used for something else (e.g. normal LAN connection) or it's a
+dedicated NIC?
+
+The flags that you indicated are not used when sending packets out. The NIC
+will *not* calculate the IP/UDP checksums for you when transmitting with
+WinPcap. There is a specific negotiation process that happens between the
+NIC driver and the protocol driver in order to use checksum offloading.
+WinPcap does not support it.
+
+There shouldn't be any difference if the hardware and test conditions are
+the same. Also, are the two machines using a fresh, clean installation of
+Win7 and Vista?
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Monroe Comstock
+Sent: Monday, April 25, 2011 9:53 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+
+Hello again,
+
+I apologize for the flurry of questions.  I'm head down developing my
+application at the moment and I have run into an odd behavior that I'd like
+to inquire about.
+
+I've got an application that sends about 500 packets (about 300 bytes each)
+every 10ms using the pcap_sendqueue_transmit function.  I'm also using
+QueryPerformanceCounter to record the time it takes to do the send.  My
+thread that sends the packets uses its own instance of a pcap_t.   I've also
+tried many combinations of PCAP_OPENFLAG_MAX_RESPONSIVENESS and
+PCAP_OPENFLAG_NOCAPTURE_LOCAL to see it they have any impact, yet they don't
+appear to.
+
+What I've found is that on a Vista machine (Core2 Duo 3Ghz) I can send these
+packets consistently in 5ms or less.  However on a Win7 (Core i7 2.8Ghz) the
+same call, using the exact same code, takes upwards of 60ms (consistently)
+to send the same amount of data.  Moreover, if I disable the pcap send
+functionality on the Win7 box and just use a normal winsock send, winsock
+out performs pcap_sendqueue_transmit by a huge margin (about 15ms to send).
+Be advised that I am NOT using time stamps and I send with "sync" set to 0.
+
+Both machines have good NICs (GigE) with checksum offloading, although for
+some reason I still seem to need to calculate the IP and UDP checksums
+before I add the packets to the queue (Shouldn't the NIC card calculate
+these for me?) .  But I digress...
+
+So, my question is:  Does Windows 7 have some negative effect on the
+performance of pcap_sendqueue_transmit that would cause it to have a 10 fold
+increase in the transmission time?  Or have I forgotten something
+elementary?
+
+Thanks again for all your help!
+
+Monroe
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+End of Winpcap-users Digest, Vol 74, Issue 1
+********************************************
+
+
+From Gianluca.Varenni at riverbed.com  Tue May  3 09:20:41 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Tue, 3 May 2011 09:20:41 -0700
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+In-Reply-To: <04a201cc08fe$cc4374b0$64ca5e10$@inventivelabs.com>
+References: <04a201cc08fe$cc4374b0$64ca5e10$@inventivelabs.com>
+Message-ID: <AF250ADA3E79E64A97672D195AA114E1012D14CA@MAILBOXES.nbttech.com>
+
+"Protocol stack out of whack": a lot of things can mess things up. The first things that come to my mind are personal firewalls, antimalware, VPN clients.
+
+Do you know if the two machines are using the same identical version of the NIC driver?
+
+How big is your sendqueue?
+
+There is no special logging that can be enabled, unfortunately.
+
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Monroe Comstock
+Sent: Monday, May 02, 2011 12:26 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+
+GV,
+
+The NIC Cards are the exact same (Marvell Yukon 88E8056 Gig-E), and the motherboards are from the same manufacturer (ASUS).  They are both on the Local Lan although there is no additional traffic since this is in my sandbox.
+
+Good to know about the checksum offloading.  Not a big deal. Calculating the checksums is not a factor in my performance tests, as I am only calculating the time it takes to call and return from the pcap_sendqueue_transmit method.
+
+Again, the systems are similar, but not exact matches.  They are not fresh installs, although the WIN7 is fairly recent and is the one that is lagging.
+Is there some check that can be performed to see if the protocol stack is out of whack?
+
+Referring to the Win7 installation, I'm curious as to why the winsock method of sending the packets (one at a time) would be faster than using the
+pcap_sendqueue_transmit.    As I mentioned, on Vista I can send the lot in
+5ms using pcap_sendqueue_transmit, On Win7, winsock can do it in 15ms (one at a time) , but pcap_sendqueue_transmit is taking upwards of 60ms.
+
+Is there some special logging that can be turned on to try to isolate the delay?
+
+Greatly appreciated,
+
+Monroe
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of winpcap-users-request at winpcap.org
+Sent: Monday, May 02, 2011 1:00 PM
+To: winpcap-users at winpcap.org
+Subject: Winpcap-users Digest, Vol 74, Issue 1
+
+Send Winpcap-users mailing list submissions to
+	winpcap-users at winpcap.org
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+or, via email, send a message with subject or body 'help' to
+	winpcap-users-request at winpcap.org
+
+You can reach the person managing the list at
+	winpcap-users-owner at winpcap.org
+
+When replying, please edit your Subject line so it is more specific than
+"Re: Contents of Winpcap-users digest..."
+
+
+Today's Topics:
+
+   1. Re: Win7 pcap_sendqueue_transmit performance (Gianluca Varenni)
+
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Mon, 2 May 2011 10:58:37 -0700
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+Message-ID:
+	<AF250ADA3E79E64A97672D195AA114E1012D122F at MAILBOXES.nbttech.com>
+Content-Type: text/plain; charset="us-ascii"
+
+Monroe,
+
+Are you using the *same* hardware and the same network card? Also, is the same NIC used for something else (e.g. normal LAN connection) or it's a dedicated NIC?
+
+The flags that you indicated are not used when sending packets out. The NIC will *not* calculate the IP/UDP checksums for you when transmitting with WinPcap. There is a specific negotiation process that happens between the NIC driver and the protocol driver in order to use checksum offloading.
+WinPcap does not support it.
+
+There shouldn't be any difference if the hardware and test conditions are the same. Also, are the two machines using a fresh, clean installation of
+Win7 and Vista?
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Monroe Comstock
+Sent: Monday, April 25, 2011 9:53 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Win7 pcap_sendqueue_transmit performance
+
+Hello again,
+
+I apologize for the flurry of questions.  I'm head down developing my application at the moment and I have run into an odd behavior that I'd like to inquire about.
+
+I've got an application that sends about 500 packets (about 300 bytes each) every 10ms using the pcap_sendqueue_transmit function.  I'm also using QueryPerformanceCounter to record the time it takes to do the send.  My
+thread that sends the packets uses its own instance of a pcap_t.   I've also
+tried many combinations of PCAP_OPENFLAG_MAX_RESPONSIVENESS and PCAP_OPENFLAG_NOCAPTURE_LOCAL to see it they have any impact, yet they don't appear to.
+
+What I've found is that on a Vista machine (Core2 Duo 3Ghz) I can send these packets consistently in 5ms or less.  However on a Win7 (Core i7 2.8Ghz) the same call, using the exact same code, takes upwards of 60ms (consistently) to send the same amount of data.  Moreover, if I disable the pcap send functionality on the Win7 box and just use a normal winsock send, winsock out performs pcap_sendqueue_transmit by a huge margin (about 15ms to send).
+Be advised that I am NOT using time stamps and I send with "sync" set to 0.
+
+Both machines have good NICs (GigE) with checksum offloading, although for some reason I still seem to need to calculate the IP and UDP checksums before I add the packets to the queue (Shouldn't the NIC card calculate these for me?) .  But I digress...
+
+So, my question is:  Does Windows 7 have some negative effect on the performance of pcap_sendqueue_transmit that would cause it to have a 10 fold increase in the transmission time?  Or have I forgotten something elementary?
+
+Thanks again for all your help!
+
+Monroe
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+End of Winpcap-users Digest, Vol 74, Issue 1
+********************************************
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From sergey.metcherin at gmail.com  Thu May  5 04:02:18 2011
+From: sergey.metcherin at gmail.com (=?KOI8-R?B?88XSx8XKIO3F3cXSyc4=?=)
+Date: Thu, 5 May 2011 15:02:18 +0400
+Subject: [Winpcap-users] Interaction between winpcap applications
+Message-ID: <BANLkTimfDkn8cRSPBo5VTa+dSieqDPLRAg@mail.gmail.com>
+
+Good day, colleagues!
+
+Can you explain me, what interaction between two running WinPcap
+applications?
+
+My problem:
+
+I have simple WinPcap application. It works well under low and medium
+network load but on high network load it becomes to lose packets. The most
+wonderful thing is when I launch Wireshark, start capturing and after that
+launch my application, my app works perfectly well.
+
+I've inspected Wireshark code, and, as I can understand, in Windows it opens
+network device by
+
+pcap_open_live (device->name, 65535, 1, 250, errbuf)
+
+I've tried to open device in exactly the same way in my app, but it's still
+show poor performance without launched Wireshark. So could you advice me,
+how cah I raise my app performance to level when it launched simultaneosly
+with Wireshark?
+
+-- 
+Best regards, Metcherin Sergey.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110505/105fc6a5/attachment.html>
+
+From fish at infidels.org  Fri May  6 01:43:00 2011
+From: fish at infidels.org (Fish" (David B. Trout)
+Date: Fri, 6 May 2011 01:43:00 -0700
+Subject: [Winpcap-users] Interaction between winpcap applications
+In-Reply-To: <BANLkTimfDkn8cRSPBo5VTa+dSieqDPLRAg@mail.gmail.com>
+References: <BANLkTimfDkn8cRSPBo5VTa+dSieqDPLRAg@mail.gmail.com>
+Message-ID: <00e501cc0bc9$9e38b3f0$daaa1bd0$@org>
+
+Metcherin Sergey wrote:
+
+[...]
+> I've tried to open device in exactly the same way in my app,
+> but it's still show poor performance without launched Wireshark.
+> So could you advice me, how cah I raise my app performance
+> to level when it launched simultaneosly with Wireshark?
+
+Have you tried setting a larger driver capture buffer size by calling
+"pcap_setbuff"?
+
+-- 
+"Fish"?(David B. Trout) 
+ fish at softdevlabs.com
+
+
+
+
+
+From jeffrey.s.garrett at gmail.com  Tue May 10 05:30:22 2011
+From: jeffrey.s.garrett at gmail.com (Jeff Garrett)
+Date: Tue, 10 May 2011 08:30:22 -0400
+Subject: [Winpcap-users] pcap sniffing and blocking issues
+Message-ID: <BANLkTin1+J8LPQHNkMnfGfOChT81C+XOFw@mail.gmail.com>
+
+Hi.
+I have seen this topic in many forums and people have posted some opinions
+about it, but I haven't been able to come up with a good design idea yet for
+the tricky part.  Hoping someone can post their 2 cents, and maybe some
+sample code.
+
+So, I'm trying to create a simple cross-platform app to perform a few
+commands (list the available interfaces, start sniffing on an interface, get
+updated stats for an interface, stop sniffing on an interface).  User
+provides input to which command they want to run, and I call the appropriate
+function.
+
+So far, I have main function working accepting user input and calling the
+right function and I can display the interface list and stats from an
+interface.  But its the sniffing and my process being blocked I am having
+trouble with.  I need my StartSniffing( ) function to continue after calling
+the pcap_loop (or pcap_dispatch or pcap_next_ex) to go back to the main
+function for receiving user input (and to inform the user that the sniffing
+has started) but still continue to receive packets and do whatever with them
+(right now, just dump to a file).  Realistically, the next commands from the
+user would be to get the updated stats from the interface handle every so
+often, and then to close the handle and stop sniffing after so long (not a
+time out, just user deciding to stop because they "have enough data now").
+Or to start sniffing on another interface.
+
+I have read forums where people said you have to create a new thread for
+each interface you want to sniff on.  But also people that say to use
+pcap_next_ex.  And others say to use signals (which I don't know about).
+And some say to use pcap_breakloop while others have said to just kill the
+separate thread.
+
+Does anyone have any opinions on what I should use and why it would work in
+this case?  Really looking forward to anyone's thoughts on this.
+
+Thanks
+Jeff
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110510/75be73fc/attachment.html>
+
+From Dan.Jantzen at ametek.com  Tue May 10 13:51:45 2011
+From: Dan.Jantzen at ametek.com (Dan Jantzen)
+Date: Tue, 10 May 2011 16:51:45 -0400
+Subject: [Winpcap-users] NDIS 6.x
+Message-ID: <OF26F819D6.A0D8D5EF-ON8525788C.00725EDA-8525788C.00729A31@LocalDomain>
+
+Hi,
+
+Has there been any progress towards adding support for NDIS 6.x to 
+WinPcap?
+
+Thanks,
+Dan
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110510/56b9191b/attachment.html>
+
+From DReinhard_ext at lear.com  Thu May 19 04:53:22 2011
+From: DReinhard_ext at lear.com (Reinhard, Dominik)
+Date: Thu, 19 May 2011 13:53:22 +0200
+Subject: [Winpcap-users] Yet another packetloss problem
+Message-ID: <45F551ABFC4B33498C49391798B7765E0DB1D531@dekro-exm1.corp.lear.com>
+
+Hi,
+
+ 
+
+I'm currently working on a stream analyzing tool using winpcap. Unfortunately I'm facing the fact of packetloss on my PC...
+
+ 
+
+The Setup: 4 streams ? 40Mbit/s over a 1GBit/s switch connected to my PC via 3Com 3C996B Gigabit or Intel 82567LM-3 Gigabit NIC (newest drivers of course). The system is powered by a Q9400 with plenty of ram. The CPU usage is below 20%, half of it is used by the kernel. The transport-protocol used is not known by windows, so the frames should not be processed any further.
+
+ 
+
+While the hardware should be capable of receiving 160Mbit/s, I'm not able to receive all frames correctly by using Wireshark or my tool. As all frames are numbered, I can see nondeterministic drops of 0-10 frames per second on all streams (The frames are fixed size of 1060 byte).
+
+ 
+
+As far as my application goes I tried optimizing kernel- & user-space buffers (both up to 50mb) and only reading the first 32 byte of every frame (pcap_open_live parameter). Also there was no difference between pcap_next_ex, pcap_loop and pcap_dispatch. pcap_stats_ex also tells me no frames have been dropped. The DPC latency without load is about 10?s, using Wireshark or my analyzer (default buffer) will raise the latency up to 30?s. Increasing the buffer size will raise the latency by factor 25. Also applying a filter and only capture one of the streams will result in packetloss...
+
+ 
+
+Ideas, anyone?
+
+ 
+
+Kind regards,
+
+Dominik
+
+
+**********************
+** LEGAL DISCLAIMER **
+**********************
+
+This E-mail message and any attachments may contain 
+legally privileged, confidential or proprietary 
+information. If you are not the intended recipient(s),
+or the employee or agent responsible for delivery of 
+this message to the intended recipient(s), you are 
+hereby notified that any dissemination, distribution 
+or copying of this E-mail message is strictly 
+prohibited. If you have received this message in 
+error, please immediately notify the sender and 
+delete this E-mail message from your computer.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110519/1a437735/attachment.html>
+
+From truedough at gmail.com  Thu May 19 10:11:11 2011
+From: truedough at gmail.com (=?Big5?B?qVDB9sLCqLkgqOSpUrr7t3M=?=)
+Date: Thu, 19 May 2011 13:11:11 -0400
+Subject: [Winpcap-users] Yet another packetloss problem
+In-Reply-To: <45F551ABFC4B33498C49391798B7765E0DB1D531@dekro-exm1.corp.lear.com>
+References: <45F551ABFC4B33498C49391798B7765E0DB1D531@dekro-exm1.corp.lear.com>
+Message-ID: <BANLkTi=Ty7Ue_83fwL6ST1XMimkn78r4dA@mail.gmail.com>
+
+Hi Dominik,
+
+
+
+Soeur sourire<http://www.youtube.com/artist/Soeur_Sourire?feature=watch_video_title>dominique
+
+*http://www.youtube.com/watch?v=0a0cvKMlAZw&NR=1***
+
+I hope that you like the attached music, the words has your name embedded,
+and I hope that it make you happy.
+
+Pang-Hsin Wang
+
+
+
+
+On Thu, May 19, 2011 at 7:53 AM, Reinhard, Dominik
+<DReinhard_ext at lear.com>wrote:
+
+> Hi,
+>
+>
+>
+> I?m currently working on a stream analyzing tool using winpcap.
+> Unfortunately I?m facing the fact of packetloss on my PC...
+>
+>
+>
+> The Setup: 4 streams ? 40Mbit/s over a 1GBit/s switch connected to my PC
+> via 3Com 3C996B Gigabit or Intel 82567LM-3 Gigabit NIC (newest drivers of
+> course). The system is powered by a Q9400 with plenty of ram. The CPU usage
+> is below 20%, half of it is used by the kernel. The transport-protocol used
+> is not known by windows, so the frames should not be processed any further.
+>
+>
+>
+> While the hardware should be capable of receiving 160Mbit/s, I?m not able
+> to receive all frames correctly by using Wireshark or my tool. As all frames
+> are numbered, I can see nondeterministic drops of 0-10 frames per second on
+> all streams (The frames are fixed size of 1060 byte).
+>
+>
+>
+> As far as my application goes I tried optimizing kernel- & user-space
+> buffers (both up to 50mb) and only reading the first 32 byte of every frame
+> (pcap_open_live parameter). Also there was no difference between
+> pcap_next_ex, pcap_loop and pcap_dispatch. pcap_stats_ex also tells me no
+> frames have been dropped. The DPC latency without load is about 10?s, using
+> Wireshark or my analyzer (default buffer) will raise the latency up to 30?s.
+> Increasing the buffer size will raise the latency by factor 25. Also
+> applying a filter and only capture one of the streams will result in
+> packetloss...
+>
+>
+>
+> Ideas, anyone?
+>
+>
+>
+> Kind regards,
+>
+> Dominik
+>
+> **********************
+> ** LEGAL DISCLAIMER **
+> **********************
+>
+> This E-mail message and any attachments may contain
+> legally privileged, confidential or proprietary
+> information. If you are not the intended recipient(s),
+> or the employee or agent responsible for delivery of
+> this message to the intended recipient(s), you are
+> hereby notified that any dissemination, distribution
+> or copying of this E-mail message is strictly
+> prohibited. If you have received this message in
+> error, please immediately notify the sender and
+> delete this E-mail message from your computer.
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110519/25d4d216/attachment.html>
+
+From fish at infidels.org  Thu May 26 10:37:37 2011
+From: fish at infidels.org (Fish" (David B. Trout)
+Date: Thu, 26 May 2011 10:37:37 -0700
+Subject: [Winpcap-users] This is a test -- please ignore
+Message-ID: <00d801cc1bcb$9cb265f0$d61731d0$@org>
+
+I'm having problems posting to the group. Gianluca and I are trying to
+resolve it. This is a test message to see if my posts are getting through to
+the group. Please ignore. Thanks.
+
+-- 
+"Fish"?(David B. Trout) 
+ fish at softdevlabs.com
+
+
+
+From fish at infidels.org  Thu May 26 11:15:02 2011
+From: fish at infidels.org (Fish" (David B. Trout)
+Date: Thu, 26 May 2011 11:15:02 -0700
+Subject: [Winpcap-users] Maximum packet size
+Message-ID: <00e001cc1bd0$d689e2d0$839da870$@org>
+
+(SECOND resend; first two attempts never made it)
+
+
+QUESTION #1:
+
+I seem to recall WinPCap imposing a maximum packet size of 1500 bytes. Is
+this still true? (I haven't looked at the code.)
+
+
+QUESTION #2:
+
+Is there a way to increase this value for both sends and receives, such that
+when the adapter has jumbo frames enabled, one can both capture as well as
+send packets up to, say, 8192 bytes or more?
+
+
+Thanks!
+
+-- 
+"Fish"?(David B. Trout) 
+ fish at softdevlabs.com
+
+
+
+
+From nawelsouissi at yahoo.fr  Sat May 28 09:04:10 2011
+From: nawelsouissi at yahoo.fr (Nawel Souissi)
+Date: Sat, 28 May 2011 17:04:10 +0100 (BST)
+Subject: [Winpcap-users] my packets sent with winpcap can't reach NIC
+	interface
+Message-ID: <710027.73247.qm@web29112.mail.ird.yahoo.com>
+
+Hello,
+
+i'am using winpcap in my project.
+i want to send packets from one computer to another computer.
+
+i
+ developped a transmitter application that uses winpcap to send packets 
+to my NIC interface, and a receiver application that capture packets 
+from NIC interface in another computer using winpcap.
+the two cards are related with a cross wire.
+
+but
+ i have a problem here: the transmitter application prints "Packet is 
+sent" but my receiver doesn't receive this packet (that i have sent)!!
+i tested the receiver application and it works well if i relate it with another network.
+the connexion between two cards is working well also i tested it with ping.
+
+i
+ even tried with wireshark, i sent a packet to my NIC interface and i 
+started wireshark (installed in the same computer) and i want him to 
+capture from this NIC interface but he prints "no packets".??means that
+ packets are dropped before reaching the Ethernet card!!
+
+i really need your help!! why my packets can't reach my Ethernet card?
+this is my transmitter code:
+
+pcap_if_t* ChosenDevice;
+????pcap_t *fp;
+????const char *InterfaceName;
+????char errbuf[PCAP_ERRBUF_SIZE];
+????int i = 1;
+
+????pcap_findalldevs_ex(PCAP_SRC_IF_STRING,NULL,&ChosenDevice,errbuf);
+????for(pcap_if_t* CurrentDevice = ChosenDevice;CurrentDevice != NULL;CurrentDevice = CurrentDevice->next)
+????{
+????????cout<<i << ". "<<??CurrentDevice->description << endl;
+????????i++;
+????}
+????
+????int chosen;
+????cin >> chosen;
+
+????if ( (fp= pcap_open(ChosenDevice->name,??????????????????
+????????????????????????1500,?????????????????????????? 
+????????????????????????PCAP_OPENFLAG_PROMISCUOUS,??????????
+????????????????????????1000,???????????????????????????? // read timeout
+????????????????????????NULL,???????????????????????? // authentication on the remote machine
+????????????????????????errbuf?????????????????????? //
+ error buffer
+????????????????????????) ) == NULL)
+????{
+????????fprintf(stderr,"\nUnable to open the adapter. %s is not supported by WinPcap\n", InterfaceName);
+????????
+????}
+if(pcap_sendpacket(fp,Frame,Framesize)==0)
+cout<<"packet is sent"<<endl;
+
+and i used these functions is my receiver code:
+
+pcap_findalldevs_ex(PCAP_SRC_IF_STRING, NULL, &alldevs, errbuf);
+pcap_handle=pcap_open_live(d->name,20480,1,0,errbuf);
+pcap_next_ex( pcap_handle, &paquet_header, &Paquet_Ethernet);
+
+
+i think that i have a problem with some parameter in winpcap functions.
+so how can i solve my
+ problem?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110528/dbbf3f92/attachment.html>
+
+From badboy16a at gmail.com  Sun May 29 12:48:39 2011
+From: badboy16a at gmail.com (Sunil Kumar)
+Date: Mon, 30 May 2011 01:18:39 +0530
+Subject: [Winpcap-users] my packets sent with winpcap can't reach NIC
+	interface
+In-Reply-To: <710027.73247.qm@web29112.mail.ird.yahoo.com>
+References: <710027.73247.qm@web29112.mail.ird.yahoo.com>
+Message-ID: <BANLkTimWHradom30=TLr4bVPF9A4q2fS0Q@mail.gmail.com>
+
+may be its being discarded by NIC driver. better check structure of packet.
+I have faced similar problem.
+
+On Sat, May 28, 2011 at 9:34 PM, Nawel Souissi <nawelsouissi at yahoo.fr>wrote:
+
+> Hello,
+>
+> i'am using winpcap in my project.
+> i want to send packets from one computer to another computer.
+>
+> i developped a transmitter application that uses winpcap to send packets to
+> my NIC interface, and a receiver application that capture packets from NIC
+> interface in another computer using winpcap.
+> the two cards are related with a cross wire.
+>
+> but i have a problem here: the transmitter application prints "Packet is
+> sent" but my receiver doesn't receive this packet (that i have sent)!!
+> i tested the receiver application and it works well if i relate it with
+> another network.
+> the connexion between two cards is working well also i tested it with ping.
+>
+> i even tried with wireshark, i sent a packet to my NIC interface and i
+> started wireshark (installed in the same computer) and i want him to capture
+> from this NIC interface but he prints "no packets".  means that packets are
+> dropped before reaching the Ethernet card!!
+>
+> i really need your help!! why my packets can't reach my Ethernet card?
+> this is my transmitter code:
+>
+> pcap_if_t* ChosenDevice;
+>     pcap_t *fp;
+>     const char *InterfaceName;
+>     char errbuf[PCAP_ERRBUF_SIZE];
+>     int i = 1;
+>
+>     pcap_findalldevs_ex(PCAP_SRC_IF_STRING,NULL,&ChosenDevice,errbuf);
+>     for(pcap_if_t* CurrentDevice = ChosenDevice;CurrentDevice !=
+> NULL;CurrentDevice = CurrentDevice->next)
+>     {
+>         cout<<i << ". "<<  CurrentDevice->description << endl;
+>         i++;
+>     }
+>
+>     int chosen;
+>     cin >> chosen;
+>
+>     if ( (fp= pcap_open(ChosenDevice->name,
+>                         1500,
+>                         PCAP_OPENFLAG_PROMISCUOUS,
+>                         1000,                             // read timeout
+>                         NULL,                         // authentication on
+> the remote machine
+>                         errbuf                       // error buffer
+>                         ) ) == NULL)
+>     {
+>         fprintf(stderr,"\nUnable to open the adapter. %s is not supported
+> by WinPcap\n", InterfaceName);
+>
+>     }
+> if(pcap_sendpacket(fp,Frame,Framesize)==0)
+> cout<<"packet is sent"<<endl;
+>
+> and i used these functions is my receiver code:
+>
+> pcap_findalldevs_ex(PCAP_SRC_IF_STRING, NULL, &alldevs, errbuf);
+> pcap_handle=pcap_open_live(d->name,20480,1,0,errbuf);
+> pcap_next_ex( pcap_handle, &paquet_header, &Paquet_Ethernet);
+>
+>
+> i think that i have a problem with some parameter in winpcap functions.
+> so how can i solve my problem?
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+Your smile is the most precious thing that doesn't cost you. Keep smiling.
+:)
+===============
+     SunilKumar
+------------------------------
+http://in.linkedin.com/in/sunilkr86/
+===============
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110530/e8a3450f/attachment.html>
+

@@ -1,0 +1,157 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%09%28UNCLASSIFIED%29&In-Reply-To=%3C24EDB471-93B1-48A5-8C63-ABC5974E195F%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000167.html">
+   <LINK REL="Next"  HREF="000168.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%09%28UNCLASSIFIED%29&In-Reply-To=%3C24EDB471-93B1-48A5-8C63-ABC5974E195F%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Mar 26 23:17:35 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000167.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+        <LI>Next message: <A HREF="000168.html">[pcap-ng-format] pcap-ng-format Digest, Vol 16,	Issue 1 (UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#166">[ date ]</a>
+              <a href="thread.html#166">[ thread ]</a>
+              <a href="subject.html#166">[ subject ]</a>
+              <a href="author.html#166">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Mar 26, 2015, at 9:57 AM, &quot;Renard, Kenneth D CIV USARMY ARL (US)&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">kenneth.d.renard.civ at mail.mil</A>&gt; wrote:
+
+&gt;<i> 1.  In the Section Header Block, I propose a new option 'shb_host'.  This would
+</I>&gt;<i> be very similar to the existing shb_* fields, but specify the name of the host
+</I>&gt;<i> that executed the data collection
+</I>&gt;<i> 
+</I>&gt;<i>    Name:         shb_host
+</I>&gt;<i>    Code:         5?
+</I>&gt;<i>    Length:       Variable
+</I>&gt;<i>    Description:  An UTF-8 string containing the name of the host
+</I>&gt;<i>                  used to create this section.
+</I>&gt;<i>    Example:      &quot;foo.bar.com&quot;, &quot;Sensor XYZ&quot;, &quot;Router X, Span port 4&quot;
+</I>
+&quot;Router X, Span port 4&quot; sounds more like a comment for an Interface Description Block than a description of the host on which the data was collected.  If the capture is being done on the router *itself* - i.e., with code running on the router, rather than with code running on a machine plugged into a span port on the router&quot; - it'd probably be &quot;Router X&quot;, with the interface description in the IDB being &quot;Span port 4&quot;.  Otherwise, it'd be some name for the host plugged into the router port.
+
+The other examples seem OK.
+
+The block type makes sense to me; I don't see any issues with it.
+
+&gt;<i> 2.  A proposed new block type:  &quot;Location Information Block&quot;.  The purpose
+</I>&gt;<i> is to provide some idea of where the capture is taking place.  This could
+</I>&gt;<i> be a descriptive location such as &quot;DMZ&quot;, &quot;Server Room&quot;, or &quot;Starbucks&quot;.  For
+</I>&gt;<i> our purposes, it would be a geographic location specified in some format.
+</I>&gt;<i> Specific formats could be: &quot;Lattitude-Longitude-Altitude&quot;, &quot;Orientation&quot;
+</I>&gt;<i> (pitch, yaw, roll), or &quot;XYZ&quot; (meters).  This will be helpful in correlating
+</I>&gt;<i> performance of wireless networks given some location and thus range
+</I>&gt;<i> information.  I propose some specifics here, which I would appreciate some
+</I>&gt;<i> feedback on.  I would like this to be useful beyond just our community.
+</I>&gt;<i> 
+</I>&gt;<i>    Block Name:         Location Information Block
+</I>&gt;<i>    Block Type:         (4 bytes)
+</I>&gt;<i>    Block Total Length: (4 bytes)
+</I>&gt;<i>    InterfaceID:        (4 Bytes)
+</I>&gt;<i>    Timestamp (High):   (4 Bytes)
+</I>&gt;<i>    Timestamp (Low)     (4 Bytes)
+</I>&gt;<i>    Options:            Variable
+</I>&gt;<i> 
+</I>&gt;<i> Multiple Location Information Blocks would be allowed,
+</I>
+Good - laptops/tablets/smartphones *are* known as &quot;mobile&quot; devices for a reason. :-)
+
+&gt;<i> so there is a need
+</I>&gt;<i> to put a timestamp on each position record, and we should tie this to a
+</I>&gt;<i> specific interface mostly so that we can use its timestamp precision.
+</I>&gt;<i> This would also allow you to have multiple interfaces at different
+</I>&gt;<i> locations.
+</I>
+Sounds good.  Presumably if there's no LIB for a particular interface, the location of that interface would be unknown.
+
+Presumably if you have a mobile machine with multiple interfaces (two Wi-Fi, or Wi-Fi + mobile phone modem, for example), multiple LIBs will be produced when the machine moves sufficiently to deserve that.
+
+If somebody's capturing while in motion, and we're not interested in position or orientation information when packets aren't arriving, we could have those options available for both LIBs and packet blocks, and say that the position/orientation information for a packet is unchanged from whatever the last values were for that interface if the options aren't present.  That might allow less stuff to be written if we're only interested in the position and orientation at the time packets are captured.
+
+&gt;<i>    Option 3:  Orientation (12 bytes):
+</I>&gt;<i> 				
+</I>&gt;<i>        Bytes 0-3:  32-bit signed integer
+</I>&gt;<i>                    Pitch angle expressed in 10^-6
+</I>&gt;<i>                    degrees.  Example: 
+</I>&gt;<i>                    45000000 = 45.000000 degrees
+</I>&gt;<i>        Bytes 4-7:  32-bit signed integer
+</I>&gt;<i>                    Roll angle expressed in 10^-6
+</I>&gt;<i>                    degrees.  Example: 
+</I>&gt;<i>                    115000000 = 115.00 degrees
+</I>&gt;<i>        Bytes 8-11: 32-bit signed integer
+</I>&gt;<i>                    Yaw angle expressed in 10^-6
+</I>&gt;<i>                    degrees.  Example: 
+</I>&gt;<i>                    -500000 = -0.50 degrees
+</I>
+That's not really *location* information; we might want to rename the block to Location/Orientation Information Block or something such as that.
+
+&gt;<i>    Option 4:  X-Y-Z (12 bytes):
+</I>&gt;<i> 
+</I>&gt;<i>        Bytes 0-3:  32-bit signed integer
+</I>&gt;<i>                    X-axis distance meters from origin
+</I>&gt;<i>        Bytes 4-7:  32-bit signed integer
+</I>&gt;<i>                    Y-axis distance meters from origin
+</I>&gt;<i>        Bytes 8-11: 32-bit signed integer
+</I>&gt;<i>                    Z-axis distance meters from origin
+</I>
+Is there a standard origin (say, the North Pole) from which those are measured, is the origin provided out of band to the program interpreting the capture, or should there be a block that supplies the origin?
+
+This also may not work well for space travel outside Earth orbit - it's about 54 billion meters from Earth to Mars:
+
+	<A HREF="http://www.space.com/14729-spacekids-distance-earth-mars.html">http://www.space.com/14729-spacekids-distance-earth-mars.html</A>
+
+If that becomes an issue, we could add a new option with 64-bit offsets.
+
+I presume less-than-meter resolution isn't required; if that becomes an issue, the 64-bit-offset could be in less-than-meter units.
+
+&gt;<i>    Option 5:  Description (Variable)
+</I>&gt;<i>               UTF-8 string containing some textual description of
+</I>&gt;<i>               location.  (e.g. &quot;DMZ&quot;, &quot;Server Room&quot;, or &quot;Starbucks&quot;)
+</I>
+Presumably we could, for example, have most LIBs, and those packet blocks that need to update location information if we go that way, not provide that option, and only provide that option if the textual description needs to be updated, so you don't, for example, repeatedly say &quot;Starbucks&quot; while you're walking around the coffee shop.
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000167.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+	<LI>Next message: <A HREF="000168.html">[pcap-ng-format] pcap-ng-format Digest, Vol 16,	Issue 1 (UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#166">[ date ]</a>
+              <a href="thread.html#166">[ thread ]</a>
+              <a href="subject.html#166">[ subject ]</a>
+              <a href="author.html#166">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

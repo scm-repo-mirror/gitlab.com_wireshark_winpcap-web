@@ -1,0 +1,640 @@
+From cyrildupuit at hotmail.com  Wed Feb  6 20:05:10 2008
+From: cyrildupuit at hotmail.com (Cyril Dupuit)
+Date: Wed Feb  6 20:05:36 2008
+Subject: [Winpcap-users] Timing problems
+Message-ID: <BAY134-DAV11C2383D383ED81E7E2D04AB2D0@phx.gbl>
+
+Hello,
+I am developping an application under XP using winpcap to measure time 
+stamping between packets.
+It works fine but it is not very precise.
+The cpu load modify the real packet timings.
+There is a way to have a better timing efficiency with an option of winpcap 
+or it is impossible ?
+
+Thank you in advance,
+Cyril 
+
+From gianluca.varenni at cacetech.com  Fri Feb  8 23:24:26 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Feb  8 23:24:41 2008
+Subject: [Winpcap-users] promiscous mode when using multiple processes
+References: <d6f916ae0801300451k5b8d3c40i192ee4c8889bd495@mail.gmail.com>
+Message-ID: <203301c86aa9$bf02d3f0$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: Aviad Yehezkel 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, January 30, 2008 4:51 AM
+  Subject: [Winpcap-users] promiscous mode when using multiple processes
+
+
+  I have several processes that are running in parallel over the same interface and all the processes are using winpcap.
+  my question is:
+  if one process is running in promiscuous mode and the second one isn't in promiscuous on the same interface, will the interface be in promiscous or not or that case isn't defined?
+
+The interface will be in promiscuous mode for all the processes (as far as WinPcap is concerned).
+
+Have a nice day
+GV
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080208/66cbb592/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Feb  8 23:30:10 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Feb  8 23:30:27 2008
+Subject: [Winpcap-users] Retrieve packets position
+References: <BLU120-W21E50CC5AC1A53C09CE62382370@phx.gbl>
+Message-ID: <204201c86aaa$8c5bcc30$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap 
+  Sent: Thursday, January 31, 2008 3:58 AM
+  Subject: [Winpcap-users] Retrieve packets position
+
+
+  I have see several methods for retrieve packets position
+   
+  suppose I have these structures:
+   
+  // 20 bytes IP Header
+  struct ip_header{
+   u_char ver_ihl; // Version (4 bits) + Internet header length (4 bits)
+   u_char tos; // Type of service
+   u_short tlen; // Total length
+   u_short identification; // Identification
+   u_short flags_fo; // Flags (3 bits) + Fragment offset (13 bits)
+   u_char ttl; // Time to live
+   u_char proto; // Protocol
+   u_short crc; // Header checksum
+   //ip_address saddr; // Source address
+   //ip_address daddr; // Destination address
+   in_addr saddr;
+   in_addr daddr;
+   // u_int op_pad; // Option + Padding -- NOT NEEDED!
+  }ip_header;
+   
+  //"Simple" struct for TCP
+  struct tcp_header {
+   u_short sport; // Source port
+   u_short dport; // Destination port
+   u_int seqnum; // Sequence Number
+   u_int acknum; // Acknowledgement number
+   u_char th_off; // Header length
+   u_char flags; // packet flags
+   u_short win; // Window size
+   u_short crc; // Header Checksum
+   u_short urgptr; // Urgent pointer
+  }tcp_header;
+   
+  struct udp_header{
+   u_short sport;          // Source port
+   u_short dport;          // Destination port
+   u_short len;            // Datagram length
+   u_short crc;            // Checksum
+  }udp_header;
+
+  struct ip_header *ip; //ip header
+  struct tcp_header *tcp; //tcp header
+  struct udp_header *udp;
+   
+  to calculate ip packet position:
+   
+  ip=(struct ip_header *)(pkt_data +14); 
+   
+  to calculate udp packet position:
+   
+  1//
+   
+  udp = (struct udp_header *)(sizeof(struct ip_header)+pkt_data+14)
+   
+  2//
+   
+  u_int ip_len = (ip->ver_ihl & 0xf) * 4; 
+  udp = (struct udp_header *)((u_char *)ip + ip_len); 
+   
+  in this case, ip_len retrieve the packet length of ihl, but I don't understand 
+   
+  ((u_char *)ip + ip_len);  
+   
+  3//
+   
+  udp = (struct udp_header*)(pkt_data + 14 + ip_len); 
+   
+  Can tell me which one is the correct form, I think is the second but I don't understand it very well... and the second form is the same form for retrieve tcp packets?
+   
+  tcp = (struct tcp_header *)((u_char *)ip + ip_len);  
+   
+  thanks
+
+the right one is either the 2nd or the 3rd one.
+In the 2nd case you are computing the udp header position by taking the ip header position and adding to it the ip header length. In the third case, you are starting from the beginning of the packet and adding the ethernet header size (14) and the ip header size.
+
+Whatever approach you choose, please remember to check that the ethernet packet is actually an IP packet. Either you use a cpture filter like "ip" or for every packet you check that the ethertype in the ethernet header is 0x0800 (assuming that IP is encapsulated with the ethertype 0x0800 and not through LLC+SNAP). 
+
+Have a nice day
+GV
+
+
+
+
+
+------------------------------------------------------------------------------
+
+  Todo ruedas: informaci?n pr?ctica y todo el glamour del mundo del motor. MSN Estilo y Tendencias 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080208/863b63eb/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Feb  8 23:33:42 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Feb  8 23:33:58 2008
+Subject: [Winpcap-users] Timing problems
+References: <BAY134-DAV11C2383D383ED81E7E2D04AB2D0@phx.gbl>
+Message-ID: <204701c86aab$0adc22d0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Cyril Dupuit" <cyrildupuit@hotmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, February 06, 2008 12:05 PM
+Subject: [Winpcap-users] Timing problems
+
+
+> Hello,
+> I am developping an application under XP using winpcap to measure time 
+> stamping between packets.
+> It works fine but it is not very precise.
+> The cpu load modify the real packet timings.
+> There is a way to have a better timing efficiency with an option of 
+> winpcap or it is impossible ?
+
+It depends on how precise you want your timestamps. Please remember that 
+packets are timestamped when they reach the winpcap protocol driver, so 
+after the network card has notified the OS about them, and after the network 
+card driver has notified the upper layers (among which winpcap).
+WinPcap does its best to timestamp packets as soon as possible, what happens 
+during high cpu load is that probably the network card (among other things) 
+batches the delivery of packets to the OS, thus introducing a jitter in the 
+timestamping.
+
+Hope it helps
+GV
+
+
+>
+> Thank you in advance,
+> Cyril
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From ceo at triplebit.com  Sat Feb  9 18:20:41 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Sat Feb  9 18:21:00 2008
+Subject: [Winpcap-users] Partial TCP/IP stack implementation
+References: <96747FC0B724D848A23D6616FF5EB23675A31F@cos-us-mb02.cos.agilent.com>
+	<091201c84969$0079b8b0$6500a8c0@NELSON2>
+Message-ID: <02d901c86b48$7d649420$0b01000a@IVORYNEW>
+
+Hi all,
+I need to colect the packets being received by some application but the order and the integrity of the original packets is critic. I use Winpcap and collect packets from the nic card and everything works fine when the line is high quality. Problem is when the line has some problems and packets suffer from missing and retransmitions. I need to add some logic that would do what the tcp/ip actually does (in the aspect of reordering packets before inroducing to the application) when it passes to an application nice and ordered packets after parsing them.
+
+Is there any how to implement that?
+Is there some source or reference?
+
+Thanks for any refernce.
+
+I. Lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080209/1cbc9957/attachment.htm
+From cyrildupuit at hotmail.com  Mon Feb 11 18:17:46 2008
+From: cyrildupuit at hotmail.com (Cyril Dupuit)
+Date: Mon Feb 11 18:18:10 2008
+Subject: [Winpcap-users] Timing problems
+References: <BAY134-DAV11C2383D383ED81E7E2D04AB2D0@phx.gbl>
+	<204701c86aab$0adc22d0$1a4da8c0@NELSON2>
+Message-ID: <BAY134-DAV202F8265E87A0CC15C723AB2A0@phx.gbl>
+
+Hello GV and thank you for your response.
+
+Now, I know that the problem is due to the OS and no to Winpcap.
+
+Sorry for this "strange" question...
+
+Cyril
+
+----- Original Message ----- 
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+To: <winpcap-users@winpcap.org>
+Sent: Saturday, February 09, 2008 12:33 AM
+Subject: Re: [Winpcap-users] Timing problems
+
+
+>
+> ----- Original Message ----- 
+> From: "Cyril Dupuit" <cyrildupuit@hotmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Wednesday, February 06, 2008 12:05 PM
+> Subject: [Winpcap-users] Timing problems
+>
+>
+>> Hello,
+>> I am developping an application under XP using winpcap to measure time 
+>> stamping between packets.
+>> It works fine but it is not very precise.
+>> The cpu load modify the real packet timings.
+>> There is a way to have a better timing efficiency with an option of 
+>> winpcap or it is impossible ?
+>
+> It depends on how precise you want your timestamps. Please remember that 
+> packets are timestamped when they reach the winpcap protocol driver, so 
+> after the network card has notified the OS about them, and after the 
+> network card driver has notified the upper layers (among which winpcap).
+> WinPcap does its best to timestamp packets as soon as possible, what 
+> happens during high cpu load is that probably the network card (among 
+> other things) batches the delivery of packets to the OS, thus introducing 
+> a jitter in the timestamping.
+>
+> Hope it helps
+> GV
+>
+>
+>>
+>> Thank you in advance,
+>> Cyril
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From ceo at triplebit.com  Wed Feb 13 15:30:18 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Wed Feb 13 15:30:27 2008
+Subject: [Winpcap-users] Using WinPcap to Resolve LAN routing traversal
+References: <96747FC0B724D848A23D6616FF5EB23675A31F@cos-us-mb02.cos.agilent.com>
+	<091201c84969$0079b8b0$6500a8c0@NELSON2>
+Message-ID: <117601c86e55$590c4130$0b01000a@IVORYNEW>
+
+
+  I use a Windows XP as the platform.
+  I use WinPcap in my web application which runs among other things, an Http
+  server. On the other hand, I need to cope the problem of NAT routing
+  traversal since my clients, being connected also to the web, can't reach me
+  easily. I want to use the library WinPcap in the following way -
+  1. My application initiates a tcp session (with a local port different than
+  the Http server) to a rendezvous server.
+  2. I use in the background the WinPcap library to spoof the transmitted
+  session and modify the packet source port as the Http server port. This
+  would "open" my NAT router for an incoming packets, should they arrive(the original packet would also open some hole in the router but I make no use with it).
+  3. The rendezvous server tells the remote client the info regarding the
+  external router port and address.
+  4. The remote client uses this information to initiate session with my Http server.
+
+  Can someone refer and advise wither this algorithm would work?
+
+  Thanks in advance
+
+  I. Lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080213/fa670fc5/attachment.htm
+From jabc1 at wp.pl  Wed Feb 20 13:42:00 2008
+From: jabc1 at wp.pl (j j)
+Date: Wed Feb 20 15:28:50 2008
+Subject: [Winpcap-users] wpcap.lib_console_or_windows_form_application
+Message-ID: <47bc2e28d8b97@wp.pl>
+
+Is wpcap.lib relevant for (Microsoft Visual C++ 2008) windows form 
+applications ?
+wpcap.lib works properly for console applications.
+
+jabc1
+
+----------------------------------------------------
+PATTON & FENNESZ. Kolejny projekt Mikea Pattona 
+- wokalisty Faith No More  29.02 20:00 Proxima /Warszawa 
+bilety: Ticketonline, Ticketpro, Shortcut, Eventim, Proxima
+wwW.go-ahead.pl http://klik.wp.pl/?adr=http%3A%2F%2Fcorto.www.wp.pl%2Fas%2Fpatton.html&sid=229
+
+
+From bryan at kadzban.is-a-geek.net  Thu Feb 21 03:17:52 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Thu Feb 21 03:18:10 2008
+Subject: [Winpcap-users] wpcap.lib_console_or_windows_form_application
+In-Reply-To: <47bc2e28d8b97@wp.pl>
+References: <47bc2e28d8b97@wp.pl>
+Message-ID: <47BCED60.7080401@kadzban.is-a-geek.net>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+j j wrote:
+> Is wpcap.lib relevant for (Microsoft Visual C++ 2008) windows form 
+> applications ?
+
+You need it when you write any C or C++ program on Windows that early
+binds (or "explicitly links"; the term used for this action varies) to
+wpcap.dll.  Whether the program is for the console or for winforms is
+irrelevant -- if it early-binds to wpcap.dll, then you need to use
+wpcap.lib at compile time.
+
+(Otherwise, you get link errors when the linker can't find the mangled
+names for the functions exported from wpcap.dll.  Because the headers
+create references to mangled names (underscore prepended, and some
+random characters including @ appended); the .lib file is what resolves
+these to the real, unmangled names that are exported from the DLL.)
+
+Alternately, I think you can call the wpcap.dll functions from managed
+code using the DllImportAttribute, but that's late binding.  In that
+case, the runtime is calling LoadLibrary and GetProcAddress for you, and
+it's calling GetProcAddress on the unmangled name (which will succeed).
+
+Of course, this applies to *any* (non-.Net) DLL used from C or C++, not
+just wpcap...
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+
+iD8DBQFHvO1fS5vET1Wea5wRA2AdAJ0V4IEwgDY1RBP3KwxFT+wuMNmbrACffuYP
+x+GyAIiFCDK/PBgTMMQuyJA=
+=EW/s
+-----END PGP SIGNATURE-----
+From fullmoon_2011 at yahoo.com  Tue Feb 26 16:44:58 2008
+From: fullmoon_2011 at yahoo.com (Cristina Ruxandra Ionescu)
+Date: Tue Feb 26 16:45:12 2008
+Subject: [Winpcap-users] capture AND send packets on same device
+Message-ID: <290974.52894.qm@web51902.mail.re2.yahoo.com>
+
+hello everyone,
+
+I have been looking for a way to do the following: use the same device  chosen from the list using pcap_findalldevs() for both capturing packets and sending packets to the identified MAC on the other end of my PC (a small card liked through Ethernet ). 
+
+My problem is that pcap_loop() loops..forever unless there is an error in my case, and while I would like to send something to the other end, I would like not to lose the existing sniff of the device in order not to lose track of the packets exchanged. (have pcap_loop() and pcap_sendpacket() at once on same device) .What I do more specifically is identify MACs of the two sides  and want to further download data onto a RAM on the device outside the PC. How can I do that while still seing my firmware packets and the ACKs ...? 
+
+I seem to find only one other reference of such a question ever being asked in your mailing lists and other forums, so I'd really appreciate your help. If I'm unclear I''m here to clear up whatever it is.
+
+Thanks in advance
+ 
+Cri
+
+
+      ____________________________________________________________________________________
+Be a better friend, newshound, and 
+know-it-all with Yahoo! Mobile.  Try it now.  http://mobile.yahoo.com/;_ylt=Ahu06i62sR8HDtDypao8Wcj9tAcJ 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080226/a7599900/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Feb 26 17:38:48 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Feb 26 17:39:03 2008
+Subject: [Winpcap-users] capture AND send packets on same device
+References: <290974.52894.qm@web51902.mail.re2.yahoo.com>
+Message-ID: <051a01c8789e$71b36fd0$1a4da8c0@NELSON2>
+
+Cristina,
+
+the easiest way to solve your problem is open the pcap device twice, one for transmission and one for reception, and then use two threads, one to capture packets and the other one to send packets.
+
+Also, I suggest you to use pcap_next_ex instead of pcap_loop. It's much easier to stop the capture thread if you use pcap_next_ex
+
+Hope it helps
+GV
+
+  ----- Original Message ----- 
+  From: Cristina Ruxandra Ionescu 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, February 26, 2008 8:44 AM
+  Subject: [Winpcap-users] capture AND send packets on same device
+
+
+  hello everyone,
+
+  I have been looking for a way to do the following: use the same device  chosen from the list using pcap_findalldevs() for both capturing packets and sending packets to the identified MAC on the other end of my PC (a small card liked through Ethernet ). 
+
+  My problem is that pcap_loop() loops..forever unless there is an error in my case, and while I would like to send something to the other end, I would like not to lose the existing sniff of the device in order not to lose track of the packets exchanged. (have pcap_loop() and pcap_sendpacket() at once on same device) .What I do more specifically is identify MACs of the two sides  and want to further download data onto a RAM on the device outside the PC. How can I do that while still seing my firmware packets and the ACKs ...? 
+
+  I seem to find only one other reference of such a question ever being asked in your mailing lists and other forums, so I'd really appreciate your help. If I'm unclear I''m here to clear up whatever it is.
+
+  Thanks in advance
+
+
+  Cri
+
+
+------------------------------------------------------------------------------
+  Be a better friend, newshound, and know-it-all with Yahoo! Mobile. Try it now.
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080226/437af9cd/attachment.htm
+From fullmoon_2011 at yahoo.com  Wed Feb 27 07:59:58 2008
+From: fullmoon_2011 at yahoo.com (Cristina Ruxandra Ionescu)
+Date: Wed Feb 27 08:00:11 2008
+Subject: [Winpcap-users] capture AND send packets on same device
+Message-ID: <541051.16577.qm@web51908.mail.re2.yahoo.com>
+
+Thanks,
+
+Actually the idea developed a little after I posted the message, that I didn't have the time to try thoroughly yet, was to have an infinte loop and a flag : when something that I detect in my package is present, it launches the packet sending, and until the flag is set down again I should not lose any passing packages....it was an advice I received, I still need the information from capture to pass into the send , so I don't exactly know how I'll be using a structure or something like that in C.... but the idea was to use pcap_loop() with 1 package only...I'll give pcap_next a try too....It's all a bit fuzzy since I'm new to WinPcap and don't know how much I can take advantage of all of its functionalities.
+
+Thank you very much, you help was much needed,
+
+Cri
+
+----- Original Message ----
+From: Gianluca Varenni <gianluca.varenni@cacetech.com>
+To: winpcap-users@winpcap.org
+Sent: Tuesday, February 26, 2008 6:38:48 PM
+Subject: Re: [Winpcap-users] capture AND send packets on same device
+
+
+
+
+ 
+DIV {
+MARGIN:0px;}
+
+
+
+Cristina,
+
+ 
+
+the easiest way to solve your problem is open the pcap device 
+twice, one for transmission and one for reception, and then use two threads, one 
+to capture packets and the other one to send packets.
+
+ 
+
+Also, I suggest you to use pcap_next_ex instead of pcap_loop. 
+It's much easier to stop the capture thread if you use pcap_next_ex
+
+ 
+
+Hope it helps
+
+GV
+
+ 
+
+
+  ----- Original Message ----- 
+
+  From: 
+  Cristina Ruxandra Ionescu 
+
+  To: winpcap-users@winpcap.org 
+
+  Sent: Tuesday, February 26, 2008 8:44 
+  AM
+
+  Subject: [Winpcap-users] capture AND send 
+  packets on same device
+
+  
+
+
+  hello 
+  everyone,
+
+I have been looking for a way to do the following: use the 
+  same device  chosen from the list using pcap_findalldevs() for 
+  both capturing packets and sending packets to the identified MAC on the other 
+  end of my PC (a small card liked through Ethernet ). 
+
+My problem is 
+  that pcap_loop() loops..forever unless there is an error in 
+  my case, and while I would like to send something to the other end, I would 
+  like not to lose the existing sniff of the device in order not to lose track 
+  of the packets exchanged. (have pcap_loop() and pcap_sendpacket() at once on 
+  same device) .What I do more specifically is identify MACs of the two 
+  sides  and want to further download data onto a RAM on the device outside 
+  the PC. How can I do that while still seing my firmware packets and the ACKs 
+  ...? 
+
+I seem to find only one other reference of such a question ever 
+  being asked in your mailing lists and other forums, so I'd really appreciate 
+  your help. If I'm unclear I''m here to clear up whatever it is.
+
+Thanks 
+  in advance
+
+   
+Cri
+
+
+  
+  Be a better friend, newshound, and know-it-all with Yahoo! Mobile. Try 
+  it now.
+  
+  
+
+
+  
+_______________________________________________
+Winpcap-users 
+  mailing 
+  list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+-----Inline Attachment Follows-----
+
+_______________________________________________
+Winpcap-users 
+mailing 
+list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+
+      ____________________________________________________________________________________
+Looking for last minute shopping deals?  
+Find them fast with Yahoo! Search.  http://tools.search.yahoo.com/newsearch/category.php?category=shopping
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080227/34579853/attachment.htm
+From Mark.Buchanan at giffels.com  Wed Feb 27 16:44:12 2008
+From: Mark.Buchanan at giffels.com (Mark Buchanan)
+Date: Wed Feb 27 16:46:16 2008
+Subject: [Winpcap-users] RE: capture AND send packets on same device
+In-Reply-To: <200802271200.m1RC0cMd093658@staphna2.securesites.net>
+References: <200802271200.m1RC0cMd093658@staphna2.securesites.net>
+Message-ID: <FC15EABE93BA2F498AC67CE8321A41705CD778@REXEX1.giffels.com>
+
+Use 'pcap_loop(adhandle, 0, packet_handler, NULL);' where
+'packet_handler' is the call back function that gets called when a
+packet comes in. 
+
+The callback function is then:
+'void packet_handler(u_char *param, const struct pcap_pkthdr *header,
+const u_char *pkt_data)'
+
+You can call the function:
+'(pcap_sendpacket(adhandle,packet,PacketLength)'
+anytime to send out on the wire.
+--------------------------------------------------------
+
+
+Mark Buchanan
+
+
+
+
+
+Senior Engineer, Controls Systems
+Giffels Associates Limited
+
+Mark.Buchanan@giffels.com |  T 416 675 9750 Ext. 5253  |  F 416 798 5559  |  giffels.com
+ 
+
+    This communication is intended solely for the addressee(s) and contains information that is privileged, confidential
+    and subject to copyright. Any unauthorized use, copying, review or disclosure is prohibited. If received in error,
+    please notify us immediately by return e-mail.
+
+ 
+--------------------------------------------------------
+

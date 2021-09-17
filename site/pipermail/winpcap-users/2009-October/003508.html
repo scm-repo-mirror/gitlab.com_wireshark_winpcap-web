@@ -1,0 +1,169 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap in Intanium machine
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To=BDEEDE6C5E0944AA8E2FF47F7D331039%40NELSON3">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003510.html">
+   <LINK REL="Next"  HREF="003511.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap in Intanium machine</H1>
+    <B>Fish</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To=BDEEDE6C5E0944AA8E2FF47F7D331039%40NELSON3"
+       TITLE="[Winpcap-users] Winpcap in Intanium machine">fish at infidels.org
+       </A><BR>
+    <I>Sat Oct 10 16:09:27 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003510.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+        <LI>Next message: <A HREF="003511.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3508">[ date ]</a>
+              <a href="thread.html#3508">[ thread ]</a>
+              <a href="subject.html#3508">[ subject ]</a>
+              <a href="author.html#3508">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+&gt;<i> Fish wrote:
+</I>&gt;<i> &gt; Forgive me for asking, but WHY does WinPcap *rely* on
+</I>&gt;<i> &gt; unaligned access?!
+</I>&gt;<i> 
+</I>&gt;<i> There are a number of reasons for that, but one of them is
+</I>&gt;<i> simply that WinPcap was developed over the years by people
+</I>&gt;<i> (including myself) that were still learning about problems
+</I>&gt;<i> like misaligned access.
+</I>
+Ah. Okay. Sorry. Been there myself. :)
+
+
+&gt;<i> In general there are two reasons for misaligned access in
+</I>&gt;<i> the WinPcap driver:
+</I>&gt;<i>
+</I>&gt;<i> 1. due to an implementation choice, the packets are stored
+</I>&gt;<i> in the ring buffer without any padding, so the header prepended
+</I>&gt;<i> to each packet can start at a non-aligned address. This is
+</I>&gt;<i> what probably causes the crash that the OP is experiencing.
+</I>
+Sounds likely.
+
+
+&gt;<i> This can be changed (by putting padding bytes at the right
+</I>&gt;<i> spots) but requires touching a very critical part of the
+</I>&gt;<i> capture engine (the ring buffer code).
+</I>
+Critical or not, it needs to be done from the sounds of it.
+
+
+&gt;<i> 2. when we access the packet contents for filtering, the
+</I>&gt;<i> header fields are inevitably misaligned. In that case the
+</I>&gt;<i> only solution would be using macros when reading the header
+</I>&gt;<i> fields from the packets to avoid misalignment errors on
+</I>&gt;<i> architectures like Itanium (this is exactly what wireshark
+</I>&gt;<i> does).
+</I>
+Right! That's what we do in our Hercules project as well. [*]
+
+
+&gt;<i> Since we decided not to support Itanium, we relied on the
+</I>&gt;<i> fact that unaligned accesses are supported on x86/x64 (the
+</I>&gt;<i> platforms that we support).
+</I>
+I understand. But my point is regardless of whether it works or not it's
+arguably *incorrect* (or at the very least quite inefficient).
+
+
+&gt;<i> I hope this answers your questions.
+</I>
+It does.
+
+But I'm as yet still unconvinced as to the validity of your reasoning behind
+your apparent reluctance to change it. One should not, IMO, be so reluctant
+to change critical code if the situation warrants it (and IMO it does).
+
+Now I understand the decision is ultimately yours to make and that you know
+what your capabilities are as well as what's best for WinPcap, etc. I
+understand all that.
+
+I'm just trying to gently convince you otherwise, that's all. :)
+
+You seem to be a very conscientious and skilled developer which I guess is
+why I'm so surprised about your apparent reluctance to properly address this
+issue. I haven't looked at WinPcap's driver code in a long while now but I
+certainly hope this particular piece of code isn't in the gawd-awful messy
+state it was in many years ago. If it still is then I guess I can understand
+your reluctance to change it (house of cards and all that).
+
+But if it's in reasonably good shape however then I think you should
+seriously reconsider your decision not to change it.
+
+With that hope in mind I've attached some modified macros that we ourselves
+use in our Hercules project. Today's mainframes, just like Intel and several
+other architectures, can also stand unaligned accesses just fine (except for
+certain very specific privileged instructions of course). Because our
+emulator is designed to be portable however (and thus capable of running on
+pretty much ANY host platform/architecture), we use the attached portability
+macros when accessing any area of emulated storage. (Note: they also
+portably handle host platform endianess issues too and didn't bother
+removing that part even though that's probably not an issue for you).
+
+I hope you find it useful as an example of how you should be able to easily
+accomplish your goal with minimal risk and maximal efficiency/payoff.
+
+Respectfully submitted,
+- -- 
+&quot;Fish&quot; (David B. Trout) - <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+Fight Spam! Join CAUCE! &lt;<A HREF="http://www.cauce.org/">http://www.cauce.org/</A>&gt;
+7 reasons why HTML email is a bad thing
+<A HREF="http://www.georgedillon.com/web/html_email_is_evil.shtml">http://www.georgedillon.com/web/html_email_is_evil.shtml</A>
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+[*] <A HREF="http://www.turbohercules.com,">http://www.turbohercules.com,</A> <A HREF="http://www.hercules-390.org">http://www.hercules-390.org</A>
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: us-ascii
+
+wj8DBQFK0RQ3SPXX9MTuPioRAmE8AJ9Z5btaDLR/jtAsKLTXJIkAjBFEgwCg35Dx
+XQ1NQDy9fCr6JXPI9GVo18o=
+=Aksr
+-----END PGP SIGNATURE-----
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003510.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+	<LI>Next message: <A HREF="003511.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3508">[ date ]</a>
+              <a href="thread.html#3508">[ thread ]</a>
+              <a href="subject.html#3508">[ subject ]</a>
+              <a href="author.html#3508">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

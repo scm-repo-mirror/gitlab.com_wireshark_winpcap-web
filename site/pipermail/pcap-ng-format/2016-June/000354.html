@@ -1,0 +1,156 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] &quot;Hardware, OS, User application&quot; - separate options for &quot;what did the capture?&quot; and &quot;what's processed the file&quot;?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Hardware%2C%20OS%2C%0A%20User%20application%22%20-%20separate%20options%20for%20%22what%20did%20the%20capture%3F%22%0A%20and%20%22what%27s%20processed%20the%20file%22%3F&In-Reply-To=%3C141747430.20160601115040%40packet-foo.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000353.html">
+   <LINK REL="Next"  HREF="000357.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] &quot;Hardware, OS, User application&quot; - separate options for &quot;what did the capture?&quot; and &quot;what's processed the file&quot;?</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Hardware%2C%20OS%2C%0A%20User%20application%22%20-%20separate%20options%20for%20%22what%20did%20the%20capture%3F%22%0A%20and%20%22what%27s%20processed%20the%20file%22%3F&In-Reply-To=%3C141747430.20160601115040%40packet-foo.com%3E"
+       TITLE="[pcap-ng-format] &quot;Hardware, OS, User application&quot; - separate options for &quot;what did the capture?&quot; and &quot;what's processed the file&quot;?">jasper at packet-foo.com
+       </A><BR>
+    <I>Wed Jun  1 09:50:40 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000353.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+        <LI>Next message: <A HREF="000357.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#354">[ date ]</a>
+              <a href="thread.html#354">[ thread ]</a>
+              <a href="subject.html#354">[ subject ]</a>
+              <a href="author.html#354">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+&gt;&gt;<i> If a capture is done, it might be useful to record, for the machine to which the physical interface on which the capture was done is attached:
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i>       the hardware of that machine;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i>       the OS that machine is running;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i>       the application that did the capturing;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> if they are available.
+</I>
+I agree.
+
+&gt;<i> Given the existence of tools that merge capture files, no guarantee
+</I>&gt;<i> can be made that any option in the Section Header Block will reflect
+</I>&gt;<i> &quot;the machine on which the capture was done&quot;, so:
+</I>
+&gt;<i>         1) programs shouldn't report the shb_hardware, shb_os, or
+</I>&gt;<i> shb_userappl options as pertaining to the machine on which the
+</I>&gt;<i> capture was done (yes, Wireshark does that, and, yes, it should stop doing so);
+</I>
+Make sense to me; this is a change that requires increasing the minor
+version number I guess. Minor, because it's just in the options, which
+shouldn't break any reading process. But significant enough to
+indicate a difference to 1.0.
+
+&gt;<i>         2) we should have IDB options for both the machine on which
+</I>&gt;<i> the capturing application was run and the machine to which the
+</I>&gt;<i> interfaces on which the captures were done was attached - the latter
+</I>&gt;<i> should probably be omitted if the interface is local;
+</I>
+I think adding if_remote_* should be done only if it is in fact a
+remote capture.
+
+&gt;<i>         3) programs that merge captures should probably only copy
+</I>&gt;<i> over shb_hardware, shb_os, and shb_userappl options from the input
+</I>&gt;<i> files if the values are the same in all files - and that raises
+</I>&gt;<i> questions about merging multi-section files.
+</I>
+Multi-section is always a problem, but at this moment I have only ever
+heard of one use case for them, and that was with identical SHBs as
+far as I remember. So we can probably ignore this for now.
+
+&gt;<i> So I'd vote for adding to the IDB:
+</I>
+&gt;<i>         if_hardware - the hardware on the machine doing the
+</I>&gt;<i> capturing and writing the capture file;
+</I>
+&gt;<i>         if_userappl - the application running on that machine;
+</I>
+&gt;<i> with if_os specified as being the OS running on that machine, and also adding
+</I>
+&gt;<i>         if_remote_hardware - the hardware on the machine to which the interface is attached;
+</I>
+&gt;<i>         if_remote_os - the OS running on that machine (if any);
+</I>
+&gt;<i>         if_remote_userappl - the capturing from that interface and
+</I>&gt;<i> sending packets over the wire (e.g., rpcapd);
+</I>
+&gt;<i> along with
+</I>
+&gt;<i>         if_interface_hw - a hardware-level description of the
+</I>&gt;<i> adapter on which the capture is being done (local adapter for a
+</I>&gt;<i> local machine, remote adapter for a remote machine).
+</I>
+Sounds good to me - we should try to have a unique identifier per
+interface (the MAC/hardware address?) so that merge routines can have
+a chance to know that two interfaces in two different files/sections are
+actually (or at least &quot;most likely&quot;) one and the same. Otherwise we'll
+end up with merged files containing sometimes hundreds of IDBs.
+
+&gt;<i> The current description of the SHB options in question speaks of
+</I>&gt;<i> them as being for the {hardware,OS,application} &quot;used to create the
+</I>&gt;<i> section&quot;, which, arguably, means that, in a merged capture, it
+</I>&gt;<i> should refer to the hardware and OS on which the merging program was
+</I>&gt;<i> run and the merging application itself.
+</I>
+&gt;<i> Whether editing a capture, by removing packets,
+</I>&gt;<i> adding/removing/changing comments, etc. should result in the SHB
+</I>&gt;<i> options being removed or changed is another question; my inclination is &quot;no&quot;.
+</I>
+I agree, they shouldn't change the SHB except it is intended to do
+just that. Normal packet/comment editing shouldn't touch it.
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3283 bytes
+Desc: S/MIME Cryptographic Signature
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160601/974c8be5/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160601/974c8be5/attachment.bin</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000353.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+	<LI>Next message: <A HREF="000357.html">[pcap-ng-format] &quot;Hardware, OS,	User application&quot; - separate options for &quot;what did the capture?&quot;	and &quot;what's processed the file&quot;?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#354">[ date ]</a>
+              <a href="thread.html#354">[ thread ]</a>
+              <a href="subject.html#354">[ subject ]</a>
+              <a href="author.html#354">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

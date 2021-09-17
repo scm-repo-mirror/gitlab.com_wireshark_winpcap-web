@@ -1,0 +1,139 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Checking whether adapter is alive
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Checking%20whether%20adapter%20is%20alive&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000808.html">
+   <LINK REL="Next"  HREF="000812.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Checking whether adapter is alive</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Checking%20whether%20adapter%20is%20alive&In-Reply-To="
+       TITLE="[Winpcap-users] Checking whether adapter is alive">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed Mar 22 18:47:13 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000808.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+        <LI>Next message: <A HREF="000812.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#809">[ date ]</a>
+              <a href="thread.html#809">[ thread ]</a>
+              <a href="subject.html#809">[ subject ]</a>
+              <a href="author.html#809">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Bryan,
+
+as you pointed out in your mail, the problem is basically due to some broken 
+code inside the driver when a board is disabled, both me and Loris are aware 
+of this issues, but haven't worked on fixing it, yet. In practice npf.sys 
+gets notified about this unbinding from the underlying miniport, but it 
+doesn't operate correctly. In particular, not all the accesses to the 
+underlying miniport (NdisRequest is one of them) are properly protected, and 
+you experience crashes.
+
+The solution you propose (apart for possibly being dependent on the 
+particular NT platform) is not effective, as it's not atomic: there's no 
+guarantee that after checking PNDIS_OPEN_BLOCK::BindingHandle!=NULL, the 
+same field will not become NULL before calling NdisRequest.
+
+We are planning to work on this unbinding issue in the next weeks, in any 
+case.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: &quot;Bryan Kadzban&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bryan at kadzban.is-a-geek.net</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, March 22, 2006 10:01 AM
+Subject: Re: [Winpcap-users] Checking whether adapter is alive
+
+
+Loris Degioanni wrote:
+&gt;<i> Thanks Bryan, I'll give a look at it probably next weekend.
+</I>
+Any progress on this?  I've done some debugging here with the dump file,
+and I think I found the reason for the blue screen.  I don't know why
+the values are what they are, but I do know what the issue is.
+
+Inside the DeviceIoControl handler (NPF_IoControl in packet.c), in the
+handler for BIOCSETOID / BIOCQUERYOID, the code does this after setting
+up parameters:
+
+NdisRequest(
+            &amp;Status,
+            Open-&gt;AdapterHandle,
+            &amp;pRequest-&gt;Request);
+
+ndis.h has a #define for NdisRequest, though, that turns this whole
+thing into something like:
+
+PNDIS_OPEN_BLOCK var = (PNDIS_OPEN_BLOCK)(Open-&gt;AdapterHandle);
+Status = (var-&gt;RequestHandler)(var-&gt;BindingHandle, &amp;pRequest-&gt;Request);
+
+(Although it doesn't have the temporary variable; I added that to more
+closely match the disassembly I was seeing inside the debugger.)
+
+var-&gt;RequestHandler is set to the address of ndisMRequest, inside
+NDIS.sys (and that's the function that's causing the BSOD).  The first
+thing that that function does is dereference var-&gt;BindingHandle, which
+is NULL in the memory dump that I have.  This blue-screens.
+
+Now, I'm not sure *why* the handle is NULL, but I suspect it may be the
+way NDIS responds to device removals.  (Using kd's !drvobject and
+!devobj commands, I verified that the wireless device that I was
+querying did *not* exist as a \Device\NPF_{&lt;guid&gt;} device while this was
+happening.)
+
+The easiest fix that I can come up with is to cast Open-&gt;AdapterHandle
+to a PNDIS_OPEN_BLOCK, then check whether its BindingHandle is NULL,
+before calling NdisRequest.  (If your copy of ndis.h doesn't call it
+BindingHandle, then it's the second field in the structure.  I've seen
+some ndis.h files while searching Google that call it other names.)
+Then return some special error code to userspace.  When my program gets
+that error code, it'll close its handles and re-run its &quot;get a handle&quot; code.
+
+The only possible problem I see is that the AdapterHandle might not be a
+PNDIS_OPEN_BLOCK on all versions of Windows.  It is on 2000, and
+presumably is on XP and Vista, but I doubt that's the case on 9x.  Maybe
+that isn't a problem though.
+&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000808.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+	<LI>Next message: <A HREF="000812.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#809">[ date ]</a>
+              <a href="thread.html#809">[ thread ]</a>
+              <a href="subject.html#809">[ subject ]</a>
+              <a href="author.html#809">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

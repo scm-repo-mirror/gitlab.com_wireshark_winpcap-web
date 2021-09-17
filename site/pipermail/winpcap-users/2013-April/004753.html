@@ -1,0 +1,119 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet random access using file seek
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3C54C6D8006F7B4AF495E7A371533D0CA9%40dev.null%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004752.html">
+   <LINK REL="Next"  HREF="004757.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet random access using file seek</H1>
+    <B>Gisle Vanem</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3C54C6D8006F7B4AF495E7A371533D0CA9%40dev.null%3E"
+       TITLE="[Winpcap-users] Packet random access using file seek">gvanem at broadpark.no
+       </A><BR>
+    <I>Mon Apr 22 06:51:42 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004752.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+        <LI>Next message: <A HREF="004757.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4753">[ date ]</a>
+              <a href="thread.html#4753">[ thread ]</a>
+              <a href="subject.html#4753">[ subject ]</a>
+              <a href="author.html#4753">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&quot;Pat Marion&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">pat.marion at kitware.com</A>&gt; wrote:
+
+&gt;<i> This works, but seeking on the file pointer using ftell/fseek does not
+</I>&gt;<i> work.  For example, on linux ftell() will return the offset 24 after
+</I>&gt;<i> pcap_fopen_offline(), while on Windows the returned file offset is 4096.
+</I>&gt;<i> So it appears that my plan to use file seeking may not be possible on
+</I>&gt;<i> Windows.  I am using the winpcap 4.1.2 development package and dll.
+</I>
+I think your problems stems from this ugliness in &lt;pcap/pcap.h&gt;:
+
+  #if defined(WIN32)
+    pcap_t  *pcap_hopen_offline(intptr_t, char *);
+    #if !defined(LIBPCAP_EXPORTS)
+      #define pcap_fopen_offline(f,b) \
+      pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+    #else /*LIBPCAP_EXPORTS*/
+      static pcap_t *pcap_fopen_offline(FILE *, char *);
+    #endif
+  #else /*WIN32*/
+    pcap_t *pcap_fopen_offline(FILE *, char *);
+  #endif /*WIN32*/
+
+(indented for clarity). But since there's several variant of this
+in the official libpcap vs. WinPcap, it's hard to tell what code
+you're using.
+
+Anyway, when you call 'pcap_fopen_offline()' in the DLL (with it's 
+own independent C-runtime lib), it expects the 'FILE *fp' argument to 
+be relative to this CRT. But it's not apparently not. You give 
+winpcap.dll a 'fp' that is relative to *your* C-runtime library. I.e. 
+you're mixing data between boundaries. This is a big no-no on Windows.
+Remember that stuff related to 'FILE *fp' data is just an address
+into an '_iotab[]' array (check &lt;stdio.h&gt;. While '_get_osfhandle' 
+returns a low level OS file descriptor.
+
+Your code was probably built with '-DLIBPCAP_EXPORTS' (it's default).
+The fix could be to put something like this in your code (untested):
+
+  #undef pcap_fopen_offline
+  #define pcap_fopen_offline(fp,err_buf) \
+     pcap_hopen_offline (_get_osfhandle(_fileno(fp)), err_buf)
+
+
+Ref. the docs on _get_osfhandle():
+  <A HREF="http://msdn.microsoft.com/en-us/library/ks2530z6(v=vs.71">http://msdn.microsoft.com/en-us/library/ks2530z6(v=vs.71</A>).aspx
+
+--gv
+
+
+
+
+
+
+
+
+
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004752.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+	<LI>Next message: <A HREF="004757.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4753">[ date ]</a>
+              <a href="thread.html#4753">[ thread ]</a>
+              <a href="subject.html#4753">[ subject ]</a>
+              <a href="author.html#4753">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,233 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet random access using file seek
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DQ-bLmmMEa1X6vcoupvuVX0dx19mH3NrCGgQrsU1pnVDQ%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004759.html">
+   <LINK REL="Next"  HREF="004764.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet random access using file seek</H1>
+    <B>Pat Marion</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DQ-bLmmMEa1X6vcoupvuVX0dx19mH3NrCGgQrsU1pnVDQ%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Packet random access using file seek">pat.marion at kitware.com
+       </A><BR>
+    <I>Tue Apr 23 04:11:48 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004759.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+        <LI>Next message: <A HREF="004764.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4760">[ date ]</a>
+              <a href="thread.html#4760">[ thread ]</a>
+              <a href="subject.html#4760">[ subject ]</a>
+              <a href="author.html#4760">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Thanks for the suggestions Gisle and Guy!
+
+
+On Tue, Apr 23, 2013 at 6:46 PM, Gisle Vanem &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gvanem at broadpark.no</A>&gt; wrote:
+
+&gt;<i>   Unless as Guy hints, the layout of 'FILE' is different in your program
+</I>&gt;<i> and what it is in winpcap.lib.
+</I>&gt;<i>
+</I>
+
+That's what I'm thinking now.
+
+
+It could be that your Windows problem has something to do with I/O
+&gt;<i> buffering. I.e. '_ftell()' is lying (giving you a wrong file-position)
+</I>&gt;<i> since your 'FILE*' is buffered. You could try to set the 'FILE* ' to
+</I>&gt;<i> unbuffered with:
+</I>&gt;<i>
+</I>&gt;<i>  your_file = fopen (&quot;bla-bla.pcpa&quot;, &quot;rb&quot;);
+</I>&gt;<i>  ...
+</I>&gt;<i>  setvbuf (your_file, NULL, _IONBF, 0);
+</I>&gt;<i>
+</I>
+
+I gave this a shot, but it didn't have an effect.  It does seem to be
+related to buffering though, because the file position reported by ftell is
+always greater than what I expect it to be, but never greater by more than
+4096.
+
+I wrote a test program that demonstrates the problem.  You can run the
+program by passing a pcap save filename as the only argument.  It prints
+the file position after pcap_fopen_offline(), which is expected to be 24,
+and then it reads one packet with pcap_next_ex() and prints the file
+position again, which should be 24 + 16 + packet data length.  24 is the
+number of bytes in the pcap global header, 16 is the number of bytes in a
+packet header.
+
+Perhaps, as Guy suggests, I am making dangerous assumptions on the pcap
+file layout, and my general strategy of using file seeking is one that I
+will have to ultimately abandon.
+
+Anyway, the output values depend on the pcap file used for testing.  An
+example output on macosx:
+
+File position after pcap_fopen_offline: 24
+File position after pcap_next_ex: 1288
+Expected file position: 1288
+
+While on Windows it prints:
+
+File position after pcap_fopen_offline: 4096
+File position after pcap_next_ex: 4096
+Expected file position: 1288
+
+My speculation is that file buffering is used by stdio, and ftell called
+within the winpcap dll would report the correct file read position, but
+ftell called by my program returns the location at the end of the read
+buffer.
+
+
+
+// test.cpp
+
+#include &lt;pcap.h&gt;
+#include &lt;cstdio&gt;
+#include &lt;iostream&gt;
+
+int main(int argc, char* argv[])
+{
+
+  char errbuff[PCAP_ERRBUF_SIZE];
+
+  FILE* myFile = fopen(argv[1], &quot;rb&quot;);
+
+  //setvbuf(this-&gt;MyFile, NULL, _IONBF, 0);
+
+  pcap_t *pcapFile = pcap_fopen_offline(myFile, errbuff);
+  if (!pcapFile)
+  {
+    std::cout &lt;&lt; &quot;pcap error: &quot; &lt;&lt; errbuff &lt;&lt; std::endl;
+    return 1;
+  }
+
+  std::cout &lt;&lt; &quot;File position after pcap_fopen_offline: &quot; &lt;&lt; ftell(myFile)
+&lt;&lt; std::endl;
+
+  const unsigned char* data;
+  struct pcap_pkthdr *header;
+
+  pcap_next_ex(pcapFile, &amp;header, &amp;data);
+
+  std::cout &lt;&lt; &quot;File position after pcap_next_ex: &quot; &lt;&lt; ftell(myFile) &lt;&lt;
+std::endl;
+  std::cout &lt;&lt; &quot;Expected file position: &quot; &lt;&lt; 24 + 16 + header-&gt;len &lt;&lt;
+std::endl;
+
+  pcap_close(pcapFile);
+  fclose(myFile);
+
+  return 0;
+}
+
+
+
+
+
+On Tue, Apr 23, 2013 at 6:46 PM, Gisle Vanem &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gvanem at broadpark.no</A>&gt; wrote:
+
+&gt;<i> &quot;Pat Marion&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">pat.marion at kitware.com</A>&gt; wrote:
+</I>&gt;<i>
+</I>&gt;<i>  I took a look at the implementation of pcap_hopen_offline().  I see that
+</I>&gt;&gt;<i> it
+</I>&gt;&gt;<i> takes the input FILE* and creates a new FILE* using a series of function
+</I>&gt;&gt;<i> calls:
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Not excactly. It takes an OS low level handle and gives you a 'FILE*'
+</I>&gt;<i> suitable for the CRT you're using in your program. '_get_osfhandle()' is
+</I>&gt;<i> documented here:
+</I>&gt;<i>  <A HREF="http://msdn.microsoft.com/en-**us/library/ks2530z6(v=vs.71">http://msdn.microsoft.com/en-**us/library/ks2530z6(v=vs.71</A>).**aspx&lt;<A HREF="http://msdn.microsoft.com/en-us/library/ks2530z6(v=vs.71">http://msdn.microsoft.com/en-us/library/ks2530z6(v=vs.71</A>).aspx&gt;
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  _fileno()
+</I>&gt;&gt;<i> _get_osfhandle()
+</I>&gt;&gt;<i> _open_osfhandle()
+</I>&gt;&gt;<i> _fdopen()
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> So, if I understand correctly, it is creating a new FILE* that is relative
+</I>&gt;&gt;<i> to its own CRT.
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Yes.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  I think that means I can no longer use any information I
+</I>&gt;&gt;<i> query about the original input FILE*, because winpcap has created its own
+</I>&gt;&gt;<i> FILE* stream to read from.
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> But check 'pcap_hopen_offline()' and see that it's calling '_fdopen()'.
+</I>&gt;<i> The ret-val of that is a 'FILE*' suitable for the CRT winpcap.lib was built
+</I>&gt;<i> for. I fail to see why that shouldn't work. Unless as Guy hints, the
+</I>&gt;<i> layout of 'FILE' is different in your program and what it is in
+</I>&gt;<i> winpcap.lib.
+</I>&gt;<i>
+</I>&gt;&gt;<i> So that leads me to think that my plan to use ftell() to record file
+</I>&gt;&gt;<i> positions of packets, and fseek() to jump to the begining of packets, is
+</I>&gt;&gt;<i> not going to work on Windows.  What do you think?
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> It could be that your Windows problem has something to do with I/O
+</I>&gt;<i> buffering. I.e. '_ftell()' is lying (giving you a wrong file-position)
+</I>&gt;<i> since your 'FILE*' is buffered. You could try to set the 'FILE* ' to
+</I>&gt;<i> unbuffered with:
+</I>&gt;<i>
+</I>&gt;<i>  your_file = fopen (&quot;bla-bla.pcpa&quot;, &quot;rb&quot;);
+</I>&gt;<i>  ...
+</I>&gt;<i>  setvbuf (your_file, NULL, _IONBF, 0);
+</I>&gt;<i> Ref.
+</I>&gt;<i>  <A HREF="http://msdn.microsoft.com/en-**us/library/86cebhfs(v=vs.71">http://msdn.microsoft.com/en-**us/library/86cebhfs(v=vs.71</A>).**aspx&lt;<A HREF="http://msdn.microsoft.com/en-us/library/86cebhfs(v=vs.71">http://msdn.microsoft.com/en-us/library/86cebhfs(v=vs.71</A>).aspx&gt;
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> --gv
+</I>&gt;<i> ______________________________**_________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/**mailman/listinfo/winpcap-users&lt;https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/**mailman/listinfo/winpcap-users&lt;https://www.winpcap.org/mailman/listinfo/winpcap-users</A>&gt;
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20130423/83cba48e/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20130423/83cba48e/attachment-0001.html</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004759.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+	<LI>Next message: <A HREF="004764.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4760">[ date ]</a>
+              <a href="thread.html#4760">[ thread ]</a>
+              <a href="subject.html#4760">[ subject ]</a>
+              <a href="author.html#4760">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

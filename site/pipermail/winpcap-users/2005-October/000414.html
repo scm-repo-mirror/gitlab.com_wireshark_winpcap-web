@@ -1,0 +1,94 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WinPCap &amp; Managed Extensions
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20%26%20Managed%20Extensions&In-Reply-To=434BFB0D.5000808%40gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000411.html">
+   <LINK REL="Next"  HREF="000409.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WinPCap &amp; Managed Extensions</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20%26%20Managed%20Extensions&In-Reply-To=434BFB0D.5000808%40gmail.com"
+       TITLE="[Winpcap-users] WinPCap &amp; Managed Extensions">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Tue Oct 11 22:34:59 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000411.html">[Winpcap-users] WinPCap &amp; Managed Extensions
+</A></li>
+        <LI>Next message: <A HREF="000409.html">[Winpcap-users] associated, but not connected
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#414">[ date ]</a>
+              <a href="thread.html#414">[ thread ]</a>
+              <a href="subject.html#414">[ subject ]</a>
+              <a href="author.html#414">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Loris Degioanni wrote:
+&gt;<i> If I remember well, the article at:
+</I>&gt;<i> 
+</I>&gt;<i> <A HREF="http://www.codeproject.com/dotnet/dotnetwinpcap.asp">http://www.codeproject.com/dotnet/dotnetwinpcap.asp</A>
+</I>&gt;<i> 
+</I>&gt;<i> explains how to use WinPcap from .net.
+</I>
+... Now that I think about it, I think I know what the problem in this
+thread is.  It's probably that either the NPF or NM driver (or both)
+haven't been started before Alessandro's service tries to start.
+
+The main WinPcap DLL starts NPF when it gets loaded, and one of the
+dependencies of wanpacket.dll starts NM when it gets loaded.  If the
+service's executable explicitly links against the WinPcap DLLs (which I
+think you can do in C++, but not C# or VB.net), then the service process
+itself will load those DLLs when it starts, which will try to start both
+of those drivers.
+
+But the drivers take a *long* time to start (at least on 2000 Pro),
+because the OS is under heavy service-start load at boot time.
+
+The solution is to either mark your service as depending on both NPF and
+NM, or mark NPF and NM as &quot;system&quot; or (maybe) &quot;boot&quot;.  That will make
+them start before the service's EXE even tries to load, so the DLL load
+time will be drastically reduced.  So the service will be able to call
+StartServiceCtrlDispatcher earlier, and not have its process killed by SCM.
+
+To mark them as system (again, on 2K Pro), bring up device manager,
+select View -&gt; Show nonpresent devices, then expand &quot;non-PnP devices&quot;
+and go to the properties on both the &quot;NetGroup Packet Filter&quot; and
+&quot;Network Monitor&quot; items, then go to the &quot;Driver&quot; tab inside the dialog,
+and change the startup type from &quot;Demand&quot; to &quot;System&quot; on both items.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 256 bytes
+Desc: OpenPGP digital signature
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20051011/d3e41a33/signature.pgp">http://www.winpcap.org/pipermail/winpcap-users/attachments/20051011/d3e41a33/signature.pgp</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000411.html">[Winpcap-users] WinPCap &amp; Managed Extensions
+</A></li>
+	<LI>Next message: <A HREF="000409.html">[Winpcap-users] associated, but not connected
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#414">[ date ]</a>
+              <a href="thread.html#414">[ thread ]</a>
+              <a href="subject.html#414">[ subject ]</a>
+              <a href="author.html#414">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

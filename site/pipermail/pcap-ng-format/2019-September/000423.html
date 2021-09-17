@@ -1,0 +1,98 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] sane maximum length for block_length
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20sane%20maximum%20length%20for%20block_length&In-Reply-To=%3CAB936B59-3B72-4AEF-9B34-BAB31DC20324%40sonic.net%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000422.html">
+   <LINK REL="Next"  HREF="000424.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] sane maximum length for block_length</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20sane%20maximum%20length%20for%20block_length&In-Reply-To=%3CAB936B59-3B72-4AEF-9B34-BAB31DC20324%40sonic.net%3E"
+       TITLE="[pcap-ng-format] sane maximum length for block_length">gharris at sonic.net
+       </A><BR>
+    <I>Fri Sep 20 18:53:59 UTC 2019</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000422.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+        <LI>Next message (by thread): <A HREF="000424.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#423">[ date ]</a>
+              <a href="thread.html#423">[ thread ]</a>
+              <a href="subject.html#423">[ subject ]</a>
+              <a href="author.html#423">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sep 18, 2019, at 3:59 PM, Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>&gt; wrote:
+
+&gt;<i> It seems to be that numbers bigger than 1MB here for a *Section Header Block*
+</I>&gt;<i> should be more than enough.   If we knew the size of the file (it's not a
+</I>&gt;<i> pipe, and it's not coming from a stream de-compressor), then we could set
+</I>&gt;<i> another reasonable maximum.  In that case, we could mmap() the file and win
+</I>&gt;<i> much more.
+</I>&gt;<i> 
+</I>&gt;<i> I'm going to insert some sane value checks into the block_total_length.
+</I>
+Currently, Wireshark's pcapng reading code imposes a block size limit for all blocks:
+
+/*          
+ * In order to keep from trying to allocate large chunks of memory,
+ * which could either fail or, even if it succeeds, chew up so much
+ * address space or memory+backing store as not to leave room for
+ * anything else, we impose upper limits on the size of blocks we're
+ * willing to handle.
+ *         
+ * We pick a limit of an EPB with a maximum-sized D-Bus packet and 128 KiB
+ * worth of options; we use the maximum D-Bus packet size as that's larger
+ * than the maximum packet size for other link-layer types, and the maximum
+ * packet size for other link-layer types is currently small enough that
+ * the resulting block size would be less than the previous 16 MiB limit.
+ */
+#define MAX_BLOCK_SIZE (MIN_EPB_SIZE + WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+
+WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+
+Wireshark also imposes file-type-independent maximum packet size limits (which are link-layer-type dependent, just as the limits in libpcap are).  Those apply only to packet blocks in pcapng.
+
+&gt;<i> I'll put them clearly in a header, and they ought to be per block-type.
+</I>&gt;<i> Is it reasonable for the internet-draft to say something about each type?
+</I>
+Given that we may get complaints in the future that GigantoBus messages can be up to 1 GiB, so we need to increase the maximum packet size for LINKTYPE_GIGANTOBUS, we can't provide a maximum EPB/PB/SPB size that won't get in somebody's way in the future (other than the obvious 2^31-1 - if *that's* a problem, we'd have to introduce pcapng 2.0, with 64-bit block sizes and packet lengths, add new APIs, and, on 32-bit platforms, just say &quot;we don't support reading RidiculoBus captures&quot;)
+
+Perhaps we could, as per the above arbitrarily say &quot;don't have more than 128 KiB of options&quot; and &quot;for now, don't have packets bigger than 16 GiB&quot;, with a warning that the maximum packet size is subject to change, and have recommended maxima based on the minimum block sizes and that.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000422.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+	<LI>Next message (by thread): <A HREF="000424.html">[pcap-ng-format] [tcpdump-workers] sane maximum length for	block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#423">[ date ]</a>
+              <a href="thread.html#423">[ thread ]</a>
+              <a href="subject.html#423">[ subject ]</a>
+              <a href="author.html#423">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

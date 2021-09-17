@@ -1,0 +1,377 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problems when I try to capture packets from
+	multiple devices in Windows XP.
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20when%20I%20try%20to%20capture%20packets%20from%0A%09multiple%20devices%20in%20Windows%20XP.&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000075.html">
+   <LINK REL="Next"  HREF="000085.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problems when I try to capture packets from
+	multiple devices in Windows XP.</H1>
+    <B>Liang Yang</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20when%20I%20try%20to%20capture%20packets%20from%0A%09multiple%20devices%20in%20Windows%20XP.&In-Reply-To="
+       TITLE="[Winpcap-users] Problems when I try to capture packets from
+	multiple devices in Windows XP.">multisyncfe991 at hotmail.com
+       </A><BR>
+    <I>Sun Jun  5 22:36:33 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000075.html">[Winpcap-users] Duplicate Outgoing Packets
+</A></li>
+        <LI>Next message: <A HREF="000085.html">[Winpcap-users] Problems when I try to capture packets
+	from	multiple devices in Windows XP.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#78">[ date ]</a>
+              <a href="thread.html#78">[ thread ]</a>
+              <a href="subject.html#78">[ subject ]</a>
+              <a href="author.html#78">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+I tried to implement packet capturing from multiple devices in Windows 
+XP using pcap_geteven and WaitForMultipleEvents, but it does not work. I 
+will really appreciate if you can take a look at my program and point out any errors.
+I use WinPcap 3.0
+
+ I already worked out a program which can capture packets from single device successfully. But when I 
+tried multi-threaded method or use events without multi-threads to capture packets from multiple devices,
+I could not make the code work.  The program just hang there and no packet is captured. Attached is my program(the filter is set up
+successfully when I run the program).
+
+BTW, when I built this program and I get two warnings:
+c:\stun\wdcap\seqcap.c(85) : warning C4013: 'pcap_getevent' undefined; 
+assuming extern returning int
+c:\stun\wdcap\seqcap.c(85) : warning C4047: '=' : 'void *' differs in levels 
+of indirection from 'int '
+
+But actually get_getevent is well-defined. Why this happen?
+
+Thanks a lot,
+
+Liang
+
+
+int main()
+{
+ capture_tcp_syn(&quot;dst host www.amazon.com&quot;);
+
+ return 0;
+}
+
+int ifprint(pcap_if_t *d);
+
+char *iptos(u_long in);
+
+void RetrievePacket(pcap_t* pdev);
+
+int ApplyFilter(pcap_t *hdev, pcap_if_t *devlist, char *filter);
+
+struct packet *packetCap;
+
+//*************************************************************
+struct packet * capture_tcp_type(char* sfiltere, char * tfilter);
+
+struct packet * capture_packet(char *filter);
+
+struct packet * capture_tcp_syn(char* sfilter)
+{
+ return capture_tcp_type( sfilter, &quot;tcp[13] = 0x02&quot; );
+}
+
+struct packet * capture_tcp_type(char* sfilter,  char* tfilter )
+{
+ char filter[512];
+
+ sprintf( filter, &quot;ether proto \\ip&quot; );
+ sprintf( filter, &quot;%s &amp;&amp; %s&quot;, filter, sfilter );
+ sprintf( filter, &quot;%s &amp;&amp; ip proto \\tcp&quot;, filter );
+ sprintf( filter, &quot;%s &amp;&amp; %s&quot;, filter, tfilter );
+
+ return capture_packet( filter );
+}
+
+struct packet *capture_packet(char *filter) {
+
+ pcap_if_t *alldevs;
+ pcap_if_t *d;
+ pcap_t* pdevArray[12];
+ char errbuf[PCAP_ERRBUF_SIZE];
+ HANDLE handleArray[12];
+ DWORD  WaitObj;
+ int i, j;
+
+
+ // Retrieve the device list
+ if (pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+ {
+  fprintf(stderr,&quot;Error in pcap_findalldevs: %s\n&quot;, errbuf);
+  exit(1);
+ }
+
+ i = 0;
+ for(d=alldevs; d; d=d-&gt;next)
+ {
+  if (ifprint(d))
+  {
+   if ( (pdevArray[i]= pcap_open_live(d-&gt;name, 590, 0, -1, errbuf) ) == 
+NULL)
+   {
+    fprintf(stderr,&quot;\nUnable to open the adapter. %s is not supported by 
+WinPcap\n&quot;);
+    return NULL;
+   }
+   handleArray[i] = pcap_getevent(pdevArray[i]);
+   ApplyFilter(pdevArray[i++], alldevs, filter);
+  }
+ }
+
+ WaitObj = WaitForMultipleObjects(i, handleArray, 0, INFINITE);
+ RetrievePacket(pdevArray[WaitObj - WAIT_OBJECT_0]);
+
+ for(j=0;j&lt;i;j++)
+  CloseHandle(handleArray[j]);
+
+    // At this point, we don't need any more the device list. Free it
+    pcap_freealldevs(alldevs);
+
+ return packetCap;
+
+}
+
+
+void RetrievePacket(pcap_t* pdev)
+{
+ struct pcap_pkthdr *pkt_header;
+ int pkt_size;
+ u_char *pkt_data;
+ u_char *pdata;
+ int res;
+
+    while((res = pcap_next_ex( pdev, &amp;pkt_header, &amp;pkt_data)) &gt;= 0){
+
+        if(res == 0)
+            // Timeout elapsed
+            continue;
+
+  //check that caplen is equal to packet length
+  if (pkt_header-&gt;caplen!=pkt_header-&gt;len)
+  {
+   printf(&quot;Inconsistent header: CapLen %d\t Len 
+%d\n&quot;,pkt_header-&gt;caplen,pkt_header-&gt;len);
+   return;
+  }
+
+  pkt_size = pkt_header-&gt;caplen;
+  if (!(pdata = (unsigned char *)malloc(pkt_size * sizeof(char))))
+  {
+   printf(&quot;Memory allocation error for captured packet\n&quot;);
+   return;
+  }
+
+  // copy the packet
+  memcpy(pdata, pkt_data, pkt_size);
+
+  if (!(packetCap = (struct packet *)malloc( sizeof( struct packet ))))
+  {
+   printf(&quot;Memory allocation error for captured packet\n&quot;);
+   return;
+  }
+
+  packetCap-&gt;data = pdata;
+  packetCap-&gt;length = pkt_size;
+
+  return;
+    }
+
+    if(res == -1){
+        printf(&quot;Error reading the packets: %s\n&quot;, pcap_geterr(pdev));
+        return;
+    }
+
+    return;
+}
+
+
+int ApplyFilter(pcap_t *hdev, pcap_if_t *devlist, char *filter)
+{
+ u_int netmask;
+ int retvalue;
+ struct bpf_program fcode;
+
+ if(devlist-&gt;addresses!=NULL)
+  netmask=((struct sockaddr_in 
+*)(devlist-&gt;addresses-&gt;netmask))-&gt;sin_addr.S_un.S_addr;
+ else
+  netmask=0xffffffff;
+
+ //compile the filter
+ retvalue=pcap_compile(hdev,&amp;fcode,filter,1,netmask);
+
+ if(retvalue&lt;0)
+ {
+  printf(&quot;\n Unable to compile the filter\n&quot;);
+  return 0;
+ }
+
+ //Set the filter
+ retvalue=pcap_setfilter(hdev,&amp;fcode);
+
+ if(retvalue&lt;0)
+ {
+  printf(&quot;\n Unable to set the filter\n&quot;);
+  return 0;
+ }
+
+
+ printf(&quot;\n Filter applied successfully\n&quot;);
+
+ return 1;
+
+}
+
+
+// Print all the available information on the given interface
+int ifprint(pcap_if_t *d)
+{
+  pcap_addr_t *a;
+  int phyDevice = 0;
+
+  // Name
+  printf(&quot;%s\n&quot;,d-&gt;name);
+
+  // Description
+  if (d-&gt;description)
+    printf(&quot;\tDescription: %s\n&quot;,d-&gt;description);
+  else
+ printf(&quot; (No description available)\n&quot;);
+
+
+  // Loopback Address
+  printf(&quot;\tLoopback: %s\n&quot;, (d-&gt;flags &amp; PCAP_IF_LOOPBACK)?&quot;yes&quot;:&quot;no&quot;);
+
+  // IP addresses
+  for(a=d-&gt;addresses;a;a=a-&gt;next) {
+    printf(&quot;\tAddress Family: #%d\n&quot;,a-&gt;addr-&gt;sa_family);
+
+    switch(a-&gt;addr-&gt;sa_family)
+    {
+      case AF_INET:
+        printf(&quot;\tAddress Family Name: AF_INET\n&quot;);
+        if (a-&gt;addr)
+          printf(&quot;\tAddress: %s\n&quot;,iptos(((struct sockaddr_in 
+*)a-&gt;addr)-&gt;sin_addr.s_addr));
+        if (a-&gt;netmask)
+          printf(&quot;\tNetmask: %s\n&quot;,iptos(((struct sockaddr_in 
+*)a-&gt;netmask)-&gt;sin_addr.s_addr));
+        if (a-&gt;broadaddr)
+          printf(&quot;\tBroadcast Address: %s\n&quot;,iptos(((struct sockaddr_in 
+*)a-&gt;broadaddr)-&gt;sin_addr.s_addr));
+        if (a-&gt;dstaddr)
+          printf(&quot;\tDestination Address: %s\n&quot;,iptos(((struct sockaddr_in 
+*)a-&gt;dstaddr)-&gt;sin_addr.s_addr));
+        break;
+      default:
+        printf(&quot;\tAddress Family Name: Unknown\n&quot;);
+        break;
+    }
+ if (!(d-&gt;flags &amp; PCAP_IF_LOOPBACK))
+  phyDevice = 1;
+  }
+  printf(&quot;\n&quot;);
+
+  return phyDevice;
+}
+
+// From tcptraceroute, convert a numeric IP address to a string
+#define IPTOSBUFFERS    12
+char *iptos(u_long in)
+{
+    static char output[IPTOSBUFFERS][3*4+3+1];
+    static short which;
+    u_char *p;
+
+    p = (u_char *)&amp;in;
+    which = (which + 1 == IPTOSBUFFERS ? 0 : which + 1);
+    sprintf(output[which], &quot;%d.%d.%d.%d&quot;, p[0], p[1], p[2], p[3]);
+    return output[which];
+}
+
+
+
+
+
+
+
+
+
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.polito.it</A>&gt;
+Sent: Monday, May 09, 2005 1:11 PM
+Subject: Re: [WinPcap-users] How to capture packet from &quot;Any&quot; device using 
+WinPcap.
+
+
+&gt;<i> Liang Yang wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> In libpcap, we can use &quot;any&quot; as the device name to capture packets from 
+</I>&gt;&gt;<i> any devices.
+</I>&gt;<i>
+</I>&gt;<i> In libpcap *ON LINUX* you can use &quot;any&quot; as the device name to capture from 
+</I>&gt;<i> all devices.
+</I>&gt;<i>
+</I>&gt;<i> On other UN*Xes the &quot;any&quot; device isn't supported.
+</I>&gt;<i>
+</I>&gt;&gt;<i> But Windows XP does not support &quot;Any&quot; device and I do not want to ask the 
+</I>&gt;&gt;<i> user to select which device to capture packets. How to do this using 
+</I>&gt;&gt;<i> WinPCap?
+</I>&gt;<i>
+</I>&gt;<i> You'd have to capture on all of the devices separately.  At least with 
+</I>&gt;<i> WinPcap 3.1 beta (and perhaps 3.0), you could open several devices and 
+</I>&gt;<i> capture on all of them with a single loop using WaitForMultipleEvents() or 
+</I>&gt;<i> MsgWaitForMultipleEvents(), using handles you get from pcap_getevent().
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> ==================================================================
+</I>&gt;<i> This is the WinPcap users list. It is archived at
+</I>&gt;<i> <A HREF="http://www.mail-archive.com/winpcap-users@winpcap.polito.it/">http://www.mail-archive.com/winpcap-users@winpcap.polito.it/</A>
+</I>&gt;<i>
+</I>&gt;<i> To unsubscribe use mailto: 
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.polito.it</A>?body=unsubscribe
+</I>&gt;<i> ==================================================================
+</I>&gt;<i> 
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20050605/888c7a44/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20050605/888c7a44/attachment.html</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000075.html">[Winpcap-users] Duplicate Outgoing Packets
+</A></li>
+	<LI>Next message: <A HREF="000085.html">[Winpcap-users] Problems when I try to capture packets
+	from	multiple devices in Windows XP.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#78">[ date ]</a>
+              <a href="thread.html#78">[ thread ]</a>
+              <a href="subject.html#78">[ subject ]</a>
+              <a href="author.html#78">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

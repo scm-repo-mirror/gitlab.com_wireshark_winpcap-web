@@ -1,0 +1,202 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retriving the data from UDP packet
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retriving%20the%20data%20from%20UDP%20packet&In-Reply-To=892e86f40709211132t242a19bcr2c11bd24103f4daa%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002103.html">
+   <LINK REL="Next"  HREF="002105.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retriving the data from UDP packet</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retriving%20the%20data%20from%20UDP%20packet&In-Reply-To=892e86f40709211132t242a19bcr2c11bd24103f4daa%40mail.gmail.com"
+       TITLE="[Winpcap-users] Retriving the data from UDP packet">guy at alum.mit.edu
+       </A><BR>
+    <I>Sat Sep 22 00:06:35 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002103.html">[Winpcap-users] Retriving the data from UDP packet
+</A></li>
+        <LI>Next message: <A HREF="002105.html">[Winpcap-users] Retriving the data from UDP packet
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2104">[ date ]</a>
+              <a href="thread.html#2104">[ thread ]</a>
+              <a href="subject.html#2104">[ subject ]</a>
+              <a href="author.html#2104">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 21, 2007, at 11:32 AM, Prashant Kasal wrote:
+
+&gt;<i>        I was wondering could anybody help me out to solve my issue  
+</I>&gt;<i> as I'm new to networking programming using WinPcap. My task is to  
+</I>&gt;<i> retrieve the IPv4 header information and UDP header information and  
+</I>&gt;<i> also data of the UDP packet. I'm using WinPCap library for doing the  
+</I>&gt;<i> above task, fortunately I found a sample code in WinPcap site  
+</I>&gt;<i> regarding this problem( <A HREF="http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut4.html">http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut4.html</A>) 
+</I>&gt;<i>  but the code outputs only the header information of both UDP and  
+</I>&gt;<i> IPv4 address,
+</I>
+That's at
+
+	<A HREF="http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut6.html">http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut6.html</A>
+
+not at
+
+	<A HREF="http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut4.html">http://www.winpcap.org/docs/docs_41b/html/group__wpcap__tut4.html</A>
+	
+&gt;<i>  along with these info I need data also.
+</I>
+The data is whatever follows the UDP header.
+
+&gt;<i> When I debugged the code I came across pcap_next_ex() API where I am  
+</I>&gt;<i> supposed to get packet data also, but it returns empty string.
+</I>
+The routines in libpcap/WinPcap that provide packet data (pcap_loop()  
+and pcap_dispatch(), which call your callback routine and pass it a  
+pointer to packet data; pcap_next(), which returns a pointer to packet  
+data; and pcap_next_ex(), which fills in a pointed-to variable with a  
+pointer to packet data) provide you with the raw packet data, which  
+isn't the &quot;data of the UDP packet&quot;, in the sense of the UDP payload,  
+it's the entire link-layer packet, including any link-layer pseudo- 
+header or header, the IP header if it's an IP packet, the UDP header  
+if it's a UDP packet, etc..
+
+I.e., what pcap_next_ex() fills in is exactly the same as what  
+pcap_loop() and pcap_dispatch() pass to the callback, and what  
+pcap_next() returns; you have to do the same link-layer header  
+processing, IP header processing, and UDP header processing with the  
+data you get from pcap_next_ex() that you have to do with the data  
+passed to a callback from pcap_loop() or pcap_dispatch().
+
+In addition, the UDP data is *not* necessarily a string; it's an array  
+of raw bytes, which might or might not be a text string (it probably  
+isn't - most protocols that run over UDP aren't text protocols; for  
+that matter).
+
+At
+
+	<A HREF="http://www.tcpdump.org/pcap.htm">http://www.tcpdump.org/pcap.htm</A>
+
+is another tutorial example.  It handles TCP, rather than UDP; to  
+handle UDP, you'd want to change the got_packet() routine to
+
+	static int count = 1;                   /* packet counter */
+	
+	/* declare pointers to packet headers */
+	const struct sniff_ethernet *ethernet;  /* The ethernet header [1] */
+	const struct sniff_ip *ip;              /* The IP header */
+	const struct sniff_udp *udp;            /* The UDP header */
+	const char *payload;                    /* Packet payload */
+
+	int size_ip;
+	int size_payload;
+	
+	printf(&quot;\nPacket number %d:\n&quot;, count);
+	count++;
+	
+	/* define ethernet header */
+	ethernet = (struct sniff_ethernet*)(packet);
+	
+	/* define/compute ip header offset */
+	ip = (struct sniff_ip*)(packet + SIZE_ETHERNET);
+	size_ip = IP_HL(ip)*4;
+	if (size_ip &lt; 20) {
+		printf(&quot;   * Invalid IP header length: %u bytes\n&quot;, size_ip);
+		return;
+	}
+
+	/* print source and destination IP addresses */
+	printf(&quot;       From: %s\n&quot;, inet_ntoa(ip-&gt;ip_src));
+	printf(&quot;         To: %s\n&quot;, inet_ntoa(ip-&gt;ip_dst));
+	
+	/* determine protocol */	
+	switch(ip-&gt;ip_p) {
+		case IPPROTO_TCP:
+			printf(&quot;   Protocol: TCP\n&quot;);
+			return;
+		case IPPROTO_UDP:
+			printf(&quot;   Protocol: UDP\n&quot;);
+			break;
+		case IPPROTO_ICMP:
+			printf(&quot;   Protocol: ICMP\n&quot;);
+			return;
+		case IPPROTO_IP:
+			printf(&quot;   Protocol: IP\n&quot;);
+			return;
+		default:
+			printf(&quot;   Protocol: unknown\n&quot;);
+			return;
+	}
+	
+	/*
+	 *  OK, this packet is UDP.
+	 */
+	
+	/* define/compute tcp header offset */
+	udp = (struct sniff_udp*)(packet + SIZE_ETHERNET + SIZE_UDP);
+	
+	printf(&quot;   Src port: %d\n&quot;, ntohs(udp-&gt;uh_sport));
+	printf(&quot;   Dst port: %d\n&quot;, ntohs(udp-&gt;uh_dport));
+	
+	/* define/compute udp payload (segment) offset */
+	payload = (u_char *)(packet + SIZE_ETHERNET + size_ip + SIZE_UDP);
+	
+	/* compute udp payload (segment) size */
+	size_payload = ntohs(ip-&gt;ip_len) - (size_ip + SIZE_UDP);
+         if (size_payload &gt; ntohs(udp-&gt;uh_ulen))
+                 size_payload = ntohs(udp-&gt;uh_ulen);
+	
+	/*
+	 * Print payload data; it might be binary, so don't just
+	 * treat it as a string.
+	 */
+	if (size_payload &gt; 0) {
+		printf(&quot;   Payload (%d bytes):\n&quot;, size_payload);
+		print_payload(payload, size_payload);
+	}
+
+	return;
+
+and replace the &quot;struct sniff_tcp&quot; structure with
+
+/* UDP header */
+
+struct sniff_udp {
+         u_short uh_sport;               /* source port */
+         u_short uh_dport;               /* destination port */
+         u_short uh_ulen;                /* udp length */
+         u_short uh_sum;                 /* udp checksum */
+
+};
+
+#define SIZE_UDP        8               /* length of UDP header */		
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002103.html">[Winpcap-users] Retriving the data from UDP packet
+</A></li>
+	<LI>Next message: <A HREF="002105.html">[Winpcap-users] Retriving the data from UDP packet
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2104">[ date ]</a>
+              <a href="thread.html#2104">[ thread ]</a>
+              <a href="subject.html#2104">[ subject ]</a>
+              <a href="author.html#2104">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,129 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problems with send queues
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20send%20queues&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003118.html">
+   <LINK REL="Next"  HREF="003120.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problems with send queues</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20send%20queues&In-Reply-To="
+       TITLE="[Winpcap-users] Problems with send queues">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed Apr  8 08:39:33 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003118.html">[Winpcap-users] Problems with send queues
+</A></li>
+        <LI>Next message: <A HREF="003120.html">[Winpcap-users] Failure to see broadband device
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3119">[ date ]</a>
+              <a href="thread.html#3119">[ thread ]</a>
+              <a href="subject.html#3119">[ subject ]</a>
+              <a href="author.html#3119">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Janne Heikkinen&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">janne.m.heikkinen at helsinki.fi</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, April 08, 2009 4:39 AM
+Subject: [Winpcap-users] Problems with send queues
+
+
+&gt;<i>
+</I>&gt;<i> I made small test programs that uses pcap_sendpacket() and it works
+</I>&gt;<i> otherwise ok but troughput is quite low (something like 17 - 23 Mbytes/s
+</I>&gt;<i> depending on NIC on gigabit Ethernet).
+</I>&gt;<i>
+</I>&gt;<i> So I was trying to convert the program to use send queues hoping to
+</I>&gt;<i> get better troughtput but I wasn't able to get it working. Code is like
+</I>&gt;<i> this:
+</I>&gt;<i>
+</I>&gt;<i>   squeue = pcap_sendqueue_alloc(packet_count * packet_size);
+</I>&gt;<i>
+</I>&gt;<i>   struct pcap_pkthdr pktheader;
+</I>&gt;<i>
+</I>&gt;<i>   for(int i=0; i &lt; packet_count; i++)
+</I>&gt;<i>   {
+</I>&gt;<i>      memset(&amp;pktheader, 0, sizeof(pktheader));
+</I>&gt;<i>      pktheader.len = packet_size;
+</I>&gt;<i>
+</I>&gt;<i>      if (pcap_sendqueue_queue(squeue, &amp;pktheader, pktdata) == -1)
+</I>&gt;<i>         show_error_message();
+</I>&gt;<i>   }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>   if ((res = pcap_sendqueue_transmit(outdesc, squeue, sync)) &lt; 
+</I>&gt;<i> squeue-&gt;len)
+</I>&gt;<i>      show_error_messsage();
+</I>&gt;<i>
+</I>&gt;<i>   pcap_sendqueue_destroy(squeue);
+</I>&gt;<i>
+</I>&gt;<i> Where pktdata is same packet that I've sent earlier with
+</I>&gt;<i> pcap_send_packet(). On Vista computer pcap_sendque_transmit()
+</I>&gt;<i> doesn't send all the bytes and on XP computer pcap_sendqueue_queue()
+</I>&gt;<i> returns errror but pcap_geterr() return empty string.
+</I>
+Both on Vista and XP sendqueue_queue will probably fail because whenever you 
+enqueue a packet, a small header is prepended to each packet itself, 
+accounting for more bytes in the internal queue buffer.
+
+There are two workarounds for that:
+1. transmit the queue when sendqueue_queue fails or
+2. when you allocate the buffer, you need to allocate
+
+squeue = pcap_sendqueue_alloc(packet_count * (packet_size + sizeof(struct 
+pcap_pkthdr)));
+
+
+
+&gt;<i>
+</I>&gt;<i> Oh, and the program runs pcap_loop() in another thread.
+</I>&gt;<i>
+</I>
+I would probably use two different pcap instances for transmitting and 
+receiving.
+
+Have a nice day
+GV
+
+
+&gt;<i> - Janne
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003118.html">[Winpcap-users] Problems with send queues
+</A></li>
+	<LI>Next message: <A HREF="003120.html">[Winpcap-users] Failure to see broadband device
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3119">[ date ]</a>
+              <a href="thread.html#3119">[ thread ]</a>
+              <a href="subject.html#3119">[ subject ]</a>
+              <a href="author.html#3119">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

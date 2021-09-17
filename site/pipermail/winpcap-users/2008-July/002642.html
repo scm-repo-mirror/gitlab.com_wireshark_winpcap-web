@@ -1,0 +1,120 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_fopen_offline not exported?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish%40infidels.org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002641.html">
+   <LINK REL="Next"  HREF="002646.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_fopen_offline not exported?</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish%40infidels.org"
+       TITLE="[Winpcap-users] pcap_fopen_offline not exported?">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Sat Jul 26 13:06:24 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002641.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+        <LI>Next message: <A HREF="002646.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2642">[ date ]</a>
+              <a href="thread.html#2642">[ thread ]</a>
+              <a href="subject.html#2642">[ subject ]</a>
+              <a href="author.html#2642">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+Fish wrote:
+&gt;<i> But the point is, the exported function's prototype could include 
+</I>&gt;<i> either a regular file descriptions (int fd) or a Win32 HANDLE
+</I>
+HANDLE, yes.  File descriptor, no; an integer file descriptor is a CRT
+library construction on win32 (likely an index into a table of HANDLEs,
+possibly plus a few other things, that's private to the run-time
+library), and therefore can't be passed from one CRT to another.  At
+best, it'll return errors when you try to use it (it may also crash); at
+worst, it'll perform operations on some completely unrelated file.
+
+&gt;<i> but you must still be careful not to have two different modules
+</I>&gt;<i> reading/writing to the same CRT file.
+</I>
+Not just the same CRT file.  You can't use the HANDLE that you passed
+in to _open_osfhandle() *at all*, according to the docs that Guy Harris
+just posted.  Operations like changing the file pointer that's held in
+that HANDLE will break the assumptions made by the CRT's file operation
+functions.
+
+&gt;<i> Now of course if both modules were instead always using the Win32 
+</I>&gt;<i> file HANDLES to do all their file accessing with (and NOT the C/C++ 
+</I>&gt;<i> Runtime handle), then again there would NOT be any problem.
+</I>
+I don't know that for sure.  If you opened a file twice, and got two
+HANDLEs to it, then you would probably be correct.  If you opened the
+file once, passed the HANDLE off to other code, and both pieces of code
+used it (directly), I think the bits of code would probably step on each
+other.  Because I believe the file pointer is held in the HANDLE -- at
+least unless you're doing overlapped I/O.  That *might* be safe, because
+the file position pointers are held in the OVERLAPPED struct.  But there
+may be other bits of information that are held in the HANDLE that can't
+be shared between two pieces of code.
+
+But using DuplicateHandle (on a normal file, not a socket) should be fine.
+
+&gt;<i> The only time a problem comes into play is when two different C/C++ 
+</I>&gt;<i> Runtimes try accessing the same underlying Win32 File object at the 
+</I>&gt;<i> same time using their own CRT file descriptions or buffered FILE* 
+</I>&gt;<i> pointers. THAT is the only thing that is dangerous.
+</I>
+Not using overlapped I/O on a normal Win32 HANDLE is dangerous as well.
+So is using the HANDLE at the same time as a FILE* or a file descriptor
+that was opened from that HANDLE.  This is not an exhaustive list,
+either; there may be other unsafe operations.
+
+&gt;<i> But as long as only ONE module is ultimately responsible for doing 
+</I>&gt;<i> ALL of the read/writing, then there's nothing preventing you from 
+</I>&gt;<i> simply changing the prototype of the exported function's parameters 
+</I>&gt;<i> to use 'int fd' or HANDLE instead of the existing/dangerous FILE* 
+</I>&gt;<i> pointer.
+</I>
+HANDLE, yes.  'int fd', no; see the first paragraph.  ;-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - <A HREF="http://enigmail.mozdev.org">http://enigmail.mozdev.org</A>
+
+iD8DBQFIiyFPS5vET1Wea5wRAxKqAJ4pavkGgwZaxI2bmOafQ89x2k5AzgCggzVO
+IkwoBahm6eF7/OiSPw+Fi1g=
+=drRm
+-----END PGP SIGNATURE-----
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002641.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+	<LI>Next message: <A HREF="002646.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2642">[ date ]</a>
+              <a href="thread.html#2642">[ thread ]</a>
+              <a href="subject.html#2642">[ subject ]</a>
+              <a href="author.html#2642">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

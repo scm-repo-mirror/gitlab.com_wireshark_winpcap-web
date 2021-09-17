@@ -1,0 +1,181 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] use of winpcap with PLC net
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20use%20of%20winpcap%20with%20PLC%20net&In-Reply-To=479B9D9B.1090403%40yahoo.fr">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002288.html">
+   <LINK REL="Next"  HREF="002298.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] use of winpcap with PLC net</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20use%20of%20winpcap%20with%20PLC%20net&In-Reply-To=479B9D9B.1090403%40yahoo.fr"
+       TITLE="[Winpcap-users] use of winpcap with PLC net">guy at alum.mit.edu
+       </A><BR>
+    <I>Sat Jan 26 23:04:54 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002288.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+        <LI>Next message: <A HREF="002298.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2289">[ date ]</a>
+              <a href="thread.html#2289">[ thread ]</a>
+              <a href="subject.html#2289">[ subject ]</a>
+              <a href="author.html#2289">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Jean-Luc Pamart wrote:
+
+&gt;<i> Very important : at the very beginning (when the PLC/ETH bridges are 
+</I>&gt;<i> powered) they are obliged to pass all the traffic on the PLC &quot;bus &quot;.
+</I>&gt;<i> So if winpcap is here =&gt; we can see this beginning traffic. Am I right ?
+</I>
+*If* the bridges work that way (i.e., they start up in &quot;pass all 
+traffic&quot; mode), yes, you would presumably see all traffic on your power 
+wiring until the bridge &quot;learns&quot; the MAC address of the machine doing 
+the capturing - and if you run Wireshark on a machine that *never* 
+transmits any packets on its Ethernet interface (that might be hard to 
+make happen), the bridge would presumably remain in that mode.
+
+&gt;&gt;<i> That might be worth trying. With a USB adapter, there might be 
+</I>&gt;&gt;<i> commands for the &quot;Communications and CDC control&quot; USB device class to 
+</I>&gt;&gt;<i> put the adapter into promiscuous mode, and that might cause the 
+</I>&gt;&gt;<i> adapter to capture all traffic on your power wires.
+</I>&gt;<i> 
+</I>&gt;<i> Ok, I'll try that. But I have a doubt : perhaps PLC bridge hasn't the 
+</I>&gt;<i> capability to pass in promiscuous mode (desperate)
+</I>&gt;<i> I hace found this document : 
+</I>&gt;<i> <A HREF="http://www.cnel.ufl.edu/~kkale/5718files/projReport.doc">http://www.cnel.ufl.edu/~kkale/5718files/projReport.doc</A> 
+</I>&gt;<i> &lt;<A HREF="http://www.cnel.ufl.edu/%7Ekkale/5718files/projReport.doc">http://www.cnel.ufl.edu/%7Ekkale/5718files/projReport.doc</A>&gt;
+</I>&gt;<i> 
+</I>&gt;<i>    an extract :
+</I>&gt;<i> 
+</I>&gt;<i>    MAC Level Bridging
+</I>&gt;<i>    In the HomePlug Network System bridging is
+</I>&gt;<i>    accomplished by source-aware bridging. There are
+</I>&gt;<i>    two types of bridging prevalent in networks. One is
+</I>&gt;<i>    transparent bridging while the other is source &#8211; aware
+</I>&gt;<i>    bridging.
+</I>&gt;<i>    While both use MAC level addressing, in transparent
+</I>&gt;<i>    bridging the bridge gradually learns the addresses of
+</I>&gt;<i>    the various stations and stores them in a forwarding
+</I>&gt;<i>    table. It usually makes use of a spanning tree
+</I>&gt;<i>    algorithm to avoid loops. Transparent bridging
+</I>&gt;<i>    requires &#8220;promiscuous&#8221; reception of frames by the
+</I>&gt;<i>    bridge. Powerline, because of its unstable nature
+</I>&gt;<i>    requires the use of acknowledgements, which
+</I>&gt;<i>    becomes an issue when combined with &#8220;promiscuous
+</I>&gt;<i>    reception&#8221;.  As acknowledgements occur while the
+</I>&gt;<i>    station is considered active on the channel, they are
+</I>&gt;<i>    required to be given special consideration.
+</I>&gt;<i>    In source-aware bridging the bridge is addressed as an
+</I>&gt;<i>    individual address in itself. Its address is mentioned
+</I>&gt;<i>    directly in the frame header. The bridge proxy is
+</I>&gt;<i>    obtained at the same time as when the station
+</I>&gt;<i>    performs the initial channel estimation and obtains
+</I>&gt;<i>    tone mapping.
+</I>
+I'm not sure what type of bridging they're talking about.  They seem to 
+be talking about bridging between two networks, both of which have 
+multiple stations on them.  A simple bridge to let you plug a computer 
+with an Ethernet into a HomePlug network has only one station on the 
+Ethernet, although I guess if you plug that simple bridge into a hub or 
+into the port on a switch used for forwarding traffic to other switches, 
+it acts as a full-blown bridge.
+
+It sounds as if the bridges have their own MAC addresses; I presume the 
+&quot;bridge proxy&quot; works by having the bridges, when they see an ARP request 
+(or, at least, a broadcast ARP request) on the HomePlug network, forward 
+the ARP request to the Ethernet, and, if they receive a reply from the 
+host whose MAC address appears in the reply, replace that MAC address 
+with their own MAC address, so that other stations on the HomePlug 
+network will send packets to the bridge's MAC address, and the bridge 
+will forward those packets to the host that sent the ARP reply to the 
+bridge.
+
+With that type of bridge, it might again forward only broadcast and 
+multicast packets, and unicast packets intended for one of the hosts it 
+knows about, so you couldn't do promiscuous capture.
+
+Again, that wouldn't apply to a USB adapter, though, as that's not a bridge.
+
+*However*, if I'm correctly interpreting what I read at
+
+	<A HREF="http://www.commsdesign.com/main/2000/12/0012feat5.htm">http://www.commsdesign.com/main/2000/12/0012feat5.htm</A>
+
+there's a problem that might make it impossible to do promiscuous 
+capture on HomePlug with *any* adapter.  That page says
+
+	Formed from a series of OFDM symbols, the HomePlug data-bearing packet 
+consists of a start-of-frame delimiter, a payload, and an end-of-frame 
+delimiter (see Figure 3). For unicast transmissions, the destination 
+station responds by transmitting a response delimiter indicating the 
+status of the reception (ACK, NACK, or FAIL).
+
+	The delimiter consists of a preamble sequence followed by a TPC encoded 
+frame control field. The preamble sequence is chosen to provide good 
+correlation properties so each receiver can reliably detect the 
+delimiter, even with substantial interference and a lack of knowledge of 
+the transfer function that exists between the receiver and the 
+transmitter interference.
+
+	The frame control contains MAC layer management information (for 
+example, packet lengths, and response status). The low rate TPC and 
+interleaving used on the frame control provide good immunity to 
+frequency selective impairments as well as broadband interference. All 
+three delimiter types have the same structure, but the data carried in 
+the delimiter varies depending on the delimiter function.
+
+	Unlike the delimiters, the payload portion of the packet is intended 
+only for the destination receiver. Payload data is carried only on a set 
+of carriers that have been previously agreed upon by the transmitter and 
+intended receiver during a channel adaptation procedure.
+
+It sounds as if, even though the power wiring is treated as a shared 
+bus, so the analog signals for a packet can be seen by all stations on 
+the power wiring, only a station that knows what carriers are being used 
+for a particular packet's payload could demodulate those analog signals 
+and turn them into bits.  The intended recipient knows that - but other 
+stations on the network might not.  In theory, it might be possible for 
+a station to keep track of all sender/recipient pairs by watching the 
+negotiation traffic that I presume is used on the network (although if 
+the negotiation takes place before the sniffing station is plugged into 
+the network, that can't happen), but I suspect the normal bridges *and* 
+USB adapters you can get don't bother doing that.
+
+I.e., it might be difficult, and maybe impossible, for any station on a 
+HomePlug network to capture all the traffic on that network.
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002288.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+	<LI>Next message: <A HREF="002298.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2289">[ date ]</a>
+              <a href="thread.html#2289">[ thread ]</a>
+              <a href="subject.html#2289">[ subject ]</a>
+              <a href="author.html#2289">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

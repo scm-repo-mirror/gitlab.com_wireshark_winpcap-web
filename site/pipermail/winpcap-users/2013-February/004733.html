@@ -1,0 +1,134 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next_ex starts returning timeout after	4+	hours of capture
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20pcap_next_ex%20starts%20returning%20timeout%20after%0A%094%2B%09hours%20of%20capture&In-Reply-To=%3C8A9226C4990BF648BD21174A6F44BDFD7597E9D0%40365EXCH-MBX-P5.nbttech.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004732.html">
+   <LINK REL="Next"  HREF="004734.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next_ex starts returning timeout after	4+	hours of capture</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20pcap_next_ex%20starts%20returning%20timeout%20after%0A%094%2B%09hours%20of%20capture&In-Reply-To=%3C8A9226C4990BF648BD21174A6F44BDFD7597E9D0%40365EXCH-MBX-P5.nbttech.com%3E"
+       TITLE="[Winpcap-users] pcap_next_ex starts returning timeout after	4+	hours of capture">Gianluca.Varenni at riverbed.com
+       </A><BR>
+    <I>Sun Feb 24 12:02:41 PST 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004732.html">[Winpcap-users] pcap_next_ex starts returning timeout after 4+	hours of capture
+</A></li>
+        <LI>Next message: <A HREF="004734.html">[Winpcap-users] Silent Install of future WinPCAP versions
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4733">[ date ]</a>
+              <a href="thread.html#4733">[ thread ]</a>
+              <a href="subject.html#4733">[ subject ]</a>
+              <a href="author.html#4733">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Ty,
+
+have you tried with the 32bit version of Wireshark? Are you able to replicate the issue with a small c/C++ app?
+
+Have a nice day
+GV
+
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Bekiares Tyrone-CTB041
+Sent: Sunday, February 24, 2013 6:42 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] pcap_next_ex starts returning timeout after 4+ hours of capture
+
+As an added note, I ran Wireshark alongside the capture on the same machine with wireshark configured to save packets into two rotating 1GB files ('ring' file capture), and Wireshark did not stop receiving packets at the 4+ hour mark, while my app did.
+
+Wireshark is 64bit, my app is 32. Would there be any strange maximum data captured limits in 32bit?
+
+Thanks,
+Ty
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 11:16 PM
+To: '<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>'
+Subject: RE: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+One further note:
+
+This is a HP Z400 workstation running Win7SP1/64bit capturing from an Intel Gigabit CT2 desktop adapter.
+
+The app itself is 32bit.
+
+tb
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 8:46 PM
+To: '<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>'
+Subject: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+Hi,
+
+I'm using winpcap to capture a ~3mb/s stream of UDP packets. We need to capture for long periods (e.g., 24 hours); our application processes the payload, extracts statistics, and logs the statistics to disk over time. This usually works for about 4 or so hours, and then repeated calls to pcap_next_ex() return timeout (no data), and finally stop returning altogether (block). Notably, I'm certain data is still coming in (I can see it in wireshark).
+
+The app is written in java, and I've written a JNI interface in VS2010 which bridges Java to the winpcap.dll API. I believe we are seeing the problem on a relatively modern HP workstation w/ built-in Intel GB/s NICs, under Win7/64, running WinPcap 4.1.2.
+
+I open the device as follows:
+pcap = pcap_open(adapterName, 65536,  PCAP_OPENFLAG_PROMISCUOUS,  1000,  NULL,  NULL);
+
+I then set the following filter:
+&quot;(ip and udp) and (udp[8] &amp; 0xEF = 0x80)&quot; // RTP packets
+Using:
+pcap_compile()
+and
+pcap_setfilter()
+
+I then continually call
+pcap_next_ex()
+and memcpy the resulting data into a reused memory buffer which is passed up to java through JNI NIO Direct Buffers.
+
+This all works splendidly well until 4+ hours of capture, at which point pcap_next_ex() starts continually returning timeouts, and then eventually just blocks altogether.
+
+I am not setting pcap_setmintocopy().
+
+If I monitor the memory usage of my java process, there does not appear to be a memory leak.
+
+Any ideas? Presumably, winpcap should support long captures without issue? Anyone experience something similar?
+
+Thanks,
+Ty
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/b4a88917/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/b4a88917/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004732.html">[Winpcap-users] pcap_next_ex starts returning timeout after 4+	hours of capture
+</A></li>
+	<LI>Next message: <A HREF="004734.html">[Winpcap-users] Silent Install of future WinPCAP versions
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4733">[ date ]</a>
+              <a href="thread.html#4733">[ thread ]</a>
+              <a href="subject.html#4733">[ subject ]</a>
+              <a href="author.html#4733">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

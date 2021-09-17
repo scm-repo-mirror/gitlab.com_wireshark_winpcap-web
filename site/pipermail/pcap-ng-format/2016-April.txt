@@ -1,0 +1,181 @@
+From emery at vfemail.net  Thu Apr 14 15:21:45 2016
+From: emery at vfemail.net (Emery Hemingway)
+Date: Thu, 14 Apr 2016 17:21:45 +0200
+Subject: [pcap-ng-format] Validating a multi-session implementation
+Message-ID: <20160414152145.GA16713@thickpad.v36.space>
+
+Hello,
+
+I'm working on a tcpdump like utility and I would like 
+some advice on how to validate the dump file.
+
+This one is a bit novel, its for a microkernel like 
+environment so it can be attached directly to a driver or 
+an application. The utility is aware of the application 
+attaching or detaching from the network (almost always 
+one attachment per process-liftetime), so it seemed 
+natural to split these session into pcapng sessions.
+
+My problem now is that my preferred viewer would be 
+wireshark, but this does not support multiple sessions.
+
+Is there an alternative to check my multisession files 
+against? Is there a utility to split multisession files?
+
+The code will be public after I do some testing and 
+cleanup.
+
+
+Cheers,
+Emery
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 819 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160414/350030e7/attachment.pgp>
+
+From mcr at sandelman.ca  Thu Apr 14 16:54:24 2016
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Thu, 14 Apr 2016 12:54:24 -0400
+Subject: [pcap-ng-format] Validating a multi-session implementation
+In-Reply-To: <20160414152145.GA16713@thickpad.v36.space>
+References: <20160414152145.GA16713@thickpad.v36.space>
+Message-ID: <26800.1460652864@obiwan.sandelman.ca>
+
+Emery Hemingway <emery at vfemail.net> wrote:
+    > This one is a bit novel, its for a microkernel like environment so it
+    > can be attached directly to a driver or an application. The utility is
+    > aware of the application attaching or detaching from the network
+    > (almost always one attachment per process-liftetime), so it seemed
+    > natural to split these session into pcapng sessions.
+
+    > My problem now is that my preferred viewer would be wireshark, but this
+    > does not support multiple sessions.
+
+Fix wireshark?  Maybe just allow it to show one session at first?
+In the interim, I guess a program that could open a pcap-ng multi-session
+file and either give one the merged result, or one flow.  wireshark could
+popen() that utility.
+
+-- 
+]               Never tell me the odds!                 | ipv6 mesh networks [ 
+]   Michael Richardson, Sandelman Software Works        | network architect  [ 
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [ 
+	
+
+From jasper at packet-foo.com  Thu Apr 14 18:29:32 2016
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Thu, 14 Apr 2016 20:29:32 +0200
+Subject: [pcap-ng-format] Validating a multi-session implementation
+In-Reply-To: <20160414152145.GA16713@thickpad.v36.space>
+References: <20160414152145.GA16713@thickpad.v36.space>
+Message-ID: <731631301.20160414202932@packet-foo.com>
+
+Thursday, April 14, 2016, 5:21:45 PM, Emery Hemingway wrote:
+
+> My problem now is that my preferred viewer would be
+> wireshark, but this does not support multiple sessions.
+
+> Is there an alternative to check my multisession files 
+> against? Is there a utility to split multisession files?
+
+If you mean with "multisession" that your pcapng file has multiple
+sections (starting with an SHB each) you can use TraceWrangler to
+split them: https://www.tracewrangler.com
+
+Use the "Add" Button in the task list (lower left corner) and select
+"Separate multiple PCAPng sections".
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3283 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160414/0037d1ce/attachment.bin>
+
+From guy at alum.mit.edu  Thu Apr 14 19:04:57 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 14 Apr 2016 12:04:57 -0700
+Subject: [pcap-ng-format] Validating a multi-session implementation
+In-Reply-To: <20160414152145.GA16713@thickpad.v36.space>
+References: <20160414152145.GA16713@thickpad.v36.space>
+Message-ID: <69EB6E2D-C76F-4593-8058-1373E3722A84@alum.mit.edu>
+
+On Apr 14, 2016, at 8:21 AM, Emery Hemingway <emery at vfemail.net> wrote:
+
+> I'm working on a tcpdump like utility and I would like 
+> some advice on how to validate the dump file.
+> 
+> This one is a bit novel, its for a microkernel like 
+> environment so it can be attached directly to a driver or 
+> an application. The utility is aware of the application 
+> attaching or detaching from the network (almost always 
+> one attachment per process-liftetime), so it seemed 
+> natural to split these session into pcapng sessions.
+
+By "sessions" you mean "sections", right?
+
+From emery at vfemail.net  Thu Apr 14 20:39:59 2016
+From: emery at vfemail.net (Emery Hemingway)
+Date: Thu, 14 Apr 2016 22:39:59 +0200
+Subject: [pcap-ng-format] Validating a multi-session implementation
+In-Reply-To: <69EB6E2D-C76F-4593-8058-1373E3722A84@alum.mit.edu>
+References: <20160414152145.GA16713@thickpad.v36.space>
+ <69EB6E2D-C76F-4593-8058-1373E3722A84@alum.mit.edu>
+Message-ID: <20160414203959.GA1550@thinpad.v36.space>
+
+On Thu, Apr 14, 2016 at 12:04:57PM -0700, Guy Harris wrote:
+> On Apr 14, 2016, at 8:21 AM, Emery Hemingway <emery at vfemail.net> wrote:
+> By "sessions" you mean "sections", right?
+
+Yes, my bad, I am splitting sessions into file sections.
+
+On Thu, Apr 14, 2016 at 08:29:32PM +0200, Jasper Bongertz wrote:
+> If you mean with "multisession" that your pcapng file has multiple
+> sections (starting with an SHB each) you can use TraceWrangler to
+> split them: https://www.tracewrangler.com
+
+This looks like just what I want, thanks.
+
+
+Cheers,
+Emery
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 473 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160414/b36ac6a5/attachment.pgp>
+
+From jasper at packet-foo.com  Tue Apr 19 09:51:40 2016
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Tue, 19 Apr 2016 11:51:40 +0200
+Subject: [pcap-ng-format] Sharkfest PCAPng spec meeting
+Message-ID: <1586116863.20160419115140@packet-foo.com>
+
+Hi all,
+
+   I thought it may be a good idea to do a Sharkfest meeting for
+   PCAPng to work on the specs together. I expect a face-to-face
+   meeting being much more efficient to discuss some remaining topics,
+   and maybe we can even get close to a "final" 1.0 version? ;-)
+
+   I'll drop by the developer den to see if anyone wants to work on
+   the specs with me.
+
+Cheers,
+Jasper
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3283 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160419/be595f47/attachment.bin>
+

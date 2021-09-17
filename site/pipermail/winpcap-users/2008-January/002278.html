@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] use of winpcap with PLC net
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20use%20of%20winpcap%20with%20PLC%20net&In-Reply-To=4798F605.4070409%40yahoo.fr">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002276.html">
+   <LINK REL="Next"  HREF="002279.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] use of winpcap with PLC net</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20use%20of%20winpcap%20with%20PLC%20net&In-Reply-To=4798F605.4070409%40yahoo.fr"
+       TITLE="[Winpcap-users] use of winpcap with PLC net">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Jan 25 06:11:52 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002276.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+        <LI>Next message: <A HREF="002279.html">[Winpcap-users] Filtering Expression fails
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2278">[ date ]</a>
+              <a href="thread.html#2278">[ thread ]</a>
+              <a href="subject.html#2278">[ subject ]</a>
+              <a href="author.html#2278">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Jean-Luc Pamart wrote:
+
+&gt;<i> I have a home net with :
+</I>&gt;<i> 
+</I>&gt;<i> 2 windows PC1 and PC2 (with winpcap and wireshark)
+</I>&gt;<i> 1 linux Arm PC3 (with libpcap and snort)
+</I>&gt;<i> 1 Modem-router xDSL : M
+</I>&gt;<i> 
+</I>&gt;<i> they are connected on a PLC ( Intellon INT51X1 (14 bps))
+</I>
+(Presumably you mean &quot;14 Mbps&quot; - or &quot;14 Mops&quot;, if you prefer. :-))
+
+The INT51X1 is just a chipset:
+
+	<A HREF="http://www.intellon.com/products/homeplug/int51x1.php">http://www.intellon.com/products/homeplug/int51x1.php</A>
+
+and they say it &quot;provides three types of host interface for maximum 
+system flexibility:
+
+	o A USB1.1 device interface for connection to a USB host
+	o An MII PHY (IEEE 802.3u) / GPSI interface for interconnection to 
+microcontrollers or Ethernet controllers
+	o An MII Host / DTE interface (IEEE 802.3u) for direct connection to an 
+Ethernet PHY&quot;
+
+&gt;<i> like this :
+</I>&gt;<i> 
+</I>&gt;<i> PC1          PC2            PC3
+</I>&gt;<i> eth               eth              eth
+</I>&gt;<i> eth/PLC      eth/PLC      eth/PLC
+</I>&gt;<i> ====================== M ====Internet
+</I>
+So I assume that's something such as
+
+	PC1		PC2		PC3		 M
+	eth		eth		eth		eth
+	 ^		 ^		 ^		 ^
+	 |		 |		 |		 |
+	 v		 v		 v		 v
+	eth/PLC		eth/PLC		eth/PLC		eth/PLC
+	   ^		   ^		   ^		   ^
+	   |		   |		   |		   |
+	======================================================
+			(your home electrical wiring)
+
+I.e., you have, for each PC, and for the modem, a device with an INT51X1 
+in it, which bridges between Ethernet and HomePlug, with each of those 
+device's Ethernet interface plugged into a bridge device.  (Or is there 
+a single device that has multiple Ethernet interfaces, into which 
+several of the machines are plugged, with one connection to your home 
+electrical wiring?)
+
+Or does the modem directly connect to your home electrical wiring with 
+HomePlug?  Do the PC's have an MII/GMII plug that directly connects to 
+the INT51X1?
+
+&gt;<i> My problem : I don't see (with snort or wireshark) any traffic to and 
+</I>&gt;<i> from foreign machines ...
+</I>&gt;<i> I see broadcast messages, messages to and from the sniffer PC but 
+</I>&gt;<i> nothing else
+</I>
+If the network is as I described, with an Ethernet cable between each PC 
+and an Ethernet-to-HomePlug gateway, then, if the Ethernet adapter on 
+the PC is in promiscuous mode, that only means that it'll capture all 
+traffic on that Ethernet; if the Ethernet-to-HomePlug bridge doesn't 
+itself pass traffic not intended for the host onto that Ethernet, you 
+won't be able to see that traffic, and there's no signal that goes over 
+an Ethernet to indicate that one of the hosts on the Ethernet has gone 
+into promiscuous mode, so the bridge doesn't know that it *should* pass 
+that traffic onto the Ethernet.
+
+Searching for
+
+	HomePlug promiscuous
+
+in Google found
+
+	<A HREF="https://neon1.net/prog/plconfig.html">https://neon1.net/prog/plconfig.html</A>
+
+which indicates that at least some powerline bridges can be put into 
+promiscuous mode.  I don't know whether that program will work on your 
+bridges.  There might be other tools for putting your bridge into 
+promiscuous mode; I assume you're running Windows on the machine on 
+which you're trying to capture traffic (because you asked the 
+winpcap-users mailing list), so there might be a tool that came with 
+your bridges that lets you put a bridge into promiscuous mode.
+
+&gt;<i> (yes I know : it's a very common problem) but after days of research :
+</I>&gt;<i> 
+</I>&gt;<i> - PLC net is bus like
+</I>&gt;<i> - at least my linux ethernet card pass to promiscuous mode (dmesg : eth0 
+</I>&gt;<i> promiscuous ...)
+</I>
+...and if you're running Linux on that machine, there might be another 
+tool (it sounds as if plconfig directly uses BPF, so, unless it's been 
+ported, it won't work on Linux, but other tools might exist).
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002276.html">[Winpcap-users] use of winpcap with PLC net
+</A></li>
+	<LI>Next message: <A HREF="002279.html">[Winpcap-users] Filtering Expression fails
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2278">[ date ]</a>
+              <a href="thread.html#2278">[ thread ]</a>
+              <a href="subject.html#2278">[ subject ]</a>
+              <a href="author.html#2278">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

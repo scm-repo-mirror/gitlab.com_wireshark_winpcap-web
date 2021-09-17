@@ -1,0 +1,130 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] RE: TCP Checksum Calculator
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20TCP%20Checksum%20Calculator&In-Reply-To=200703051214.l25CEXuf027080%40staphna2.securesites.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001752.html">
+   <LINK REL="Next"  HREF="001753.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] RE: TCP Checksum Calculator</H1>
+    <B>Mark Buchanan</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20TCP%20Checksum%20Calculator&In-Reply-To=200703051214.l25CEXuf027080%40staphna2.securesites.net"
+       TITLE="[Winpcap-users] RE: TCP Checksum Calculator">Mark.Buchanan at giffels.com
+       </A><BR>
+    <I>Mon Mar  5 12:49:31 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001752.html">[Winpcap-users] TCP Checksum Calculator
+</A></li>
+        <LI>Next message: <A HREF="001753.html">[Winpcap-users] Using winpcap on a VPN
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1751">[ date ]</a>
+              <a href="thread.html#1751">[ thread ]</a>
+              <a href="subject.html#1751">[ subject ]</a>
+              <a href="author.html#1751">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&gt;<i> I was just wondering whether anyone had implemented a simple TCP
+</I>checksum-verifying function for a packet captured through WinPcap. I
+need to include one in a simple C-program which I'm writing, but I'd
+imagine that it's something which has been coded about 1000 times
+before, so I thought I'd see if anyone could kindly help me out -
+there's no point in reinventing the wheel!
+
+&gt;<i> Many thanks
+</I>
+&gt;<i> Jonathan
+</I>
+The code below is in VB.NET. For this to work properly as a verification
+you need to do the following:
+
+1. Create the TCP pseudo header: see
+<A HREF="http://www.tcpipguide.com/free/t_TCPChecksumCalculationandtheTCPPseudoHe">http://www.tcpipguide.com/free/t_TCPChecksumCalculationandtheTCPPseudoHe</A>
+ader.htm
+2. Add the TCP pseudo header to the front of the TCP data byte array.
+3. Store the checksum that was sent then clear the checksum bytes in the
+array.
+4. Pass the array to the subroutine then check the checksum bytes after
+calculation.
+
+I copied this code from: <A HREF="http://www.developerfusion.co.uk/show/2857/2/">http://www.developerfusion.co.uk/show/2857/2/</A>
+and used it to create the a checksum. In 4 years of working with WinPCAP
+I have yet to to see an incorrectly transmitted packet - only working on
+LANs however.
+
+    ' ICMP requires a checksum that is the one's
+    ' complement of the one's complement sum of
+    ' all the 16-bit values in the data in the
+    ' buffer.
+    ' Use this procedure to load the Checksum
+    ' field of the buffer.
+    ' The Checksum Field (hi and lo bytes) must be
+    ' zero before calling this procedure.
+    Private Sub CreateChecksum(ByRef data() AsByte, ByVal Size
+AsInteger, ByRef HiByte AsByte, 	ByRef LoByte AsByte)
+        Dim i AsInteger
+        Dim chk As Integer = 0
+ 
+        For i = 0 To Size - 1 Step 2
+            chk += Convert.ToInt32(data(i) * &amp;H100 + data(i + 1))
+        Next
+ 
+        chk = Convert.ToInt32((chk And &amp;HFFFF&amp;) + Fix(chk / &amp;H10000&amp;))
+        chk += Convert.ToInt32(Fix(chk / &amp;H10000&amp;))
+        chk = Not (chk)
+ 
+        HiByte = Convert.ToByte((chk And &amp;HFF00) / &amp;H100)
+        LoByte = Convert.ToByte(chk And &amp;HFF)
+    End Sub
+--------------------------------------------------------
+
+ 
+Mark Buchanan
+
+
+Senior Engineer, Controls Systems
+Giffels Associates Limited
+
+
+ 
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Mark.Buchanan at giffels.com</A> |  T 416 675 9750 Ext. 5253  |  F 416 798 5559  |  giffels.com
+ 
+
+    This communication is intended solely for the addressee(s) and contains information that is privileged, confidential
+    and subject to copyright. Any unauthorized use, copying, review or disclosure is prohibited. If received in error,
+    please notify us immediately by return e-mail.
+ 
+
+--------------------------------------------------------
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001752.html">[Winpcap-users] TCP Checksum Calculator
+</A></li>
+	<LI>Next message: <A HREF="001753.html">[Winpcap-users] Using winpcap on a VPN
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1751">[ date ]</a>
+              <a href="thread.html#1751">[ thread ]</a>
+              <a href="subject.html#1751">[ subject ]</a>
+              <a href="author.html#1751">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

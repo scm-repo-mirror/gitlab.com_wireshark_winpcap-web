@@ -1,0 +1,140 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Where the apdding begins?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Where%20the%20apdding%20begins%3F&In-Reply-To=442ec9a4565df%40wp.pl">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000868.html">
+   <LINK REL="Next"  HREF="000870.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Where the apdding begins?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Where%20the%20apdding%20begins%3F&In-Reply-To=442ec9a4565df%40wp.pl"
+       TITLE="[Winpcap-users] Where the apdding begins?">guy at alum.mit.edu
+       </A><BR>
+    <I>Sat Apr  1 20:02:53 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000868.html">[Winpcap-users] Where the apdding begins?
+</A></li>
+        <LI>Next message: <A HREF="000870.html">[Winpcap-users] Where the apdding begins?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#869">[ date ]</a>
+              <a href="thread.html#869">[ thread ]</a>
+              <a href="subject.html#869">[ subject ]</a>
+              <a href="author.html#869">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Krzysztof W&#322;odarczyk wrote:
+
+&gt;<i> my problem is how to find out where, in a tcp packet, finishes tcp data, and begins a padding??
+</I>&gt;<i> 
+</I>&gt;<i> for example I have the following packet:
+</I>&gt;<i> 00 50 fc a1 50 cb 00 30  4f 18 3a d8 08 00 45 00  
+</I>&gt;<i> 00 2d 47 52 40 00 3a 06  fd 60 d4 4d 65 a6 c0 a8  
+</I>&gt;<i> 01 7c 00 6e 08 a9 0c f8  00 cc 62 09 bd db 50 18  
+</I>&gt;<i> 16 d0 e5 c2 00 00 2b 4f  4b 0d 0a 62 
+</I>&gt;<i> 
+</I>&gt;<i> where:
+</I>&gt;<i> 00 50 fc a1 50 cb 00 30  4f 18 3a d8 08 00
+</I>&gt;<i> -is an Ethernet header
+</I>
+...containing:
+
+	Destination: 00:50:fc:a1:50:cb
+	Source: 00:30:4f:18:3a:38
+	Type: 0x0800 (IPv4)
+
+&gt;<i>                                            45 00  
+</I>&gt;<i> 00 2d 47 52 40 00 3a 06  fd 60 d4 4d 65 a6 c0 a8  
+</I>&gt;<i> 01 7c 
+</I>&gt;<i> -is an IPv4 header
+</I>
+...containing:
+
+	Version/IHL: 0x45 = version 4, IHL 5 (5*4 = 20 bytes)
+	TOS: 0x00
+	Total length: 0x002d = 45 bytes
+	ID: 0x4752
+	Flags/Fragment offset: 0x4000 (DF, fragment offset 0)
+	TTL: 0x3a = 58
+	Protocol: 0x06 (TCP)
+	Header checksum: 0xfd60
+	Source address: 0xd4465a6 (212.70.101.166)
+	Destination address: 0xc0a8017c (192.168.1.124)
+
+The IHL is the length of the IP header, which is 20 bytes, so there are 
+no options.
+
+&gt;<i>       00 6e 08 a9 0c f8  00 cc 62 09 bd db 50 18  
+</I>&gt;<i> 16 d0 e5 c2 00 00 
+</I>&gt;<i> -is a TCP header
+</I>
+...containing:
+
+	Source port: 0x006e (110)
+	Destination port: 0x08a9 (2217)
+	Sequence number: 0x0cf800cc (217579724)
+	Acknowledgment number: 0x6209bddb (1644805595)
+	Data offset/flags: 0x5018 (data offset 5 = 5*4, 20 bytes; ACK+PSH)
+	Window: 0x16d0 (5840)
+	Checksum: 0xe5c2
+	Urgent pointer: 0x0000
+
+The data offset is the length of the TCP header, which is 20 bytes, so 
+there are no options.
+
+The total length is 45; the IP header length is 20, and the TCP header 
+length is 20, so 40 bytes of those 45 bytes are the IP and TCP headers, 
+so there's 5 bytes of TCP data.
+
+&gt;<i>  2b 4f  4b 0d 0a 
+</I>&gt;<i> -is TCP data
+</I>
+Those are the 5 bytes of TCP data.
+
+&gt;<i> and finally:
+</I>&gt;<i>  62
+</I>&gt;<i> -is a padding rubbish
+</I>
+...because it's after the 5 bytes of TCP data.
+
+&gt;<i> And my question: is there any method that can tell me where the
+</I>&gt;<i> padding begins?
+</I>
+Yes.  For TCP over IPv4, you get the total length from the IP header, 
+and subtract from it the length of the IP and TCP headers; that's the 
+number of bytes of data after the TCP header.  Everything after that is 
+padding.
+
+Doing this for other network layer protocols (IPv6, etc.) or transport 
+protocols is left as an exercise for the reader.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000868.html">[Winpcap-users] Where the apdding begins?
+</A></li>
+	<LI>Next message: <A HREF="000870.html">[Winpcap-users] Where the apdding begins?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#869">[ date ]</a>
+              <a href="thread.html#869">[ thread ]</a>
+              <a href="subject.html#869">[ subject ]</a>
+              <a href="author.html#869">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

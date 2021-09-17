@@ -1,0 +1,439 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Better Performance
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Better%20Performance&In-Reply-To=49F21C0F.3030308%40fsautomation.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003175.html">
+   <LINK REL="Next"  HREF="003185.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Better Performance</H1>
+    <B>Charu Agrawal</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Better%20Performance&In-Reply-To=49F21C0F.3030308%40fsautomation.com"
+       TITLE="[Winpcap-users] Better Performance">cagrawal at altasens.com
+       </A><BR>
+    <I>Mon Apr 27 15:58:22 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003175.html">[Winpcap-users] Better Performance
+</A></li>
+        <LI>Next message: <A HREF="003185.html">[Winpcap-users] Better Performance
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3182">[ date ]</a>
+              <a href="thread.html#3182">[ thread ]</a>
+              <a href="subject.html#3182">[ subject ]</a>
+              <a href="author.html#3182">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello David,
+
+I have 2Gig RAM on my machine and speed around 2.67GHz.
+Even if I remove everything in the packet_handler except packetCounter++, I get bad performance. So I doubt it has anything to do with the code
+Inside packet handler.
+I changed the kernel buffer too.
+
+I was wondering if there is anything else that effects performance ?Are we usually able to get 30Mbytes/s frame rate with winpcap ? or is it just my workstation?
+
+Thanks
+Charu
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of David Chang
+Sent: Friday, April 24, 2009 1:08 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Better Performance
+
+Charu,
+
+Can you give me your hardware specs?  Also, what was your throughput 
+with the empty callback function?
+
+Let's do another test...
+
+u_char dummy[2000]; /* I assume your packets (and snaplen) are less than 1500 bytes long */
+
+void packet_handler(u_char *dumpfileHandler, const struct pcap_pkthdr *header, const u_char *pkt_data)
+{
+	if (header-&gt;len &lt; sizeof(dummy)+sizeof(struct pcap_pkthdr))
+	{
+		memcpy(dummy, header, sizeof(struct pcap_pkthdr));
+		memcpy(dummy+sizeof(struct pcap_pkthdr), pkt_data, header-&gt;len);
+	}
+
+	packetCounter++;
+}
+
+How is the throughput with just the memcpy() overwriting a dummy buffer?
+
+Lastly, I would use MUCH less kernel buffer space (40MB is too much).  I 
+would use 8MB - 16MB.  For example:
+
+if (pcap_setbuff(adhandle,16777216) &lt; 0)
+
+
+DC
+
+Gianluca Varenni wrote:
+&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;Charu Agrawal&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">cagrawal at altasens.com</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Friday, April 24, 2009 10:01 AM
+</I>&gt;<i> Subject: Re: [Winpcap-users] Better Performance
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>   
+</I>&gt;&gt;<i> Hello David,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> If I change the code as you suggested, I do get a performance
+</I>&gt;&gt;<i> improvement. I have now allocated memory outside the loop.
+</I>&gt;&gt;<i> But I still need to use the memcpy function to store all packets in an
+</I>&gt;&gt;<i> array. That still slows it down.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Anything else I can do to improve performance ? Is there a way to change
+</I>&gt;&gt;<i> the winpcap source code for better performance ?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>     
+</I>&gt;<i>
+</I>&gt;<i> WinPcap has been highly optimized over the years for performance. Before 
+</I>&gt;<i> looking into optimizing the WinPcap code, I would understand exactly what 
+</I>&gt;<i> the bottleneck is.
+</I>&gt;<i> You say that you are copying packets into your allocated memory. Why can't 
+</I>&gt;<i> you process the packets inline, i.e. when you receive them? Also, how much 
+</I>&gt;<i> memory did you allocate for the packets? Preallocating several megabytes 
+</I>&gt;<i> ahead of time for the packets can be as dangerous as malloc'ing for every 
+</I>&gt;<i> packet. This is because allocating memory just means that you have reserved 
+</I>&gt;<i> a large chunk of address space in your process, not that you have physically 
+</I>&gt;<i> reserved all those megabytes in the physical RAM (i.e. not all that memory 
+</I>&gt;<i> is your working set).
+</I>&gt;<i>
+</I>&gt;<i> Hope it helps
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>   
+</I>&gt;&gt;<i> Thanks
+</I>&gt;&gt;<i> Charu
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> -----Original Message-----
+</I>&gt;&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of David Chang
+</I>&gt;&gt;<i> Sent: Thursday, April 23, 2009 7:03 PM
+</I>&gt;&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> Subject: Re: [Winpcap-users] Better Performance
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Charu,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> malloc() is VERY expensive; especially for larger buffers. Are you
+</I>&gt;&gt;<i> saying that if you change the callback function to this...
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> void packet_handler(u_char *dumpfileHandler, const struct pcap_pkthdr
+</I>&gt;&gt;<i> *header, const u_char *pkt_data)
+</I>&gt;&gt;<i> {
+</I>&gt;&gt;<i> packetCounter++;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> you still can't read 20,000 packets / sec? (I assume each packet is
+</I>&gt;&gt;<i> full, so this would be close to 30MB/sec)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> What type of hardware (CPU, RAM, NIC, motherboard, etc) and O.S. do you
+</I>&gt;&gt;<i> use?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> DC
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Charu Agrawal wrote:
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i> Hi,
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Yeah. I understand that. But I doubt if that effects the speed much.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> I am doing some processing on the array later. But the processing is
+</I>&gt;&gt;&gt;<i> not the bottleneck. It is the packet capture (packet_handler) that is
+</I>&gt;&gt;&gt;<i> the bottleneck. Even if I remove
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> All the code inside the packet_handler the packet capture still does
+</I>&gt;&gt;&gt;<i> not meet expectations. We have nearly 20,000 packets. And as I
+</I>&gt;&gt;&gt;<i> mentioned before we are looking to achieve a frame rate
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Of 30-60 Mbytes/s.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Any ideas ?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Thanks
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Charu
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] *On Behalf Of *Gianluca
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> Varenni
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i> *Sent:* Tuesday, April 21, 2009 3:33 PM
+</I>&gt;&gt;&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> *Subject:* Re: [Winpcap-users] Better Performance
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> First of all, allocating some memory at every received packet is a bad
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;&gt;<i> idea. You should preallocate memory at the very beginning.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Then, how many packets do you want to capture? What are you doing with
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;&gt;<i> all those packets in these arrays?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Have a nice day
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> GV
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     ----- Original Message -----
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     *From:* Charu Agrawal &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">cagrawal at altasens.com</A>&gt;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     *Sent:* Tuesday, April 21, 2009 2:20 PM
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     *Subject:* Re: [Winpcap-users] Better Performance
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Hi,
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     This is what the code looks like -
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     This is all initialization code -
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     if ((adhandle= pcap_open_live(d-&gt;name, // name of the device
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     65536, // portion of the packet to capture.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     // 65536 grants that the whole packet will be captured on all the
+</I>&gt;&gt;&gt;<i>     MACs.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     1, // promiscuous mode (nonzero means promiscuous)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     1, // read timeout
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     errbuf // error buffer
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     )) == NULL)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     printf(&quot;\nUnable to open the adapter. %s is not supported by
+</I>&gt;&gt;&gt;<i>     WinPcap\n&quot;, d-&gt;name);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     return RETCODE_ERR;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     //Set the filter string to the source ip address
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     //Only packets from this source address will be captured.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     //This does slow down the capture a bit.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     NetMask=0xffffff;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     filter = &quot;src 192.168.1.10&quot;;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     if(pcap_compile(adhandle, &amp;fcode, filter, 1, NetMask) &lt; 0)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     printf(&quot;\nError compiling filter: wrong syntax.\n&quot;);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     pcap_close(adhandle);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     return RETCODE_ERR;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     if(pcap_setfilter(adhandle, &amp;fcode)&lt;0)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     printf(&quot;\nError setting the filter\n&quot;);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     pcap_close(adhandle);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     return RETCODE_ERR;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     //Set the kernel buffer
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     if (pcap_setbuff(adhandle,41943040) &lt; 0)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     printf(&quot;\n unable to set buffer&quot;);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     return RETCODE_ERR;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Then I start the pcap_loop on a separate thread - This function is
+</I>&gt;&gt;&gt;<i>     called for each packet capture.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     I copy the data for all packets in a global array - image_buf
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     void packet_handler(u_char *dumpfileHandler, const struct
+</I>&gt;&gt;&gt;<i>     pcap_pkthdr *header, const u_char *pkt_data)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     //copy the packet data to image_buf and also store the packet
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> length
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i>     image_buf[packetCounter] = (unsigned
+</I>&gt;&gt;&gt;<i>     char*)(malloc(header-&gt;caplen*sizeof(unsigned char)));
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     if(image_buf[packetCounter] == NULL)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     {
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     printf(&quot;\n unable to allocate buffer&quot;);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     return;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     memcpy(image_buf[packetCounter],pkt_data,header-&gt;caplen);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     pkt_length[packetCounter]=header-&gt;caplen;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     packetCounter += 1;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     }
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Please let me know if you need more details. I can zip and send
+</I>&gt;&gt;&gt;<i>     the code file if needed.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Thanks
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Charu
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;&gt;&gt;<i>     [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] *On Behalf Of *Gianluca
+</I>&gt;&gt;&gt;<i>     Varenni
+</I>&gt;&gt;&gt;<i>     *Sent:* Tuesday, April 21, 2009 1:51 PM
+</I>&gt;&gt;&gt;<i>     *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i>     *Subject:* Re: [Winpcap-users] Better Performance
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Before trying to modify the WinPcap source code, I would try to
+</I>&gt;&gt;&gt;<i>     understand what the bottlenecks are. What are you doing with the
+</I>&gt;&gt;&gt;<i>     received packets?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Can you show us the packet processing loop that you have in your
+</I>&gt;&gt;&gt;<i>     code (even in form of pseudocode)?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     Have a nice day
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     GV
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         ----- Original Message -----
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         *From:* Charu Agrawal &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">cagrawal at altasens.com</A>&gt;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i>         &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         *Sent:* Monday, April 20, 2009 10:58 AM
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         *Subject:* [Winpcap-users] Better Performance
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         Hi,
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         I am trying to figure out how to capture image frames most
+</I>&gt;&gt;&gt;<i>         efficiently. Each frame is approximately 20Mbytes.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         I am trying to achieve frame rate of 1-2 frames per second.
+</I>&gt;&gt;&gt;<i>         The packets are being received over a Gig eth dedicated link.
+</I>&gt;&gt;&gt;<i>         ( Packets are sent over that link using only one source).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         I am unable to achieve this frame rate using winpcap. Would it
+</I>&gt;&gt;&gt;<i>         be helpful to modify the Winpcap source code for better
+</I>&gt;&gt;&gt;<i>         performance ? Has anyone here have any experience in modifying
+</I>&gt;&gt;&gt;<i>         the winpcap source to achieve higher frame rate capture ?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         Thanks for your help in advance
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         Regards
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>         Charu Agrawal
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> ------------------------------------------------------------------------
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i>         _______________________________________________
+</I>&gt;&gt;&gt;<i>         Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i>         <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i>         <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> ------------------------------------------------------------------------
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i>     _______________________________________________
+</I>&gt;&gt;&gt;<i>     Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i>     <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i>     <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> ------------------------------------------------------------------------
+</I>&gt;&gt;<i>     
+</I>&gt;&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>       
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>&gt;&gt;<i>     
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>   
+</I>
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003175.html">[Winpcap-users] Better Performance
+</A></li>
+	<LI>Next message: <A HREF="003185.html">[Winpcap-users] Better Performance
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3182">[ date ]</a>
+              <a href="thread.html#3182">[ thread ]</a>
+              <a href="subject.html#3182">[ subject ]</a>
+              <a href="author.html#3182">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,419 @@
+From code-review-do-not-reply at winpcap.org  Sun Jul 12 21:39:38 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Sun, 12 Jul 2015 21:39:38 +0000 (UTC)
+Subject: [Winpcap-users] master b5b9b7d: Start migrating to MSBuild.
+Message-ID: <20150712213938.6293.85866@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=b5b9b7d2472d9ad3520a2a696ffddaee3621c452
+Submitter: Graham Bloice (graham.bloice at trihedral.com)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+b5b9b7d by Gerald Combs (gerald at wireshark.org):
+
+    Start migrating to MSBuild.
+    
+    Add the results of naively running
+    
+        devenv /upgrade install\MakeAll.sln
+    
+    under Visual Studio 2013. Remove some (but not all) .vcproj files.
+    
+    and (lots of) further changes to allow a build to complete.
+    
+    Note there are hard-coded paths to the win 7 SDK and DDK in the
+    VS solution files and packetNtx\CompileDriverNew.bat
+    
+    Change-Id: I691d7339b466884d1ce4658b8748c6b95a29be8d
+    Reviewed-on: https://code.wireshark.org/review/9505
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    Reviewed-by: Yang Luo <hsluoyz at gmail.com>
+    Reviewed-by: Graham Bloice <graham.bloice at trihedral.com>
+    
+
+Actions performed:
+
+    from  c33b60b   Add initial .gitignore and .gitreview.
+    adds  b5b9b7d   Start migrating to MSBuild.
+
+
+Summary of changes:
+ .gitignore                                         |   37 +
+ install/BuildMe.bat                                |   51 +-
+ install/MakeAll.sln                                |  114 +-
+ .../WinPcap Installer Helper.vcproj                |  241 ---
+ .../WinPcap Installer Helper.vcxproj               |  120 ++
+ .../WinPcap Installer Helper.vcxproj.filters       |   52 +
+ install/copy_installer_files.bat                   |   20 +-
+ install/installer/WinPcap.nsi                      | 1047 +++++++------
+ install/installer/distribution/license.txt         |    2 +-
+ install/release procedures.txt                     |  122 +-
+ integrate_libpcap.bat                              |   14 +-
+ packetNtx/CompileDriverNew.bat                     |   10 +-
+ packetNtx/Dll/Project/Packet.vcproj                | 1612 --------------------
+ packetNtx/Dll/Project/Packet.vcxproj               |  538 +++++++
+ packetNtx/Dll/Project/Packet.vcxproj.filters       |   59 +
+ packetNtx/ddkbuild.cmd                             | 1265 +++++++++++++++
+ packetNtx/driver/Driver.vcproj                     |  266 ----
+ packetNtx/driver/Driver.vcxproj                    |  153 ++
+ packetNtx/driver/Driver.vcxproj.filters            |  125 ++
+ version.h                                          |   35 +-
+ wpcap/PRJ/wpcap.vcproj                             |  858 -----------
+ wpcap/PRJ/wpcap.vcxproj                            |  396 +++++
+ wpcap/PRJ/wpcap.vcxproj.filters                    |  152 ++
+ wpcap/libpcap/rpcapd/rpcapd.vcproj                 |  263 ----
+ wpcap/libpcap/rpcapd/rpcapd.vcxproj                |  123 ++
+ wpcap/libpcap/rpcapd/rpcapd.vcxproj.filters        |   71 +
+ wpcap/libpcap/snprintf.patch                       |   12 +
+ 27 files changed, 3819 insertions(+), 3939 deletions(-)
+ delete mode 100644 install/WinPcap Installer Helper/WinPcap Installer Helper.vcproj
+ create mode 100644 install/WinPcap Installer Helper/WinPcap Installer Helper.vcxproj
+ create mode 100644 install/WinPcap Installer Helper/WinPcap Installer Helper.vcxproj.filters
+ delete mode 100644 packetNtx/Dll/Project/Packet.vcproj
+ create mode 100644 packetNtx/Dll/Project/Packet.vcxproj
+ create mode 100644 packetNtx/Dll/Project/Packet.vcxproj.filters
+ create mode 100644 packetNtx/ddkbuild.cmd
+ delete mode 100644 packetNtx/driver/Driver.vcproj
+ create mode 100644 packetNtx/driver/Driver.vcxproj
+ create mode 100644 packetNtx/driver/Driver.vcxproj.filters
+ delete mode 100644 wpcap/PRJ/wpcap.vcproj
+ create mode 100644 wpcap/PRJ/wpcap.vcxproj
+ create mode 100644 wpcap/PRJ/wpcap.vcxproj.filters
+ delete mode 100644 wpcap/libpcap/rpcapd/rpcapd.vcproj
+ create mode 100644 wpcap/libpcap/rpcapd/rpcapd.vcxproj
+ create mode 100644 wpcap/libpcap/rpcapd/rpcapd.vcxproj.filters
+ create mode 100644 wpcap/libpcap/snprintf.patch
+
+From code-review-do-not-reply at winpcap.org  Tue Jul 21 15:23:55 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Tue, 21 Jul 2015 15:23:55 +0000 (UTC)
+Subject: [Winpcap-users] master 182caa7: Copy win-setup.ps1 from Wireshark.
+Message-ID: <20150721152355.2020.34835@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=182caa71e8214a89058a8792ed71a975b19a7c2e
+Submitter: Gerald Combs (gerald at wireshark.org)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+182caa7 by Gerald Combs (gerald at wireshark.org):
+
+    Copy win-setup.ps1 from Wireshark.
+    
+    Copy tools\win-setup.ps1 from the Wireshark repository. Adapt it for
+    our uses. Update the license to match libpcap / WinPcap.
+    
+    Update the release procedures.
+    
+    Change-Id: Ic10a30c5c5a927dc141a348bd169786cc45dc207
+    Reviewed-on: https://code.wireshark.org/review/9730
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    
+
+Actions performed:
+
+    from  b5b9b7d   Start migrating to MSBuild.
+    adds  182caa7   Copy win-setup.ps1 from Wireshark.
+
+
+Summary of changes:
+ install/release procedures.txt |   20 ++--
+ tools/win-setup.ps1            |  227 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 238 insertions(+), 9 deletions(-)
+ create mode 100755 tools/win-setup.ps1
+
+From matias.chapresto at nektra.com  Wed Jul 22 14:06:41 2015
+From: matias.chapresto at nektra.com (Matias Chapresto)
+Date: Wed, 22 Jul 2015 11:06:41 -0300
+Subject: [Winpcap-users] Pcap_next_ex and pointer to packet data
+Message-ID: <000301d0c487$a37c8460$ea758d20$@nektra.com>
+
+Hello,
+
+ 
+
+I?m a beginner in Winpcap programming and I?d be so thankful if someone
+could answer my question, I?ve been bashing my head for quite a while trying
+to understand this.
+
+I'm using pcap_next_ex to capture packets. And if I understand this right,
+if I put a 1000ms timeout, then pcap_next_ex will fill out the buffer and
+wait a second before returning. If that is the case, then what does the
+packet_data* point to?
+
+The data of the first packet? the last one? Because in 1 second, many
+packets should've been processed, so when the function returns, where are
+all the payloads of all those packets?
+
+Thank you so for your guidance!
+
+Mat?as
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20150722/f0068e25/attachment.html>
+
+From guy at alum.mit.edu  Wed Jul 22 18:20:20 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 22 Jul 2015 11:20:20 -0700
+Subject: [Winpcap-users] Pcap_next_ex and pointer to packet data
+In-Reply-To: <000301d0c487$a37c8460$ea758d20$@nektra.com>
+References: <000301d0c487$a37c8460$ea758d20$@nektra.com>
+Message-ID: <C8A0AE2C-2A43-46F6-9AF1-DB61EBD6F870@alum.mit.edu>
+
+
+On Jul 22, 2015, at 7:06 AM, "Matias Chapresto" <matias.chapresto at nektra.com> wrote:
+
+> I'm using pcap_next_ex to capture packets. And if I understand this right, if I put a 1000ms timeout, then pcap_next_ex will fill out the buffer and wait a second before returning.
+
+For all flavors of *pcap that buffer packets, which includes WinPcap, as well as libpcap on *BSD, OS X, Digital/Tru64 UNIX, Solaris, and newer versions of libpcap on newer versions of Linux (and "newer" doesn't have to be all that new, these days), the way to think about the buffer and timeout is:
+
+	There is, in the OS kernel-mode code, a set of buffers for each pcap_t opened for live capture with libpcap/WinPcap.
+
+	As packets arrive, they are added to the current buffer by the capture mechanism code in the kernel.  If there's no room in the current buffer for the packet, that buffer is marked as "full", and, if the next buffer in the set isn't full, it makes that the current buffer and puts the packet in that buffer, otherwise it discards the packet (the packet might still be processed by the main networking stack, it's just not provided to the program trying to do capturing).
+
+	There is also, in *pcap, a buffer in user-mode.
+
+	When an attempt is made to read a packet from *pcap, if there's a packet remaining in the user-mode buffer, that packet is provided.
+
+	Otherwise, an attempt is made to read the contents of the oldest kernel-mode buffer from the capture mechanism.
+
+	If that buffer is full, the attempt succeeds, the data in that buffer is copied to the user-mode buffer, and that kernel-mode buffer is marked as no longer being full.  (For memory-mapped capture mechanisms, such as the ones Linux and FreeBSD provide, it's a bit different, but this is probably close enough for the purposes of this explanation.)
+
+	Otherwise, the timer is started, and the attempt to read blocks until either the buffer becomes full or the timer expires.  Once either of those happens, the data in the buffer is copied to the user-mode buffer, and that buffer is marked as no longer being full.
+
+So:
+
+	1) pcap_next_ex() will not necessarily wait a second before returning - it could even return *immediately*;
+
+	2) pcap_next_ex() does not fill the kernel-mode buffers at all, it only fills the user-mode buffer, and only does that if it's empty.
+
+> If that is the case, then what does the packet_data* point to?
+
+It points to the packet it just delivered.
+
+> Because in 1 second, many packets should've been processed, so when the function returns, where are all the payloads of all those packets?
+
+In the user-mode buffer.  If you've called pcap_next_ex(), and there are more packets in the user-mode buffer following the one returned by that call to pcap_next_ex(), the next call to pcap_next_ex() will return the packet following the one returned by the preceding call to pcap_next_ex().  If there aren't any more packets left, it'll try to read the next bufferful of packets from the in-kernel capture mechanism.
+
+Note that if, when the timer expires, *no* packets have arrived, the attempt to read data into the user-mode buffer from the in-kernel buffer will provide *no* data, and pcap_next_ex() will return 0 rather than 1.  This is *not* an error; just keep reading.
+
+From code-review-do-not-reply at winpcap.org  Fri Jul 24 23:37:34 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Fri, 24 Jul 2015 23:37:34 +0000 (UTC)
+Subject: [Winpcap-users] master f2899a8: Add a note about libpcap line
+	endings.
+Message-ID: <20150724233734.20656.39744@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=f2899a8019a9f0a0fc79349592e03b4dd7e1c582
+Submitter: Gerald Combs (gerald at wireshark.org)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+f2899a8 by Gerald Combs (gerald at wireshark.org):
+
+    Add a note about libpcap line endings.
+    
+    Change-Id: I1bd26a9c3ecc573bf69c391844b81fee7a09880d
+    Reviewed-on: https://code.wireshark.org/review/9784
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    
+
+Actions performed:
+
+    from  182caa7   Copy win-setup.ps1 from Wireshark.
+    adds  f2899a8   Add a note about libpcap line endings.
+
+
+Summary of changes:
+ install/release procedures.txt |    8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+From code-review-do-not-reply at winpcap.org  Sun Jul 26 20:34:46 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Sun, 26 Jul 2015 20:34:46 +0000 (UTC)
+Subject: [Winpcap-users] master af5e3e3: First attempt at dummy .inf files
+ for Win 10 signing cab
+Message-ID: <20150726203445.20342.90407@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=af5e3e3f529443425da2e896c469ca869c229f1b
+Submitter: Graham Bloice (graham.bloice at trihedral.com)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+af5e3e3 by Graham Bloice (graham.bloice at trihedral.com):
+
+    First attempt at dummy .inf files for Win 10 signing cab
+    
+    Change-Id: I5dbd45bb2e3732f51ce9a7c020a6c6529cea7f16
+    Reviewed-on: https://code.wireshark.org/review/9791
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    Reviewed-by: Graham Bloice <graham.bloice at trihedral.com>
+    
+
+Actions performed:
+
+    from  f2899a8   Add a note about libpcap line endings.
+    adds  af5e3e3   First attempt at dummy .inf files for Win 10 signing cab
+
+
+Summary of changes:
+ install/npfx64.inf |   60 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ install/npfx86.inf |   60 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 120 insertions(+)
+ create mode 100644 install/npfx64.inf
+ create mode 100644 install/npfx86.inf
+
+From code-review-do-not-reply at winpcap.org  Tue Jul 28 15:38:45 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Tue, 28 Jul 2015 15:38:45 +0000 (UTC)
+Subject: [Winpcap-users] master 73ddb61: Download support files from
+	winpcap-libs.
+Message-ID: <20150728153845.31135.80296@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=73ddb614275c43f9fd6beff1e0dbba294d3b22aa
+Submitter: Gerald Combs (gerald at wireshark.org)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+73ddb61 by Gerald Combs (gerald at wireshark.org):
+
+    Download support files from winpcap-libs.
+    
+    I added a winpcap-libs SVN repository for WinPcap support files similar
+    to wireshark-win32-libs and wireshark-win64-libs. Update win-setup.ps1
+    to use the new repository.
+    
+    Add ExecDos to win-setup.ps1.
+    
+    Change-Id: Iae38e857014c28281450f9ed12699d1e3a4252e2
+    Reviewed-on: https://code.wireshark.org/review/9808
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    
+
+Actions performed:
+
+    from  af5e3e3   First attempt at dummy .inf files for Win 10 signing cab
+    adds  73ddb61   Download support files from winpcap-libs.
+
+
+Summary of changes:
+ install/installer/WinPcap.nsi  |    2 ++
+ install/release procedures.txt |   15 ++++++++++-----
+ tools/win-setup.ps1            |    8 +++++---
+ 3 files changed, 17 insertions(+), 8 deletions(-)
+
+From code-review-do-not-reply at winpcap.org  Wed Jul 29 07:03:14 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Wed, 29 Jul 2015 07:03:14 +0000 (UTC)
+Subject: [Winpcap-users] master 4d31e9a: Copy over win-setup changes from
+	Wireshark.
+Message-ID: <20150729070314.12639.3382@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=4d31e9adabe3e84b31add46d603b1b6e570ddeb3
+Submitter: Graham Bloice (graham.bloice at trihedral.com)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+4d31e9a by Gerald Combs (gerald at wireshark.org):
+
+    Copy over win-setup changes from Wireshark.
+    
+    commit 99b5813
+    Author: Graham Bloice <graham.bloice at trihedral.com>
+    Date:   Thu Jul 23 22:36:09 2015 +0100
+    
+        Fix 7-zip search
+    
+        The path for a Chocolatey 7zip.commandline install is
+        $env:ChocolateyInstall\bin
+    
+        and the version installed by Chocolatey for its own use is in
+        $env:ChocolateyInstall\tools
+    
+        Change-Id: I2f1ee78e93f861075f8c06ed74d81d8173911299
+        Reviewed-on: https://code.wireshark.org/review/9762
+        Reviewed-by: Graham Bloice <graham.bloice at trihedral.com>
+    
+    commit e2561da
+    Author: Graham Bloice <graham.bloice at trihedral.com>
+    Date:   Fri Jul 24 16:33:27 2015 +0100
+    
+        Fix CMake 7zip search
+    
+        A further fix for the CMake Windows search for 7-zip.
+    
+        Add the destination\bin path to the search path.
+    
+        When downloading from anonsvn only pass the path within the destination
+        not the whole path.
+    
+        Change-Id: I2beec925730fae21d6a63bee5332e1002f49d6ae
+        Reviewed-on: https://code.wireshark.org/review/9770
+        Reviewed-by: Graham Bloice <graham.bloice at trihedral.com>
+    
+    Change-Id: Iaa0fc0d2be3ab469b421e4fe37dca4c331bc5732
+    Reviewed-on: https://code.wireshark.org/review/9815
+    Reviewed-by: Graham Bloice <graham.bloice at trihedral.com>
+    
+
+Actions performed:
+
+    from  73ddb61   Download support files from winpcap-libs.
+    adds  4d31e9a   Copy over win-setup changes from Wireshark.
+
+
+Summary of changes:
+ tools/win-setup.ps1 |   13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+From code-review-do-not-reply at winpcap.org  Thu Jul 30 20:53:24 2015
+From: code-review-do-not-reply at winpcap.org (WinPcap code review)
+Date: Thu, 30 Jul 2015 20:53:24 +0000 (UTC)
+Subject: [Winpcap-users] master 1d849bb: Add Signing cab docs and files
+Message-ID: <20150730205324.12901.2331@thud.wireshark.org>
+
+URL: https://code.wireshark.org/review/gitweb?p=winpcap.git;a=commit;h=1d849bbf0eab7761ed88643605cd428051e9ed66
+Submitter: Gerald Combs (gerald at wireshark.org)
+Changed: branch: master
+Repository: winpcap
+
+Commits:
+
+1d849bb by Graham Bloice (graham.bloice at trihedral.com):
+
+    Add Signing cab docs and files
+    
+    Update release_procedures.txt to add info for creating cabs
+    for MS countersigning of npf.sys
+    
+    Change-Id: Ife45a00c2a3b3b046aacd8896f19534c5e083ec8
+    Reviewed-on: https://code.wireshark.org/review/9799
+    Reviewed-by: Gerald Combs <gerald at wireshark.org>
+    
+
+Actions performed:
+
+    from  4d31e9a   Copy over win-setup changes from Wireshark.
+    adds  1d849bb   Add Signing cab docs and files
+
+
+Summary of changes:
+ .gitignore                     |    3 ++
+ install/installer/WinPcap.nsi  |    6 ++--
+ install/npf.ddf                |   27 ++++++++++++++
+ install/release procedures.txt |   76 ++++++++++++++++++++++++++--------------
+ 4 files changed, 82 insertions(+), 30 deletions(-)
+ create mode 100644 install/npf.ddf
+

@@ -1,0 +1,190 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%0A%09generationdump%20file%20formatimplementation&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000010.html">
+   <LINK REL="Next"  HREF="000012.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20NTAR%20-%20PCAP%20next%0A%09generationdump%20file%20formatimplementation&In-Reply-To="
+       TITLE="[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next
+	generationdump file formatimplementation">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Mon Jun 27 04:57:51 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000010.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next generation
+	dump file formatimplementation
+</A></li>
+        <LI>Next message: <A HREF="000012.html">[ntar-workers] Re: NTAR - PCAP next generation dump file
+	formatimplementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#11">[ date ]</a>
+              <a href="thread.html#11">[ thread ]</a>
+              <a href="subject.html#11">[ subject ]</a>
+              <a href="author.html#11">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;ronnie sahlberg&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ronniesahlberg at gmail.com</A>&gt;
+To: &quot;Michael Richardson&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">mcr at sandelman.ottawa.on.ca</A>&gt;
+Cc: &quot;LEGO&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">luis.ontanon at gmail.com</A>&gt;; &quot;Ethereal development&quot; 
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ethereal-dev at ethereal.com</A>&gt;; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Sunday, June 26, 2005 8:27 PM
+Subject: Re: [ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next 
+generationdump file formatimplementation
+
+
+&gt;&gt;<i>   Can any of these things be written without seeking backwards in the
+</I>&gt;&gt;<i> file? Can we make sure that the value 0, or some other nonsense value
+</I>&gt;&gt;<i> can be inserted to mean, &quot;I didn't calculate that&quot;, and let a
+</I>&gt;&gt;<i> post-processor worry about fixing the actual values in.
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> I agree with the implied meaning above that a no seeking backward
+</I>&gt;<i> solution is absolutely required so that one can pass a capture through
+</I>&gt;<i> a pipe.
+</I>
+Yes, of course.
+
+At the moment NTAR fully supports reading and writing from stdin/stdout. As 
+a matter of facts, the only difference (apart from some settings to putt 
+stdin/stdout in binary mode on windows) is the support (or lack of it) for 
+seek operation. And at the moment backward seeks are actually  disabled even 
+on normal files, due to the hell of having a portable fseek working on large 
+files. I'm working on it...
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Number of bytes until the next marker should be possible to implement
+</I>&gt;<i> without seeking in the file. Just make a new marker once every 1Mbyte
+</I>&gt;<i> into the file   and if there is not enough space left to fit the next
+</I>&gt;<i> packet to write, just add some padding data until the next marker.
+</I>
+Uh, we should think of where to put such padding. pcap-ng does not specify 
+any additional &quot;random&quot; padding (apart from the one used to align everything 
+to 32bits).
+
+In general, I would prefer not to have such &quot;hacks&quot; in the file format, as 
+much as I'd like not to have these marker blocks required. The application 
+should be  We already have the interface description block that is needed in 
+every section...
+
+&gt;<i>
+</I>&gt;<i> Then one marker would always know that the next marker starts 1 MB
+</I>&gt;<i> from now and no seeking of the file required.
+</I>&gt;<i>
+</I>&gt;<i> The number of packets until next marker and the timestamps can be left
+</I>&gt;<i> as zero   indicating &quot;i didnt calculate that&quot; and be left for a
+</I>&gt;<i> postprocessing tool to calculate if required.
+</I>&gt;<i>
+</I>&gt;<i> If the bytes until next marker points to beyong the end of the file
+</I>&gt;<i> this would just mean : no more markers.
+</I>
+Uhm... I'm not sure this will work: a file can contain multiple sections, 
+either because the app writing the file created multiple sections, or simply 
+because the user cat'ted two trace files together. A &quot;blind&quot; jump of 1MB 
+ahead will result in an error (we will jump somewhere in the next section). 
+A solution is to compute the effective length of &quot;marked&quot; packet blocks 
+making use of the section length (this length is saved in the section header 
+block), but this approach does not work all the times, since this length is 
+written on file only if the underlying file descriptor support backward 
+seeks (i.e. it will not work with pipes).
+
+Have a nice day
+GV
+
+
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> On 6/27/05, Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">mcr at sandelman.ottawa.on.ca</A>&gt; wrote:
+</I>&gt;&gt;<i> -----BEGIN PGP SIGNED MESSAGE-----
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &gt;&gt;&gt;&gt;&gt; &quot;Gianluca&quot; == Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at gmail.com</A>&gt; writes:
+</I>&gt;&gt;<i>     Gianluca&gt; In my opinion the marker should contain the following 
+</I>&gt;&gt;<i> informations
+</I>&gt;&gt;<i>     Gianluca&gt; - number of packets up to the next &quot;marker block&quot;
+</I>&gt;&gt;<i>     Gianluca&gt; - number of bytes up to the next &quot;marker block&quot;
+</I>&gt;&gt;<i>     Gianluca&gt; - timestamp of the first and last packet up to the next 
+</I>&gt;&gt;<i> &quot;marker block&quot;
+</I>&gt;&gt;<i>     Gianluca&gt; - offset to the next &quot;marker block&quot;
+</I>&gt;&gt;<i>     Gianluca&gt; - other??
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>   Can any of these things be written without seeking backwards in the
+</I>&gt;&gt;<i> file? Can we make sure that the value 0, or some other nonsense value
+</I>&gt;&gt;<i> can be inserted to mean, &quot;I didn't calculate that&quot;, and let a
+</I>&gt;&gt;<i> post-processor worry about fixing the actual values in.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - --
+</I>&gt;&gt;<i> ] Michael Richardson          Xelerance Corporation, Ottawa, ON | 
+</I>&gt;&gt;<i> firewalls  [
+</I>&gt;&gt;<i> ] mcr @ xelerance.com           Now doing IPsec training, see   |net 
+</I>&gt;&gt;<i> architect[
+</I>&gt;&gt;<i> ] <A HREF="http://www.sandelman.ca/mcr/">http://www.sandelman.ca/mcr/</A>    www.xelerance.com/training/   |device 
+</I>&gt;&gt;<i> driver[
+</I>&gt;&gt;<i> ]                    I'm a dad: <A HREF="http://www.sandelman.ca/lrmr/">http://www.sandelman.ca/lrmr/</A> 
+</I>&gt;&gt;<i> [
+</I>&gt;&gt;<i> -----BEGIN PGP SIGNATURE-----
+</I>&gt;&gt;<i> Version: GnuPG v1.2.2 (GNU/Linux)
+</I>&gt;&gt;<i> Comment: Finger me for keys
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> iQCVAwUBQr9mF4qHRg3pndX9AQFV4QQA1bLwRWvpq5MfRt0Tucppcc4w5iDZDL1f
+</I>&gt;&gt;<i> amC/yf5PDyDqVV/0jHld4Xl9j2yeUyTSN+tfZzj2GeAdLMHh7LIpHI+3R9pZfwCv
+</I>&gt;&gt;<i> nXm3muzNMdiDfCwVZZjyJH+/jCGsAohDZ2zMrsI2vcNUz7JU8jS4jhDSQRKQeVhl
+</I>&gt;&gt;<i> M0YBD5KJK+M=
+</I>&gt;&gt;<i> =2NZR
+</I>&gt;&gt;<i> -----END PGP SIGNATURE-----
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000010.html">[ntar-workers] Re: [Ethereal-dev] Re: NTAR - PCAP next generation
+	dump file formatimplementation
+</A></li>
+	<LI>Next message: <A HREF="000012.html">[ntar-workers] Re: NTAR - PCAP next generation dump file
+	formatimplementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#11">[ date ]</a>
+              <a href="thread.html#11">[ thread ]</a>
+              <a href="subject.html#11">[ subject ]</a>
+              <a href="author.html#11">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,95 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Some questions about SnapLen in the Interface	Description Block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Some%20questions%20about%20SnapLen%20in%20the%20Interface%0A%09Description%20Block&In-Reply-To=%3CE3A9266F-44C3-4346-AC82-4BCE28FC8F9F%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000006.html">
+   <LINK REL="Next"  HREF="000012.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Some questions about SnapLen in the Interface	Description Block</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Some%20questions%20about%20SnapLen%20in%20the%20Interface%0A%09Description%20Block&In-Reply-To=%3CE3A9266F-44C3-4346-AC82-4BCE28FC8F9F%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Some questions about SnapLen in the Interface	Description Block">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu May 10 15:19:17 PDT 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000006.html">[pcap-ng-format] The section for the Simple Packet Block should	note that the block can have options
+</A></li>
+        <LI>Next message: <A HREF="000012.html">[pcap-ng-format] Does the block total length include any padding	required by the contents?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#8">[ date ]</a>
+              <a href="thread.html#8">[ thread ]</a>
+              <a href="subject.html#8">[ subject ]</a>
+              <a href="author.html#8">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>The IDB section of the spec says
+
+	SnapLen: maximum number of bytes dumped from each packet. The portion of each packet that exceeds this value will not be stored in the file. (TODO: Is there a need to signal &quot;no limit&quot;?)
+
+In the tcpdump-workers message at
+
+	<A HREF="http://article.gmane.org/gmane.network.tcpdump.devel/5856">http://article.gmane.org/gmane.network.tcpdump.devel/5856</A>
+
+somebody reported that libpcap couldn't handle pcap-ng files with a SnapLen of 0.  Some of the files came from dumpcap in Wireshark 1.7.2, which I suspect is a bug (I need to look at that some more).  Others come from &quot;the Hone project&quot;, which I infer is
+
+	<A HREF="https://github.com/HoneProject/Linux-Sensor">https://github.com/HoneProject/Linux-Sensor</A>
+
+which apparently dates back to 2006:
+
+	<A HREF="http://static.usenix.org/event/lisa06/tech/full_papers/fink/fink.pdf">http://static.usenix.org/event/lisa06/tech/full_papers/fink/fink.pdf</A>
+
+and which introduces two additional block types to pcap-ng:
+
+	<A HREF="https://github.com/HoneProject/Linux-Sensor/wiki/Augmented-PCAP-Next-Generation-Dump-File-Format">https://github.com/HoneProject/Linux-Sensor/wiki/Augmented-PCAP-Next-Generation-Dump-File-Format</A>
+
+with block types of 257 and 258 (that's *NOT* in the &quot;reserved for local use by the application&quot; range; I don't know whether they requested a block type value, but I suspect not) and, apparently, defaults to a SnapLen value of 0 for &quot;no limit&quot; (rather than using 65535 or some other larger-than-typical-link-layer-packet value).
+
+Given that, my inclination would be to use 0 for &quot;no limit&quot; (and note that any software that uses BPF filters on the packets must therefore not blindly use the SnapLen value as the return value for &quot;matched&quot;, given that a BPF filter program that returns 0 means &quot;drop the packet&quot;).
+
+I would also be inclined to specify that SnapLen is an informative field, with a non-zero value indicating that the capture on that interface was done with a specified snapshot length, and that applications must be prepared to handle packets with a larger captured length than the SnapLen so that, for example, they shouldn't use the SnapLen as a fixed size buffer.  (Code that reads pcap files should be able to handle a snaplen of 0 in the header file as well, but with pcap-ng
+
+	1) there isn't *a* snapshot length, there's one per IDB, and IDBs can appear anywhere in the capture file as long as they precede the first packet for that interface;
+
+	2) the snapshot length is not useful for calculating a &quot;maximum buffer size&quot; for pcap-ng blocks, as it only applies to packet blocks and blocks can have an arbitrary amount of option data (well, as long as it doesn't exceed the 32-bit maximum for the block size)
+
+so code that can read pcap-ng files should grow any block buffer it uses as needed.)  With 0 being a valid value meaning &quot;no limit&quot;, the code would have to be able to grow buffers as needed anyway.
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000006.html">[pcap-ng-format] The section for the Simple Packet Block should	note that the block can have options
+</A></li>
+	<LI>Next message: <A HREF="000012.html">[pcap-ng-format] Does the block total length include any padding	required by the contents?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#8">[ date ]</a>
+              <a href="thread.html#8">[ thread ]</a>
+              <a href="subject.html#8">[ subject ]</a>
+              <a href="author.html#8">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

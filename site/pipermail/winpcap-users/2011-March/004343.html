@@ -1,0 +1,191 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3CAF250ADA3E79E64A97672D195AA114E124FF28%40MAILBOXES.nbttech.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004342.html">
+   <LINK REL="Next"  HREF="004346.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3CAF250ADA3E79E64A97672D195AA114E124FF28%40MAILBOXES.nbttech.com%3E"
+       TITLE="[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8">Gianluca.Varenni at riverbed.com
+       </A><BR>
+    <I>Wed Mar 30 16:02:57 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004342.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+        <LI>Next message: <A HREF="004346.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4343">[ date ]</a>
+              <a href="thread.html#4343">[ thread ]</a>
+              <a href="subject.html#4343">[ subject ]</a>
+              <a href="author.html#4343">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>1. The driver code is still there (because we never removed it) but it's no longer used by Packet.dll. Timeouts are implemented in user mode.
+3. Suppose that you open a WinPcap handle with PacketOpenAdapter and then call PacketSetReadEvt. This will create an event for you and send it to the driver with an IOCTL. Then the other Packet APIs will use that same event to wait for data reception. If you set another event by sending an IOCTL directly, the other Packet APIs will not be aware that you changed the event directly with an IOCTL.
+4. Your code might work. However you are basically subverting the Packet API and making your own direct calls. You are on your own. Also, there is a specific reason why the timeout was moved from the driver to user mode, and it's cancellation. If you wait in kernel mode and you want to cancel the wait (or more easily, you hit ctrl-C to close the application), a wait in kernel mode will prevent your application from exiting until the kernel wait has elapsed.
+
+Have a nice day
+GV
+
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of &quot;Fish&quot; (David B. Trout)
+Sent: Saturday, March 26, 2011 10:19 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+
+Gianluca Varenni wrote:
+
+&gt;<i> Using the direct IOCTLs will not help at all:
+</I>&gt;<i> 1. BIOCSRTIMEOUT is no longer used (as the timeout is implemented in 
+</I>&gt;<i> user mode)
+</I>
+
+That's not what I'm seeing:
+
+
+NTSTATUS NPF_IoControl(IN PDEVICE_OBJECT DeviceObject,IN PIRP Irp) {
+  [...]
+
+  case BIOCSRTIMEOUT: //set the timeout on the read calls
+      
+    timeout = *((PULONG)Irp-&gt;AssociatedIrp.SystemBuffer);
+    if(timeout == (ULONG)-1)
+      Open-&gt;TimeOut.QuadPart=(LONGLONG)IMMEDIATE;
+    else
+    {
+      Open-&gt;TimeOut.QuadPart = (LONGLONG)timeout;
+      Open-&gt;TimeOut.QuadPart *= 10000;
+      Open-&gt;TimeOut.QuadPart = -Open-&gt;TimeOut.QuadPart;
+    }
+
+    SET_RESULT_SUCCESS(0);		
+    break;
+
+
+NDIS_STATUS NPF_tap (IN NDIS_HANDLE ProtocolBindingContext,
+                     IN NDIS_HANDLE MacReceiveContext,
+                     IN PVOID HeaderBuffer,
+                     IN UINT HeaderBufferSize,
+                     IN PVOID LookaheadBuffer,
+                     IN UINT LookaheadBufferSize,
+                     IN UINT PacketSize) {
+  [...]
+
+    InterlockedExchangeAdd(&amp;LocalData-&gt;Free, (ULONG)(-(LONG)increment));
+    if(Open-&gt;Size - LocalData-&gt;Free &gt;= Open-&gt;MinToCopy)
+    {
+      if(Open-&gt;mode &amp; MODE_DUMP)
+        NdisSetEvent(&amp;Open-&gt;DumpEvent);
+      else
+      {		
+        if (Open-&gt;ReadEvent != NULL)
+        {
+          KeSetEvent(Open-&gt;ReadEvent,0,FALSE);	
+        }
+      }
+    }
+
+
+NTSTATUS NPF_Read(IN PDEVICE_OBJECT DeviceObject,IN PIRP Irp) {
+  [...]
+
+  //See if the buffer is full enough to be copied
+  if( Occupation &lt;= Open-&gt;MinToCopy*g_NCpu || Open-&gt;mode &amp; MODE_DUMP )
+  {
+    if (Open-&gt;ReadEvent != NULL)
+    {
+      //wait until some packets arrive or the timeout expires		
+      if(Open-&gt;TimeOut.QuadPart != (LONGLONG)IMMEDIATE)
+        KeWaitForSingleObject(Open-&gt;ReadEvent,
+          UserRequest,
+          KernelMode,
+          TRUE,
+          (Open-&gt;TimeOut.QuadPart == (LONGLONG)0) ?
+                NULL: &amp;(Open-&gt;TimeOut));
+
+      KeClearEvent(Open-&gt;ReadEvent);
+    }		
+
+
+
+&gt;<i> 2. using BIOCSMINTOCOPY is equivalent to calling PacketSetMinToCopy
+</I>
+Yes.
+
+
+&gt;<i> 3. BIOCSETEVENTHANDLE should not be used directly (the other Packet 
+</I>&gt;<i> APIs might stop working properly).
+</I>
+How so?!  Please explain!
+
+
+&gt;<i> 4. If I remember well, he was having problems when capturing from PPP.
+</I>&gt;<i> PPP interfaces are not managed by the NPF driver, they are managed by 
+</I>&gt;<i> Netmon (and we use the netmon API to control that).
+</I>
+Yes. I missed that. My bad. Sorry.
+
+BUT...  for non-dialup connections my sample pseudo-code *should* (IMO) work quite well.  Why do you (apparently) feel otherwise?
+
+
+
+&gt;<i> 5. IOCTLs are completely unsupported and can change from version to 
+</I>&gt;<i> version of WinPcap.
+</I>
+Knew that.  That's why I ended my post with the disclaimer:
+
+  &quot;Note: ... is for illustrative purposes only. you should use the
+  official packet.dll functions and not call the driver directly.&quot;
+
+
+--
+&quot;Fish&quot;&#160;(David B. Trout)
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004342.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+	<LI>Next message: <A HREF="004346.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4343">[ date ]</a>
+              <a href="thread.html#4343">[ thread ]</a>
+              <a href="subject.html#4343">[ subject ]</a>
+              <a href="author.html#4343">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,155 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] winpcap and ip change
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20winpcap%20and%20ip%20change&In-Reply-To=008501cb5b2e%24b7379ed0%2425a6dc70%24%40org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004130.html">
+   <LINK REL="Next"  HREF="004137.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] winpcap and ip change</H1>
+    <B>Thorsten Stoffregen</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20winpcap%20and%20ip%20change&In-Reply-To=008501cb5b2e%24b7379ed0%2425a6dc70%24%40org"
+       TITLE="[Winpcap-users] winpcap and ip change">thorsten.stoffregen at gmx.de
+       </A><BR>
+    <I>Thu Sep 23 10:47:43 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004130.html">[Winpcap-users] winpcap and ip change
+</A></li>
+        <LI>Next message: <A HREF="004137.html">[Winpcap-users] winpcap and ip change
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4136">[ date ]</a>
+              <a href="thread.html#4136">[ thread ]</a>
+              <a href="subject.html#4136">[ subject ]</a>
+              <a href="author.html#4136">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi David,
+
+thanks for your replay. 
+Yes, Profinet depends on TCP/IP but it alsp uses
+special ethernet frames for real-time
+communication. That makes it really fast 
+(about 1 millisecond cycle Time). 
+
+Let say you have a robot-arm.
+TCP/IP itself is needed for configuration of the robot.
+
+But the real action - the movement - happens on low level with
+ethernet frames only, without an overlying protocol.
+For this reason I use WinPcap to capture these packages.
+So far it works like a charm.
+
+But now there are ethernet-profinet packages who say:
+Ok, Adapter with mac Foo has now IP Bar
+(The concept is similar to DHCP).
+So I need to reconfigure the Windows IP Stack and keep listening
+to the Low-Level Packages. And after the IP change I don't
+get the Low Level Packages with WinPcap. TCP/IP and other services 
+are working well.
+
+I found the following solution: 
+Close and reopen the capture device with pcap:
+
+pcap_close(pcap_t ...);
+changeIp(.....);
+Sleep(5000);
+pcap_open(pcap_t ...);
+
+But now I have to wait several seconds between close and open!
+Without the Waiting it will not work, wait for 5 seconds 
+and it works. So it's a solution, but waiting for 5 seconds.... 
+Seems not a very good solution for me.
+
+Is there a way to explicit re-initialise the kernel driver?
+Or even better, to let him do it by himself ;-)
+
+
+
+----- Urspr&#252;ngliche Mail -----
+&gt;<i> Thorsten Stoffregen wrote:
+</I>&gt;<i> 
+</I>&gt;<i> &gt; Hi,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; I am building an application which listen to Level 2
+</I>&gt;<i> &gt; Realtime Traffic. My problem is, that the overlying
+</I>&gt;<i> &gt; application has to change the ip address of the interface
+</I>&gt;<i> &gt; on which I am listening with pcap.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; After changing the ip I there are packets missing in the
+</I>&gt;<i> &gt; capture. Especially pakets with Ethernet.Type = 0x8892
+</I>&gt;<i> &gt; (Profinet), standard traffic like arp request is still
+</I>&gt;<i> &gt; visible.
+</I>&gt;<i> 
+</I>&gt;<i> PROFINET appears to be a TCP/IP protocol:
+</I>&gt;<i> 
+</I>&gt;<i> <A HREF="http://en.wikipedia.org/wiki/PROFINET">http://en.wikipedia.org/wiki/PROFINET</A>
+</I>&gt;<i> 
+</I>&gt;<i> As such, it likely depends on a valid IP address in order to work
+</I>&gt;<i> correctly,
+</I>&gt;<i> yes?
+</I>&gt;<i> 
+</I>&gt;<i> Since you're changing the IP address of the adapter it's hardly
+</I>&gt;<i> surprising
+</I>&gt;<i> that Profinet packets are being lost.
+</I>&gt;<i> 
+</I>&gt;<i> ARP does not rely on IP. That's why it continues to work, regardless
+</I>&gt;<i> of what
+</I>&gt;<i> the adapter's IP address is.
+</I>&gt;<i> 
+</I>&gt;<i> Do you have any documentation on Profinet? What its various packet
+</I>&gt;<i> layouts
+</I>&gt;<i> looks like?
+</I>&gt;<i> 
+</I>&gt;<i> --
+</I>&gt;<i> &quot;Fish&quot; (David B. Trout)
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I></PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004130.html">[Winpcap-users] winpcap and ip change
+</A></li>
+	<LI>Next message: <A HREF="004137.html">[Winpcap-users] winpcap and ip change
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4136">[ date ]</a>
+              <a href="thread.html#4136">[ thread ]</a>
+              <a href="subject.html#4136">[ subject ]</a>
+              <a href="author.html#4136">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

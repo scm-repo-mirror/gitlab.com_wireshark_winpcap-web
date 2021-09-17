@@ -1,0 +1,139 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Sending packet
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Sending%20packet&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000542.html">
+   <LINK REL="Next"  HREF="000545.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Sending packet</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Sending%20packet&In-Reply-To="
+       TITLE="[Winpcap-users] Sending packet">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sun Dec 11 19:11:53 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000542.html">[Winpcap-users] Sending packet
+</A></li>
+        <LI>Next message: <A HREF="000545.html">[Winpcap-users] Using WinPcap for packet translation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#550">[ date ]</a>
+              <a href="thread.html#550">[ thread ]</a>
+              <a href="subject.html#550">[ subject ]</a>
+              <a href="author.html#550">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Just a side note using &quot;precooked&quot; C structures for the protocol headers: be 
+careful that 1)by default the fields inside a structure are not byte aligned 
+(you should use some special compiler directives to force byte alignment, 
+with MSVC you need to use #pragma pack something...) and 2) some headers 
+(e.g. the IP and TCP ones) do not have a fixed size (the standard IP header 
+size is 20 bytes, but it may be longer in case it contains options).
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: &quot;Deston High&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mqx at low-axs.net</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Tuesday, December 06, 2005 1:52 PM
+Subject: Re: [Winpcap-users] Sending packet
+
+
+&gt;<i> According your previous post you capture data and want to &quot;block&quot; (in this 
+</I>&gt;<i> case: reset) the connection.
+</I>&gt;<i> Well, when you capture the data, use pkt_data (see: pcap_next_ex()) and 
+</I>&gt;<i> modify the flag bits and send the modified packet.
+</I>&gt;<i> Might it help if you insert the data in a header structure of both ip and 
+</I>&gt;<i> tcp protocol.
+</I>&gt;<i>
+</I>&gt;<i> for ethernet it could look like this:
+</I>&gt;<i>
+</I>&gt;<i> typedef struct HEADER
+</I>&gt;<i> {
+</I>&gt;<i>    struct
+</I>&gt;<i>    {
+</I>&gt;<i>       ...
+</I>&gt;<i>    } IPHEADER;
+</I>&gt;<i>    struct
+</I>&gt;<i>    {
+</I>&gt;<i>       ...
+</I>&gt;<i>    } TCPHEADER;
+</I>&gt;<i>
+</I>&gt;<i> } HERDER;
+</I>&gt;<i>
+</I>&gt;<i> ...
+</I>&gt;<i> initial pcap...
+</I>&gt;<i> set filter...
+</I>&gt;<i> ...
+</I>&gt;<i> while (pcap_next_ex(handle,&amp;header,&amp;pkt_data) &gt; 0)
+</I>&gt;<i> {
+</I>&gt;<i>    HEADER *iptcpheader = (HEADER*)(pkt_data+etherheaderlen);
+</I>&gt;<i>    iptcpheader-&gt;tcpheader.th_flag = 4;
+</I>&gt;<i>    ...
+</I>&gt;<i>    pcap_sendpacket(handler,pkt_data,sizeof(iptcpheader)+etherheaderlen);
+</I>&gt;<i> }
+</I>&gt;<i> ...
+</I>&gt;<i>
+</I>&gt;<i> very snipped example!
+</I>&gt;<i>
+</I>&gt;<i> hope it gives an idea how to do that.
+</I>&gt;<i>
+</I>&gt;<i> might helpful: <A HREF="http://de.wikipedia.org/wiki/TCP-Header">http://de.wikipedia.org/wiki/TCP-Header</A>
+</I>&gt;<i> there are some other good sites explaining the header with examples how 
+</I>&gt;<i> the header-struct looks like.
+</I>&gt;<i>
+</I>&gt;<i> D. High
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">cinias at o2.pl</A> wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> Hi Everyone,
+</I>&gt;&gt;<i>  Does enybody know how I can send a TCP Packet with RST flag?
+</I>&gt;&gt;<i>  Marcin
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>------------------------------------------------------------------------
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>_______________________________________________
+</I>&gt;&gt;<i>Winpcap-users mailing list
+</I>&gt;&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000542.html">[Winpcap-users] Sending packet
+</A></li>
+	<LI>Next message: <A HREF="000545.html">[Winpcap-users] Using WinPcap for packet translation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#550">[ date ]</a>
+              <a href="thread.html#550">[ thread ]</a>
+              <a href="subject.html#550">[ subject ]</a>
+              <a href="author.html#550">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

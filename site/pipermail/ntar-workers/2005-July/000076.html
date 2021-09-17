@@ -1,0 +1,181 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000100.html">
+   <LINK REL="Next"  HREF="000085.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To="
+       TITLE="[ntar-workers] On Markers and Bookmarks">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Fri Jul  8 15:57:51 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000100.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000085.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#76">[ date ]</a>
+              <a href="thread.html#76">[ thread ]</a>
+              <a href="subject.html#76">[ subject ]</a>
+              <a href="author.html#76">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Christian Kreibich&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">christian at whoop.org</A>&gt;
+To: &quot;NTAR workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Thursday, July 07, 2005 11:06 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+&gt;<i> Hey Gianluca,
+</I>&gt;<i>
+</I>&gt;<i> On Mon, 2005-07-04 at 19:21 -0700, Gianluca Varenni wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &gt; So what's the verdict on the PacketsBlock/GoPBlock idea?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> My verdict would be to use markers and sections, and not make use of
+</I>&gt;&gt;<i> GoPBlocks. Actually, I'm still thinking of what is the best approach. In
+</I>&gt;&gt;<i> general GoPBlocks introduce a real hierarchy of blocks in the file 
+</I>&gt;&gt;<i> format,
+</I>&gt;&gt;<i> and a hierarchical file format was discarded last year when the pcap-ng 
+</I>&gt;&gt;<i> was
+</I>&gt;&gt;<i> first discussed.
+</I>&gt;<i>
+</I>&gt;<i> mhmm unfortunately I cannot recall that discussion any more. Note though
+</I>&gt;<i> that I don't mean arbitrary recursive nesting -- just packet blocks
+</I>&gt;<i> contained in a grouping block. This was on the assumption that it might
+</I>&gt;<i> be useful to have a grouping mechanism for a bunch of packets on a finer
+</I>&gt;<i> granularity than sections. So in a sense a GoPBlock is similar to a
+</I>&gt;<i> marker block that is valid until the next marker, with GoPBlocks having
+</I>&gt;<i> the added benefit that you can potentially have end-of-GoP content more
+</I>&gt;<i> naturally.
+</I>
+...and the disadvantage that if the capture file is truncated, the entire 
+GoPBlock can be almost unusable (since you don't have the GoPBlock trailer).
+
+&gt;<i>
+</I>&gt;&gt;<i> I think that the idea of the indexing block is worth more discussion, 
+</I>&gt;&gt;<i> maybe
+</I>&gt;&gt;<i> before trying to implement it; moreover, I'm still working quite heavily 
+</I>&gt;&gt;<i> on
+</I>&gt;&gt;<i> the library to clean it and offer some missing features that are needed 
+</I>&gt;&gt;<i> for
+</I>&gt;&gt;<i> these new block types (in particular, something to allow random access to
+</I>&gt;&gt;<i> the blocks of a file).
+</I>&gt;<i>
+</I>&gt;<i> Isn't that just the indexing we're discussing here (including Chema's
+</I>&gt;<i> navigation blocks proposal)?
+</I>
+Not exactly. It's a (missing) feature by which you can
+- ask the offset of a block relative to the section/file
+- reuse such offset to open a specified block (something like 
+&quot;ntar_open_block_at_offset()&quot;)
+
+I'm still thinking on how to implement it with a clean and yet powerful 
+inteface (one of the problems is trying to open a block in a section that 
+it's different from the one you are actually in. Is it allowed? What are the 
+implications?).
+
+&gt;<i>
+</I>&gt;&gt;<i> Some random issues/ideas/thoughts that came to my mind in the last days:
+</I>&gt;&gt;<i> - do we really need markers? can the indexing block can point to packet
+</I>&gt;&gt;<i> blocks?
+</I>&gt;<i>
+</I>&gt;<i> I believe yes, as long as the indexing structure in the end just points
+</I>&gt;<i> to file offsets (relative to section starts), it can point to pretty
+</I>&gt;<i> much anything.
+</I>&gt;<i>
+</I>&gt;&gt;<i> - we should remember that two ntar files can be concatenated using &quot;cat&quot;. 
+</I>&gt;&gt;<i> As
+</I>&gt;&gt;<i> a consequence, the file offsets should be relative.
+</I>&gt;<i>
+</I>&gt;<i> Yep.
+</I>&gt;<i>
+</I>&gt;&gt;<i> - can the indexing block index block in multiple sections? There can be 
+</I>&gt;&gt;<i> byte
+</I>&gt;&gt;<i> order and interface id issues.
+</I>&gt;<i>
+</I>&gt;<i> I'd really really really keep sections self-contained.
+</I>&gt;<i>
+</I>&gt;&gt;<i> - Is the timestamp information to seek in the file enough for the 
+</I>&gt;&gt;<i> majority
+</I>&gt;&gt;<i> of apps?
+</I>&gt;<i>
+</I>&gt;<i> Imho, yes. If the trace gets big, time becomes the primary mechanism for
+</I>&gt;<i> selections. Even if you're indexing semantically different items (say
+</I>&gt;<i> markers identifying the beginning of malicious flows, etc) you'll likely
+</I>&gt;<i> still use time to navigate among multiple instances. I'd love to hear
+</I>&gt;<i> counterexamples though.
+</I>&gt;<i>
+</I>&gt;&gt;<i> - how is the timestamp represented? pcap-ng does not have a fixed
+</I>&gt;&gt;<i> representation for the timestamp precision: the interface description 
+</I>&gt;&gt;<i> block
+</I>&gt;&gt;<i> contains a specific option that tells the precision of the timestamps for
+</I>&gt;&gt;<i> the packets captured on that interface. By default it's microseconds.
+</I>&gt;<i>
+</I>&gt;<i> I think it doesn't matter too much as long as comparison operations work
+</I>&gt;<i> universally.
+</I>
+Yes, provided that the user does not try to compare indexing timestamps with 
+the packet timestamps directly...
+
+Have a nice day
+GV
+
+
+
+&gt;<i>
+</I>&gt;<i> Cheers,
+</I>&gt;<i> Christian.
+</I>&gt;<i> -- 
+</I>&gt;<i> ________________________________________________________________________
+</I>&gt;<i>                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+</I>&gt;<i>                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000100.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000085.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#76">[ date ]</a>
+              <a href="thread.html#76">[ thread ]</a>
+              <a href="subject.html#76">[ subject ]</a>
+              <a href="author.html#76">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

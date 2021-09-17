@@ -1,0 +1,93 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Various fixups
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Various%20fixups&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000609.html">
+   <LINK REL="Next"  HREF="000600.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Various fixups</H1>
+    <B>Ouroborus</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Various%20fixups&In-Reply-To="
+       TITLE="[Winpcap-users] Various fixups">ouroborus at softhome.net
+       </A><BR>
+    <I>Tue Jan 10 22:56:55 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000609.html">[Winpcap-users] using winpcap in visual studio 2005..
+</A></li>
+        <LI>Next message: <A HREF="000600.html">[Winpcap-users] Various fixups
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#599">[ date ]</a>
+              <a href="thread.html#599">[ thread ]</a>
+              <a href="subject.html#599">[ subject ]</a>
+              <a href="author.html#599">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>The following is an update of my attempts to get WinPcap and it's examples to compile under MingW. These changes were applied to a fresh copy of wpcapsrc_3_2_alpha1 and then diff'd against the original. Testing involved simply compiling the library, then compiling the packet utility I've been working on, then running it to see if it worked. I have little experience with submitting changes to community edited source code so please bear with me.
+
+The first diff adjusts one of the makefiles by adding HAVE_REMOTE and changing the winsock library:
+diff -r -d wpcapsrc_3_2_alpha1/winpcap/packetNtx/Dll/Project/GNUmakefile wpcapsrc_3_2_alpha1_mingw/winpcap/packetNtx/Dll/Project/GNUmakefile5c5&lt; OPTFLAGS = -O -D_WINNT4---&gt; OPTFLAGS = -O -D_WINNT4 -DHAVE_REMOTE11c11&lt; LIBS = -lwsock32 -lversion---&gt; LIBS = -lws2_32 -lversionThen I copied the bpf_stat structure. It originates in Packet32.h. BPF_MAJOR_VERSION is defined which then prevents bpf_stat from being defined. It appears that this sort of behavior has been run into before since bpf_insn appears in two places. So I've copied bpf_stat in a similiar manner. Probably not a good fix, but it works.
+diff -r -d wpcapsrc_3_2_alpha1/winpcap/wpcap/libpcap/pcap-bpf.h wpcapsrc_3_2_alpha1_mingw/winpcap/wpcap/libpcap/pcap-bpf.h673a674,683&gt; #ifdef __MINGW32__&gt; struct bpf_stat &gt; {&gt;  UINT bs_recv; &gt;  UINT bs_drop; &gt;  UINT ps_ifdrop;&gt;  UINT bs_capt;&gt; };&gt; #endif&gt; The next diff adds some things to work around a bug in the MinW32 headers regarding getnameinfo():
+diff -r -d wpcapsrc_3_2_alpha1/winpcap/wpcap/libpcap/sockutils.h wpcapsrc_3_2_alpha1_mingw/winpcap/wpcap/libpcap/sockutils.h48a49,52&gt; /* Need windef.h for defines used in winsock2.h under MingW32 */&gt; #ifdef __MINGW32__&gt; #include &lt;windef.h&gt;&gt; #endif64a69,77&gt; /* MingW headers include this definition, but only for Windows XP and above.&gt;    MSDN states that this function is available for most versions on Windows.&gt; */&gt; #if ((defined(__MINGW32__)) &amp;&amp; (_WIN32_WINNT &lt; 0x0501))&gt; int WSAAPI getnameinfo(const struct sockaddr*,socklen_t,char*,DWORD,&gt;          char*,DWORD,int);&gt; #endif&gt; &gt; Next is a change to fix a warning regarding the IN_MULTICAST define:
+diff -r -d wpcapsrc_3_2_alpha1/winpcap/wpcap/libpcap/Win32/Include/ip6_misc.h wpcapsrc_3_2_alpha1_mingw/winpcap/wpcap/libpcap/Win32/Include/ip6_misc.h33a34&gt; #ifndef __MINGW32__34a36&gt; #endifThe next diff is the same as the previous GNUmakefile diff with some syntax changes added:
+diff -r -d wpcapsrc_3_2_alpha1/winpcap/wpcap/PRJ/GNUmakefile wpcapsrc_3_2_alpha1_mingw/winpcap/wpcap/PRJ/GNUmakefile17,18c17,18&lt; LEX = flex -Ppcap_&lt; YACC = bison -y -p pcap_---&gt; LFLAGS = -Ppcap_&gt; YFLAGS = -y -p pcap_30a31&gt;  -DHAVE_REMOTE \33c34&lt; LIBS = -L ../../${PACKET_DIR}/DLL/Project -lPacket -lwsock32---&gt; LIBS = -L ../../${PACKET_DIR}/DLL/Project -lPacket -lws2_3255a57,60&gt;  ../libpcap/pcap-new.o \&gt;  ../libpcap/pcap-remote.o \&gt;  ../libpcap/sockutils.o \&gt;  ../libpcap/Win32/Src/gai_strerror.o \59c64&lt;  ${CC} ${CFLAGS} ${LDFLAGS} -o wpcap.dll wpcap_no_extensions.def ${OBJS} ${LIBS}---&gt;  ${CC} ${CFLAGS} ${LDFLAGS} -o wpcap.dll wpcap.def ${OBJS} ${LIBS}65c70&lt;  rm -f ${OBJS} ../libpcap/scanner.c ../libpcap/grammar.c wpcap.a wpcap.dll---&gt;  ${RM} ${OBJS} ../libpcap/scanner.c ../libpcap/grammar.c wpcap.a wpcap.dll71,72c76,77&lt;  @rm -f ../libpcap/grammar.c ../libpcap/tokdefs.h&lt;  $(YACC) -d $&lt;---&gt;  @${RM} ../libpcap/grammar.c ../libpcap/tokdefs.h&gt;  ${YACC} ${YFLAGS} -d $&lt;76,77c81,82&lt;  @rm -f $@&lt;  $(LEX) -t $&lt; &gt;$*.c---&gt;  @${RM} $@&gt;  ${LEX} ${LFLAGS} -t $&lt; &gt;$*.cThese seem to be all the changes necessary to get it working on my computer. Some further private changes not included in the above involved dealing with mv and cp since I use the XP CLI rather than MSYS or cygwin's shell. Additionally, I had to remember to set CC, RM, YACC, LEX, and BISON_SIMPLE in my environment variables, something that those familiar with makefiles probably already know to do. I got flex and bison for Windows from <A HREF="http://www.monmouth.com/~wstreett/lex-yacc/lex-yacc.html.">http://www.monmouth.com/~wstreett/lex-yacc/lex-yacc.html.</A> I got diff for Windows from <A HREF="http://gnuwin32.sourceforge.net/packages/diffutils.htm.">http://gnuwin32.sourceforge.net/packages/diffutils.htm.</A>
+
+CC=gcc
+RM=del
+YACC=bison
+LEX=flex
+BISON_SIMPLE=J:\lex-yacc\bison.simple
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ouroborus at softhome.net</A> 
+  Sent: Thursday, January 05, 2006 9:02 AM
+  Subject: Re: [Winpcap-users] Various fixups
+
+
+  Hi.
+
+  Sorry for the late reply...
+
+  Do you have any update to these patches? I can probably find some time in the next week or so to try applying these patches to main source tree, it we can succeed in making it compile under Cygwin/MingW without breaking any license.
+
+  Happy new year
+  GV
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060110/6269b65d/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060110/6269b65d/attachment.htm</A>
+</PRE>
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000609.html">[Winpcap-users] using winpcap in visual studio 2005..
+</A></li>
+	<LI>Next message: <A HREF="000600.html">[Winpcap-users] Various fixups
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#599">[ date ]</a>
+              <a href="thread.html#599">[ thread ]</a>
+              <a href="subject.html#599">[ subject ]</a>
+              <a href="author.html#599">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

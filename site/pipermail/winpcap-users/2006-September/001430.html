@@ -1,0 +1,120 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20Freeing%20Array%20Returned%0A%09bypcap_list_datalinks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001453.html">
+   <LINK REL="Next"  HREF="001434.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks</H1>
+    <B>Steighton_Haley at McAfee.com</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20Freeing%20Array%20Returned%0A%09bypcap_list_datalinks&In-Reply-To="
+       TITLE="[Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks">Steighton_Haley at McAfee.com
+       </A><BR>
+    <I>Mon Sep 11 19:06:57 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001453.html">[Winpcap-users] provide a message from a program
+</A></li>
+        <LI>Next message: <A HREF="001434.html">[Winpcap-users] Capture mode limitations
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1430">[ date ]</a>
+              <a href="thread.html#1430">[ thread ]</a>
+              <a href="subject.html#1430">[ subject ]</a>
+              <a href="author.html#1430">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&gt;<i> 
+</I>&gt;<i> By the way, do you have any idea whether this is a real 
+</I>&gt;<i> problem (i.e. the memory won't be correctly released) or it's 
+</I>&gt;<i> just something that the VC memory leak checker would complain 
+</I>&gt;<i> because it has no track of the block's allocation?
+</I>
+Yes it's a real problem.  Mainly because of the heap management done by
+the C runtime library.  The memory manager in the CRT will attempt to
+free the memory, and an exception will be generated because the area of
+memory that is referenced is not owned by the CRT for the module.  The
+memory will not be freed, even if you catch the exception.
+
+This particular problem is well documented on Microsoft's MSDN site.
+
+&gt;<i> 
+</I>&gt;<i> What if the library provides it's own free() function? This 
+</I>&gt;<i> can be a simple call to CRT's free() (which would be the 
+</I>&gt;<i> correct one,) and could be used on all memory allocated 
+</I>&gt;<i> inside the library and returned for the caller to free later. 
+</I>&gt;<i> But I do agree that there are already too many memory 
+</I>&gt;<i> allocation/deallocation functions out there (specially in 
+</I>&gt;<i> Win32 API) and no one needs another to add to the mess. (I 
+</I>&gt;<i> can imagine a situation in a big application, that each block 
+</I>&gt;<i> of memory would have a pointer to its correct free() function 
+</I>&gt;<i> along with it, because it uses a great number of different 
+</I>&gt;<i> libraries that make use of this strategy!)
+</I>
+This is a fine strategy used by many programmers.  Although it's much
+less hassle to make sure all of your modules are built with the DLL
+version of the CRT.  In that case (since the CRT is in the same DLL),
+all modules are sharing the same CRT, so it doesn't matter where the
+memory is freed because all memory management is handled by the same CRT
+module.
+
+The catch there is that you need to make sure that the correct
+MSVCRT.dll is installed on the target system where your application is
+going to run.
+
+&gt;<i> I guess there's no escaping having to call a function such as 
+</I>&gt;<i> this twice (or two different functions) once to get the size 
+</I>&gt;<i> of the required buffer, and again to actually get the data, 
+</I>&gt;<i> you know like some Win32 functions.
+</I>
+Nope, not if they have different versions of the CRT.
+
+---
+Steighton Haley                          <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">shaley at mcafee.com</A>
+Software Engineer
+
+&quot;Why do nerds confuse Halloween and Christmas?  Because OCT31=DEC25&quot;
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001453.html">[Winpcap-users] provide a message from a program
+</A></li>
+	<LI>Next message: <A HREF="001434.html">[Winpcap-users] Capture mode limitations
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1430">[ date ]</a>
+              <a href="thread.html#1430">[ thread ]</a>
+              <a href="subject.html#1430">[ subject ]</a>
+              <a href="author.html#1430">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

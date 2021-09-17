@@ -1,0 +1,131 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: reducing dropped packets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20reducing%20dropped%20packets&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001518.html">
+   <LINK REL="Next"  HREF="001512.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: reducing dropped packets</H1>
+    <B>David Chang</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20reducing%20dropped%20packets&In-Reply-To="
+       TITLE="[Winpcap-users] Re: reducing dropped packets">dchang at fsautomation.com
+       </A><BR>
+    <I>Thu Oct 19 17:03:00 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001518.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+        <LI>Next message: <A HREF="001512.html">[Winpcap-users] Issues with Multiple NIC cards
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1521">[ date ]</a>
+              <a href="thread.html#1521">[ thread ]</a>
+              <a href="subject.html#1521">[ subject ]</a>
+              <a href="author.html#1521">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Guy,
+
+This is really good info.
+
+In Linux, I was able to increase the socket receive buffer using:
+
+sysctl -w net.core.rmem_max=4194304
+sysctl -w net.core.rmem_default=4194304
+
+And the number of dropped packets went to zero.  Just like you said, I had 
+to restart the capture process to take advantage of these settings.
+
+I'm going to figure out what I need to do for Solaris.
+
+Thanks,
+
+DC
+
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Thursday, October 19, 2006 12:06 AM
+Subject: Re: [Winpcap-users] Re: reducing dropped packets
+
+
+&gt;<i> David Chang wrote:
+</I>&gt;&gt;<i> When you say 'the buffer size needs to specified at open time.'  When is 
+</I>&gt;&gt;<i> the open time ? (i.e.  pcap_open_live)
+</I>&gt;<i>
+</I>&gt;<i> Yes.  You can't change the buffer size (it's done with the BIOCSBLEN 
+</I>&gt;<i> ioctl) once the BPF device has been bound to a network interface, and the 
+</I>&gt;<i> open routine binds the BPF device to the interface you're opening (as 
+</I>&gt;<i> that's part of what an open is).
+</I>&gt;<i>
+</I>&gt;&gt;<i> Is it easy to change the libpcap source to increase the buffer?
+</I>&gt;<i>
+</I>&gt;<i> If you want to wire in a particular bigger size, yes.  The current version 
+</I>&gt;<i> tries to set it to 32768, and if that fails with ENOBUFS (meaning &quot;that's 
+</I>&gt;<i> too big&quot;, it tries again with 16384, and keeps shrinking).
+</I>&gt;<i>
+</I>&gt;<i> It will not, however, set it to a smaller value than the default.
+</I>&gt;<i>
+</I>&gt;<i> You could, on most BSDs (including OS X), try setting debug.bpf_bufsize to 
+</I>&gt;<i> a larger value with the sysctl command.  Note, however, that
+</I>&gt;<i>
+</I>&gt;<i> 1) the buffer is wired-down kernel memory, so it consumes a 
+</I>&gt;<i> relatively-scarce kernel resource
+</I>&gt;<i>
+</I>&gt;<i> and
+</I>&gt;<i>
+</I>&gt;<i> 2) the default is used for *all* BPF where the application doesn't 
+</I>&gt;<i> explicitly change it, so this might affect, for example, system daemons
+</I>&gt;<i>
+</I>&gt;<i> so such a daemon could end up chewing up a significant amount of a kernel 
+</I>&gt;<i> resource.  This is not a hypothetical example - I once made my Mac 
+</I>&gt;<i> incapable of re-DHCPing for its network parameters after waking up by 
+</I>&gt;<i> boosting debug.bpf_bufsize, as the DHCP client uses BPF, it's run after 
+</I>&gt;<i> waking up from a sleep (at least on a notebook, it needs to do that 
+</I>&gt;<i> because it might be waking up on a completely different network), and, in 
+</I>&gt;<i> this case, I was either running some libpcap-based application or some 
+</I>&gt;<i> other daemon also had a BPF device open, as the BPF open by the DHCP 
+</I>&gt;<i> client failed.
+</I>&gt;<i>
+</I>&gt;<i> On other platforms, you'd make some other changes.  On Linux, I *think* 
+</I>&gt;<i> the equivalent would be to crank up the socket receive buffer size on the 
+</I>&gt;<i> PF_PACKET socket.  Check out, I think, the bufmod man page on Solaris to 
+</I>&gt;<i> determine the equivalent there; I think the man page for Digital/Tru64 
+</I>&gt;<i> UNIX would be the packetfilter man page.  On other OSes using sockets, 
+</I>&gt;<i> it'd probably again be the socket receive buffer size.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001518.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+	<LI>Next message: <A HREF="001512.html">[Winpcap-users] Issues with Multiple NIC cards
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1521">[ date ]</a>
+              <a href="thread.html#1521">[ thread ]</a>
+              <a href="subject.html#1521">[ subject ]</a>
+              <a href="author.html#1521">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

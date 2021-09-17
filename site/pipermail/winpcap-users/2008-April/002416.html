@@ -1,0 +1,202 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] RE: first ethernet pkt gobbled by
+	thenextone...solved
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20first%20ethernet%20pkt%20gobbled%20by%0A%09thenextone...solved&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002413.html">
+   <LINK REL="Next"  HREF="002400.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] RE: first ethernet pkt gobbled by
+	thenextone...solved</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20first%20ethernet%20pkt%20gobbled%20by%0A%09thenextone...solved&In-Reply-To="
+       TITLE="[Winpcap-users] RE: first ethernet pkt gobbled by
+	thenextone...solved">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Apr  8 17:22:34 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002413.html">[Winpcap-users] RE: first ethernet pkt gobbled by the
+	nextone...solved
+</A></li>
+        <LI>Next message: <A HREF="002400.html">[Winpcap-users] Capture command to SQL server
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2416">[ date ]</a>
+              <a href="thread.html#2416">[ thread ]</a>
+              <a href="subject.html#2416">[ subject ]</a>
+              <a href="author.html#2416">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On a fast ethernet card, the maximum frame size that you can transmit with 
+pcap_sendpacket is 1514 bytes, i.e. the maximum frame size for 802.3 (on 
+10/100 links) from the MAC header up to the end of the frame *excluding* the 
+FCS. The FCS gets added by either the NIC itself (the hardware) or the NIC 
+driver (i.e. below the WinPcap driver). WinPcap does not add any byte during 
+transmission before handing it down to the lower NIC miniport drivers.
+
+On gigabit cards operating on 1Gpbs links, the maximum frame size can be 
+bigger, and it mainly depends on the NIC+NIC driver that you have.
+
+Upon reception, if the packet has a L2 payload of more than 1500 bytes, in 
+the case of 10/100 links the NIC card/NIC driver usually silently drops the 
+packet, unless VLAN tagging is enabled in the NIC driver. Again, on a 
+gigabit link packets can have a bigger size (depending on the hardware).
+
+At the moment I'm not aware of any off-the-shelf NIC+NIC driver that is able 
+of sending frames with a L2 payload size &gt; 1500 bytes on 10/100 links.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: &quot;Har Yash Bahadur&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">har.bahadur at conexant.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Tuesday, April 08, 2008 4:56 AM
+Subject: RE: [Winpcap-users] RE: first ethernet pkt gobbled by 
+thenextone...solved
+
+
+&gt;<i> Hi Pedro,
+</I>&gt;<i>
+</I>&gt;<i> So you mean that specifying the parameter 'size'=1518 was incorrect in 
+</I>&gt;<i> pcap_sendpacket?
+</I>&gt;<i>
+</I>&gt;<i> An excerpt from WinPcap documentation is as follows:
+</I>&gt;<i> *********************************************************
+</I>&gt;<i> int pcap_sendpacket  ( pcap_t *  p,
+</I>&gt;<i>  u_char *  buf,
+</I>&gt;<i>  int  size
+</I>&gt;<i> )
+</I>&gt;<i>
+</I>&gt;<i> Send a raw packet.
+</I>&gt;<i>
+</I>&gt;<i> This function allows sending a raw packet to the network. p is the 
+</I>&gt;<i> interface that will be used to send the packet, buf contains the data of 
+</I>&gt;<i> the packet to send (including the various protocol headers), size is the 
+</I>&gt;<i> dimension of the buffer pointed by buf, i.e. the size of the packet to 
+</I>&gt;<i> send. &gt;&gt;&gt;&gt;The MAC CRC doesn't need to be included, because it is 
+</I>&gt;<i> transparently calculated and added by the network interface driver&lt;&lt;&lt;&lt;. 
+</I>&gt;<i> The return value is 0 if the packet is succesfully sent, -1 otherwise.
+</I>&gt;<i>
+</I>&gt;<i> *********************************************************
+</I>&gt;<i> It seems that 4 byte CRC which is added by WinPcap or the NIC makes the 
+</I>&gt;<i> total pkt to be 1518 bytes, and that restricts payload size to 1500 bytes.
+</I>&gt;<i>
+</I>&gt;<i> 1518 - 4 - 14 = 1500.
+</I>&gt;<i>
+</I>&gt;<i> I observed the same thing during reception of pkts. When the device sends 
+</I>&gt;<i> pkts with payload size &lt;= 1500, they are received properly; but if payload 
+</I>&gt;<i> size is 1504 bytes (=&gt; total size=1504+4+14=1518 bytes) then the pkt is 
+</I>&gt;<i> dropped -- does not show up on ethereal as well.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Regards,
+</I>&gt;<i> Har Yash
+</I>&gt;<i>
+</I>&gt;<i> -------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Pedro Lucas
+</I>&gt;<i> Sent: Tuesday, April 08, 2008 2:34 PM
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: Re: [Winpcap-users] RE: first ethernet pkt gobbled by the 
+</I>&gt;<i> nextone...solved
+</I>&gt;<i>
+</I>&gt;<i> It's not a standard sized frame per se, it's the maximum sized frame for
+</I>&gt;<i> transmission within IEEE 802.3. going beyond this limit would kill the
+</I>&gt;<i> compatibility with other standards like oldie Token Ring and newer 802.11.
+</I>&gt;<i> There's a an addenda to the standard to allow 1522 to include the VLAN tag
+</I>&gt;<i> but that's it.
+</I>&gt;<i> Several equipments allow oversized or jumbo frames, namely test equipments
+</I>&gt;<i> from Spirentcom, IXIA, using Gigabit adapters.
+</I>&gt;<i> That depends on the network adapter and driver. If you're going to attempt
+</I>&gt;<i> it using a vanilla FastEther card, it won't work.
+</I>&gt;<i> But Winpcap should be able to cope with it, at least I dont remember 
+</I>&gt;<i> looking
+</I>&gt;<i> at frame limiting code inside.
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;Har Yash Bahadur&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">har.bahadur at conexant.com</A>&gt;
+</I>&gt;<i> To: &quot;Har Yash Bahadur&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">har.bahadur at conexant.com</A>&gt;;
+</I>&gt;<i> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Tuesday, April 08, 2008 8:59 AM
+</I>&gt;<i> Subject: [Winpcap-users] RE: first ethernet pkt gobbled by the
+</I>&gt;<i> nextone...solved
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> Hi All,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I found that WinPcap is not able to send or receive Ethernet packets of
+</I>&gt;&gt;<i> size &gt;1514 bytes (inclusive of 14 byte MAC header). The packet lost was 
+</I>&gt;&gt;<i> of
+</I>&gt;&gt;<i> 1518 bytes which is the standard size in case of Ethernet packets. It
+</I>&gt;&gt;<i> means the payload cannot be more than 1500 (=1514 - 14) bytes.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I tried the same thing while sending a packet and I got an error from
+</I>&gt;&gt;<i> function &quot;pcap_sendpacket&quot;. When I reduced the total size to 1514 it 
+</I>&gt;&gt;<i> works
+</I>&gt;&gt;<i> fine!
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Anybody has any idea why this LIMIT? Ahs anybody else faced this issue?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Regards,
+</I>&gt;&gt;<i> Har Yash
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i> Conexant E-mail Firewall (Conexant.Com) made the following annotations
+</I>&gt;<i> ---------------------------------------------------------------------
+</I>&gt;<i> ********************** Legal Disclaimer ****************************
+</I>&gt;<i>
+</I>&gt;<i> &quot;This email may contain confidential and privileged material for the sole 
+</I>&gt;<i> use of the intended recipient. Any unauthorized review, use or 
+</I>&gt;<i> distribution by others is strictly prohibited. If you have received the 
+</I>&gt;<i> message in error, please advise the sender by reply email and delete the 
+</I>&gt;<i> message. Thank you.&quot;
+</I>&gt;<i>
+</I>&gt;<i> **********************************************************************
+</I>&gt;<i>
+</I>&gt;<i> ---------------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002413.html">[Winpcap-users] RE: first ethernet pkt gobbled by the
+	nextone...solved
+</A></li>
+	<LI>Next message: <A HREF="002400.html">[Winpcap-users] Capture command to SQL server
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2416">[ date ]</a>
+              <a href="thread.html#2416">[ thread ]</a>
+              <a href="subject.html#2416">[ subject ]</a>
+              <a href="author.html#2416">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

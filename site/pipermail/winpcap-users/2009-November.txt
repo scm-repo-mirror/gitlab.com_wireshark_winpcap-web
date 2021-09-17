@@ -1,0 +1,4080 @@
+From Noam.Cohen at harmonicinc.com  Sun Nov  1 00:24:27 2009
+From: Noam.Cohen at harmonicinc.com (Noam Cohen)
+Date: Sun, 1 Nov 2009 00:24:27 -0700
+Subject: [Winpcap-users] Winpcap-users Digest, Vol 55, Issue 22
+In-Reply-To: <mailman.5.1256929201.2160.winpcap-users@winpcap.org>
+References: <mailman.5.1256929201.2160.winpcap-users@winpcap.org>
+Message-ID: <6709A690910C7A47B77DD95744B919A50BE7AF8CDD@EXCH-CMS.hlit.local>
+
+Adding a (special) packet to the first call of pcap_sendqueue_transmit() in order to 'link' the time with the second call is problematic
+since not always the caller can know the required transmission time of the second call during the first call.
+
+Why not adding a flag that will say "use same time base since first call": pcap_sendqueue_transmit(... , bool usePreviousTimeBase = false),
+ or even better: add a new function pcap_set_sendqueue_time_base(timeval* origin). If this function is called, all transmissions will use this time base.
+
+PS: how do people transmit long files? Use your own busy loop?
+
+Noam
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Fri, 30 Oct 2009 07:22:59 +0530
+From: Adagio Grazioso <adagiograzioso at gmail.com>
+Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+To: winpcap-users at winpcap.org
+Message-ID:
+	<239eee8d0910291852o1a49fa00ue4c2b5e994f76939 at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+
+GV,
+To work around this, can we have a 'feature' which allows adding pkts to a
+send queue with a caplen/len of 0? If this is supported, we can add a pkt
+with a len of 0 to the end of the first sendqueue with the appropriate
+timestamp.
+Adagio
+On Fri, Oct 30, 2009 at 12:30 AM,  <winpcap-users-request at winpcap.org>
+wrote:
+
+> Date: Wed, 28 Oct 2009 16:06:33 -0700
+> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+> To: <winpcap-users at winpcap.org>
+> Message-ID: <51CCC9A0A65248C88F022BB28D90AFA3 at NELSON3>
+> Content-Type: text/plain; format=flowed; charset="iso-8859-1";
+>        reply-type=original
+>
+> The usage is correct, indeed. However, pcap_sendqueue_transmit respects
+the
+> timestamps within the queue, but not between two different calls to the
+same
+> function.
+>
+> Suppose that the last packet in the queue has a timestamp of 10s, and the
+> first packet of the next queue has a timestamp of 11s. When
+> pcap_sendqueue_transmit transmits the second queue, it will not respect
+the
+> timestamp of the first packet(11s), it will send it immediately.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Noam Cohen" <Noam.Cohen at harmonicinc.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Tuesday, October 27, 2009 4:09 AM
+> Subject: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+>
+>
+>> GV,
+>> I have a PCAP file of 400MB which has to be played in endless loop. I
+read
+>> a packet and send it using the Transmit() described in the pseudo code.
+>> In the wireshark tutorial, "sendcap", the whole file is added into the
+>> transmit queue and then transmitted. This does not work with large files
+>> (or when a loop play is needed).
+>> In the Transmit(), I fill the queue with packets and when near fullness,
+>> call pcap_sendqueue_transmit(). I would expect it to *clear* the queue
+but
+>> it does not happen. The only way I see to reuse the queue is to destroy
+>> and then allocate it again. Is this the way it is meant to be ?!
+>>
+>> Are the packets which are added to the queue actually copied? I assume so
+>> since there is no other mechanism to keep the memory valid.
+>>
+>> Thanks
+>> Noam
+>> _______________________________________________
+
+
+From pstavirs at gmail.com  Sun Nov  1 09:33:27 2009
+From: pstavirs at gmail.com (Srivats P)
+Date: Sun, 1 Nov 2009 23:03:27 +0530
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+Message-ID: <239eee8d0911010933o36357de1j125f093f69ccdef3@mail.gmail.com>
+
+Hi,
+
+I want to start/stop a pkt capture based on user triggers.
+
+Towards this end, I do a pcap_open_live() at init -
+
+capHandle = pcap_open_live(port->dev->name, 65535,
+PCAP_OPENFLAG_PROMISCUOUS, -1, errbuf);
+
+On the start trigger, I start a thread which essentially just calls
+pcap_loop() -
+
+dumpHandle = pcap_dump_open(capHandle, capFile.fileName());
+ret = pcap_loop(capHandle, -1, pcap_dump, (uchar*) dumpHandle);
+
+On the stop trigger, I call pcap_breakloop() -
+
+pcap_breakloop(capHandle);
+
+My problem is that sometimes (not always) on the start trigger when I
+call pcap_loop(), it exits immediately with -2. As per the
+documentation this may happen when the last call to pcap_loop()
+returns a positive number and the breakloop flag is not reset - but in
+my case pcap_loop() never returns a positive number 'coz the 'cnt'
+passed to pcap_loop() is -1. So pcap_loop() always returns -2. But the
+next invocation of pcap_loop() via the 'start' trigger may exit
+immediately without doing any capture!
+
+Is there any other way to reset the breakloop flag? Or someway to
+identify that I need to call pcap_loop() once to reset the flag before
+calling it again for the actual start of capture?
+
+Or (most likely) maybe I'm doing something incorrectly?
+
+Regards,
+Srivats
+
+From gianluca.varenni at cacetech.com  Mon Nov  2 09:19:54 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon, 2 Nov 2009 09:19:54 -0800
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+References: <239eee8d0911010933o36357de1j125f093f69ccdef3@mail.gmail.com>
+Message-ID: <935BDD80337646B28A852F7541E7B5CA@NELSON3>
+
+My suggestion is to use pcap_next_ex instead of pcap_loop/pcap_breakloop to 
+receive packets. It's much more straightforward to use.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Srivats P" <pstavirs at gmail.com>
+To: <winpcap-users at winpcap.org>
+Sent: Sunday, November 01, 2009 9:33 AM
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+
+
+> Hi,
+>
+> I want to start/stop a pkt capture based on user triggers.
+>
+> Towards this end, I do a pcap_open_live() at init -
+>
+> capHandle = pcap_open_live(port->dev->name, 65535,
+> PCAP_OPENFLAG_PROMISCUOUS, -1, errbuf);
+>
+> On the start trigger, I start a thread which essentially just calls
+> pcap_loop() -
+>
+> dumpHandle = pcap_dump_open(capHandle, capFile.fileName());
+> ret = pcap_loop(capHandle, -1, pcap_dump, (uchar*) dumpHandle);
+>
+> On the stop trigger, I call pcap_breakloop() -
+>
+> pcap_breakloop(capHandle);
+>
+> My problem is that sometimes (not always) on the start trigger when I
+> call pcap_loop(), it exits immediately with -2. As per the
+> documentation this may happen when the last call to pcap_loop()
+> returns a positive number and the breakloop flag is not reset - but in
+> my case pcap_loop() never returns a positive number 'coz the 'cnt'
+> passed to pcap_loop() is -1. So pcap_loop() always returns -2. But the
+> next invocation of pcap_loop() via the 'start' trigger may exit
+> immediately without doing any capture!
+>
+> Is there any other way to reset the breakloop flag? Or someway to
+> identify that I need to call pcap_loop() once to reset the flag before
+> calling it again for the actual start of capture?
+>
+> Or (most likely) maybe I'm doing something incorrectly?
+>
+> Regards,
+> Srivats
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From michel.tempo at yahoo.fr  Tue Nov  3 00:59:41 2009
+From: michel.tempo at yahoo.fr (Michel NoSpam)
+Date: Tue, 3 Nov 2009 08:59:41 +0000 (GMT)
+Subject: [Winpcap-users] acquisition position
+Message-ID: <658097.76623.qm@web24602.mail.ird.yahoo.com>
+
+Hello, 
+
+?
+I would to know a which level Wireshark/Winpcap samples the IP packets.
+I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+We have a downlink and a uplink data flow.
+Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+I would like to know where wireshark samples the data?
+When the data leave the ipstack or when the data leave the PC?
+Can I configure wireshark/winpcap to sample the packet a layer 3?
+(I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+(stack ip -> PPP ->?USB -> modem)?
+
+
+Thanks a lot.?
+Michel
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091103/1701cbe6/attachment.htm 
+
+From adagiograzioso at gmail.com  Tue Nov  3 05:20:57 2009
+From: adagiograzioso at gmail.com (Adagio Grazioso)
+Date: Tue, 3 Nov 2009 18:50:57 +0530
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+Message-ID: <239eee8d0911030520ned99042x13d46b142b955745@mail.gmail.com>
+
+GV,
+
+How does using pcap_next_ex() compare with pcap_loop() - performance-wise?
+
+Is there any difference if I capture to file i.e. using
+pcap_dump_open()/pcap_dump()
+
+Regards,
+Srivats
+
+On Tue, Nov 3, 2009 at 1:30 AM,  <winpcap-users-request at winpcap.org> wrote:
+> Date: Mon, 2 Nov 2009 09:19:54 -0800
+> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Subject: Re: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+> To: <winpcap-users at winpcap.org>
+> Message-ID: <935BDD80337646B28A852F7541E7B5CA at NELSON3>
+> Content-Type: text/plain; format=flowed; charset="iso-8859-1";
+> ? ? ? ?reply-type=original
+>
+> My suggestion is to use pcap_next_ex instead of pcap_loop/pcap_breakloop to
+> receive packets. It's much more straightforward to use.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Srivats P" <pstavirs at gmail.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Sunday, November 01, 2009 9:33 AM
+> Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+>
+>
+>> Hi,
+>>
+>> I want to start/stop a pkt capture based on user triggers.
+>>
+>> Towards this end, I do a pcap_open_live() at init -
+>>
+>> capHandle = pcap_open_live(port->dev->name, 65535,
+>> PCAP_OPENFLAG_PROMISCUOUS, -1, errbuf);
+>>
+>> On the start trigger, I start a thread which essentially just calls
+>> pcap_loop() -
+>>
+>> dumpHandle = pcap_dump_open(capHandle, capFile.fileName());
+>> ret = pcap_loop(capHandle, -1, pcap_dump, (uchar*) dumpHandle);
+>>
+>> On the stop trigger, I call pcap_breakloop() -
+>>
+>> pcap_breakloop(capHandle);
+>>
+>> My problem is that sometimes (not always) on the start trigger when I
+>> call pcap_loop(), it exits immediately with -2. As per the
+>> documentation this may happen when the last call to pcap_loop()
+>> returns a positive number and the breakloop flag is not reset - but in
+>> my case pcap_loop() never returns a positive number 'coz the 'cnt'
+>> passed to pcap_loop() is -1. So pcap_loop() always returns -2. But the
+>> next invocation of pcap_loop() via the 'start' trigger may exit
+>> immediately without doing any capture!
+>>
+>> Is there any other way to reset the breakloop flag? Or someway to
+>> identify that I need to call pcap_loop() once to reset the flag before
+>> calling it again for the actual start of capture?
+>>
+>> Or (most likely) maybe I'm doing something incorrectly?
+>>
+>> Regards,
+>> Srivats
+
+From gianluca.varenni at cacetech.com  Tue Nov  3 07:33:48 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 3 Nov 2009 07:33:48 -0800
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+References: <239eee8d0911030520ned99042x13d46b142b955745@mail.gmail.com>
+Message-ID: <B9D85B79F04A4D069191F59A5E79E8C0@NELSON3>
+
+
+----- Original Message ----- 
+From: "Adagio Grazioso" <adagiograzioso at gmail.com>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, November 03, 2009 5:20 AM
+Subject: Re: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+
+
+GV,
+
+How does using pcap_next_ex() compare with pcap_loop() - performance-wise?
+
+--GV--
+There is no performance penalty, we have used pcap_next_ex at multigigabit 
+rates.
+--GV--
+
+
+Is there any difference if I capture to file i.e. using
+pcap_dump_open()/pcap_dump()
+
+--GV--
+What kind of difference? performance wise?
+
+Have a nice day
+GV
+
+
+Regards,
+Srivats
+
+On Tue, Nov 3, 2009 at 1:30 AM,  <winpcap-users-request at winpcap.org> wrote:
+> Date: Mon, 2 Nov 2009 09:19:54 -0800
+> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Subject: Re: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+> To: <winpcap-users at winpcap.org>
+> Message-ID: <935BDD80337646B28A852F7541E7B5CA at NELSON3>
+> Content-Type: text/plain; format=flowed; charset="iso-8859-1";
+> reply-type=original
+>
+> My suggestion is to use pcap_next_ex instead of pcap_loop/pcap_breakloop 
+> to
+> receive packets. It's much more straightforward to use.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Srivats P" <pstavirs at gmail.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Sunday, November 01, 2009 9:33 AM
+> Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+>
+>
+>> Hi,
+>>
+>> I want to start/stop a pkt capture based on user triggers.
+>>
+>> Towards this end, I do a pcap_open_live() at init -
+>>
+>> capHandle = pcap_open_live(port->dev->name, 65535,
+>> PCAP_OPENFLAG_PROMISCUOUS, -1, errbuf);
+>>
+>> On the start trigger, I start a thread which essentially just calls
+>> pcap_loop() -
+>>
+>> dumpHandle = pcap_dump_open(capHandle, capFile.fileName());
+>> ret = pcap_loop(capHandle, -1, pcap_dump, (uchar*) dumpHandle);
+>>
+>> On the stop trigger, I call pcap_breakloop() -
+>>
+>> pcap_breakloop(capHandle);
+>>
+>> My problem is that sometimes (not always) on the start trigger when I
+>> call pcap_loop(), it exits immediately with -2. As per the
+>> documentation this may happen when the last call to pcap_loop()
+>> returns a positive number and the breakloop flag is not reset - but in
+>> my case pcap_loop() never returns a positive number 'coz the 'cnt'
+>> passed to pcap_loop() is -1. So pcap_loop() always returns -2. But the
+>> next invocation of pcap_loop() via the 'start' trigger may exit
+>> immediately without doing any capture!
+>>
+>> Is there any other way to reset the breakloop flag? Or someway to
+>> identify that I need to call pcap_loop() once to reset the flag before
+>> calling it again for the actual start of capture?
+>>
+>> Or (most likely) maybe I'm doing something incorrectly?
+>>
+>> Regards,
+>> Srivats
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Tue Nov  3 07:35:34 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 3 Nov 2009 07:35:34 -0800
+Subject: [Winpcap-users] acquisition position
+References: <658097.76623.qm@web24602.mail.ird.yahoo.com>
+Message-ID: <4947E9768549434DABAFCA2C5420E110@NELSON3>
+
+What is the name and description of the adapter you are capturing from? Which operating system?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Michel NoSpam 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, November 03, 2009 12:59 AM
+  Subject: [Winpcap-users] acquisition position
+
+
+        Hello, 
+
+         
+        I would to know a which level Wireshark/Winpcap samples the IP packets.
+        I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+        We have a downlink and a uplink data flow.
+        Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+        I would like to know where wireshark samples the data?
+        When the data leave the ipstack or when the data leave the PC?
+        Can I configure wireshark/winpcap to sample the packet a layer 3?
+        (I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+        (stack ip -> PPP -> USB -> modem) 
+
+
+        Thanks a lot. 
+        Michel 
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091103/8095185b/attachment.htm 
+
+From michel.tempo at yahoo.fr  Tue Nov  3 07:44:31 2009
+From: michel.tempo at yahoo.fr (Michel NoSpam)
+Date: Tue, 3 Nov 2009 15:44:31 +0000 (GMT)
+Subject: [Winpcap-users] acquisition position
+In-Reply-To: <4947E9768549434DABAFCA2C5420E110@NELSON3>
+Message-ID: <292388.31600.qm@web24606.mail.ird.yahoo.com>
+
+I am using Wireshark on Windows XP professionnal SP2
+
+--- En date de?: Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mardi 3 Novembre 2009, 16h35
+
+
+
+
+
+What is the name and description of the adapter you are capturing from? Which operating system?
+?
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Tuesday, November 03, 2009 12:59 AM
+Subject: [Winpcap-users] acquisition position
+
+
+
+
+
+
+Hello, 
+
+?
+I would to know a which level Wireshark/Winpcap samples the IP packets.
+I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+We have a downlink and a uplink data flow.
+Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+I would like to know where wireshark samples the data?
+When the data leave the ipstack or when the data leave the PC?
+Can I configure wireshark/winpcap to sample the packet a layer 3?
+(I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+(stack ip -> PPP ->?USB -> modem)?
+
+
+Thanks a lot.?
+Michel
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091103/5bdfe7bd/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Nov  3 08:39:32 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 3 Nov 2009 08:39:32 -0800
+Subject: [Winpcap-users] acquisition position
+References: <292388.31600.qm@web24606.mail.ird.yahoo.com>
+Message-ID: <C5C097DC30094994961093A762A0224A@NELSON3>
+
+What's the name and description of the adapter that you are capturing from in wireshark?
+
+
+  ----- Original Message ----- 
+  From: Michel NoSpam 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, November 03, 2009 7:44 AM
+  Subject: Re: [Winpcap-users] acquisition position
+
+
+        I am using Wireshark on Windows XP professionnal SP2
+
+        --- En date de : Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit :
+
+
+          De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+          Objet: Re: [Winpcap-users] acquisition position
+          ?: winpcap-users at winpcap.org
+          Date: Mardi 3 Novembre 2009, 16h35
+
+
+          What is the name and description of the adapter you are capturing from? Which operating system?
+
+          Have a nice day
+          GV
+            ----- Original Message ----- 
+            From: Michel NoSpam 
+            To: winpcap-users at winpcap.org 
+            Sent: Tuesday, November 03, 2009 12:59 AM
+            Subject: [Winpcap-users] acquisition position
+
+
+                  Hello, 
+
+                   
+                  I would to know a which level Wireshark/Winpcap samples the IP packets.
+                  I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+                  We have a downlink and a uplink data flow.
+                  Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+                  I would like to know where wireshark samples the data?
+                  When the data leave the ipstack or when the data leave the PC?
+                  Can I configure wireshark/winpcap to sample the packet a layer 3?
+                  (I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+                  (stack ip -> PPP -> USB -> modem) 
+
+
+                  Thanks a lot. 
+                  Michel 
+
+
+
+--------------------------------------------------------------------
+
+            _______________________________________________
+            Winpcap-users mailing list
+            Winpcap-users at winpcap.org
+            https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+          -----La pi?ce jointe associ?e suit-----
+
+
+          _______________________________________________
+          Winpcap-users mailing list
+          Winpcap-users at winpcap.org
+          https://www.winpcap.org/mailman/listinfo/winpcap-users
+       
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091103/8368e6b4/attachment-0001.htm 
+
+From pstavirs at gmail.com  Tue Nov  3 15:34:08 2009
+From: pstavirs at gmail.com (Srivats P)
+Date: Wed, 4 Nov 2009 05:04:08 +0530
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+Message-ID: <239eee8d0911031534y30282853s2b79f290fe96eaef@mail.gmail.com>
+
+Yes, performance wise?
+
+On Tue, Nov 3, 2009 at 10:09 PM,  <winpcap-users-request at winpcap.org> wrote:
+> GV,
+>
+> How does using pcap_next_ex() compare with pcap_loop() - performance-wise?
+>
+> --GV--
+> There is no performance penalty, we have used pcap_next_ex at multigigabit
+> rates.
+> --GV--
+>
+>
+> Is there any difference if I capture to file i.e. using
+> pcap_dump_open()/pcap_dump()
+>
+> --GV--
+> What kind of difference? performance wise?
+>
+> Have a nice day
+> GV
+
+From gianluca.varenni at cacetech.com  Tue Nov  3 16:14:40 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 3 Nov 2009 16:14:40 -0800
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+References: <239eee8d0911031534y30282853s2b79f290fe96eaef@mail.gmail.com>
+Message-ID: <24E1C7DC3463495C91220BD7F1E2EDAB@NELSON3>
+
+There is no difference between pcap_next_ex and pcap_loop/pcap_dispatch even 
+in that case. Please consider that when dumping to disk, the bottleneck is
+
+1. the disk itself
+2. the filesystem
+3. the fact that pcap_dump_open/pcap_dump use the standard FILE I/O 
+routines.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Srivats P" <pstavirs at gmail.com>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, November 03, 2009 3:34 PM
+Subject: Re: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+
+
+> Yes, performance wise?
+>
+> On Tue, Nov 3, 2009 at 10:09 PM,  <winpcap-users-request at winpcap.org> 
+> wrote:
+>> GV,
+>>
+>> How does using pcap_next_ex() compare with pcap_loop() - 
+>> performance-wise?
+>>
+>> --GV--
+>> There is no performance penalty, we have used pcap_next_ex at 
+>> multigigabit
+>> rates.
+>> --GV--
+>>
+>>
+>> Is there any difference if I capture to file i.e. using
+>> pcap_dump_open()/pcap_dump()
+>>
+>> --GV--
+>> What kind of difference? performance wise?
+>>
+>> Have a nice day
+>> GV
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From michel.tempo at yahoo.fr  Wed Nov  4 00:25:05 2009
+From: michel.tempo at yahoo.fr (Michel NoSpam)
+Date: Wed, 4 Nov 2009 08:25:05 +0000 (GMT)
+Subject: [Winpcap-users] acquisition position
+In-Reply-To: <C5C097DC30094994961093A762A0224A@NELSON3>
+Message-ID: <901892.97105.qm@web24610.mail.ird.yahoo.com>
+
+Adapter for generic dialup and VPN capture
+
+--- En date de?: Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mardi 3 Novembre 2009, 17h39
+
+
+
+What's the name and description of the adapter that you are capturing from in wireshark?
+?
+?
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Tuesday, November 03, 2009 7:44 AM
+Subject: Re: [Winpcap-users] acquisition position
+
+
+
+
+
+
+I am using Wireshark on Windows XP professionnal SP2
+
+--- En date de?: Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mardi 3 Novembre 2009, 16h35
+
+
+
+
+
+What is the name and description of the adapter you are capturing from? Which operating system?
+?
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Tuesday, November 03, 2009 12:59 AM
+Subject: [Winpcap-users] acquisition position
+
+
+
+
+
+
+Hello, 
+
+?
+I would to know a which level Wireshark/Winpcap samples the IP packets.
+I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+We have a downlink and a uplink data flow.
+Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+I would like to know where wireshark samples the data?
+When the data leave the ipstack or when the data leave the PC?
+Can I configure wireshark/winpcap to sample the packet a layer 3?
+(I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+(stack ip -> PPP ->?USB -> modem)?
+
+
+Thanks a lot.?
+Michel
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/c0b0c145/attachment.htm 
+
+From Sujay_Gupta at infosys.com  Wed Nov  4 04:34:49 2009
+From: Sujay_Gupta at infosys.com (Sujay Gupta)
+Date: Wed, 4 Nov 2009 18:04:49 +0530
+Subject: [Winpcap-users] pcap_open_offline error
+Message-ID: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+
+Group,
+
+When I use pcap_open_offline( source, ...)
+
+With;
+char source[PCAP_BUF_SIZE] ;
+strcpy(source,"file://c:\\test.pcap<file:///c:\test.pcap>");
+or;
+strcpy(source,"file://c:/test.pcap<file:///c:\test.pcap>");
+or;
+strcpy(source,"file:// test.pcap<file:///\\%20test.pcap>"); - with test.pcap at the exe folder
+
+In all the cases it returns error, as Invalid argument.
+
+[I cannot use pcap_createsrcstr() as it fails to link, so have to do it manually]
+
+Does anyone have a clue as to what am I doing wrong?
+TIA,
+-Sujay
+
+
+
+**************** CAUTION - Disclaimer *****************
+This e-mail contains PRIVILEGED AND CONFIDENTIAL INFORMATION intended solely 
+for the use of the addressee(s). If you are not the intended recipient, please 
+notify the sender by e-mail and delete the original message. Further, you are not 
+to copy, disclose, or distribute this e-mail or its contents to any other person and 
+any such actions are unlawful. This e-mail may contain viruses. Infosys has taken 
+every reasonable precaution to minimize this risk, but is not liable for any damage 
+you may sustain as a result of any virus in this e-mail. You should carry out your 
+own virus checks before opening the e-mail or attachment. Infosys reserves the 
+right to monitor and review the content of all messages sent to or from this e-mail 
+address. Messages sent to or from this e-mail address may be stored on the 
+Infosys e-mail system.
+***INFOSYS******** End of Disclaimer ********INFOSYS***
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/7405310a/attachment.htm 
+
+From coleman.brumley at jandasoft.biz  Wed Nov  4 07:06:19 2009
+From: coleman.brumley at jandasoft.biz (Coleman Brumley)
+Date: Wed, 4 Nov 2009 10:06:19 -0500
+Subject: [Winpcap-users] Multiple NICs
+Message-ID: <004901ca5d60$5dac58a0$190509e0$@brumley@jandasoft.biz>
+
+Hello.
+
+ 
+
+I have a scenario where I have multiple NICs installed in my PC.  I have 2
+applications running, each bound to a separate NIC/IP Address and sending
+UDP traffic between the two applications.
+
+ 
+
+When attempting to capture this traffic, though, Wireshark is only capturing
+broadcasts.  Is there some issue when capturing this type of traffic on the
+same PC?  
+
+ 
+
+Best Regards,
+
+Coleman
+
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/eb7ce683/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Wed Nov  4 07:43:59 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 4 Nov 2009 07:43:59 -0800
+Subject: [Winpcap-users] Multiple NICs
+References: <004901ca5d60$5dac58a0$190509e0$@brumley@jandasoft.biz>
+Message-ID: <0DE3B79E83BC400CAF58450A9AA81F25@NELSON3>
+
+If the two applications run on the same PC, even if bound to two different IP addresses assigned to two different NICs, the traffic will not hit the wire at all. The traffic between the two applications is routed directly by the TCP/IP stack, and will not reach the NIC card.
+
+Hope this helps
+GV
+
+  ----- Original Message ----- 
+  From: Coleman Brumley 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, November 04, 2009 7:06 AM
+  Subject: [Winpcap-users] Multiple NICs
+
+
+  Hello.
+
+   
+
+  I have a scenario where I have multiple NICs installed in my PC.  I have 2 applications running, each bound to a separate NIC/IP Address and sending UDP traffic between the two applications.
+
+   
+
+  When attempting to capture this traffic, though, Wireshark is only capturing broadcasts.  Is there some issue when capturing this type of traffic on the same PC?  
+
+   
+
+  Best Regards,
+
+  Coleman
+
+   
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/df002d3e/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Nov  4 07:47:03 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 4 Nov 2009 07:47:03 -0800
+Subject: [Winpcap-users] acquisition position
+References: <901892.97105.qm@web24610.mail.ird.yahoo.com>
+Message-ID: <751711043BB54A768014B0AC13F45E57@NELSON3>
+
+The traffic is captured between the IP stack and PPP, although you will also see some PPP-specific packets related to the PPP negotiation).
+
+Hope this helps
+GV
+  ----- Original Message ----- 
+  From: Michel NoSpam 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, November 04, 2009 12:25 AM
+  Subject: Re: [Winpcap-users] acquisition position
+
+
+        Adapter for generic dialup and VPN capture
+
+        --- En date de : Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit :
+
+
+          De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+          Objet: Re: [Winpcap-users] acquisition position
+          ?: winpcap-users at winpcap.org
+          Date: Mardi 3 Novembre 2009, 17h39
+
+
+          What's the name and description of the adapter that you are capturing from in wireshark?
+
+
+            ----- Original Message ----- 
+            From: Michel NoSpam 
+            To: winpcap-users at winpcap.org 
+            Sent: Tuesday, November 03, 2009 7:44 AM
+            Subject: Re: [Winpcap-users] acquisition position
+
+
+                  I am using Wireshark on Windows XP professionnal SP2
+
+                  --- En date de : Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit :
+
+
+                    De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+                    Objet: Re: [Winpcap-users] acquisition position
+                    ?: winpcap-users at winpcap.org
+                    Date: Mardi 3 Novembre 2009, 16h35
+
+
+                    What is the name and description of the adapter you are capturing from? Which operating system?
+
+                    Have a nice day
+                    GV
+                      ----- Original Message ----- 
+                      From: Michel NoSpam 
+                      To: winpcap-users at winpcap.org 
+                      Sent: Tuesday, November 03, 2009 12:59 AM
+                      Subject: [Winpcap-users] acquisition position
+
+
+                            Hello, 
+
+                             
+                            I would to know a which level Wireshark/Winpcap samples the IP packets.
+                            I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+                            We have a downlink and a uplink data flow.
+                            Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+                            I would like to know where wireshark samples the data?
+                            When the data leave the ipstack or when the data leave the PC?
+                            Can I configure wireshark/winpcap to sample the packet a layer 3?
+                            (I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+                            (stack ip -> PPP -> USB -> modem) 
+
+
+                            Thanks a lot. 
+                            Michel 
+
+
+
+----------------------------------------------------------
+
+                      _______________________________________________
+                      Winpcap-users mailing list
+                      Winpcap-users at winpcap.org
+                      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+                    -----La pi?ce jointe associ?e suit-----
+
+
+                    _______________________________________________
+                    Winpcap-users mailing list
+                    Winpcap-users at winpcap.org
+                    https://www.winpcap.org/mailman/listinfo/winpcap-users
+                 
+
+
+
+--------------------------------------------------------------------
+
+            _______________________________________________
+            Winpcap-users mailing list
+            Winpcap-users at winpcap.org
+            https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+          -----La pi?ce jointe associ?e suit-----
+
+
+          _______________________________________________
+          Winpcap-users mailing list
+          Winpcap-users at winpcap.org
+          https://www.winpcap.org/mailman/listinfo/winpcap-users
+       
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/511ed925/attachment.htm 
+
+From coleman.brumley at jandasoft.biz  Wed Nov  4 07:47:12 2009
+From: coleman.brumley at jandasoft.biz (Coleman Brumley)
+Date: Wed, 4 Nov 2009 10:47:12 -0500
+Subject: [Winpcap-users] Multiple NICs
+In-Reply-To: <0DE3B79E83BC400CAF58450A9AA81F25@NELSON3>
+References: <004901ca5d60$5dac58a0$190509e0$@brumley@jandasoft.biz>
+	<0DE3B79E83BC400CAF58450A9AA81F25@NELSON3>
+Message-ID: <000c01ca5d66$1401a560$3c04f020$@brumley@jandasoft.biz>
+
+Even if Wireshark is running on the same PC with the two applications, it
+won't see the traffic then?
+
+ 
+
+Is the traffic not ever reaching the NDIS level on the PC?
+
+ 
+
+From: Gianluca Varenni [mailto:gianluca.varenni at cacetech.com] 
+Sent: Wednesday, November 04, 2009 10:44 AM
+To: coleman.brumley at jandasoft.biz; winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Multiple NICs
+
+ 
+
+If the two applications run on the same PC, even if bound to two different
+IP addresses assigned to two different NICs, the traffic will not hit the
+wire at all. The traffic between the two applications is routed directly by
+the TCP/IP stack, and will not reach the NIC card.
+
+ 
+
+Hope this helps
+
+GV
+
+ 
+
+----- Original Message ----- 
+
+From: Coleman Brumley <mailto:coleman.brumley at jandasoft.biz>  
+
+To: winpcap-users at winpcap.org 
+
+Sent: Wednesday, November 04, 2009 7:06 AM
+
+Subject: [Winpcap-users] Multiple NICs
+
+ 
+
+Hello.
+
+ 
+
+I have a scenario where I have multiple NICs installed in my PC.  I have 2
+applications running, each bound to a separate NIC/IP Address and sending
+UDP traffic between the two applications.
+
+ 
+
+When attempting to capture this traffic, though, Wireshark is only capturing
+broadcasts.  Is there some issue when capturing this type of traffic on the
+same PC?  
+
+ 
+
+Best Regards,
+
+Coleman
+
+ 
+
+ 
+
+
+  _____  
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/d13b8814/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Wed Nov  4 07:47:38 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 4 Nov 2009 07:47:38 -0800
+Subject: [Winpcap-users] pcap_open_offline error
+References: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+Message-ID: <B15D4FA1250F488F91A4DF154FD5BD6F@NELSON3>
+
+Which version of WinPcap?
+
+Also, what is the link error that you are getting?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Sujay Gupta 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, November 04, 2009 4:34 AM
+  Subject: [Winpcap-users] pcap_open_offline error
+
+
+  Group,
+
+   
+
+  When I use pcap_open_offline( source, .)
+
+   
+
+  With;
+
+  char source[PCAP_BUF_SIZE] ;
+
+  strcpy(source,"file://c:\\test.pcap");
+
+  or;
+
+  strcpy(source,"file://c:/test.pcap");
+
+  or;
+
+  strcpy(source,"file:// test.pcap"); - with test.pcap at the exe folder
+
+   
+
+  In all the cases it returns error, as Invalid argument.
+
+   
+
+  [I cannot use pcap_createsrcstr() as it fails to link, so have to do it manually]
+
+   
+
+  Does anyone have a clue as to what am I doing wrong?
+
+  TIA,
+
+  -Sujay
+
+   
+
+   
+
+**************** CAUTION - Disclaimer *****************
+This e-mail contains PRIVILEGED AND CONFIDENTIAL INFORMATION intended solely 
+for the use of the addressee(s). If you are not the intended recipient, please 
+notify the sender by e-mail and delete the original message. Further, you are not 
+to copy, disclose, or distribute this e-mail or its contents to any other person and 
+any such actions are unlawful. This e-mail may contain viruses. Infosys has taken 
+every reasonable precaution to minimize this risk, but is not liable for any damage 
+you may sustain as a result of any virus in this e-mail. You should carry out your 
+own virus checks before opening the e-mail or attachment. Infosys reserves the 
+right to monitor and review the content of all messages sent to or from this e-mail 
+address. Messages sent to or from this e-mail address may be stored on the 
+Infosys e-mail system.
+***INFOSYS******** End of Disclaimer ********INFOSYS*** 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/7450d163/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Nov  4 07:54:48 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 4 Nov 2009 07:54:48 -0800
+Subject: [Winpcap-users] Multiple NICs
+References: <004901ca5d60$5dac58a0$190509e0$@brumley@jandasoft.biz>
+	<0DE3B79E83BC400CAF58450A9AA81F25@NELSON3>
+	<000c01ca5d66$1401a560$3c04f020$@brumley@jandasoft.biz>
+Message-ID: <C6F5CCB0B3CF4EBEB00B7B6F400FA89C@NELSON3>
+
+
+  ----- Original Message ----- 
+  From: Coleman Brumley 
+  To: 'Gianluca Varenni' ; winpcap-users at winpcap.org 
+  Sent: Wednesday, November 04, 2009 7:47 AM
+  Subject: RE: [Winpcap-users] Multiple NICs
+
+
+  Even if Wireshark is running on the same PC with the two applications, it won't see the traffic then?
+
+
+
+That doesn't matter. 
+
+   
+
+  Is the traffic not ever reaching the NDIS level on the PC?
+
+
+
+Yes, the traffic is completely managed by the TCP/IP stack driver, which sits at the top of the NDIS stack.
+
+
+
+GV
+
+   
+
+  From: Gianluca Varenni [mailto:gianluca.varenni at cacetech.com] 
+  Sent: Wednesday, November 04, 2009 10:44 AM
+  To: coleman.brumley at jandasoft.biz; winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] Multiple NICs
+
+   
+
+  If the two applications run on the same PC, even if bound to two different IP addresses assigned to two different NICs, the traffic will not hit the wire at all. The traffic between the two applications is routed directly by the TCP/IP stack, and will not reach the NIC card.
+
+   
+
+  Hope this helps
+
+  GV
+
+   
+
+    ----- Original Message ----- 
+
+    From: Coleman Brumley 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Wednesday, November 04, 2009 7:06 AM
+
+    Subject: [Winpcap-users] Multiple NICs
+
+     
+
+    Hello.
+
+     
+
+    I have a scenario where I have multiple NICs installed in my PC.  I have 2 applications running, each bound to a separate NIC/IP Address and sending UDP traffic between the two applications.
+
+     
+
+    When attempting to capture this traffic, though, Wireshark is only capturing broadcasts.  Is there some issue when capturing this type of traffic on the same PC?  
+
+     
+
+    Best Regards,
+
+    Coleman
+
+     
+
+     
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/db016325/attachment.htm 
+
+From epriggin at us.ibm.com  Wed Nov  4 11:01:34 2009
+From: epriggin at us.ibm.com (Betsy Riggins)
+Date: Wed, 4 Nov 2009 12:01:34 -0700
+Subject: [Winpcap-users] Betsy Riggins is out of the office.
+Message-ID: <OFDA169F52.0BC30FD4-ON87257664.006883D7-87257664.006883D7@us.ibm.com>
+
+
+I will be out of the office starting  11/02/2009 and will not return until
+11/16/2009.
+
+I will respond to your message when I return.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091104/2b005a30/attachment-0001.htm 
+
+From guy at alum.mit.edu  Wed Nov  4 11:26:02 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 4 Nov 2009 11:26:02 -0800
+Subject: [Winpcap-users] pcap_open_offline error
+In-Reply-To: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+References: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+Message-ID: <41ACDB8C-CBC9-4DA0-909E-150E6B4D532D@alum.mit.edu>
+
+
+On Nov 4, 2009, at 4:34 AM, Sujay Gupta wrote:
+
+> In all the cases it returns error, as Invalid argument.
+
+pcap_open_offline() doesn't support URLs, only paths.  Try
+
+	strcpy(source, "c:\\test.pcap");
+
+or use pcap_open(), which supports URLs.
+
+From michel.tempo at yahoo.fr  Thu Nov  5 03:23:49 2009
+From: michel.tempo at yahoo.fr (Michel NoSpam)
+Date: Thu, 5 Nov 2009 11:23:49 +0000 (GMT)
+Subject: [Winpcap-users] acquisition position
+In-Reply-To: <751711043BB54A768014B0AC13F45E57@NELSON3>
+Message-ID: <234985.70672.qm@web24611.mail.ird.yahoo.com>
+
+Thanks a lot for this information, it confirms that we just realyzed: no PPP trace seen so sample point is just above .
+?
+I guess that there is some flow control between TCP/IP and PPP layers (We saw different behaviour with same windows?stack but different modem)
+Is it possible to?capture such flow control with winpcap?
+
+
+--- En date de?: Mer 4.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mercredi 4 Novembre 2009, 16h47
+
+
+
+The traffic is captured between the IP stack and PPP, although you will also see some PPP-specific packets related to the PPP negotiation).
+?
+Hope this helps
+GV
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Wednesday, November 04, 2009 12:25 AM
+Subject: Re: [Winpcap-users] acquisition position
+
+
+
+
+
+Adapter for generic dialup and VPN capture
+
+--- En date de?: Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mardi 3 Novembre 2009, 17h39
+
+
+
+What's the name and description of the adapter that you are capturing from in wireshark?
+?
+?
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Tuesday, November 03, 2009 7:44 AM
+Subject: Re: [Winpcap-users] acquisition position
+
+
+
+
+
+
+I am using Wireshark on Windows XP professionnal SP2
+
+--- En date de?: Mar 3.11.09, Gianluca Varenni <gianluca.varenni at cacetech.com> a ?crit?:
+
+
+De: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Objet: Re: [Winpcap-users] acquisition position
+?: winpcap-users at winpcap.org
+Date: Mardi 3 Novembre 2009, 16h35
+
+
+
+
+
+What is the name and description of the adapter you are capturing from? Which operating system?
+?
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: Michel NoSpam 
+To: winpcap-users at winpcap.org 
+Sent: Tuesday, November 03, 2009 12:59 AM
+Subject: [Winpcap-users] acquisition position
+
+
+
+
+
+
+Hello, 
+
+?
+I would to know a which level Wireshark/Winpcap samples the IP packets.
+I use a mobile phone as a modem (DUN). A flow control permits to adjust the data flow from the PC to the modem.
+
+We have a downlink and a uplink data flow.
+Because of this flow control, we can see that the downlink TCP data are not acknowledge immediately.
+
+I would like to know where wireshark samples the data?
+When the data leave the ipstack or when the data leave the PC?
+Can I configure wireshark/winpcap to sample the packet a layer 3?
+(I am affraid it could have some important delay between layer3 -> layer 2 -> layer 1)
+
+(stack ip -> PPP ->?USB -> modem)?
+
+
+Thanks a lot.?
+Michel
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----La pi?ce jointe associ?e suit-----
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091105/6a42397b/attachment.htm 
+
+From Sujay_Gupta at infosys.com  Thu Nov  5 20:20:43 2009
+From: Sujay_Gupta at infosys.com (Sujay Gupta)
+Date: Fri, 6 Nov 2009 09:50:43 +0530
+Subject: [Winpcap-users] pcap_open_offline error
+In-Reply-To: <41ACDB8C-CBC9-4DA0-909E-150E6B4D532D@alum.mit.edu>
+References: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+	<41ACDB8C-CBC9-4DA0-909E-150E6B4D532D@alum.mit.edu>
+Message-ID: <D83DA0FBF870784BAFF69D2B3643A80481ACD1FD@BLRKECMBX10.ad.infosys.com>
+
+Great this works fine.
+BR,
+-Sujay
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Thursday, November 05, 2009 12:56 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_open_offline error
+
+
+On Nov 4, 2009, at 4:34 AM, Sujay Gupta wrote:
+
+> In all the cases it returns error, as Invalid argument.
+
+pcap_open_offline() doesn't support URLs, only paths.  Try
+
+	strcpy(source, "c:\\test.pcap");
+
+or use pcap_open(), which supports URLs.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From Sujay_Gupta at infosys.com  Thu Nov  5 20:24:13 2009
+From: Sujay_Gupta at infosys.com (Sujay Gupta)
+Date: Fri, 6 Nov 2009 09:54:13 +0530
+Subject: [Winpcap-users] pcap_open_offline error
+In-Reply-To: <B15D4FA1250F488F91A4DF154FD5BD6F@NELSON3>
+References: <D83DA0FBF870784BAFF69D2B3643A80481ACCE6B@BLRKECMBX10.ad.infosys.com>
+	<B15D4FA1250F488F91A4DF154FD5BD6F@NELSON3>
+Message-ID: <D83DA0FBF870784BAFF69D2B3643A80481ACD204@BLRKECMBX10.ad.infosys.com>
+
+The version is 4.1.1
+I get error LNK2001: unresolved external symbol "int __cdecl pcap_createsrcstr(ch...)
+The .lib inclusion seems to be fine, other functions like pcap_open_offline resolves.
+MSVC 6.0
+BR,
+-Sujay
+
+
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, November 04, 2009 9:18 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_open_offline error
+
+Which version of WinPcap?
+
+Also, what is the link error that you are getting?
+
+Have a nice day
+GV
+----- Original Message -----
+From: Sujay Gupta<mailto:Sujay_Gupta at infosys.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Wednesday, November 04, 2009 4:34 AM
+Subject: [Winpcap-users] pcap_open_offline error
+
+Group,
+
+When I use pcap_open_offline( source, ...)
+
+With;
+char source[PCAP_BUF_SIZE] ;
+strcpy(source,"file://c:\\test.pcap<file:///c:\test.pcap>");
+or;
+strcpy(source,"file://c:/test.pcap<file:///c:\test.pcap>");
+or;
+strcpy(source,"file:// test.pcap<file:///\\%20test.pcap>"); - with test.pcap at the exe folder
+
+In all the cases it returns error, as Invalid argument.
+
+[I cannot use pcap_createsrcstr() as it fails to link, so have to do it manually]
+
+Does anyone have a clue as to what am I doing wrong?
+TIA,
+-Sujay
+
+
+
+**************** CAUTION - Disclaimer *****************
+
+This e-mail contains PRIVILEGED AND CONFIDENTIAL INFORMATION intended solely
+
+for the use of the addressee(s). If you are not the intended recipient, please
+
+notify the sender by e-mail and delete the original message. Further, you are not
+
+to copy, disclose, or distribute this e-mail or its contents to any other person and
+
+any such actions are unlawful. This e-mail may contain viruses. Infosys has taken
+
+every reasonable precaution to minimize this risk, but is not liable for any damage
+
+you may sustain as a result of any virus in this e-mail. You should carry out your
+
+own virus checks before opening the e-mail or attachment. Infosys reserves the
+
+right to monitor and review the content of all messages sent to or from this e-mail
+
+address. Messages sent to or from this e-mail address may be stored on the
+
+Infosys e-mail system.
+
+***INFOSYS******** End of Disclaimer ********INFOSYS***
+
+
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091106/e5caebcc/attachment.htm 
+
+From voytechs at yahoo.com  Sat Nov  7 17:23:22 2009
+From: voytechs at yahoo.com (Mark Bednarczyk)
+Date: Sat, 7 Nov 2009 20:23:22 -0500
+Subject: [Winpcap-users] pcap_open_offline and unicode charsets
+Message-ID: <652756.84489.qm@smtp102.prem.mail.ac4.yahoo.com>
+
+What support is there, for unicode character based file names in WinPcap to
+functions such as pcap_open_offline?
+ 
+ I have users that are trying to open a file with some chineese characters
+in its filename. As far as I understand it, fopen under unix (especially
+under linux) should handle unicode 8-bit with no problems. Linux also
+handles wider widths but only in a non-intentional way where wider width
+chars are handled as 8-bit entities (ie. 0x1065 is handled as 2 separate
+8-bit chars: 0x65 and 0x10 where order is dependent on processor
+endianness.)  Under MSFC is different and you have to use MS specific wfopen
+and wopen calls which take unicode (or wide chars). 
+ 
+Does WinPcap provide any support for unicode and call the appropriate "open"
+function?
+ 
+My library gets its filename from a java string and it currently converts it
+to plain UTF-8 charset and that works fine. But in reality I'd like to
+support all unicode widths 8, 16 and even 32 bit. I'm not sure how those
+wider unicode chars would be handled. 
+ 
+Link to discussion on this topic in our forums: 
+http://jnetpcap.com/node/456
+ 
+Cheers,
+mark....
+http://jnetpcap.com
+ 
+"It is impossible to grasp the meaning of the idea of sound money if one
+does not realize that it was devised as an instrument for the protection of
+civil liberties against despotic inroads on the part of governments.
+Ideologically it belongs in the same class with political constitutions and
+bills of rights."  Ludwig von Mises
+ 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091107/ad9ba5b6/attachment.htm 
+
+From guy at alum.mit.edu  Sun Nov  8 11:07:06 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 8 Nov 2009 11:07:06 -0800
+Subject: [Winpcap-users] pcap_open_offline and unicode charsets
+In-Reply-To: <652756.84489.qm@smtp102.prem.mail.ac4.yahoo.com>
+References: <652756.84489.qm@smtp102.prem.mail.ac4.yahoo.com>
+Message-ID: <22594B17-F433-46AE-8094-98CDF4409BB9@alum.mit.edu>
+
+
+On Nov 7, 2009, at 5:23 PM, Mark Bednarczyk wrote:
+
+> What support is there, for unicode character based file names in  
+> WinPcap to functions such as pcap_open_offline?
+>
+>  I have users that are trying to open a file with some chineese  
+> characters in its filename. As far as I understand it, fopen under  
+> unix (especially under linux) should handle unicode 8-bit with no  
+> problems.
+
+I presume by "unicode 8-bit" you mean UTF-8-encoded Unicode.
+
+fopen() on UN*Xes passes the pathname on to open(); that means that it  
+should handle any sequence of octets as long as the octet value 0x2f  
+is used *only* as a pathname component separator and the octet value  
+0x00 is used *only* as a pathname string terminator.
+
+Most local file systems will not attempt to interpret that string,  
+except to treate 0x2f (/) as a component separator and 0x00 ('\0') as  
+a pathname string terminator.  Whether a particular file name is  
+encoded as UTF-8, or ISO 8859/1, ... is another matter; I have the  
+impression that various UN*Xes are tending towards UTF-8 as the most  
+common encoding, but there are probably still systems using other  
+encodings.
+
+> Linux also handles wider widths but only in a non-intentional way  
+> where wider width chars are handled as 8-bit entities (ie. 0x1065 is  
+> handled as 2 separate 8-bit chars: 0x65 and 0x10 where order is  
+> dependent on processor endianness.)
+
+I would hope it does no such thing, especially with, for example, the  
+wide character 0x2f65 (?) - if you hand any UN*X API that takes  
+pathnames an octet sequenc containing the octet 0x2f followed by the  
+octet 0x65, I would hope that it would be interpreted as containing "/ 
+e", and, similarly, if you had it a string containing the octet 0x65  
+followed by the octet 0x2f, I would hope that it would be interpreted  
+as containing "e/".
+
+> Under MSFC is different and you have to use MS specific wfopen and  
+> wopen calls which take unicode (or wide chars).
+>
+> Does WinPcap provide any support for unicode and call the  
+> appropriate "open" function?
+
+No, it just uses fopen(), just as libpcap does on UN*X.
+
+In theory, it could convert from UTF-8 to UTF-16 and call _wfopen(),  
+but that could conceivably break existing applications that either  
+explicitly or implicitly expect the path argument to  
+pcap_open_offline() to work the same as the path argument to fopen().
+
+My inclination would be to, in WinPcap, provide pcap_wopen_offline(),  
+or something such as that, taking a UTF-16 pathname as an argument.
+
+> My library gets its filename from a java string and it currently  
+> converts it to plain UTF-8 charset and that works fine.
+
+On UN*X, it should perhaps be converted to whatever the locale's  
+filename character set is.
+
+I'm not sure how that would be determined, however.  I might be  
+tempted to assume that, if the environment variable LC_CTYPE is set  
+that specifies the encoding, otherwise if LANG is set that specifies  
+the encoding, otherwise it might be the C locale (which, I think,  
+unfortunately says the encoding is ASCII).  However, GLib (not glibc,  
+GLib) has its own additional environment variables:
+
+	http://library.gnome.org/devel/glib/stable/glib-running.html
+
+and I'm not sure why that's the case.
+
+> But in reality I'd like to support all unicode widths 8, 16 and even  
+> 32 bit. I'm not sure how those wider unicode chars would be handled.
+
+How are they handled elsewhere in Java?  The File class seems to work  
+with Strings, and the String class, at least as I understand the  
+documentation, uses UTF-16 (presumably that's what you mean by  
+"unicode [width] ... 16 ... bit").
+
+From Noam.Cohen at harmonicinc.com  Sun Nov  8 12:42:01 2009
+From: Noam.Cohen at harmonicinc.com (Noam Cohen)
+Date: Sun, 8 Nov 2009 12:42:01 -0800
+Subject: [Winpcap-users] open question: exact timing with
+	pcap_sendqueue_transmit
+Message-ID: <6709A690910C7A47B77DD95744B919A50BE7BA1E93@EXCH-CMS.hlit.local>
+
+Hi
+Somehow my question was left unanswered. Can anyone from the developers relate to it ?(and to the PS below)
+Thanks
+Noam Cohen
+
+-----Original Message-----
+From: Noam Cohen 
+Sent: Sunday, November 01, 2009 9:24 AM
+To: 'winpcap-users at winpcap.org'
+Subject: RE: Winpcap-users Digest, Vol 55, Issue 22
+
+Adding a (special) packet to the first call of pcap_sendqueue_transmit() in order to 'link' the time with the second call is problematic
+since not always the caller can know the required transmission time of the second call during the first call.
+
+Why not adding a flag that will say "use same time base since first call": pcap_sendqueue_transmit(... , bool usePreviousTimeBase = false),
+ or even better: add a new function pcap_set_sendqueue_time_base(timeval* origin). If this function is called, all transmissions will use this time base.
+
+PS: how do people transmit long files? Use your own busy loop? 
+
+Noam
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Fri, 30 Oct 2009 07:22:59 +0530
+From: Adagio Grazioso <adagiograzioso at gmail.com>
+Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+To: winpcap-users at winpcap.org
+Message-ID:
+	<239eee8d0910291852o1a49fa00ue4c2b5e994f76939 at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+
+GV,
+To work around this, can we have a 'feature' which allows adding pkts to a
+send queue with a caplen/len of 0? If this is supported, we can add a pkt
+with a len of 0 to the end of the first sendqueue with the appropriate
+timestamp.
+Adagio
+On Fri, Oct 30, 2009 at 12:30 AM,  <winpcap-users-request at winpcap.org>
+wrote:
+
+> Date: Wed, 28 Oct 2009 16:06:33 -0700
+> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+> To: <winpcap-users at winpcap.org>
+> Message-ID: <51CCC9A0A65248C88F022BB28D90AFA3 at NELSON3>
+> Content-Type: text/plain; format=flowed; charset="iso-8859-1";
+>        reply-type=original
+>
+> The usage is correct, indeed. However, pcap_sendqueue_transmit respects
+the
+> timestamps within the queue, but not between two different calls to the
+same
+> function.
+>
+> Suppose that the last packet in the queue has a timestamp of 10s, and the
+> first packet of the next queue has a timestamp of 11s. When
+> pcap_sendqueue_transmit transmits the second queue, it will not respect
+the
+> timestamp of the first packet(11s), it will send it immediately.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Noam Cohen" <Noam.Cohen at harmonicinc.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Tuesday, October 27, 2009 4:09 AM
+> Subject: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+>
+>
+>> GV,
+>> I have a PCAP file of 400MB which has to be played in endless loop. I
+read
+>> a packet and send it using the Transmit() described in the pseudo code.
+>> In the wireshark tutorial, "sendcap", the whole file is added into the
+>> transmit queue and then transmitted. This does not work with large files
+>> (or when a loop play is needed).
+>> In the Transmit(), I fill the queue with packets and when near fullness,
+>> call pcap_sendqueue_transmit(). I would expect it to *clear* the queue
+but
+>> it does not happen. The only way I see to reuse the queue is to destroy
+>> and then allocate it again. Is this the way it is meant to be ?!
+>>
+>> Are the packets which are added to the queue actually copied? I assume so
+>> since there is no other mechanism to keep the memory valid.
+>>
+>> Thanks
+>> Noam
+>> _______________________________________________
+
+
+From voytechs at yahoo.com  Sun Nov  8 12:55:01 2009
+From: voytechs at yahoo.com (Mark Bednarczyk)
+Date: Sun, 8 Nov 2009 15:55:01 -0500
+Subject: [Winpcap-users] pcap_open_offline and unicode charsets
+In-Reply-To: <22594B17-F433-46AE-8094-98CDF4409BB9@alum.mit.edu>
+Message-ID: <647957.3633.qm@smtp101.prem.mail.ac4.yahoo.com>
+
+
+
+> -----Original Message-----
+> From: Guy Harris [mailto:guy at alum.mit.edu]
+> Sent: Sunday, November 08, 2009 2:07 PM
+> To: voytechs at yahoo.com; winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_open_offline and unicode charsets
+>
+>
+> On Nov 7, 2009, at 5:23 PM, Mark Bednarczyk wrote:
+>
+> > What support is there, for unicode character based file names in
+> > WinPcap to functions such as pcap_open_offline?
+> >
+> >  I have users that are trying to open a file with some chineese
+> > characters in its filename. As far as I understand it, fopen under
+> > unix (especially under linux) should handle unicode 8-bit with no
+> > problems.
+>
+> I presume by "unicode 8-bit" you mean UTF-8-encoded Unicode.
+>
+
+Yes, exactly.
+
+> fopen() on UN*Xes passes the pathname on to open(); that
+> means that it should handle any sequence of octets as long as
+> the octet value 0x2f is used *only* as a pathname component
+> separator and the octet value 0x00 is used *only* as a
+> pathname string terminator.
+>
+> Most local file systems will not attempt to interpret that
+> string, except to treate 0x2f (/) as a component separator
+> and 0x00 ('\0') as a pathname string terminator.  Whether a
+> particular file name is encoded as UTF-8, or ISO 8859/1, ...
+> is another matter; I have the impression that various UN*Xes
+> are tending towards UTF-8 as the most common encoding, but
+> there are probably still systems using other encodings.
+
+Ok, that makes sense.
+
+>
+> > Linux also handles wider widths but only in a non-intentional way
+> > where wider width chars are handled as 8-bit entities (ie.
+> 0x1065 is
+> > handled as 2 separate 8-bit chars: 0x65 and 0x10 where order is
+> > dependent on processor endianness.)
+>
+> I would hope it does no such thing, especially with, for
+> example, the wide character 0x2f65 (?) - if you hand any UN*X
+> API that takes pathnames an octet sequenc containing the
+> octet 0x2f followed by the octet 0x65, I would hope that it
+> would be interpreted as containing "/ e", and, similarly, if
+> you had it a string containing the octet 0x65 followed by the
+> octet 0x2f, I would hope that it would be interpreted as
+> containing "e/".
+
+Right, that a good point. From some google searches, that is how people were 
+explaining how fopen handled UTF-16 strings, but you are right, that would not 
+work in practice.
+
+>
+> > Under MSFC is different and you have to use MS specific wfopen and
+> > wopen calls which take unicode (or wide chars).
+> >
+> > Does WinPcap provide any support for unicode and call the
+> appropriate
+> > "open" function?
+>
+> No, it just uses fopen(), just as libpcap does on UN*X.
+>
+
+Did not know that. I thought they provided a separate call for UTF-16 (or wide 
+strings as they call it.)
+
+> In theory, it could convert from UTF-8 to UTF-16 and call
+> _wfopen(), but that could conceivably break existing
+> applications that either explicitly or implicitly expect the
+> path argument to
+> pcap_open_offline() to work the same as the path argument to fopen().
+>
+> My inclination would be to, in WinPcap, provide
+> pcap_wopen_offline(), or something such as that, taking a
+> UTF-16 pathname as an argument.
+
+That would work for me and my users very well.
+
+>
+> > My library gets its filename from a java string and it currently
+> > converts it to plain UTF-8 charset and that works fine.
+>
+> On UN*X, it should perhaps be converted to whatever the
+> locale's filename character set is.
+
+But I don't actually call on any fopen calls directly. I rely on libpcap to 
+work with the filesystem. Therefore I would like to go by the specs the 
+libpcap provides for the pcap_open_offline call. It would be nice to somehow 
+handle and provide a definitive specification when passing in a string.
+
+>
+> I'm not sure how that would be determined, however.  I might
+> be tempted to assume that, if the environment variable
+> LC_CTYPE is set that specifies the encoding, otherwise if
+> LANG is set that specifies the encoding, otherwise it might
+> be the C locale (which, I think, unfortunately says the
+> encoding is ASCII).  However, GLib (not glibc,
+> GLib) has its own additional environment variables:
+>
+> 	http://library.gnome.org/devel/glib/stable/glib-running.html
+>
+> and I'm not sure why that's the case.
+>
+> > But in reality I'd like to support all unicode widths 8, 16 and even
+> > 32 bit. I'm not sure how those wider unicode chars would be handled.
+>
+> How are they handled elsewhere in Java?  The File class seems
+> to work with Strings, and the String class, at least as I
+> understand the documentation, uses UTF-16 (presumably that's
+> what you mean by "unicode [width] ... 16 ... bit").=
+
+Java has extensive unicode support for even the extended unicode widths where 
+they combine 2 UTF-16 chars to describe a single character. This of course 
+stems from the fact that some languages have more then 65K worth of 
+characters. You can easily define "charsets" to build strings. I'm trying to 
+balance between java's unicode support with what libpcap/winpcap provides. 
+Which it looks like will be OS and even filesystem dependent.
+
+Here is how java represents unicode characters:
+
+The char data type (and therefore the value that a Character object 
+encapsulates) are based on the original Unicode specification, which defined 
+characters as fixed-width 16-bit entities. The Unicode standard has since been 
+changed to allow for characters whose representation requires more than 16 
+bits. The range of legal code points is now U+0000 to U+10FFFF, known as 
+Unicode scalar value. (Refer to the definition of the U+n notation in the 
+Unicode standard.)
+
+The set of characters from U+0000 to U+FFFF is sometimes referred to as the 
+Basic Multilingual Plane (BMP). Characters whose code points are greater than 
+U+FFFF are called supplementary characters. The Java 2 platform uses the 
+UTF-16 representation in char arrays and in the String and StringBuffer 
+classes. In this representation, supplementary characters are represented as a 
+pair of char values, the first from the high-surrogates range, 
+(\uD800-\uDBFF), the second from the low-surrogates range (\uDC00-\uDFFF).
+
+A char value, therefore, represents Basic Multilingual Plane (BMP) code 
+points, including the surrogate code points, or code units of the UTF-16 
+encoding. An int value represents all Unicode code points, including 
+supplementary code points. The lower (least significant) 21 bits of int are 
+used to represent Unicode code points and the upper (most significant) 11 bits 
+must be zero. Unless otherwise specified, the behavior with respect to 
+supplementary characters and surrogate char values is as follows:
+
+The methods that only accept a char value cannot support supplementary 
+characters. They treat char values from the surrogate ranges as undefined 
+characters. For example, Character.isLetter('\uD840') returns false, even 
+though this specific value if followed by any low-surrogate value in a string 
+would represent a letter.
+The methods that accept an int value support all Unicode characters, including 
+supplementary characters. For example, Character.isLetter(0x2F81A) returns 
+true because the code point value represents a letter (a CJK ideograph).
+In the J2SE API documentation, Unicode code point is used for character values 
+in the range between U+0000 and U+10FFFF, and Unicode code unit is used for 
+16-bit char values that are code units of the UTF-16 encoding. For more 
+information on Unicode terminology, refer to the Unicode Glossary.
+
+Source: http://java.sun.com/j2se/1.5.0/docs/api/java/lang/Character.html
+
+
+So in summary, I think the answer is that UTF-8 is supported on all/most 
+platforms and filesystem types right now. The UTF-16 which is what my user is 
+using for some chineese characters in filename will not work with libpcap's 
+pcap_open_offline(). The platform he is on is ubuntu which is a debian 
+derivative. I'm not sure what application created the file in the first place. 
+May be we can discern if fopen was used to created the file using UTF-16 
+encoding or some other system call.
+
+Cheers,
+mark..
+http://jnetpcap.com
+
+
+
+From guy at alum.mit.edu  Sun Nov  8 14:28:28 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 8 Nov 2009 14:28:28 -0800
+Subject: [Winpcap-users] pcap_open_offline and unicode charsets
+In-Reply-To: <647957.3633.qm@smtp101.prem.mail.ac4.yahoo.com>
+References: <647957.3633.qm@smtp101.prem.mail.ac4.yahoo.com>
+Message-ID: <AD1FF041-D632-42DB-93B4-A65AD6C5A1A6@alum.mit.edu>
+
+
+On Nov 8, 2009, at 12:55 PM, Mark Bednarczyk wrote:
+
+>>> My library gets its filename from a java string and it currently
+>>> converts it to plain UTF-8 charset and that works fine.
+>>
+>> On UN*X, it should perhaps be converted to whatever the
+>> locale's filename character set is.
+>
+> But I don't actually call on any fopen calls directly. I rely on  
+> libpcap to
+> work with the filesystem. Therefore I would like to go by the specs  
+> the
+> libpcap provides for the pcap_open_offline call. It would be nice to  
+> somehow
+> handle and provide a definitive specification when passing in a  
+> string.
+
+The definitive specification is "it calls fopen(), so it does the same  
+thing as fopen()".
+
+*If* a file name happens to be encoded, in the file system, using  
+UTF-8, you would hand that UTF-8 string to fopen() to open it, so you  
+would do the same with pcap_open_offline().  If, instead, it happens  
+to be encoded using ISO 8859/1, or 8859/2, or 8859/15, or..., or  
+KOI-8, or Shift-JIS, or EUJIS, or..., you'd hand a string in *that*  
+encoding.  (Sorry, but UN*X internationalization antedated Unicode, so  
+they had to do *something*, and ended up doing a variety of different  
+things in different locales.  Oh, and don't get me started about  
+Unicode normalization forms....)
+
+>
+>>
+>> I'm not sure how that would be determined, however.  I might
+>> be tempted to assume that, if the environment variable
+>> LC_CTYPE is set that specifies the encoding, otherwise if
+>> LANG is set that specifies the encoding, otherwise it might
+>> be the C locale (which, I think, unfortunately says the
+>> encoding is ASCII).  However, GLib (not glibc,
+>> GLib) has its own additional environment variables:
+>>
+>> 	http://library.gnome.org/devel/glib/stable/glib-running.html
+>>
+>> and I'm not sure why that's the case.
+>>
+>>> But in reality I'd like to support all unicode widths 8, 16 and even
+>>> 32 bit. I'm not sure how those wider unicode chars would be handled.
+>>
+>> How are they handled elsewhere in Java?  The File class seems
+>> to work with Strings, and the String class, at least as I
+>> understand the documentation, uses UTF-16 (presumably that's
+>> what you mean by "unicode [width] ... 16 ... bit").=
+>
+> Java has extensive unicode support for even the extended unicode  
+> widths where
+> they combine 2 UTF-16 chars to describe a single character.
+
+If that's "surrogate pairs", that's more like "combining two 16-bit  
+codes" - a surrogate pair is a single character, represented as two  
+"code units":
+
+	http://unicode.org/standard/principles.html
+
+"Encoding Forms
+
+Character encoding standards define not only the identity of each  
+character and its numeric value, or code point, but also how this  
+value is represented in bits.
+
+The Unicode Standard defines three encoding forms that allow the same  
+data to be transmitted in a byte, word or double word oriented format  
+(i.e. in 8, 16 or 32-bits per code unit). All three encoding forms  
+encode the same common character repertoire and can be efficiently  
+transformed into one another without loss of data. The Unicode  
+Consortium fully endorses the use of any of these encoding forms as a  
+conformant way of implementing the Unicode Standard.
+
+UTF-8 is popular for HTML and similar protocols. UTF-8 is a way of  
+transforming all Unicode characters into a variable length encoding of  
+bytes. It has the advantages that the Unicode characters corresponding  
+to the familiar ASCII set have the same byte values as ASCII, and that  
+Unicode characters transformed into UTF-8 can be used with much  
+existing software without extensive software rewrites.
+
+UTF-16 is popular in many environments that need to balance efficient  
+access to characters with economical use of storage. It is reasonably  
+compact and all the heavily used characters fit into a single 16-bit  
+code unit, while all other characters are accessible via pairs of 16- 
+bit code units.
+
+UTF-32 is popular where memory space is no concern, but fixed width,  
+single code unit access to characters is desired. Each Unicode  
+character is encoded in a single 32-bit code unit when using UTF-32.
+
+All three encoding forms need at most 4 bytes (or 32-bits) of data for  
+each character."
+
+At least as I read the description of the String class:
+
+	http://java.sun.com/javase/6/docs/api/java/lang/String.html
+
+it's based on UTF-16:
+
+"A String represents a string in the UTF-16 format in which  
+supplementary characters are represented by surrogate pairs (see the  
+section Unicode Character Representations in the Character class for  
+more information). Index values refer to char code units, so a  
+supplementary character uses two positions in a String.
+
+The String class provides methods for dealing with Unicode code points  
+(i.e., characters), in addition to those for dealing with Unicode code  
+units (i.e., char values)."
+
+> Here is how java represents unicode characters:
+>
+> The char data type (and therefore the value that a Character object
+> encapsulates) are based on the original Unicode specification, which  
+> defined
+> characters as fixed-width 16-bit entities.
+
+Meaning it can't handle characters outside the BMP.
+
+However, from your example in "Decoding packets manually":
+
+	String file = "capturefile.pcap";
+
+		...
+
+	Pcap pcap = Pcap.openOffline(file, errbuf);
+
+it appears that you use Strings for pathnames.  As per my earlier  
+mail, pathnames seem to be Strings, hence UTF-16-encoded, so the  
+pathnames you'll be handed are UTF-16, not UCS-2 (UCS-2 encodes only  
+the BMP, with one 16-bit code unit per code point).
+
+> So in summary, I think the answer is that UTF-8 is supported on all/ 
+> most
+> platforms and filesystem types right now.
+
+It's supported on UN*Xes where file names happen to be encoded in  
+UTF-8.  Mac OS X does that (in fact, that's all that's supported in HFS 
++, although, *on disk*, HFS+ uses, I think, UTF-16, but what you see  
+in the UN*X APIs is UTF-8; the OS X SMB client assumes all file names  
+are UTF-8, mapping them to UTF-16 over the wire and mapping stuff  
+received from over the wire from UTF-16 back to UTF-8).  Other UN*Xes  
+probably allow other encodings, hence my comment about mapping from  
+UTF-8 to the native file name encoding.
+
+On Windows, however, it's not going to work - on Windows, I don't  
+think fopen() takes UTF-8-encoded pathnames, I think it takes  
+pathnames encoded in whatever the current "code page" is.  That means  
+that there could be unopenable files (e.g., if your current code page  
+is an Asian DBCS code page, you probably won't be able to open a file  
+named "M?ller's network problem.pcap").
+
+You'd need pcap_wopen_offline(), or something such as that, to fully  
+support Unicode pathnames.
+
+> The UTF-16 which is what my user is
+> using for some chineese characters in filename will not work with  
+> libpcap's
+> pcap_open_offline(). The platform he is on is ubuntu
+
+...which, being a Linux distribution, and hence a UN*X, expects  
+pathnames to be sequences of octets, with '/' as separators and '\0'  
+as a terminator.  Handing it a UTF-16 string isn't going to work very  
+well.
+
+*If* the file's name is encoded with UTF-8, handing it a UTF-8 string  
+should work.  If it's encoded in some other encoding, such as Big5:
+
+	http://en.wikipedia.org/wiki/Big5
+
+or GB 2312:
+
+	http://en.wikipedia.org/wiki/GB2312
+
+it probably won't work.
+	
+> I'm not sure what application created the file in the first place.
+> May be we can discern if fopen was used to created the file using  
+> UTF-16
+> encoding or some other system call.
+
+Ultimately, the system call used to create the file was either open()  
+or creat() (and the former is a superset of the latter); they take  
+octet strings in some superset-of-ASCII encoding (UTF-8, ISO 8859/x,  
+Big5, GB 2312, Shift JIS, etc.), so that all octets in the range 0x00  
+through 0x7F represent the corresponding ASCII character, and only  
+octets with the 0x80 bit set are used to encode other characters.
+
+The issue probably doesn't involve UTF-16, as that's not a octet- 
+string superset-of-ASCII encoding; it probably involves UTF-8 vs. some  
+other encoding of Chinese.
+
+As for the other user who filed
+
+	http://jnetpcap.com/node/456
+
+he's using Windows (as per the reference to MinGW and jnetpcap.dll),  
+so his problem may ultimately be caused by the lack of  
+pcap_wopen_offline().
+>
+> Cheers,
+> mark..
+> http://jnetpcap.com
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From sagi.shechter at guardium.com  Mon Nov  9 12:08:20 2009
+From: sagi.shechter at guardium.com (Sagi Shechter)
+Date: Mon, 9 Nov 2009 15:08:20 -0500
+Subject: [Winpcap-users] OEM pcap installation problem
+Message-ID: <48a49da50911091208t3dabc541teb033b69d6494743@mail.gmail.com>
+
+Hi,
+We are using the OEM pcap with our application, and noticed
+that when the dll (packet.dll) is loaded, a key is added to the registry at
+: HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\
+The PendingFileRenameOperations key is added, with a value of
+
+\??\C:\WINDOWS\SysWOW64\WPRO_40_1040woem.tmp
+
+This in turn leads to some patches/other installers not running properly,
+because they assume the system has to be rebooted first.
+
+Thank you,
+
+Sagi Shechter
+Guardium Inc.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091109/7d08ca3c/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Mon Nov  9 14:51:21 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon, 9 Nov 2009 14:51:21 -0800
+Subject: [Winpcap-users] OEM pcap installation problem
+References: <48a49da50911091208t3dabc541teb033b69d6494743@mail.gmail.com>
+Message-ID: <4A9C5643CE6B4F9F923B5F3EDFF8F771@NELSON3>
+
+This mailing list is for the open source version of WinPcap, only. Please send your request to support at cacetech.com or to me directly.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+  From: Sagi Shechter 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, November 09, 2009 12:08 PM
+  Subject: [Winpcap-users] OEM pcap installation problem
+
+
+  Hi, 
+  We are using the OEM pcap with our application, and noticed
+  that when the dll (packet.dll) is loaded, a key is added to the registry at : HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\
+  The PendingFileRenameOperations key is added, with a value of 
+
+  \??\C:\WINDOWS\SysWOW64\WPRO_40_1040woem.tmp 
+
+  This in turn leads to some patches/other installers not running properly, because they assume the system has to be rebooted first.
+
+  Thank you,
+
+  Sagi Shechter
+  Guardium Inc.
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091109/0019bac6/attachment.htm 
+
+From adagiograzioso at gmail.com  Mon Nov  9 20:15:58 2009
+From: adagiograzioso at gmail.com (Adagio Grazioso)
+Date: Tue, 10 Nov 2009 09:45:58 +0530
+Subject: [Winpcap-users] Winpcap-users Digest, Vol 56, Issue 11
+In-Reply-To: <mailman.3.1257796801.7909.winpcap-users@winpcap.org>
+References: <mailman.3.1257796801.7909.winpcap-users@winpcap.org>
+Message-ID: <239eee8d0911092015o49a8a0cdl675ad3bc647ded25@mail.gmail.com>
+
+Noam,
+
+I may go about doing it like this -
+
+Create 2 threads - one to alloc and fill up sendqueues (as many as
+required to accomodate the 400MB file); the second to transmit the
+sendqueues prepared by the first thread, one immediately after the
+other. When transmit of a sendqueue is finished, the second thread
+signals the first that has finished with a particular sendqueue and
+the first thread may destroy it.
+
+This of course assumes that time required to fill up a sendqueue is
+less than the time required to transmit it so that the second thread
+never has to wait - which may or may not always be the case.
+
+This is the scheme I had in mind when I suggested the
+feature/workaround of having a special last pkt of length 0 to
+maintain timing across sendqueues.
+
+Please note that I'm a developer "using" WinPcap, not a contributing
+WinPcap developer. GV or someone else may have a better solution to
+your problem.
+
+Good Luck!
+
+Adagio
+
+On Tue, Nov 10, 2009 at 1:30 AM,  <winpcap-users-request at winpcap.org> wrote:
+> Date: Sun, 8 Nov 2009 12:42:01 -0800
+> From: Noam Cohen <Noam.Cohen at harmonicinc.com>
+> Subject: [Winpcap-users] open question: exact timing with
+> ? ? ? ?pcap_sendqueue_transmit
+> To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+> Message-ID:
+> ? ? ? ?<6709A690910C7A47B77DD95744B919A50BE7BA1E93 at EXCH-CMS.hlit.local>
+> Content-Type: text/plain; charset="us-ascii"
+>
+> Hi
+> Somehow my question was left unanswered. Can anyone from the developers relate to it ?(and to the PS below)
+> Thanks
+> Noam Cohen
+>
+> -----Original Message-----
+> From: Noam Cohen
+> Sent: Sunday, November 01, 2009 9:24 AM
+> To: 'winpcap-users at winpcap.org'
+> Subject: RE: Winpcap-users Digest, Vol 55, Issue 22
+>
+> Adding a (special) packet to the first call of pcap_sendqueue_transmit() in order to 'link' the time with the second call is problematic
+> since not always the caller can know the required transmission time of the second call during the first call.
+>
+> Why not adding a flag that will say "use same time base since first call": pcap_sendqueue_transmit(... , bool usePreviousTimeBase = false),
+> ?or even better: add a new function pcap_set_sendqueue_time_base(timeval* origin). If this function is called, all transmissions will use this time base.
+>
+> PS: how do people transmit long files? Use your own busy loop?
+>
+> Noam
+
+From voytechs at yahoo.com  Wed Nov 11 07:19:19 2009
+From: voytechs at yahoo.com (Mark Bednarczyk)
+Date: Wed, 11 Nov 2009 10:19:19 -0500
+Subject: [Winpcap-users] pcap_open_offline and unicode charsets
+In-Reply-To: <AD1FF041-D632-42DB-93B4-A65AD6C5A1A6@alum.mit.edu>
+Message-ID: <445043.51833.qm@smtp103.prem.mail.ac4.yahoo.com>
+
+Thanks for your deep insight into the issue.
+
+> he's using Windows (as per the reference to MinGW and
+> jnetpcap.dll), so his problem may ultimately be caused by the
+> lack of pcap_wopen_offline().
+
+I agree.
+
+Java's native code interface (JNI) provides support for converting the java
+strings to unicode or UTF-8:
+http://java.sun.com/javase/6/docs/technotes/guides/jni/spec/functions.html#s
+tring_operations
+
+So when the support for this comes from libpcap/winpcap I will be ready.
+
+I can experiment some more with windows wide char to java string conversion
+in my getHardwareAddress function for an interface:
+
+		/*
+		 * Name is in wide character format. So convert to plain
+UTF8.
+		 */
+		int size=WideCharToMultiByte(0, 0, map->Name, -1, NULL, 0,
+NULL, NULL);
+		char utf8[size + 1];
+		WideCharToMultiByte(0, 0, map->Name, -1, utf8, size, NULL,
+NULL);
+
+(Source starts on line 567:
+http://jnetpcap.svn.sourceforge.net/viewvc/jnetpcap/jnetpcap/trunk/src/c/jne
+tpcap_utils.cpp?view=markup)
+
+Now that I think about I should be able to convert directly to java string
+from window's wide-char string without the extra step of going through UTF-8
+as median between the 2.
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: Guy Harris [mailto:guy at alum.mit.edu]
+> Sent: Sunday, November 08, 2009 5:28 PM
+> To: voytechs at yahoo.com; winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_open_offline and unicode charsets
+>
+>
+> On Nov 8, 2009, at 12:55 PM, Mark Bednarczyk wrote:
+>
+> >>> My library gets its filename from a java string and it currently
+> >>> converts it to plain UTF-8 charset and that works fine.
+> >>
+> >> On UN*X, it should perhaps be converted to whatever the locale's
+> >> filename character set is.
+> >
+> > But I don't actually call on any fopen calls directly. I rely on
+> > libpcap to work with the filesystem. Therefore I would like
+> to go by
+> > the specs the libpcap provides for the pcap_open_offline call. It
+> > would be nice to somehow handle and provide a definitive
+> specification
+> > when passing in a string.
+>
+> The definitive specification is "it calls fopen(), so it does
+> the same thing as fopen()".
+>
+> *If* a file name happens to be encoded, in the file system,
+> using UTF-8, you would hand that UTF-8 string to fopen() to
+> open it, so you would do the same with pcap_open_offline().
+> If, instead, it happens to be encoded using ISO 8859/1, or
+> 8859/2, or 8859/15, or..., or KOI-8, or Shift-JIS, or EUJIS,
+> or..., you'd hand a string in *that* encoding.  (Sorry, but
+> UN*X internationalization antedated Unicode, so they had to
+> do *something*, and ended up doing a variety of different
+> things in different locales.  Oh, and don't get me started
+> about Unicode normalization forms....)
+>
+> >
+> >>
+> >> I'm not sure how that would be determined, however.  I might be
+> >> tempted to assume that, if the environment variable
+> LC_CTYPE is set
+> >> that specifies the encoding, otherwise if LANG is set that
+> specifies
+> >> the encoding, otherwise it might be the C locale (which, I think,
+> >> unfortunately says the encoding is ASCII).  However, GLib
+> (not glibc,
+> >> GLib) has its own additional environment variables:
+> >>
+> >> 	http://library.gnome.org/devel/glib/stable/glib-running.html
+> >>
+> >> and I'm not sure why that's the case.
+> >>
+> >>> But in reality I'd like to support all unicode widths 8,
+> 16 and even
+> >>> 32 bit. I'm not sure how those wider unicode chars would
+> be handled.
+> >>
+> >> How are they handled elsewhere in Java?  The File class
+> seems to work
+> >> with Strings, and the String class, at least as I understand the
+> >> documentation, uses UTF-16 (presumably that's what you mean by
+> >> "unicode [width] ... 16 ... bit").=
+> >
+> > Java has extensive unicode support for even the extended unicode
+> > widths where they combine 2 UTF-16 chars to describe a single
+> > character.
+>
+> If that's "surrogate pairs", that's more like "combining two
+> 16-bit codes" - a surrogate pair is a single character,
+> represented as two "code units":
+>
+> 	http://unicode.org/standard/principles.html
+>
+> "Encoding Forms
+>
+> Character encoding standards define not only the identity of
+> each character and its numeric value, or code point, but also
+> how this value is represented in bits.
+>
+> The Unicode Standard defines three encoding forms that allow
+> the same data to be transmitted in a byte, word or double
+> word oriented format (i.e. in 8, 16 or 32-bits per code
+> unit). All three encoding forms encode the same common
+> character repertoire and can be efficiently transformed into
+> one another without loss of data. The Unicode Consortium
+> fully endorses the use of any of these encoding forms as a
+> conformant way of implementing the Unicode Standard.
+>
+> UTF-8 is popular for HTML and similar protocols. UTF-8 is a
+> way of transforming all Unicode characters into a variable
+> length encoding of bytes. It has the advantages that the
+> Unicode characters corresponding to the familiar ASCII set
+> have the same byte values as ASCII, and that Unicode
+> characters transformed into UTF-8 can be used with much
+> existing software without extensive software rewrites.
+>
+> UTF-16 is popular in many environments that need to balance
+> efficient access to characters with economical use of
+> storage. It is reasonably compact and all the heavily used
+> characters fit into a single 16-bit code unit, while all
+> other characters are accessible via pairs of 16- bit code units.
+>
+> UTF-32 is popular where memory space is no concern, but fixed
+> width, single code unit access to characters is desired. Each
+> Unicode character is encoded in a single 32-bit code unit
+> when using UTF-32.
+>
+> All three encoding forms need at most 4 bytes (or 32-bits) of
+> data for each character."
+>
+> At least as I read the description of the String class:
+>
+> 	http://java.sun.com/javase/6/docs/api/java/lang/String.html
+>
+> it's based on UTF-16:
+>
+> "A String represents a string in the UTF-16 format in which
+> supplementary characters are represented by surrogate pairs
+> (see the section Unicode Character Representations in the
+> Character class for more information). Index values refer to
+> char code units, so a supplementary character uses two
+> positions in a String.
+>
+> The String class provides methods for dealing with Unicode
+> code points (i.e., characters), in addition to those for
+> dealing with Unicode code units (i.e., char values)."
+>
+> > Here is how java represents unicode characters:
+> >
+> > The char data type (and therefore the value that a Character object
+> > encapsulates) are based on the original Unicode
+> specification, which
+> > defined characters as fixed-width 16-bit entities.
+>
+> Meaning it can't handle characters outside the BMP.
+>
+> However, from your example in "Decoding packets manually":
+>
+> 	String file = "capturefile.pcap";
+>
+> 		...
+>
+> 	Pcap pcap = Pcap.openOffline(file, errbuf);
+>
+> it appears that you use Strings for pathnames.  As per my
+> earlier mail, pathnames seem to be Strings, hence
+> UTF-16-encoded, so the pathnames you'll be handed are UTF-16,
+> not UCS-2 (UCS-2 encodes only the BMP, with one 16-bit code
+> unit per code point).
+>
+> > So in summary, I think the answer is that UTF-8 is
+> supported on all/
+> > most platforms and filesystem types right now.
+>
+> It's supported on UN*Xes where file names happen to be
+> encoded in UTF-8.  Mac OS X does that (in fact, that's all
+> that's supported in HFS
+> +, although, *on disk*, HFS+ uses, I think, UTF-16, but what you see
+> in the UN*X APIs is UTF-8; the OS X SMB client assumes all
+> file names are UTF-8, mapping them to UTF-16 over the wire
+> and mapping stuff received from over the wire from UTF-16
+> back to UTF-8).  Other UN*Xes probably allow other encodings,
+> hence my comment about mapping from
+> UTF-8 to the native file name encoding.
+>
+> On Windows, however, it's not going to work - on Windows, I
+> don't think fopen() takes UTF-8-encoded pathnames, I think it
+> takes pathnames encoded in whatever the current "code page"
+> is.  That means that there could be unopenable files (e.g.,
+> if your current code page is an Asian DBCS code page, you
+> probably won't be able to open a file named "M?ller's network
+> problem.pcap").
+>
+> You'd need pcap_wopen_offline(), or something such as that,
+> to fully support Unicode pathnames.
+>
+> > The UTF-16 which is what my user is
+> > using for some chineese characters in filename will not work with
+> > libpcap's pcap_open_offline(). The platform he is on is ubuntu
+>
+> ...which, being a Linux distribution, and hence a UN*X,
+> expects pathnames to be sequences of octets, with '/' as
+> separators and '\0'
+> as a terminator.  Handing it a UTF-16 string isn't going to
+> work very well.
+>
+> *If* the file's name is encoded with UTF-8, handing it a
+> UTF-8 string should work.  If it's encoded in some other
+> encoding, such as Big5:
+>
+> 	http://en.wikipedia.org/wiki/Big5
+>
+> or GB 2312:
+>
+> 	http://en.wikipedia.org/wiki/GB2312
+>
+> it probably won't work.
+>
+> > I'm not sure what application created the file in the first place.
+> > May be we can discern if fopen was used to created the file using
+> > UTF-16
+> > encoding or some other system call.
+>
+> Ultimately, the system call used to create the file was
+> either open() or creat() (and the former is a superset of the
+> latter); they take octet strings in some superset-of-ASCII
+> encoding (UTF-8, ISO 8859/x, Big5, GB 2312, Shift JIS, etc.),
+> so that all octets in the range 0x00 through 0x7F represent
+> the corresponding ASCII character, and only octets with the
+> 0x80 bit set are used to encode other characters.
+>
+> The issue probably doesn't involve UTF-16, as that's not a
+> octet- string superset-of-ASCII encoding; it probably
+> involves UTF-8 vs. some other encoding of Chinese.
+>
+> As for the other user who filed
+>
+> 	http://jnetpcap.com/node/456
+>
+> he's using Windows (as per the reference to MinGW and
+> jnetpcap.dll), so his problem may ultimately be caused by the
+> lack of pcap_wopen_offline().
+> >
+> > Cheers,
+> > mark..
+> > http://jnetpcap.com
+> >
+> >
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users at winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+
+
+From pstavirs at gmail.com  Wed Nov 11 22:39:15 2009
+From: pstavirs at gmail.com (Srivats P)
+Date: Thu, 12 Nov 2009 12:09:15 +0530
+Subject: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+Message-ID: <239eee8d0911112239p6c92c789rb7506404d193c361@mail.gmail.com>
+
+GV,
+
+I rewrote the code to use pcap_next_ex() and instead of using
+pcap_breakloop() used my own flag variable and things are now working
+fine.
+
+Many Thanks!
+
+Regards,
+Srivats
+
+On Wed, Nov 4, 2009 at 8:36 PM,  <winpcap-users-request at winpcap.org> wrote:
+> Date: Tue, 3 Nov 2009 16:14:40 -0800
+> From: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Subject: Re: [Winpcap-users] pcap_loop()/pcap_breakloop() problem
+> To: <winpcap-users at winpcap.org>
+> Message-ID: <24E1C7DC3463495C91220BD7F1E2EDAB at NELSON3>
+> Content-Type: text/plain; format=flowed; charset="iso-8859-1";
+> ? ? ? ?reply-type=original
+>
+> There is no difference between pcap_next_ex and pcap_loop/pcap_dispatch even
+> in that case. Please consider that when dumping to disk, the bottleneck is
+>
+> 1. the disk itself
+> 2. the filesystem
+> 3. the fact that pcap_dump_open/pcap_dump use the standard FILE I/O
+> routines.
+>
+> Have a nice day
+> GV
+
+From Noam.Cohen at harmonicinc.com  Thu Nov 12 00:56:01 2009
+From: Noam.Cohen at harmonicinc.com (Noam Cohen)
+Date: Thu, 12 Nov 2009 00:56:01 -0800
+Subject: [Winpcap-users] open question: exact timing with
+	pcap_sendqueue_transmit
+In-Reply-To: <mailman.3.1257883202.16360.winpcap-users@winpcap.org>
+References: <mailman.3.1257883202.16360.winpcap-users@winpcap.org>
+Message-ID: <6709A690910C7A47B77DD95744B919A50BE7C55302@EXCH-CMS.hlit.local>
+
+Adagio,
+Assume the file to be transmitted cannot fit into memory (i.e >> 400MB).
+The symptom I saw was that the transmission was too FAST not too slow. This is caused by the libpcap function skip one inter packet interval every time a new queue is used.
+
+Anyone has an idea how to maintain accurate transmission rate for long files? It seems the pcap_sendqueue_transmit() is a dead end for now.
+
+Thanks
+Noam.
+------------------------------
+
+Message: 3
+Date: Tue, 10 Nov 2009 09:45:58 +0530
+From: Adagio Grazioso <adagiograzioso at gmail.com>
+Subject: Re: [Winpcap-users] Winpcap-users Digest, Vol 56, Issue 11
+To: winpcap-users at winpcap.org
+Message-ID:
+	<239eee8d0911092015o49a8a0cdl675ad3bc647ded25 at mail.gmail.com>
+Content-Type: text/plain; charset=ISO-8859-1
+
+Noam,
+
+I may go about doing it like this -
+
+Create 2 threads - one to alloc and fill up sendqueues (as many as
+required to accomodate the 400MB file); the second to transmit the
+sendqueues prepared by the first thread, one immediately after the
+other. When transmit of a sendqueue is finished, the second thread
+signals the first that has finished with a particular sendqueue and
+the first thread may destroy it.
+
+This of course assumes that time required to fill up a sendqueue is
+less than the time required to transmit it so that the second thread
+never has to wait - which may or may not always be the case.
+
+This is the scheme I had in mind when I suggested the
+feature/workaround of having a special last pkt of length 0 to
+maintain timing across sendqueues.
+
+Please note that I'm a developer "using" WinPcap, not a contributing
+WinPcap developer. GV or someone else may have a better solution to
+your problem.
+
+Good Luck!
+
+Adagio
+
+On Tue, Nov 10, 2009 at 1:30 AM,  <winpcap-users-request at winpcap.org> wrote:
+> Date: Sun, 8 Nov 2009 12:42:01 -0800
+> From: Noam Cohen <Noam.Cohen at harmonicinc.com>
+> Subject: [Winpcap-users] open question: exact timing with
+> ? ? ? ?pcap_sendqueue_transmit
+> To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+> Message-ID:
+> ? ? ? ?<6709A690910C7A47B77DD95744B919A50BE7BA1E93 at EXCH-CMS.hlit.local>
+> Content-Type: text/plain; charset="us-ascii"
+>
+> Hi
+> Somehow my question was left unanswered. Can anyone from the developers relate to it ?(and to the PS below)
+> Thanks
+> Noam Cohen
+>
+> -----Original Message-----
+> From: Noam Cohen
+> Sent: Sunday, November 01, 2009 9:24 AM
+> To: 'winpcap-users at winpcap.org'
+> Subject: RE: Winpcap-users Digest, Vol 55, Issue 22
+>
+> Adding a (special) packet to the first call of pcap_sendqueue_transmit() in order to 'link' the time with the second call is problematic
+> since not always the caller can know the required transmission time of the second call during the first call.
+>
+> Why not adding a flag that will say "use same time base since first call": pcap_sendqueue_transmit(... , bool usePreviousTimeBase = false),
+> ?or even better: add a new function pcap_set_sendqueue_time_base(timeval* origin). If this function is called, all transmissions will use this time base.
+>
+> PS: how do people transmit long files? Use your own busy loop?
+>
+> Noam
+
+
+
+From qxtrml at gmail.com  Thu Nov 12 05:30:44 2009
+From: qxtrml at gmail.com (Emre)
+Date: Thu, 12 Nov 2009 15:30:44 +0200
+Subject: [Winpcap-users] Capturing packets for a certain time
+Message-ID: <f6a80350911120530k6def5b50ifb19c21500ebca2a@mail.gmail.com>
+
+Hi, i want to capture packets from an interface for a certain time. There is
+example with pcap_loop function which captures packets with cnt parameter.
+This function captures cnt number of packets from interface . But i want to
+do is capture packets from an interface for ten seconds. There is a
+pcap_breakloop function for breaking the pcap_loop but i don't know how to
+use it for my need. Please help.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091112/4291711b/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 13 07:39:28 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 13 Nov 2009 07:39:28 -0800
+Subject: [Winpcap-users] Capturing packets for a certain time
+References: <f6a80350911120530k6def5b50ifb19c21500ebca2a@mail.gmail.com>
+Message-ID: <923290D157EC4EFA83DC30CA4231DAF6@NELSON3>
+
+My suggestion is to use pcap_next_ex, and a timeout (in pcap_open_live) of 1 second or less. You are sure that pcap_next_ex will return at most after the timeout you used in pcap_open_live (on Windows), and after that you just need to see if the certain amount of time is elapsed or not.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Emre 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, November 12, 2009 5:30 AM
+  Subject: [Winpcap-users] Capturing packets for a certain time
+
+
+  Hi, i want to capture packets from an interface for a certain time. There is example with pcap_loop function which captures packets with cnt parameter. This function captures cnt number of packets from interface . But i want to do is capture packets from an interface for ten seconds. There is a pcap_breakloop function for breaking the pcap_loop but i don't know how to use it for my need. Please help. 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091113/2a053756/attachment.htm 
+
+From ceo at triplebit.com  Fri Nov 13 11:39:24 2009
+From: ceo at triplebit.com (ceo at triplebit.com)
+Date: Fri, 13 Nov 2009 21:39:24 +0200
+Subject: [Winpcap-users] Capturing packets for a certain time
+References: <f6a80350911120530k6def5b50ifb19c21500ebca2a@mail.gmail.com>
+Message-ID: <013601ca6499$02a9b250$7302a8c0@vistaxp>
+
+Hi all,
+My p2p fail to communicate when the transmiter runs under some Windows Vista(just in one environment, in another Vista machine it works fine). In the WireShark I see that all the packets appear with CheckSum error with the folowing hint:
+UDP Checksum Offload
+When I disable the checksum option in the network card the errors persists and so does the indication in the pakets.
+I guise that the error source is different but can't figure it out.
+Can someone advise please?
+Regards
+I. lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091113/a4f108ca/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 13 12:01:20 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 13 Nov 2009 12:01:20 -0800
+Subject: [Winpcap-users] Capturing packets for a certain time
+References: <f6a80350911120530k6def5b50ifb19c21500ebca2a@mail.gmail.com>
+	<013601ca6499$02a9b250$7302a8c0@vistaxp>
+Message-ID: <C938BA0C93214AB8B14C545D2DEEBFF7@NELSON3>
+
+Does your problem have anything to do with the original thread?
+
+Regarding your issue, do you have a problem transmitting the packets or receiving them?
+
+GV
+  ----- Original Message ----- 
+  From: ceo at triplebit.com 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, November 13, 2009 11:39 AM
+  Subject: Re: [Winpcap-users] Capturing packets for a certain time
+
+
+  Hi all,
+  My p2p fail to communicate when the transmiter runs under some Windows Vista(just in one environment, in another Vista machine it works fine). In the WireShark I see that all the packets appear with CheckSum error with the folowing hint:
+  UDP Checksum Offload
+  When I disable the checksum option in the network card the errors persists and so does the indication in the pakets.
+  I guise that the error source is different but can't figure it out.
+  Can someone advise please?
+  Regards
+  I. lesher
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091113/161a5286/attachment.htm 
+
+From dmburgess at linktechs.net  Wed Nov 18 09:28:40 2009
+From: dmburgess at linktechs.net (Dennis Burgess)
+Date: Wed, 18 Nov 2009 11:28:40 -0600
+Subject: [Winpcap-users] Programs not working
+Message-ID: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local>
+
+I have winpcap installed with Wireshark, my router, sends a packet sniff
+stream to my PC.  This works PERFECTLY with Wireshark.  I have two other
+programs that look at data and capture data, they do not have options to
+enable promismiscus mode.  And hence, they don't get any data.  Is there
+a way to enable that on the NIC or though winPacp?
+
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091118/2aa40aa2/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Nov 18 09:41:23 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 18 Nov 2009 09:41:23 -0800
+Subject: [Winpcap-users] Programs not working
+References: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local>
+Message-ID: <97019665CE734E4496EDC955DEBC1BF1@NELSON3>
+
+No. If it's just specific to your own machine, the easiest way is to recompile your own version of wpcap.dll and force promiscuous mode from within the code.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Dennis Burgess 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, November 18, 2009 9:28 AM
+  Subject: [Winpcap-users] Programs not working
+
+
+  I have winpcap installed with Wireshark, my router, sends a packet sniff stream to my PC.  This works PERFECTLY with Wireshark.  I have two other programs that look at data and capture data, they do not have options to enable promismiscus mode.  And hence, they don't get any data.  Is there a way to enable that on the NIC or though winPacp?
+
+   
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091118/37112149/attachment.htm 
+
+From dmburgess at linktechs.net  Wed Nov 18 09:46:20 2009
+From: dmburgess at linktechs.net (Dennis Burgess)
+Date: Wed, 18 Nov 2009 11:46:20 -0600
+Subject: [Winpcap-users] Programs not working
+References: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local>
+	<97019665CE734E4496EDC955DEBC1BF1@NELSON3>
+Message-ID: <91522911795E174F97E7EF8B792A1031146E81@ltiserver.LTI.local>
+
+Sorry to say I don't know how to do that one.  :(  All attempts to get
+these two programs to work, just fail, they see the connections from the
+IP that the workstation is one, but nothing else.  But like I said,
+Wireshark works, so I would think that its not a machine issue.  
+
+ 
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, November 18, 2009 11:41 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Programs not working
+
+ 
+
+No. If it's just specific to your own machine, the easiest way is to
+recompile your own version of wpcap.dll and force promiscuous mode from
+within the code.
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Dennis Burgess <mailto:dmburgess at linktechs.net>  
+
+	To: winpcap-users at winpcap.org 
+
+	Sent: Wednesday, November 18, 2009 9:28 AM
+
+	Subject: [Winpcap-users] Programs not working
+
+	 
+
+	I have winpcap installed with Wireshark, my router, sends a
+packet sniff stream to my PC.  This works PERFECTLY with Wireshark.  I
+have two other programs that look at data and capture data, they do not
+have options to enable promismiscus mode.  And hence, they don't get any
+data.  Is there a way to enable that on the NIC or though winPacp?
+
+	 
+
+	 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users at winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091118/2328c001/attachment-0001.htm 
+
+From fish at infidels.org  Wed Nov 18 15:00:43 2009
+From: fish at infidels.org (Fish)
+Date: Wed, 18 Nov 2009 15:00:43 -0800
+Subject: [Winpcap-users] Programs not working
+References: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local>
+	<97019665CE734E4496EDC955DEBC1BF1@NELSON3>
+	<91522911795E174F97E7EF8B792A1031146E81@ltiserver.LTI.local>
+Message-ID: <000201ca68a2$f8a9f900$e9fdeb00$@org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Dennis Burgess wrote:
+> Gianluca Varenni wrote:
+> > Dennis Burgess wrote:
+> > 
+> > > I have winpcap installed with Wireshark, my router,
+> > > sends a packet sniff stream to my PC.? This works
+> > > PERFECTLY with Wireshark.? I have two other programs
+> > > that look at data and capture data, they do not have
+> > > options to enable promismiscus mode.? And hence, they
+> > > don't get any data.? Is there a way to enable that
+> > > on the NIC or though winPacp?
+> >
+> > No. If it's just specific to your own machine, the easiest
+> > way is to recompile your own version of wpcap.dll and force
+> > promiscuous mode from within the code.
+> 
+> Sorry to say I don't know how to do that one.  :(  All attempts
+> to get these two programs to work, just fail, they see the
+> connections from the IP that the workstation is one, but nothing
+> else.  But like I said,  Wireshark works, so I would think that
+> its not a machine issue.
+
+It's not.
+
+Setting an adapter into promiscuous mode is easy. It's just a simple
+DeviceIoControl call.
+
+Here's how to do it:
+
+(Note: I'm not going to be bothered with showing you all of my code, but if
+you're reasonably competent you should be able to figure it out based on the
+below code fragments)
+
+- ---------------------------------
+//c:\Program Files\Microsoft SDKs\Windows\v6.0A\Include\NtDDNdis.h
+
+#define NDIS_PACKET_TYPE_PROMISCUOUS            0x00000020
+#define OID_GEN_CURRENT_PACKET_FILTER           0x0001010E
+
+- ---------------------------------
+//K:\WINDDK\6001.18001\inc\api\devioctl.h
+
+#define METHOD_BUFFERED                 0
+#define FILE_ANY_ACCESS                 0
+#define CTL_CODE( DeviceType, Function, Method, Access ) (                 \
+    ((DeviceType) << 16) | ((Access) << 14) | ((Function) << 2) | (Method) \
+)
+- ---------------------------------
+#define NUM_BYTES( x )        sizeof ( x )
+#define CADAPTER_BUFFSIZE_BYTES   ( 4 * 1024 )   // 4K
+#define CADAPTER_BUFFSIZE_DWORDS  ((CADAPTER_BUFFSIZE_BYTES +
+(NUM_BYTES(DWORD)-1)) / NUM_BYTES(DWORD))
+
+#define FILE_DEVICE_PROTOCOL   0x8000   // (1st avail dev type; 0-32767
+rsrvd by Microsoft)
+
+#define IOCTL_PROTOCOL_QUERY_OID        ( CTL_CODE ( FILE_DEVICE_PROTOCOL,
+1, METHOD_BUFFERED, FILE_ANY_ACCESS ) )
+#define IOCTL_PROTOCOL_SET_OID          ( CTL_CODE ( FILE_DEVICE_PROTOCOL,
+0, METHOD_BUFFERED, FILE_ANY_ACCESS ) )
+#define IOCTL_PROTOCOL_RESET            ( CTL_CODE ( FILE_DEVICE_PROTOCOL,
+3, METHOD_BUFFERED, FILE_ANY_ACCESS ) )
+
+    DWORD  m_Buffer [ 2 + CADAPTER_BUFFSIZE_DWORDS ];  // ** DWORDS not
+bytes! **
+
+- ---------------------------------
+
+    VERIFY( FishPackSetHwFilter ( fhAdapter, NDIS_PACKET_TYPE_PROMISCUOUS )
+);
+
+
+BOOL CFishPackApp::FishPackSetHwFilter( FISHPACK_HANDLE fhFile, DWORD
+dwFilterType )
+    return pAdapter->SetHwFilter( dwFilterType );
+
+
+bool CAdapter::SetHwFilter ( DWORD dwFilterType )
+    if ( SetOID( OID_GEN_CURRENT_PACKET_FILTER, &dwFilterType, NUM_BYTES(
+dwFilterType ) ) )
+
+
+bool CAdapter::SetOID ( DWORD dwOID, void* pData, DWORD dwDataLen )
+    bool bSuccess = QueryOrSetOID( IOCTL_PROTOCOL_SET_OID, dwOID, pData,
+dwDataLen );
+
+
+bool CAdapter::QueryOrSetOID ( DWORD dwIoControlCode, DWORD dwOID, void*
+pData, DWORD dwDataLen )
+    m_Buffer[0] = dwOID;
+    m_Buffer[1] = dwDataLen;
+    if (bIsSet) memcpy( &m_Buffer[2], pData, dwDataLen );
+    bool bSuccessOrFailure = IntSyncDeviceIoControl( dwIoControlCode,
+NUM_BYTES( m_Buffer ), NUM_BYTES( m_Buffer ) );
+
+
+bool CAdapter::IntSyncDeviceIoControl(DWORD dwIoControlCode, DWORD dwInLen,
+DWORD dwOutLen)
+    if (DeviceIoControl
+    (
+        m_hFile,
+        dwIoControlCode,
+        dwInLen  ? m_Buffer : NULL,
+        dwInLen,
+        dwOutLen ? m_Buffer : NULL,
+        dwOutLen,
+        &m_dwBytesTransfered,
+        NULL                            // (synchronous)
+    ))
+- ---------------------------------
+
+
+Hope that helps.
+
+
+- -- 
+"Fish" (David B. Trout) - fish at softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: iso-8859-1
+
+wj8DBQFLBHyhSPXX9MTuPioRAshIAJ9BCCkXVaWrrsgqqIweTuTfZ/7FIgCcDNZe
+Iy+bW3X2YCR6J5HNpu3ZpNU=
+=3App
+-----END PGP SIGNATURE-----
+
+From gianluca.varenni at cacetech.com  Wed Nov 18 16:04:13 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 18 Nov 2009 16:04:13 -0800
+Subject: [Winpcap-users] Programs not working
+References: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local><97019665CE734E4496EDC955DEBC1BF1@NELSON3><91522911795E174F97E7EF8B792A1031146E81@ltiserver.LTI.local>
+	<000201ca68a2$f8a9f900$e9fdeb00$@org>
+Message-ID: <92D05FAB1CC840B7A4A9330986E883A0@NELSON3>
+
+
+----- Original Message ----- 
+From: "Fish" <fish at infidels.org>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, November 18, 2009 3:00 PM
+Subject: Re: [Winpcap-users] Programs not working
+
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Dennis Burgess wrote:
+> Gianluca Varenni wrote:
+> > Dennis Burgess wrote:
+> >
+> > > I have winpcap installed with Wireshark, my router,
+> > > sends a packet sniff stream to my PC. This works
+> > > PERFECTLY with Wireshark. I have two other programs
+> > > that look at data and capture data, they do not have
+> > > options to enable promismiscus mode. And hence, they
+> > > don't get any data. Is there a way to enable that
+> > > on the NIC or though winPacp?
+> >
+> > No. If it's just specific to your own machine, the easiest
+> > way is to recompile your own version of wpcap.dll and force
+> > promiscuous mode from within the code.
+>
+> Sorry to say I don't know how to do that one.  :(  All attempts
+> to get these two programs to work, just fail, they see the
+> connections from the IP that the workstation is one, but nothing
+> else.  But like I said,  Wireshark works, so I would think that
+> its not a machine issue.
+
+It's not.
+
+Setting an adapter into promiscuous mode is easy. It's just a simple
+DeviceIoControl call.
+
+--GV--
+And as soon as your application stops, the promiscuous mode will get 
+disabled. Promiscuous mode is not only a hardware setting. NDIS controls 
+which packets are delivered to the various protocol drivers (including 
+WinPcap) based on their request to receive all the packets (promiscuous 
+mode) or only some of them. That's why I suggested to modify wpcap.dll 
+directly.
+
+If you manage to have the build environment properly set, you will just need 
+to modify these lines in pcap-win32.c
+
+p->opt.promisc = 1;    <--- ADD THIS LINE
+ /* Set promiscuous mode */
+ if (p->opt.promisc)
+ {
+
+  if (PacketSetHwFilter(p->adapter,NDIS_PACKET_TYPE_PROMISCUOUS) == FALSE)
+  {
+   snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "failed to set hardware filter to 
+promiscuous mode");
+   goto bad;
+  }
+ }
+ else
+ {
+  if (PacketSetHwFilter(p->adapter,NDIS_PACKET_TYPE_ALL_LOCAL) == FALSE)
+  {
+   snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "failed to set hardware filter to 
+non-promiscuous mode");
+   goto bad;
+  }
+ }
+
+Have a nice day
+GV 
+
+
+From fish at infidels.org  Wed Nov 18 17:09:29 2009
+From: fish at infidels.org (Fish)
+Date: Wed, 18 Nov 2009 17:09:29 -0800
+Subject: [Winpcap-users] Programs not working
+In-Reply-To: <92D05FAB1CC840B7A4A9330986E883A0@NELSON3>
+References: <91522911795E174F97E7EF8B792A1031146E7F@ltiserver.LTI.local><97019665CE734E4496EDC955DEBC1BF1@NELSON3><91522911795E174F97E7EF8B792A1031146E81@ltiserver.LTI.local>
+	<000201ca68a2$f8a9f900$e9fdeb00$@org>
+	<92D05FAB1CC840B7A4A9330986E883A0@NELSON3>
+Message-ID: <001001ca68b4$f5f18a90$e1d49fb0$@org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+[...]
+> And as soon as your application stops, the promiscuous mode
+> will get disabled. Promiscuous mode is not only a hardware
+> setting. NDIS controls which packets are delivered to the
+> various protocol drivers (including WinPcap) based on their
+> request to receive all the packets (promiscuous mode) or only
+> some of them.
+
+OK, yeah, you're right, I guess that might not be immediately obvious to
+people. Sorry.
+
+But except in the most unusual of cases that normally isn't a problem. Is
+it? I mean, in most cases you only actually need promiscuous mode enabled
+for the duration of your program anyway, right? Unless I misunderstood his
+question he WASN'T asking whether he could *permanently* set his adapter to
+promiscuous mode, he was only asking whether his PROGRAM could do that (so
+that it could receive the packets it needed to receive), right?
+
+Or am I missing something? :)
+
+
+> That's why I suggested to modify wpcap.dll directly.
+> 
+> If you manage to have the build environment properly set, you will just
+need
+> to modify these lines in pcap-win32.c
+> 
+> p->opt.promisc = 1;    <--- ADD THIS LINE
+>  /* Set promiscuous mode */
+>  if (p->opt.promisc)
+>  {
+> 
+>   if (PacketSetHwFilter(p->adapter,NDIS_PACKET_TYPE_PROMISCUOUS) == FALSE)
+>   {
+>    snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "failed to set hardware filter to
+> promiscuous mode");
+>    goto bad;
+>   }
+>  }
+>  else
+>  {
+>   if (PacketSetHwFilter(p->adapter,NDIS_PACKET_TYPE_ALL_LOCAL) == FALSE)
+>   {
+>    snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "failed to set hardware filter to
+> non-promiscuous mode");
+>    goto bad;
+>   }
+>  }
+> 
+> Have a nice day
+> GV
+
+Yes, that would be the BEST way to do it since that would be the officially
+supported way of doing it, whereas the way I was/am doing is the
+unofficial/unsupported way (and thus slightly more "risky").
+
+In my own defense however, my code was written eons ago (years and years),
+back when WinPcap wasn't as mature and well behaved as it is now today,
+which is why my code is currently doing everything itself rather than using
+the official wpcap.dll interface like I should be.
+
+Maybe SOME day I'll eventually get around to fixing that.  :)
+
+Thanks Gianluca for all the good work you're doing. We appreciate it.
+
+Take care.
+
+- -- 
+"Fish" (David B. Trout) - fish at softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: us-ascii
+
+wj8DBQFLBJrQSPXX9MTuPioRAu2uAKDO/VMfqvxdNWOVppyvytfQ5MJ37QCfU1ak
+jX+n0UQF2b4EBgC4BZJ4mJM=
+=63ho
+-----END PGP SIGNATURE-----
+
+From santosh.k at knoahsoft.com  Fri Nov 20 07:54:39 2009
+From: santosh.k at knoahsoft.com (Santosh Karankoti)
+Date: Fri, 20 Nov 2009 21:24:39 +0530
+Subject: [Winpcap-users] On win32,
+	how to increase kernel buffer size more than 128
+Message-ID: <EV-KS-MAIL01Ojq55io00015fbc@EV-KS-MAIL01.knoahsoft.com>
+
+Hi,
+
+ 
+
+My machine windows XP (win32) gets the voice traffic of more than 250 Mbps
+at NIC from a switch. Basically, my NIC was at 100 Mbps and the port on the
+switch is also the same. I am developing an app to use winpcap lib to read
+packets from my NIC and write it to file. I also ran parallel wireshark to
+check performance of my app. When my app and wireshark running both at a
+time on my machine, I could clearly see that the packets were getting lost.
+This was at the time when the traffic was 100 Mbps. When my app was trying
+to read 100 Mbps packets rate I could clearly see that not all the packets
+were read and most of the packets were lost by my app but in wireshark I
+could see all the packets in sequence, thought the limit of 100 Mbps is
+reached, I increased the link to be 1Gig at switch port and my NIC. Now the
+100 Mbps is ok. 
+
+ 
+
+I increased the load to receive 150 Mbps, which almost was very equal to the
+wireshark capturing, was fine there. When I jumped to 200 Mbps and (max) 250
+Mbps traffic. 
+
+Here I again encountered the packets are getting lost. Now this time when I
+compared with wireshark, there I could see clearly that it did not had some
+of the sequence packets and it did not mention or say that the packet
+segmentation lost. 
+
+ 
+
+Might be that the packets are genuinely lost at the switch or the winpcap
+library kernel buffer is getting overflown at this limit. At the switch the
+port is 1Gig bit, seems like no issue from the switch port. Found that the
+winpcap has limit of 128 MB kernel buffer size in the 32 bit. I ran the same
+in the 64 bit machine, got the same issue there also. But its limit there
+seems to be 128 GB. Not sure whether these values are correct or not. 
+
+ 
+
+My next alternate is to try increasing the winpcap kernel buffer size for 32
+bit. I don't want to try new things with 64 bit machine. I saw some thread
+to use 
+
+ 
+
+BOOLEAN PacketSetBuff(LPADAPTER AdapterObject, int dim) function.
+
+ 
+
+But where I can I find complete details of where can I find this function in
+which file of Winpcap file and details of the library name, file name, dll
+name. FYI, my app uses v4.0.2 winpcap. A quick response with some helpful
+stuff is appreciable.
+
+ 
+
+Thanks,
+
+    SIPSantosh.
+
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091120/8e5e2f52/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Nov 20 10:05:00 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 20 Nov 2009 10:05:00 -0800
+Subject: [Winpcap-users] On win32,
+	how to increase kernel buffer size more than 128
+References: <EV-KS-MAIL01Ojq55io00015fbc@EV-KS-MAIL01.knoahsoft.com>
+Message-ID: <3AF9F0C84E9C4A389A97260B650CDAA1@NELSON3>
+
+128MB is basically a hard limit of the windows kernel on 32 bit machines (it's actually a bit higher than that). There is nothing you can do to change it. 
+
+However, let's step back for one second. Increasing the kernel buffer size helps only in some very limited situations i.e. when you average traffic rate is pretty low, you have some short term spikes of traffic, and your application is not able to cope with these sudden spikes in a timely fashion. Increasing the kernel buffer size will help because the packets of the spike will be stored in the buffer while your application slowly processes them. It's my understanding that in your case you average traffic rate is just higher (250Mbps). In this case, increasing the kernel buffer size will not help. It will just delay the instant when you will start dropping packets (e.g. after 10 seconds from the beginning of the capture instead of 1second). In this case you need to understand why you are losing packets:
+
+ 
+
+- is your application too slow to process the packets?
+
+- are you dumping to disk? In this case, the disk can definitely be a bottleneck.
+
+ 
+
+Hope it helps
+
+GV
+
+  ----- Original Message ----- 
+  From: Santosh Karankoti 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, November 20, 2009 7:54 AM
+  Subject: [Winpcap-users] On win32,how to increase kernel buffer size more than 128
+
+
+  Hi,
+
+   
+
+  My machine windows XP (win32) gets the voice traffic of more than 250 Mbps at NIC from a switch. Basically, my NIC was at 100 Mbps and the port on the switch is also the same. I am developing an app to use winpcap lib to read packets from my NIC and write it to file. I also ran parallel wireshark to check performance of my app. When my app and wireshark running both at a time on my machine, I could clearly see that the packets were getting lost. This was at the time when the traffic was 100 Mbps. When my app was trying to read 100 Mbps packets rate I could clearly see that not all the packets were read and most of the packets were lost by my app but in wireshark I could see all the packets in sequence, thought the limit of 100 Mbps is reached, I increased the link to be 1Gig at switch port and my NIC. Now the 100 Mbps is ok. 
+
+   
+
+  I increased the load to receive 150 Mbps, which almost was very equal to the wireshark capturing, was fine there. When I jumped to 200 Mbps and (max) 250 Mbps traffic. 
+
+  Here I again encountered the packets are getting lost. Now this time when I compared with wireshark, there I could see clearly that it did not had some of the sequence packets and it did not mention or say that the packet segmentation lost. 
+
+   
+
+  Might be that the packets are genuinely lost at the switch or the winpcap library kernel buffer is getting overflown at this limit. At the switch the port is 1Gig bit, seems like no issue from the switch port. Found that the winpcap has limit of 128 MB kernel buffer size in the 32 bit. I ran the same in the 64 bit machine, got the same issue there also. But its limit there seems to be 128 GB. Not sure whether these values are correct or not. 
+
+   
+
+  My next alternate is to try increasing the winpcap kernel buffer size for 32 bit. I don't want to try new things with 64 bit machine. I saw some thread to use 
+
+   
+
+  BOOLEAN PacketSetBuff(LPADAPTER AdapterObject, int dim) function.
+
+   
+
+  But where I can I find complete details of where can I find this function in which file of Winpcap file and details of the library name, file name, dll name. FYI, my app uses v4.0.2 winpcap. A quick response with some helpful stuff is appreciable.
+
+   
+
+  Thanks,
+
+      SIPSantosh.
+
+   
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091120/a55f87bb/attachment.htm 
+
+From gilgil1973 at hotmail.com  Fri Nov 20 10:40:14 2009
+From: gilgil1973 at hotmail.com (LeeGilbert)
+Date: Fri, 20 Nov 2009 18:40:14 +0000
+Subject: [Winpcap-users] On win32,
+ how to increase kernel buffer size more than 128
+In-Reply-To: <3AF9F0C84E9C4A389A97260B650CDAA1@NELSON3>
+References: <EV-KS-MAIL01Ojq55io00015fbc@EV-KS-MAIL01.knoahsoft.com>,
+	<3AF9F0C84E9C4A389A97260B650CDAA1@NELSON3>
+Message-ID: <COL105-W44EF388E5BF212503528AEC3A10@phx.gbl>
+
+
+Hi, I am Gilbert Lee.
+while (true){  capture packet; // (1)  process packet; // (2)}
+While you process the packet, if you would save VoIP traffic packets into audio files such as WAV or MP3,there might be some cases of process load.For example, CPU(RTP processing, audio codec decoding), disk(writing into file), or any other I/O activities.It is important for application to avoid accumulating delay of processing packet time(2).Neither kernel buffer size nor NIC card specification are not the problem.
+Regards,Gilbert
+
+From: gianluca.varenni at cacetech.com
+To: winpcap-users at winpcap.org
+Date: Fri, 20 Nov 2009 10:05:00 -0800
+Subject: Re: [Winpcap-users] On win32,	how to increase kernel buffer size more than 128
+
+
+
+
+
+
+
+
+
+
+
+128MB is basically a hard limit of 
+the windows kernel on 32 bit machines (it's actually a bit higher than that). 
+There is nothing you can do to change it. 
+However, let's step back for 
+one second. Increasing the kernel buffer size helps only in some very limited 
+situations i.e. when you average traffic rate is pretty low, you have some short 
+term spikes of traffic, and your application is not able to cope with these 
+sudden spikes in a timely fashion. Increasing the kernel buffer size will help 
+because the packets of the spike will be stored in the buffer while your 
+application slowly processes them. It's my understanding that in your case you 
+average traffic rate is just higher (250Mbps). In this case, increasing the 
+kernel buffer size will not help. It will just delay the instant when you will 
+start dropping packets (e.g. after 10 seconds from the beginning of the capture 
+instead of 1second). In this case you need to understand why you are losing 
+packets:
+ 
+- is your application too slow 
+to process the packets?
+- are you dumping to disk? In 
+this case, the disk can definitely be a bottleneck.
+ 
+Hope it 
+helps
+GV
+
+  ----- Original Message ----- 
+  From: 
+  Santosh 
+  Karankoti 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, November 20, 2009 7:54 
+  AM
+  Subject: [Winpcap-users] On win32,how to 
+  increase kernel buffer size more than 128
+  
+
+  
+  Hi,
+   
+  My machine windows XP (win32) gets 
+  the voice traffic of more than 250 Mbps at NIC from a switch. Basically, my 
+  NIC was at 100 Mbps and the port on the switch is also the same. I am 
+  developing an app to use winpcap lib to read packets from my NIC and write it 
+  to file. I also ran parallel wireshark to check performance of my app. When my 
+  app and wireshark running both at a time on my machine, I could clearly see 
+  that the packets were getting lost. This was at the time when the traffic was 
+  100 Mbps. When my app was trying to read 100 Mbps packets rate I could clearly 
+  see that not all the packets were read and most of the packets were lost by my 
+  app but in wireshark I could see all the packets in sequence, thought the 
+  limit of 100 Mbps is reached, I increased the link to be 1Gig at switch port 
+  and my NIC. Now the 100 Mbps is ok. 
+   
+  I increased the load to receive 
+  150 Mbps, which almost was very equal to the wireshark capturing, was fine 
+  there. When I jumped to 200 Mbps and (max) 250 Mbps traffic. 
+  
+  Here I again encountered the 
+  packets are getting lost. Now this time when I compared with wireshark, there 
+  I could see clearly that it did not had some of the sequence packets and it 
+  did not mention or say that the packet segmentation lost. 
+  
+   
+  Might be that the packets are 
+  genuinely lost at the switch or the winpcap library kernel buffer is getting 
+  overflown at this limit. At the switch the port is 1Gig bit, seems like no 
+  issue from the switch port. Found that the winpcap has limit of 128 MB kernel 
+  buffer size in the 32 bit. I ran the same in the 64 bit machine, got the same 
+  issue there also. But its limit there seems to be 128 GB. Not sure whether 
+  these values are correct or not. 
+   
+  My next alternate is to try 
+  increasing the winpcap kernel buffer size for 32 bit. I don?t want to try new 
+  things with 64 bit machine. I saw some thread to use 
+  
+   
+  BOOLEAN PacketSetBuff(LPADAPTER 
+  AdapterObject, int dim) function.
+   
+  But where I can I find complete 
+  details of where can I find this function in which file of Winpcap file and 
+  details of the library name, file name, dll name. FYI, my app uses v4.0.2 
+  winpcap. A quick response with some helpful stuff is 
+  appreciable.
+   
+  Thanks,
+      
+  SIPSantosh.
+   
+   
+  
+  
+
+
+  
+_______________________________________________
+Winpcap-users 
+  mailing 
+  list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+ 		 	   		  
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091120/0f45e2c8/attachment-0001.htm 
+
+From edri at tutopia.com  Fri Nov 20 16:10:03 2009
+From: edri at tutopia.com (edri at tutopia.com)
+Date: Sat, 21 Nov 2009 00:10:03 +0000
+Subject: [Winpcap-users] subscription
+Message-ID: <20091121001006.9BE3476CC2@mail.winpcap.org>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091121/3b09b9ad/attachment.htm 
+
+From wow at gasmi.net  Mon Nov 23 07:12:01 2009
+From: wow at gasmi.net (Sam)
+Date: Mon, 23 Nov 2009 16:12:01 +0100
+Subject: [Winpcap-users] Packet reordering
+Message-ID: <7.0.0.16.2.20091123160347.064e0270@sdv.fr>
+
+Hi !
+
+I'm using winpcap to sniff a specific tcp stream from a specific port 
+source, thus my filter is simple as : "tcp and src port 1234"
+I use the function pcap_dispatch() to redirect received packet to my 
+handler function which parse them .
+
+I  noticed that I receive packets in wrong order (which is logic as 
+TCP does not guarentee packets arrive in right order).
+Before rewriting the whole re-ordering/re-assembly code I was wondering if:
+
+1: Can we ask winpcap to report packets in the right order ?
+2: Do you know any lib under windows that does this, as I dislike 
+reiventing the wheel  ?
+
+Thanks for your advices .
+
+Sam
+
+
+
+
+From besi at nowitwiz.co.za  Mon Nov 23 08:40:12 2009
+From: besi at nowitwiz.co.za (besi at nowitwiz.co.za)
+Date: Mon, 23 Nov 2009 18:40:12 +0200
+Subject: [Winpcap-users] help with wincap installer
+Message-ID: <e04977c54e9a9fa52ab6ba247cec7957@nowitwiz.co.za>
+
+i would like to create a custom win cap driver installer for remote
+installation or have one that installs silently without GUI.
+
+can you help.
+
+nowitwiz
+
+
+
+From guy at alum.mit.edu  Mon Nov 23 12:39:07 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 23 Nov 2009 12:39:07 -0800
+Subject: [Winpcap-users] Packet reordering
+In-Reply-To: <7.0.0.16.2.20091123160347.064e0270@sdv.fr>
+References: <7.0.0.16.2.20091123160347.064e0270@sdv.fr>
+Message-ID: <14DC8ED2-F450-446D-8C2F-EB6281C50A6E@alum.mit.edu>
+
+
+On Nov 23, 2009, at 7:12 AM, Sam wrote:
+
+> I  noticed that I receive packets in wrong order (which is logic as
+> TCP does not guarentee packets arrive in right order).
+> Before rewriting the whole re-ordering/re-assembly code I was  
+> wondering if:
+>
+> 1: Can we ask winpcap to report packets in the right order ?
+
+No.  It's intended to deliver them in the order in which they arrive,  
+and that's what software using libpcap/WinPcap expects.
+
+> 2: Do you know any lib under windows that does this, as I dislike
+> reiventing the wheel  ?
+
+I don't know of any library that does that.
+
+However, you might be able to extract code from, for example, tcpflow:
+
+	http://www.circlemud.org/~jelson/software/tcpflow/
+
+and use that.
+
+From hjazz6 at ymail.com  Mon Nov 23 19:16:20 2009
+From: hjazz6 at ymail.com (Rayne)
+Date: Mon, 23 Nov 2009 19:16:20 -0800 (PST)
+Subject: [Winpcap-users] IP/UDP/TCP headers in WpdPack
+Message-ID: <771610.56588.qm@web65315.mail.ac2.yahoo.com>
+
+Hi all,
+
+I can't seem to find any declarations of the IP/UDP/TCP header structures in the include files of WpdPack 4.0.2, unlike in Linux where they are defined in <netinet/tcp.h>, <netinet/udp.h> and <netinet/ip.h>. I'm trying to use these headers in Visual Studio .NET 2003. Do I have to write my own?
+
+Thank you.
+
+Regards,
+Rayne
+
+
+      
+
+From fish at infidels.org  Mon Nov 23 20:44:19 2009
+From: fish at infidels.org (Fish)
+Date: Mon, 23 Nov 2009 20:44:19 -0800
+Subject: [Winpcap-users] IP/UDP/TCP headers in WpdPack
+In-Reply-To: <771610.56588.qm@web65315.mail.ac2.yahoo.com>
+References: <771610.56588.qm@web65315.mail.ac2.yahoo.com>
+Message-ID: <003301ca6cc0$cdc26430$69472c90$@org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Rayne wrote:
+
+> Hi all,
+> 
+> I can't seem to find any declarations of the IP/UDP/TCP
+> header structures in the include files of WpdPack 4.0.2,
+> unlike in Linux where they are defined in <netinet/tcp.h>,
+> <netinet/udp.h> and <netinet/ip.h>. I'm trying to use these
+> headers in Visual Studio .NET 2003. Do I have to write my own?
+
+http://www.google.com/codesearch?hl=en&lr=&q=@%5C%28%5C%23%5C%29%28tcp%7Cip%
+7Cudp%29.h.*%5C%28Berkeley%5C%29
+
+
+- -- 
+"Fish" (David B. Trout) - fish at softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: us-ascii
+
+wj8DBQFLC2SrSPXX9MTuPioRAuOsAKDfFKjyxetgSfNy/j2NlsGsqo1jAgCgvwKX
+OHrj8pfsa8AFdTw+n7Xl4NA=
+=wqQV
+-----END PGP SIGNATURE-----
+
+From gianluca.varenni at cacetech.com  Tue Nov 24 13:51:33 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 24 Nov 2009 13:51:33 -0800
+Subject: [Winpcap-users] help with wincap installer
+References: <e04977c54e9a9fa52ab6ba247cec7957@nowitwiz.co.za>
+Message-ID: <BCD69955C4924EBA833C66F8F2582493@NELSON3>
+
+We do not provide a silent installer (and we won't probably provide it for 
+future versions of WinPcap), mainly because of the large amount of problems 
+that a silent installer causes in a software like WinPcap (just to mention 
+two, several people reported that WinPcap, a possible malware, was installed 
+on their machine without their consent, and mismatching versions of WinPcap 
+was another one). For the same reasons, the internals of the WinPcap 
+installer are not public.
+
+We do have a no-install version of WinPcap (WinPcap Professional), but its 
+cost it's probably quite high for a small developer.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: <besi at nowitwiz.co.za>
+To: <Winpcap-users at winpcap.org>
+Sent: Monday, November 23, 2009 8:40 AM
+Subject: [Winpcap-users] help with wincap installer
+
+
+>i would like to create a custom win cap driver installer for remote
+> installation or have one that installs silently without GUI.
+>
+> can you help.
+>
+> nowitwiz
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gilgil1973 at hotmail.com  Wed Nov 25 00:08:01 2009
+From: gilgil1973 at hotmail.com (LeeGilbert)
+Date: Wed, 25 Nov 2009 08:08:01 +0000
+Subject: [Winpcap-users] Packet reordering
+In-Reply-To: <7.0.0.16.2.20091123160347.064e0270@sdv.fr>
+References: <7.0.0.16.2.20091123160347.064e0270@sdv.fr>
+Message-ID: <COL105-W263FA485BAFACB7B898009C39C0@phx.gbl>
+
+
+Hi, I am Gilber Lee.You must rearrange TCP data according to SEQ value in TCP header because TCP stack uses data retransmission technique for ensuring data transfer.WinPcap itself does not support TCP data arrangement because it is not TCP stack library.
+Regards,Gilbert
+> Date: Mon, 23 Nov 2009 16:12:01 +0100
+> To: winpcap-users at winpcap.org
+> From: wow at gasmi.net
+> Subject: [Winpcap-users] Packet reordering
+> 
+> Hi !
+> 
+> I'm using winpcap to sniff a specific tcp stream from a specific port 
+> source, thus my filter is simple as : "tcp and src port 1234"
+> I use the function pcap_dispatch() to redirect received packet to my 
+> handler function which parse them .
+> 
+> I  noticed that I receive packets in wrong order (which is logic as 
+> TCP does not guarentee packets arrive in right order).
+> Before rewriting the whole re-ordering/re-assembly code I was wondering if:
+> 
+> 1: Can we ask winpcap to report packets in the right order ?
+> 2: Do you know any lib under windows that does this, as I dislike 
+> reiventing the wheel  ?
+> 
+> Thanks for your advices .
+> 
+> Sam
+> 
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+ 		 	   		  
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091125/13e91c19/attachment.htm 
+
+From besi at nowitwiz.co.za  Wed Nov 25 23:14:16 2009
+From: besi at nowitwiz.co.za (besi at nowitwiz.co.za)
+Date: Thu, 26 Nov 2009 09:14:16 +0200
+Subject: [Winpcap-users] help with wincap installer
+In-Reply-To: <BCD69955C4924EBA833C66F8F2582493@NELSON3>
+References: <e04977c54e9a9fa52ab6ba247cec7957@nowitwiz.co.za>
+	<BCD69955C4924EBA833C66F8F2582493@NELSON3>
+Message-ID: <d449f57b3206d43914dbc26f9c668b03@nowitwiz.co.za>
+
+Please help us we need to know how to develop the wincap kernel and
+integrate it to our application so that when the application runs there is
+no need to install another driver seperately.
+
+On Tue, 24 Nov 2009 13:51:33 -0800, "Gianluca Varenni"
+<gianluca.varenni at cacetech.com> wrote:
+> We do not provide a silent installer (and we won't probably provide it
+for 
+> future versions of WinPcap), mainly because of the large amount of
+problems
+> 
+> that a silent installer causes in a software like WinPcap (just to
+mention 
+> two, several people reported that WinPcap, a possible malware, was
+> installed 
+> on their machine without their consent, and mismatching versions of
+WinPcap
+> 
+> was another one). For the same reasons, the internals of the WinPcap 
+> installer are not public.
+> 
+> We do have a no-install version of WinPcap (WinPcap Professional), but
+its 
+> cost it's probably quite high for a small developer.
+> 
+> Have a nice day
+> GV
+> 
+> ----- Original Message ----- 
+> From: <besi at nowitwiz.co.za>
+> To: <Winpcap-users at winpcap.org>
+> Sent: Monday, November 23, 2009 8:40 AM
+> Subject: [Winpcap-users] help with wincap installer
+> 
+> 
+>>i would like to create a custom win cap driver installer for remote
+>> installation or have one that installs silently without GUI.
+>>
+>> can you help.
+>>
+>> nowitwiz
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From younes.abdel at gmail.com  Thu Nov 26 00:10:20 2009
+From: younes.abdel at gmail.com (Abdelrazak Younes)
+Date: Thu, 26 Nov 2009 09:10:20 +0100
+Subject: [Winpcap-users] help with wincap installer
+In-Reply-To: <d449f57b3206d43914dbc26f9c668b03@nowitwiz.co.za>
+References: <e04977c54e9a9fa52ab6ba247cec7957@nowitwiz.co.za>	<BCD69955C4924EBA833C66F8F2582493@NELSON3>
+	<d449f57b3206d43914dbc26f9c668b03@nowitwiz.co.za>
+Message-ID: <4B0E37EC.8030802@gmail.com>
+
+besi at nowitwiz.co.za wrote:
+> Please help us we need to know how to develop the wincap kernel and
+> integrate it to our application so that when the application runs there is
+> no need to install another driver seperately.
+>   
+
+Just make your program silently copy the npf driver into 
+"C:\Windows\system32\drivers\" and start it... (net start npf)
+This should work. Note that your program will have to run with 
+administrative right and this implies security issues...
+
+Abdel.
+
+

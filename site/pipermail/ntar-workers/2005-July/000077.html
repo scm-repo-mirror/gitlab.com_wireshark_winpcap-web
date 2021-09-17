@@ -1,0 +1,151 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Seekable file layouts etc
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000071.html">
+   <LINK REL="Next"  HREF="000079.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Seekable file layouts etc</H1>
+    <B>Alexander Dupuy</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To="
+       TITLE="[ntar-workers] Seekable file layouts etc">alex.dupuy at counterstorm.com
+       </A><BR>
+    <I>Fri Jul  8 17:14:05 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000071.html">[ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+</A></li>
+        <LI>Next message: <A HREF="000079.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#77">[ date ]</a>
+              <a href="thread.html#77">[ thread ]</a>
+              <a href="subject.html#77">[ subject ]</a>
+              <a href="author.html#77">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I wrote:
+&gt;&gt;<i> when a packet header seemed to be garbage ... it would look backwards in 
+</I>&gt;&gt;<i> the (saved) previous packet data searching for a file header.
+</I>
+&gt;&gt;<i> It would be very nice if there was some similar sanity checking that could
+</I>&gt;&gt;<i> be performed on NTAR packet block headers ... With the special magic for
+</I>&gt;&gt;<i> SPB headers, resynchronization in this case should not be too difficult.
+</I>
+Gianluca Varenni replied:
+&gt;<i> Uhm, can you elaborate on that? Do you mean adding something at the end of a
+</I>&gt;<i> block? At the moment every block has a trailer containing the block size; 
+</I>&gt;<i> this trailer can be used for both backward seeks in the file, and for sanity
+</I>&gt;<i> check.
+</I>
+I was thinking of something at the start of the block, so that you can 
+determine sanity before you read the block data itself (as it may be long, 1-2K 
+or even more with jumbo frames).  However, the trailing block size would be 
+usable for this purpose, as you would use a valid length trailer from one block 
+to validate the next one (for truncation detection).
+
+&gt;<i> What do you mean by &quot;special magic for SPB headers?&quot; SPB is the simple 
+</I>&gt;<i> packet block (so a &quot;normal&quot; block), and it should have nothing to do with 
+</I>&gt;<i> synchronization.
+</I>
+Sorry, I meant SHB (section header block).
+
+&gt;<i> In any case, it would be interesting to have some mechanism to resynchronize
+</I>&gt;<i> a tracefile obtained out of truncated captures, I don't know if it's so 
+</I>&gt;<i> easy (basically you need to find a new SHB where you were expecting the data
+</I>&gt;<i> of a block).
+</I>
+&gt;<i> Maybe the best idea in this case would be to have some sort of &quot;recovery 
+</I>&gt;<i> mode&quot; in ntar, where all &quot;cool&quot; features (backward seeks, random access to 
+</I>&gt;<i> blocks, indexes/markers) are disabled. You basically use this mode to take 
+</I>&gt;<i> the corrupted trace file and regenerate a good trace file (cutting out all 
+</I>&gt;<i> the garbage).
+</I>
+Christian Kreibich then responded.
+&gt;<i> I think once you detect corruption you simply have to start from the last 
+</I>&gt;<i> valid block and do a byte-by-byte scan and test whether the parseable 
+</I>&gt;<i> sequence of blocks looks decent, per the above. From that you should be able
+</I>&gt;<i> to fix the block size fields in situ to restore correct sequencing (if you 
+</I>&gt;<i> don't want to duplicate a 5GB trace), or ...
+</I>
+An internal recovery mode would be useful.  This might best be handled by a 
+state variable with three possible values: Unknown, Read, and Recovering.  The 
+initial state would be Unknown, and it would be reset to Unknown after any API 
+seek is performed, and would disable any attempt at recovery.  When in Unknown 
+state, any successful block read would set the state to Read.  The Recovering 
+state would be set when truncation is detected, and would disable all 
+operations that perform file i/o, except for block/section/file close, and 
+get_next_section/get_next_block.
+
+Detection and recovery from an invalid (truncated) block, could be implemented 
+using something like the following logic, without any need for seeks on the 
+ntar file (i.e. this should work even when reading from a pipe):
+
+Before block.c:read_raw_block_data returns success, it verifies non-truncation 
+by checking that the trailing length is present and matches the leading length.
+(This is an API change, currently trailer is verified only in ntar_read_section 
+and ntar_close_block [close_block_read_mode]).
+
+In Read state (only), if an invalid trailing length is present, its four bytes, 
+and 11 additional bytes read from the file are appended to the block's raw data 
+(the 11 bytes are needed in case the SHB has only been partially read, and 
+represent 3 bytes of block type, 4 bytes block length, and 4 bytes byte-order 
+magic).
+
+The raw data is scanned forwards, looking for the SHB &quot;\r\n\n\r&quot; palindrome, 
+and confirming that one of the possible byte-order magic numbers follows four 
+bytes later.  If an SHB is detected in the raw data, state is set to 
+Recovering, the data from the SHB palindrome to the end of the raw data is 
+copied to a recovery buffer, and a special RECOVERABLE_TRUNCATION error is 
+returned.  If no SHB is detected, this is an unrecoverable error, and a 
+MISMATCH error is returned.
+
+In Recovering mode, get_next_section and get_next_block read data from the 
+recovery buffer instead of doing freads, until the recovery buffer has been 
+exhausted, at which point the state is set to Unknown.
+
+@alex
+-- 
+mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">dupuy at counterstorm.com</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000071.html">[ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+</A></li>
+	<LI>Next message: <A HREF="000079.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#77">[ date ]</a>
+              <a href="thread.html#77">[ thread ]</a>
+              <a href="subject.html#77">[ subject ]</a>
+              <a href="author.html#77">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

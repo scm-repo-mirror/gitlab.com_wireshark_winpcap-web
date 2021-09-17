@@ -1,0 +1,221 @@
+diff -urN winpcap_clean/Common/Packet32.h winpcap/Common/Packet32.h
+--- winpcap_clean/Common/Packet32.h	2005-04-23 15:08:58.000000000 -0700
++++ winpcap/Common/Packet32.h	2006-01-15 19:21:53.765625000 -0800
+@@ -194,6 +194,8 @@
+ 
+ #endif
+ 
++struct bpf_stat;
++
+ #define        DOSNAMEPREFIX   TEXT("Packet_")	///< Prefix added to the adapters device names to create the WinPcap devices
+ #define        MAX_LINK_NAME_LENGTH	64			//< Maximum length of the devices symbolic links
+ #define        NMAX_PACKET 65535
+diff -urN winpcap_clean/packetNtx/Dll/Project/GNUmakefile winpcap/packetNtx/Dll/Project/GNUmakefile
+--- winpcap_clean/packetNtx/Dll/Project/GNUmakefile	2004-01-13 01:15:24.000000000 -0800
++++ winpcap/packetNtx/Dll/Project/GNUmakefile	2006-01-15 19:29:15.375000000 -0800
+@@ -8,7 +8,7 @@
+ CFLAGS = -I ../../../common -shared -mno-cygwin ${OPTFLAGS} 
+ LDFLAGS = -Wl,--out-implib,libpacket.a
+ OBJS = ../Packet32.o ../AdInfo.o
+-LIBS = -lwsock32 -lversion
++LIBS = -lws2_32 -lversion
+ 
+ Packet.dll: ${OBJS}
+ 	${CC} ${CFLAGS} ${LDFLAGS} -o Packet.dll ../Packet.def ${OBJS} ${LIBS}
+@@ -17,7 +17,7 @@
+ 	${CC} ${CFLAGS} -o $*.o -c $<
+ 
+ clean:
+-	rm -f ${OBJS} libpacket.a Packet.dll
++	${RM} ${OBJS} libpacket.a Packet.dll
+ 
+ install: Packet.dll
+ 	cp Packet.dll c:/winnt/system32
+diff -urN winpcap_clean/wpcap/PRJ/GNUmakefile winpcap/wpcap/PRJ/GNUmakefile
+--- winpcap_clean/wpcap/PRJ/GNUmakefile	2005-07-12 21:38:38.000000000 -0700
++++ winpcap/wpcap/PRJ/GNUmakefile	2006-01-15 19:30:29.421875000 -0800
+@@ -14,8 +14,8 @@
+ # used by the generated parser.  This allows programs to use lex/yacc
+ # and link against libpcap.  If you don't have flex or bison, get them.
+ #
+-LEX = flex -Ppcap_
+-YACC = bison -y -p pcap_
++LFLAGS = -Ppcap_
++YFLAGS = -y -p pcap_
+ 
+ PACKET_DIR = packetNTx
+ INSTALL_DIR = ${SYSTEMROOT}\system32
+@@ -28,9 +28,10 @@
+ 	-DSIZEOF_CHAR=1 -DSIZEOF_SHORT=2 -DSIZEOF_INT=4 -DSIZEOF_LONG_LONG=8 -DWPCAP -D'_U_=' \
+ 	-DHAVE_SNPRINTF -DHAVE_VSNPRINTF \
+ 	-DSIZEOF_LONG_LONG=8 \
++	-DHAVE_REMOTE \
+ 	-mno-cygwin -shared ${OPTFLAGS}
+ LDFLAGS = -Wl,--out-implib,../lib/libwpcap.a
+-LIBS = -L ../../${PACKET_DIR}/DLL/Project -lPacket -lwsock32
++LIBS = -L ../../${PACKET_DIR}/DLL/Project -lPacket -lws2_32
+ OBJS = ../libpcap/bpf/net/bpf_filter.o \
+ 	../libpcap/bpf_dump.o \
+ 	../libpcap/bpf_image.o \
+@@ -53,27 +54,31 @@
+ 	../libpcap/pcap.o \
+ 	../libpcap/savefile.o \
+ 	../libpcap/scanner.o \
++	../libpcap/pcap-new.o \
++	../libpcap/pcap-remote.o \
++	../libpcap/sockutils.o \
++	../libpcap/Win32/Src/gai_strerror.o \
+ 	../Win32-Extensions/Win32-Extensions.o
+ 
+ main: ${OBJS}
+-	${CC} ${CFLAGS} ${LDFLAGS} -o wpcap.dll wpcap_no_extensions.def ${OBJS} ${LIBS}
++	${CC} ${CFLAGS} ${LDFLAGS} -o wpcap.dll wpcap.def ${OBJS} ${LIBS}
+ 
+ install:
+ 	cp wpcap.dll ${INSTALL_DIR}
+ 
+ clean:
+-	rm -f ${OBJS} ../libpcap/scanner.c ../libpcap/grammar.c wpcap.a wpcap.dll
++	${RM} ${OBJS} ../libpcap/scanner.c ../libpcap/grammar.c wpcap.a wpcap.dll
+ 
+ # Keeps intermediate .c files from being deleted
+ .SECONDARY: ../libpcap/scanner.c ../libpcap/grammar.c
+ 
+ .y.c:
+-	@rm -f ../libpcap/grammar.c ../libpcap/tokdefs.h
+-	$(YACC) -d $<
++	@${RM} ../libpcap/grammar.c ../libpcap/tokdefs.h
++	${YACC} ${YFLAGS} -d $<
+ 	mv y.tab.c ../libpcap/grammar.c
+ 	mv y.tab.h ../libpcap/tokdefs.h
+ .l.c:
+-	@rm -f $@
+-	$(LEX) -t $< >$*.c
++	@${RM} $@
++	${LEX} ${LFLAGS} -t $< >$*.c
+ .c.o:
+ 	${CC} ${CFLAGS} -o $*.o -c $<
+diff -urN winpcap_clean/wpcap/libpcap/Win32/Include/ip6_misc.h winpcap/wpcap/libpcap/Win32/Include/ip6_misc.h
+--- winpcap_clean/wpcap/libpcap/Win32/Include/ip6_misc.h	2004-07-06 16:45:30.000000000 -0700
++++ winpcap/wpcap/libpcap/Win32/Include/ip6_misc.h	2006-01-15 17:50:26.968750000 -0800
+@@ -31,7 +31,9 @@
+ #include <ws2tcpip.h>
+ #endif /* __MINGW32__ */
+ 
++#ifndef __MINGW32__
+ #define	IN_MULTICAST(a)		IN_CLASSD(a)
++#endif
+ 
+ #define	IN_EXPERIMENTAL(a)	((((u_int32_t) (a)) & 0xf0000000) == 0xf0000000)
+ 
+diff -urN winpcap_clean/wpcap/libpcap/Win32/Src/gai_strerror.c winpcap/wpcap/libpcap/Win32/Src/gai_strerror.c
+--- winpcap_clean/wpcap/libpcap/Win32/Src/gai_strerror.c	1969-12-31 16:00:00.000000000 -0800
++++ winpcap/wpcap/libpcap/Win32/Src/gai_strerror.c	2006-01-15 18:07:32.781250000 -0800
+@@ -0,0 +1,77 @@
++/*
++ * Copyright (C) 1995, 1996, 1997, and 1998 WIDE Project.
++ * All rights reserved.
++ *
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions
++ * are met:
++ * 1. Redistributions of source code must retain the above copyright
++ *    notice, this list of conditions and the following disclaimer.
++ * 2. Redistributions in binary form must reproduce the above copyright
++ *    notice, this list of conditions and the following disclaimer in the
++ *    documentation and/or other materials provided with the distribution.
++ * 3. Neither the name of the project nor the names of its contributors
++ *    may be used to endorse or promote products derived from this software
++ *    without specific prior written permission.
++ *
++ * THIS SOFTWARE IS PROVIDED BY THE PROJECT AND CONTRIBUTORS ``AS IS'' AND
++ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
++ * ARE DISCLAIMED.  IN NO EVENT SHALL THE PROJECT OR CONTRIBUTORS BE LIABLE
++ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
++ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
++ * OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
++ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
++ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
++ * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
++ * SUCH DAMAGE.
++ */
++
++/*
++#include <sys/cdefs.h>
++
++__FBSDID("$FreeBSD: /repoman/r/ncvs/src/lib/libc/net/gai_strerror.c,v 1.1 2005/04/06 12:45:51 ume Exp $");
++
++*/
++
++#ifdef WIN32
++
++#include <ws2tcpip.h>
++
++#else
++
++#include <netdb.h>
++
++#endif
++
++/* Entries EAI_ADDRFAMILY (1) and EAI_NODATA (7) are obsoleted, but left */
++/* for backward compatibility with userland code prior to 2553bis-02 */
++static char *ai_errlist[] = {
++	"Success",					/* 0 */
++	"Address family for hostname not supported",	/* 1 */
++	"Temporary failure in name resolution",		/* EAI_AGAIN */
++	"Invalid value for ai_flags",			/* EAI_BADFLAGS */
++	"Non-recoverable failure in name resolution",	/* EAI_FAIL */
++	"ai_family not supported",			/* EAI_FAMILY */
++	"Memory allocation failure", 			/* EAI_MEMORY */
++	"No address associated with hostname",		/* 7 */
++	"hostname nor servname provided, or not known",	/* EAI_NONAME */
++	"servname not supported for ai_socktype",	/* EAI_SERVICE */
++	"ai_socktype not supported", 			/* EAI_SOCKTYPE */
++	"System error returned in errno", 		/* EAI_SYSTEM */
++	"Invalid value for hints",			/* EAI_BADHINTS */
++	"Resolved protocol is unknown"			/* EAI_PROTOCOL */
++};
++
++#ifndef EAI_MAX
++#define EAI_MAX (sizeof(ai_errlist)/sizeof(ai_errlist[0]))
++#endif
++
++char *
++WSAAPI gai_strerrorA(int ecode)
++{
++	if (ecode >= 0 && ecode < EAI_MAX)
++		return ai_errlist[ecode];
++	return "Unknown error";
++}
++
+diff -urN winpcap_clean/wpcap/libpcap/sockutils.h winpcap/wpcap/libpcap/sockutils.h
+--- winpcap_clean/wpcap/libpcap/sockutils.h	2003-12-05 00:00:16.000000000 -0800
++++ winpcap/wpcap/libpcap/sockutils.h	2006-01-15 19:32:31.500000000 -0800
+@@ -46,6 +46,10 @@
+ #ifdef _WINSOCKAPI_
+ #undef _WINSOCKAPI_
+ #endif
++/* Need windef.h for defines used in winsock2.h under MingW32 */
++#ifdef __MINGW32__
++#include <windef.h>
++#endif
+ #include <winsock2.h>
+ #include <ws2tcpip.h>
+ #else
+@@ -62,6 +66,15 @@
+ #endif
+ 
+ 
++/* MingW headers include this definition, but only for Windows XP and above.
++   MSDN states that this function is available for most versions on Windows.
++*/
++#if ((defined(__MINGW32__)) && (_WIN32_WINNT < 0x0501))
++int WSAAPI getnameinfo(const struct sockaddr*,socklen_t,char*,DWORD,
++		       char*,DWORD,int);
++#endif
++
++
+ /*!
+ 	\defgroup SockUtils Cross-platform socket utilities (IPv4-IPv6)
+ */

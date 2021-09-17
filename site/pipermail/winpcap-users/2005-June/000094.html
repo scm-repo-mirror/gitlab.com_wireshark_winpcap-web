@@ -1,0 +1,177 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] About TCP/UDP/ICMP checksum
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20TCP/UDP/ICMP%20checksum&In-Reply-To=056201c57036%24cf2b6640%246933a8c0%40oklahoma">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000093.html">
+   <LINK REL="Next"  HREF="000095.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] About TCP/UDP/ICMP checksum</H1>
+    <B>ZhiyuHe</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20TCP/UDP/ICMP%20checksum&In-Reply-To=056201c57036%24cf2b6640%246933a8c0%40oklahoma"
+       TITLE="[Winpcap-users] About TCP/UDP/ICMP checksum">sanhex at gmail.com
+       </A><BR>
+    <I>Wed Jun 15 13:48:46 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000093.html">[Winpcap-users] About TCP/UDP/ICMP checksum
+</A></li>
+        <LI>Next message: <A HREF="000095.html">[Winpcap-users] Bogus IP Header 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#94">[ date ]</a>
+              <a href="thread.html#94">[ thread ]</a>
+              <a href="subject.html#94">[ subject ]</a>
+              <a href="author.html#94">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>David,Thanks very much for your code,it made me understand how to
+handle the TCP/UDP psuedo header.
+I tried to modify &quot;int check_tcp_sum(struct sniff_ipv4_hdr *ip, struct
+sniff_tcp_hdr *tcp, int len)&quot; to &quot;int tcp_udp_cksum(ip_header
+*iph,u_char *tcp_udp_h,u_int len)&quot;,and deleted &quot;if (len &lt; 20)
+return(-1);&quot;,then the code could handle both TCP and UDP checksum.If I
+have made a declaration,could I put this code to my program?
+James Garrison,mcd,I appreciate the help you have offered me,thank you
+for your explanations!
+
+On 6/14/05, David Chang &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">dchang at fsautomation.com</A>&gt; wrote:
+&gt;<i> Here's some code that works.  It can be simplified by just sending the
+</I>&gt;<i> pointer to the IP packet (because that implies the TCP packet).  Also, I
+</I>&gt;<i> hand calculate the 2-byte integers (using shifts) to avoid endian issues
+</I>&gt;<i> (even though that doesn't really matter).
+</I>&gt;<i> 
+</I>&gt;<i> /*
+</I>&gt;<i> ** This routine checks a TCP checksum given the starting address of the
+</I>&gt;<i> ** TCP header and the length of data to sum.  It also needs a pseudo header
+</I>&gt;<i> ** which is gotten mostly from the IP header.
+</I>&gt;<i> **
+</I>&gt;<i> ** The algorithm is from RFC 1071 (Computing the Internet Checksum).
+</I>&gt;<i> **
+</I>&gt;<i> ** NOTE: There are lots of NICs that can compute the checksum on chip.
+</I>&gt;<i> **       Thus, if libpcap is loaded on a machine that is sending/receiving
+</I>&gt;<i> **       packets itself, the checksum will validate correctly going in one
+</I>&gt;<i> **       direction, but not the other (inbound good, outbound bad).  That's
+</I>&gt;<i> **       because it can sniff the packet contents BEFORE it makes it to the
+</I>&gt;<i> **       wire, and before the hardware can compute the checksum.  The only
+</I>&gt;<i> **       way to guarantee a proper checksum is to sniff packets that have
+</I>&gt;<i> **       already made it to the wire (e.g. a mirror port on a switch).
+</I>&gt;<i> */
+</I>&gt;<i> 
+</I>&gt;<i> int check_tcp_sum(struct sniff_ipv4_hdr *ip, struct sniff_tcp_hdr *tcp, int
+</I>&gt;<i> len)
+</I>&gt;<i> {
+</I>&gt;<i>         unsigned long sum;
+</I>&gt;<i>         u_char *addr, *p;
+</I>&gt;<i> 
+</I>&gt;<i>         /* TCP headers are at least 20 bytes long */
+</I>&gt;<i> 
+</I>&gt;<i>         if (len &lt; 20)
+</I>&gt;<i>                 return(-1);
+</I>&gt;<i> 
+</I>&gt;<i>         /* Initialize */
+</I>&gt;<i> 
+</I>&gt;<i>         sum = 0;
+</I>&gt;<i> 
+</I>&gt;<i>         /* Sum pseudo tcp header */
+</I>&gt;<i> 
+</I>&gt;<i>         p = (u_char *) &amp;(ip-&gt;ip_src);
+</I>&gt;<i>         sum += ((*p &lt;&lt; 8) + *(p+1));
+</I>&gt;<i>         sum += ((*(p+2) &lt;&lt; 8) + *(p+3));
+</I>&gt;<i> 
+</I>&gt;<i>         p = (u_char *) &amp;(ip-&gt;ip_dst);
+</I>&gt;<i>         sum += ((*p &lt;&lt; 8) + *(p+1));
+</I>&gt;<i>         sum += ((*(p+2) &lt;&lt; 8) + *(p+3));
+</I>&gt;<i> 
+</I>&gt;<i>         sum += (0 + ip-&gt;ip_p);
+</I>&gt;<i> 
+</I>&gt;<i>         sum += len;
+</I>&gt;<i> 
+</I>&gt;<i>         /*  Sum real tcp header and payload */
+</I>&gt;<i> 
+</I>&gt;<i>         addr = (u_char *) tcp;
+</I>&gt;<i> 
+</I>&gt;<i>         while (len &gt; 1)
+</I>&gt;<i>         {
+</I>&gt;<i>                 sum += ((*addr &lt;&lt; 8) + *(addr+1));
+</I>&gt;<i>                 addr += 2;
+</I>&gt;<i>                 len -= 2;
+</I>&gt;<i>         }
+</I>&gt;<i> 
+</I>&gt;<i>         /*  Add left-over byte, if any */
+</I>&gt;<i> 
+</I>&gt;<i>         if (len &gt; 0)
+</I>&gt;<i>                 sum += (*addr &lt;&lt; 8);
+</I>&gt;<i> 
+</I>&gt;<i>         /*  Fold 32-bit sum to 16 bits */
+</I>&gt;<i> 
+</I>&gt;<i>         while (sum&gt;&gt;16)
+</I>&gt;<i>                 sum = (sum &amp; 0xFFFF) + (sum &gt;&gt; 16);
+</I>&gt;<i> 
+</I>&gt;<i>         /* Check if sum = 0xFFFF */
+</I>&gt;<i> 
+</I>&gt;<i>         if (sum == 0xFFFF)
+</I>&gt;<i>                 return(0);      /* Good */
+</I>&gt;<i>         else
+</I>&gt;<i>                 return(1);      /* Bad */
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> Hope this helps.
+</I>&gt;<i> 
+</I>&gt;<i> DC
+</I>&gt;<i> 
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;ZhiyuHe&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">sanhex at gmail.com</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Sunday, June 12, 2005 3:31 AM
+</I>&gt;<i> Subject: [Winpcap-users] About TCP/UDP/ICMP checksum
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> &gt; I'm writing a simple protocol analyzer for my graduation project using
+</I>&gt;<i> &gt; WinPcap.This mailing list and Guy Harris has given me too much
+</I>&gt;<i> &gt; help,thanks very much.
+</I>&gt;<i> &gt; I should calculate the TCP/UDP checksum in my program,but it's so
+</I>&gt;<i> &gt; difficult for me.I have perused &lt;&lt;TCP/IP Illustracted Volume 1&gt;&gt;
+</I>&gt;<i> &gt; (Richard Stevens) and RFC1071,and have searched this topic in
+</I>&gt;<i> &gt; Google,WinPcap mailing list archive,and ethereal.com,but I still can't
+</I>&gt;<i> &gt; manage this.I don't understand how to process TCP/UDP psuedo
+</I>&gt;<i> &gt; header,and how to calculate.I need a demonstration.
+</I>&gt;<i> &gt; Thanks a lot!
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;
+</I>&gt;<i> 
+</I>&gt;<i>
+</I>
+
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000093.html">[Winpcap-users] About TCP/UDP/ICMP checksum
+</A></li>
+	<LI>Next message: <A HREF="000095.html">[Winpcap-users] Bogus IP Header 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#94">[ date ]</a>
+              <a href="thread.html#94">[ thread ]</a>
+              <a href="subject.html#94">[ subject ]</a>
+              <a href="author.html#94">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

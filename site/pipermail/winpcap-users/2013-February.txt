@@ -1,0 +1,510 @@
+From clemens.gruber at pqgruber.com  Tue Feb 12 05:47:40 2013
+From: clemens.gruber at pqgruber.com (Clemens Gruber)
+Date: Tue, 12 Feb 2013 14:47:40 +0100
+Subject: [Winpcap-users] Change to pcap_dump_open
+Message-ID: <511A47FC.8040004@pqgruber.com>
+
+Hi,
+
+could you please make the following change to the implementation of
+pcap_dump_open, because at the moment it is opened with fopen, thus not
+enabling other users to access the file at the same time. My suggestion
+is to change Line 1719 as follows.
+From: "f = fopen(fname, "wb");"
+To: "f = _fsopen(fname, "wb", _SH_DENYWR);"
+
+See http://msdn.microsoft.com/en-us/library/aa246901(v=vs.60).aspx
+This allows other processes to access the file for reading. Writing is
+of course still denied.
+The function is defined in <share.h> and available in all Windows
+versions since Win 95 and WinNT.
+
+(If pcap_dump_fopen had worked, I would have opened the handle myself
+with fsopen before giving it to WinPcap, but pcap_dump_fopen is not
+exported by the library.)
+
+
+Besides this suggestion, I also have a question: What are the problems
+with the pcap_live_dump function?
+I read on the archives that there were misbehavings, but I did not find
+many details yet. Could someone please elaborate on that. Also, would be
+nice if you could create a Github repository for the community. There we
+could simplify the process of sending in patches via pull requests and
+the issue tracker.
+
+Thank you.
+
+Regards,
+Clemens
+
+From guy at alum.mit.edu  Tue Feb 12 12:40:08 2013
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 12 Feb 2013 12:40:08 -0800
+Subject: [Winpcap-users] Change to pcap_dump_open
+In-Reply-To: <511A47FC.8040004@pqgruber.com>
+References: <511A47FC.8040004@pqgruber.com>
+Message-ID: <2B3B8902-B8EF-4FF1-A271-37FB38A226D2@alum.mit.edu>
+
+
+On Feb 12, 2013, at 5:47 AM, Clemens Gruber <clemens.gruber at pqgruber.com> wrote:
+
+> (If pcap_dump_fopen had worked, I would have opened the handle myself
+> with fsopen before giving it to WinPcap, but pcap_dump_fopen is not
+> exported by the library.)
+
+If you want pcap_dump_fopen() to work on Windows, you'll have to yell at Microsoft, and get them to make the ABI of the C library invariant between compiler releases, so that, for example, even if a given program is built with one version of Visual C and WinPcap is built with another version, the format of the "FILE" structure is the same in the program and in WinPcap.
+
+> Also, would be
+> nice if you could create a Github repository for the community. There we
+> could simplify the process of sending in patches via pull requests and
+> the issue tracker.
+
+WinPcap is a port of libpcap, so the code in the libpcap source directory isn't maintained independently; there's a  GitHub repository for libpcap:
+
+	https://github.com/mcr/libpcap
+
+Confusingly, it has an issue tracker, but there's also a SourceForge issue tracker for it.  I'll ask Michael Richardson whether we should move to using the GitHub tracker or disable that tracker and send people to SourceForge.
+
+Changes to libpcap won't necessarily immediately show up in a WinPcap release (or even a libpcap release).  I need to do some infrastructural work to libpcap to make it easier to maintain WinPcap.
+
+From Gianluca.Varenni at riverbed.com  Tue Feb 12 13:51:02 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Tue, 12 Feb 2013 21:51:02 +0000
+Subject: [Winpcap-users] Change to pcap_dump_open
+In-Reply-To: <2B3B8902-B8EF-4FF1-A271-37FB38A226D2@alum.mit.edu>
+References: <511A47FC.8040004@pqgruber.com>
+ <2B3B8902-B8EF-4FF1-A271-37FB38A226D2@alum.mit.edu>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD75940223@365EXCH-MBX-P5.nbttech.com>
+
+For pcap_dump_fopen, the only trick (that I know of) to make it work is the same one used by pcap_fopen_offline i.e. using a macro and an additional sort-of-hidden function exported by the DLL to overcome the FILE limitation on windows.
+
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Tuesday, February 12, 2013 12:40 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Change to pcap_dump_open
+
+
+On Feb 12, 2013, at 5:47 AM, Clemens Gruber <clemens.gruber at pqgruber.com> wrote:
+
+> (If pcap_dump_fopen had worked, I would have opened the handle myself 
+> with fsopen before giving it to WinPcap, but pcap_dump_fopen is not 
+> exported by the library.)
+
+If you want pcap_dump_fopen() to work on Windows, you'll have to yell at Microsoft, and get them to make the ABI of the C library invariant between compiler releases, so that, for example, even if a given program is built with one version of Visual C and WinPcap is built with another version, the format of the "FILE" structure is the same in the program and in WinPcap.
+
+> Also, would be
+> nice if you could create a Github repository for the community. There 
+> we could simplify the process of sending in patches via pull requests 
+> and the issue tracker.
+
+WinPcap is a port of libpcap, so the code in the libpcap source directory isn't maintained independently; there's a  GitHub repository for libpcap:
+
+	https://github.com/mcr/libpcap
+
+Confusingly, it has an issue tracker, but there's also a SourceForge issue tracker for it.  I'll ask Michael Richardson whether we should move to using the GitHub tracker or disable that tracker and send people to SourceForge.
+
+Changes to libpcap won't necessarily immediately show up in a WinPcap release (or even a libpcap release).  I need to do some infrastructural work to libpcap to make it easier to maintain WinPcap.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gvanem at broadpark.no  Tue Feb 12 14:38:30 2013
+From: gvanem at broadpark.no (Gisle Vanem)
+Date: Tue, 12 Feb 2013 23:38:30 +0100
+Subject: [Winpcap-users] Change to pcap_dump_open
+References: <511A47FC.8040004@pqgruber.com>
+Message-ID: <9EF06C3C191349ED903A5351D83A1EDD@dev.null>
+
+"Clemens Gruber" <clemens.gruber at pqgruber.com> wrote:
+
+> could you please make the following change to the implementation of
+> pcap_dump_open, because at the moment it is opened with fopen, thus not
+> enabling other users to access the file at the same time. My suggestion
+> is to change Line 1719 as follows.
+> From: "f = fopen(fname, "wb");"
+> To: "f = _fsopen(fname, "wb", _SH_DENYWR);"
+> 
+> See http://msdn.microsoft.com/en-us/library/aa246901(v=vs.60).aspx
+
+I would recomend using '_sopen()' instead. It's more versatile and is
+meant for "open a file for sharing".
+Ref. http://msdn.microsoft.com/en-us/library/aa273350(v=vs.60).aspx
+
+And specifying an '_O_SEQUENTIAL' in the flags should make the read/write 
+access faster in most cases. A pcap-dump file is usually accessed in non-
+random order. Not sure how much speed gain this gives. 
+
+And I'm not sure if '_locking()'-ing the file-handle is needed. I.e. what happens 
+when your process writes to the dump and some other process reads at the 
+same location? Well, here is a example from something I've wrote years ago:
+
+FILE *fopen_excl (const char *file, const char *mode)
+{
+  int fd, flags = _O_CREAT | _O_TRUNC | _O_WRONLY | _O_BINARY;
+
+#ifdef _O_SEQUENTIAL
+  flags |= _O_SEQUENTIAL;
+#endif
+
+  fd = _sopen (file, flags, SH_DENYWR, S_IREAD | S_IWRITE);
+  if (fd <= -1)
+     return (NULL);
+  return fdopen (fd, mode);
+}
+
+> (If pcap_dump_fopen had worked, I would have opened the handle myself
+> with fsopen before giving it to WinPcap, but pcap_dump_fopen is not
+> exported by the library.)
+
+Static linking?
+
+--gv
+
+
+From Gianluca.Varenni at riverbed.com  Fri Feb 22 08:59:41 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 22 Feb 2013 16:59:41 +0000
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD759766C7@365EXCH-MBX-P5.nbttech.com>
+
+I experimented a bit with the NOCAPTURE_LOCAL flag, I can confirm that it doesn't work properly on Win8, and as of now there is no workaround. The issue is rooted in the fact the WinPcap driver uses a very old driver technology (NDIS5), which means that on Win8 there are a number of shim layers to transforms the notifications of the Win8 NDIS stack into the NDIS5 format (and viceversa), and it looks like the "noloopback" flag when sending packets is simply ignored. There are some workarounds that I can try to make it work, but so far I've been quite unsuccessful. My current plan is leave it as a known bug, with two possible approaches:
+
+1.       No code changes. The PCAP_OPENFLAGS_NOCAPTURE_LOCAL is ignored, and you will still receive loopback'd packets
+
+2.       Fail the pcap_open request on win8 if the PCAP_OPENFLAGS_NOCAPTURE_LOCAL flag is set. This can potentially break applications that are using this flag even if they don't need to.
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Thursday, January 24, 2013 10:35 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+
+Not sure. I need to understand why it's not working properly on Win8.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Thursday, January 24, 2013 1:19 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+
+Thank you very much for this information!
+Do you think that PCAP_OPENFLAG_NOCAPTURE_LOCAL will be supported on Windows 8?
+
+Von: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] Im Auftrag von Gianluca Varenni
+Gesendet: Mittwoch, 23. Januar 2013 20:48
+An: winpcap-users at winpcap.org
+Betreff: Re: [Winpcap-users] Windows 8
+
+There will be, most probably by mid/end February.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Wednesday, January 23, 2013 4:51 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Windows 8
+
+Hello,
+
+I found this question already in the archive: http://www.winpcap.org/pipermail/winpcap-users/2012-July/004629.html although it seems to be unanswered since six months.
+
+Unfortunately I didn't find a roadmap on winpcap's website.
+
+I'd like to push this thread, because I need to know "Is there going to be a new version of WinPCap that installs on Windows 8?".
+
+Best regards,
+Paul
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130222/1382f94e/attachment.html>
+
+From Tyrone.Bekiares at motorolasolutions.com  Sat Feb 23 18:45:36 2013
+From: Tyrone.Bekiares at motorolasolutions.com (Bekiares Tyrone-CTB041)
+Date: Sun, 24 Feb 2013 02:45:36 +0000
+Subject: [Winpcap-users] pcap_next_ex starts returning timeout after 4+
+	hours of capture
+Message-ID: <A4B652C4F4F1064B87DBD745D85342CB4054D636@BN1PRD0412MB603.namprd04.prod.outlook.com>
+
+Hi,
+
+I'm using winpcap to capture a ~3mb/s stream of UDP packets. We need to capture for long periods (e.g., 24 hours); our application processes the payload, extracts statistics, and logs the statistics to disk over time. This usually works for about 4 or so hours, and then repeated calls to pcap_next_ex() return timeout (no data), and finally stop returning altogether (block). Notably, I'm certain data is still coming in (I can see it in wireshark).
+
+The app is written in java, and I've written a JNI interface in VS2010 which bridges Java to the winpcap.dll API. I believe we are seeing the problem on a relatively modern HP workstation w/ built-in Intel GB/s NICs, under Win7/64, running WinPcap 4.1.2.
+
+I open the device as follows:
+pcap = pcap_open(adapterName, 65536,  PCAP_OPENFLAG_PROMISCUOUS,  1000,  NULL,  NULL);
+
+I then set the following filter:
+"(ip and udp) and (udp[8] & 0xEF = 0x80)" // RTP packets
+Using:
+pcap_compile()
+and
+pcap_setfilter()
+
+I then continually call
+pcap_next_ex()
+and memcpy the resulting data into a reused memory buffer which is passed up to java through JNI NIO Direct Buffers.
+
+This all works splendidly well until 4+ hours of capture, at which point pcap_next_ex() starts continually returning timeouts, and then eventually just blocks altogether.
+
+I am not setting pcap_setmintocopy().
+
+If I monitor the memory usage of my java process, there does not appear to be a memory leak.
+
+Any ideas? Presumably, winpcap should support long captures without issue? Anyone experience something similar?
+
+Thanks,
+Ty
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/332e9408/attachment.html>
+
+From Tyrone.Bekiares at motorolasolutions.com  Sat Feb 23 21:16:04 2013
+From: Tyrone.Bekiares at motorolasolutions.com (Bekiares Tyrone-CTB041)
+Date: Sun, 24 Feb 2013 05:16:04 +0000
+Subject: [Winpcap-users] pcap_next_ex starts returning timeout after 4+
+	hours of capture
+Message-ID: <A4B652C4F4F1064B87DBD745D85342CB4054D6F0@BN1PRD0412MB603.namprd04.prod.outlook.com>
+
+One further note:
+
+This is a HP Z400 workstation running Win7SP1/64bit capturing from an Intel Gigabit CT2 desktop adapter.
+
+The app itself is 32bit.
+
+tb
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 8:46 PM
+To: 'winpcap-users at winpcap.org'
+Subject: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+Hi,
+
+I'm using winpcap to capture a ~3mb/s stream of UDP packets. We need to capture for long periods (e.g., 24 hours); our application processes the payload, extracts statistics, and logs the statistics to disk over time. This usually works for about 4 or so hours, and then repeated calls to pcap_next_ex() return timeout (no data), and finally stop returning altogether (block). Notably, I'm certain data is still coming in (I can see it in wireshark).
+
+The app is written in java, and I've written a JNI interface in VS2010 which bridges Java to the winpcap.dll API. I believe we are seeing the problem on a relatively modern HP workstation w/ built-in Intel GB/s NICs, under Win7/64, running WinPcap 4.1.2.
+
+I open the device as follows:
+pcap = pcap_open(adapterName, 65536,  PCAP_OPENFLAG_PROMISCUOUS,  1000,  NULL,  NULL);
+
+I then set the following filter:
+"(ip and udp) and (udp[8] & 0xEF = 0x80)" // RTP packets
+Using:
+pcap_compile()
+and
+pcap_setfilter()
+
+I then continually call
+pcap_next_ex()
+and memcpy the resulting data into a reused memory buffer which is passed up to java through JNI NIO Direct Buffers.
+
+This all works splendidly well until 4+ hours of capture, at which point pcap_next_ex() starts continually returning timeouts, and then eventually just blocks altogether.
+
+I am not setting pcap_setmintocopy().
+
+If I monitor the memory usage of my java process, there does not appear to be a memory leak.
+
+Any ideas? Presumably, winpcap should support long captures without issue? Anyone experience something similar?
+
+Thanks,
+Ty
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/14a3170e/attachment-0001.html>
+
+From Tyrone.Bekiares at motorolasolutions.com  Sun Feb 24 06:41:51 2013
+From: Tyrone.Bekiares at motorolasolutions.com (Bekiares Tyrone-CTB041)
+Date: Sun, 24 Feb 2013 14:41:51 +0000
+Subject: [Winpcap-users] pcap_next_ex starts returning timeout after 4+
+	hours of capture
+Message-ID: <A4B652C4F4F1064B87DBD745D85342CB4054D803@BN1PRD0412MB603.namprd04.prod.outlook.com>
+
+As an added note, I ran Wireshark alongside the capture on the same machine with wireshark configured to save packets into two rotating 1GB files ('ring' file capture), and Wireshark did not stop receiving packets at the 4+ hour mark, while my app did.
+
+Wireshark is 64bit, my app is 32. Would there be any strange maximum data captured limits in 32bit?
+
+Thanks,
+Ty
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 11:16 PM
+To: 'winpcap-users at winpcap.org'
+Subject: RE: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+One further note:
+
+This is a HP Z400 workstation running Win7SP1/64bit capturing from an Intel Gigabit CT2 desktop adapter.
+
+The app itself is 32bit.
+
+tb
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 8:46 PM
+To: 'winpcap-users at winpcap.org'
+Subject: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+Hi,
+
+I'm using winpcap to capture a ~3mb/s stream of UDP packets. We need to capture for long periods (e.g., 24 hours); our application processes the payload, extracts statistics, and logs the statistics to disk over time. This usually works for about 4 or so hours, and then repeated calls to pcap_next_ex() return timeout (no data), and finally stop returning altogether (block). Notably, I'm certain data is still coming in (I can see it in wireshark).
+
+The app is written in java, and I've written a JNI interface in VS2010 which bridges Java to the winpcap.dll API. I believe we are seeing the problem on a relatively modern HP workstation w/ built-in Intel GB/s NICs, under Win7/64, running WinPcap 4.1.2.
+
+I open the device as follows:
+pcap = pcap_open(adapterName, 65536,  PCAP_OPENFLAG_PROMISCUOUS,  1000,  NULL,  NULL);
+
+I then set the following filter:
+"(ip and udp) and (udp[8] & 0xEF = 0x80)" // RTP packets
+Using:
+pcap_compile()
+and
+pcap_setfilter()
+
+I then continually call
+pcap_next_ex()
+and memcpy the resulting data into a reused memory buffer which is passed up to java through JNI NIO Direct Buffers.
+
+This all works splendidly well until 4+ hours of capture, at which point pcap_next_ex() starts continually returning timeouts, and then eventually just blocks altogether.
+
+I am not setting pcap_setmintocopy().
+
+If I monitor the memory usage of my java process, there does not appear to be a memory leak.
+
+Any ideas? Presumably, winpcap should support long captures without issue? Anyone experience something similar?
+
+Thanks,
+Ty
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/62ae7e89/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Sun Feb 24 12:02:41 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Sun, 24 Feb 2013 20:02:41 +0000
+Subject: [Winpcap-users] pcap_next_ex starts returning timeout after
+	4+	hours of capture
+In-Reply-To: <A4B652C4F4F1064B87DBD745D85342CB4054D803@BN1PRD0412MB603.namprd04.prod.outlook.com>
+References: <A4B652C4F4F1064B87DBD745D85342CB4054D803@BN1PRD0412MB603.namprd04.prod.outlook.com>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD7597E9D0@365EXCH-MBX-P5.nbttech.com>
+
+Ty,
+
+have you tried with the 32bit version of Wireshark? Are you able to replicate the issue with a small c/C++ app?
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Bekiares Tyrone-CTB041
+Sent: Sunday, February 24, 2013 6:42 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_next_ex starts returning timeout after 4+ hours of capture
+
+As an added note, I ran Wireshark alongside the capture on the same machine with wireshark configured to save packets into two rotating 1GB files ('ring' file capture), and Wireshark did not stop receiving packets at the 4+ hour mark, while my app did.
+
+Wireshark is 64bit, my app is 32. Would there be any strange maximum data captured limits in 32bit?
+
+Thanks,
+Ty
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 11:16 PM
+To: 'winpcap-users at winpcap.org'
+Subject: RE: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+One further note:
+
+This is a HP Z400 workstation running Win7SP1/64bit capturing from an Intel Gigabit CT2 desktop adapter.
+
+The app itself is 32bit.
+
+tb
+
+From: Bekiares Tyrone
+Sent: Saturday, February 23, 2013 8:46 PM
+To: 'winpcap-users at winpcap.org'
+Subject: pcap_next_ex starts returning timeout after 4+ hours of capture
+
+Hi,
+
+I'm using winpcap to capture a ~3mb/s stream of UDP packets. We need to capture for long periods (e.g., 24 hours); our application processes the payload, extracts statistics, and logs the statistics to disk over time. This usually works for about 4 or so hours, and then repeated calls to pcap_next_ex() return timeout (no data), and finally stop returning altogether (block). Notably, I'm certain data is still coming in (I can see it in wireshark).
+
+The app is written in java, and I've written a JNI interface in VS2010 which bridges Java to the winpcap.dll API. I believe we are seeing the problem on a relatively modern HP workstation w/ built-in Intel GB/s NICs, under Win7/64, running WinPcap 4.1.2.
+
+I open the device as follows:
+pcap = pcap_open(adapterName, 65536,  PCAP_OPENFLAG_PROMISCUOUS,  1000,  NULL,  NULL);
+
+I then set the following filter:
+"(ip and udp) and (udp[8] & 0xEF = 0x80)" // RTP packets
+Using:
+pcap_compile()
+and
+pcap_setfilter()
+
+I then continually call
+pcap_next_ex()
+and memcpy the resulting data into a reused memory buffer which is passed up to java through JNI NIO Direct Buffers.
+
+This all works splendidly well until 4+ hours of capture, at which point pcap_next_ex() starts continually returning timeouts, and then eventually just blocks altogether.
+
+I am not setting pcap_setmintocopy().
+
+If I monitor the memory usage of my java process, there does not appear to be a memory leak.
+
+Any ideas? Presumably, winpcap should support long captures without issue? Anyone experience something similar?
+
+Thanks,
+Ty
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130224/b4a88917/attachment.html>
+
+From tobias.s1979 at gmail.com  Thu Feb 28 04:17:51 2013
+From: tobias.s1979 at gmail.com (Tobias S)
+Date: Thu, 28 Feb 2013 13:17:51 +0100
+Subject: [Winpcap-users] Silent Install of future WinPCAP versions
+Message-ID: <CAPK+tvQpwiqwfekds6N7+1u-mTCgQnQ1X8SS8-O7d0e9-F4aJA@mail.gmail.com>
+
+Hi,
+
+We plan to integrate WinPCAP NSIS installer into one of our products. In
+order to have much better user experience during install we prefer
+something like /s parameter to run the install silent. (with "Automatically
+start the WinPcap driver at boot time").
+
+Earlier there was a PRO version available at cacetech but the successor
+Riverbed seems not to offer such a version anymore.
+
+So will there be in WInPCAP in future versions such a switch again?
+
+Would be highly appreciated!
+
+Regards,
+Tobias
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130228/e42b2fbd/attachment.html>
+

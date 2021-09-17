@@ -1,0 +1,227 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] sleep in pcap_next_ex api
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20sleep%20in%20pcap_next_ex%20api&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003313.html">
+   <LINK REL="Next"  HREF="003316.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] sleep in pcap_next_ex api</H1>
+    <B>Prasanna Kumar Nelam</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20sleep%20in%20pcap_next_ex%20api&In-Reply-To="
+       TITLE="[Winpcap-users] sleep in pcap_next_ex api">prasannakumar.n at imimobile.com
+       </A><BR>
+    <I>Tue Jul 14 03:27:55 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003313.html">[Winpcap-users] hello,i ask about,pcap-open-live()
+</A></li>
+        <LI>Next message: <A HREF="003316.html">[Winpcap-users] sleep in pcap_next_ex api
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3312">[ date ]</a>
+              <a href="thread.html#3312">[ thread ]</a>
+              <a href="subject.html#3312">[ subject ]</a>
+              <a href="author.html#3312">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Dear All,
+
+ 
+
+I am using pcap_next_ex() API to read the packets from Network. In my
+application I implemented 2 threads one for reading the packets from
+network, and other for process these packets.
+
+I am giving the code snippet, can u please suggest me whether it is correct
+or not.
+
+ 
+
+while(true)
+
+{
+
+while((res=pcap_next_ex(pcap.m_padhandle,&amp;header,&amp;pkt_data))&gt;0)
+
+            {
+
+ 
+////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+
+The lines below are used to copy the captured pkt into our local buffer
+
+ 
+
+packet_capture *packet=new packet_capture();
+
+ 
+packet-&gt;header=(pcap_pkthdr*)malloc(sizeof(pcap_pkthdr)+1);//header;
+
+ 
+memset((void*)packet-&gt;header,0,(sizeof(pcap_pkthdr)+1));
+
+                        memcpy(packet-&gt;header,header,sizeof(pcap_pkthdr));
+
+                        packet-&gt;pkt_data=(unsigned
+char*)malloc((int)header-&gt;caplen+1);                         
+
+ 
+memset((void*)packet-&gt;pkt_data,0,(int)header-&gt;caplen+1);
+
+ 
+memcpy((void*)packet-&gt;pkt_data,(void*)pkt_data,(int)header-&gt;caplen);
+
+ 
+////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
+///////////
+
+ 
+****************************************************************************
+********************************************************
+
+                        The following lines are used to put the packet into
+queue, the packets from this C++queue are read by another thread 
+
+ {
+
+                                    CAutoLock lock(g_syncpkt);
+
+                                    pkt_capture.push(packet);
+
+                                    printf(&quot;\n the queue size
+is:%d\n&quot;,pkt_capture.size());
+
+                        }
+
+ 
+****************************************************************************
+***********************************************************
+
+                        Sleep(1); 
+
+            }
+
+            if(res==-1)
+
+            {
+
+                        printf(&quot;Error reading the packets: %s\n&quot;,
+pcap_geterr(pcap.m_padhandle));
+
+                        FILE *fp;
+
+                        fp=fopen(&quot;exceptionhandler.log&quot;,&quot;a&quot;);
+
+                        fprintf(fp,&quot;%s-%s\n&quot;,&quot;Error reading the packets&quot;,
+pcap_geterr(pcap.m_padhandle));
+
+                        fclose(fp);
+
+ 
+
+            }
+
+            Sleep(1);
+
+            
+
+}
+
+ 
+
+My doubt is it correct to write Sleep() at the
+while((res=pcap_next_ex(pcap.m_padhandle,&amp;header,&amp;pkt_data))&gt;0) loop, by
+putting the sleep shall we loss any packet.
+
+ 
+
+Before intrducing the Sleep() in the code, I am getting delayed processing
+thread, and I am not able to process the packets immediately after
+capturing, because of that the virtual memory is increasing.
+
+Thanks in Advance for your advice.
+
+ 
+
+ 
+
+ 
+
+Thanks and Regds,
+
+Prasanna Kumar.N,
+
+Software Engineer,
+
+R&amp;D Networks,
+
+Mob:9000086538
+
+ 
+
+=============================================
+
+ 
+
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.  The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+ 
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com &lt;<A HREF="http://www.imimobile.com/">http://www.imimobile.com/</A>&gt;  
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20090714/97db8f6f/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20090714/97db8f6f/attachment.htm</A> 
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003313.html">[Winpcap-users] hello,i ask about,pcap-open-live()
+</A></li>
+	<LI>Next message: <A HREF="003316.html">[Winpcap-users] sleep in pcap_next_ex api
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3312">[ date ]</a>
+              <a href="thread.html#3312">[ thread ]</a>
+              <a href="subject.html#3312">[ subject ]</a>
+              <a href="author.html#3312">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

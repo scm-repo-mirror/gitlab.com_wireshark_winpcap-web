@@ -1,0 +1,129 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Tips for a real-time (low latency) application?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Tips%20for%20a%20real-time%20%28low%20latency%29%20application%3F&In-Reply-To=01e401c690d7%24336e41b0%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001139.html">
+   <LINK REL="Next"  HREF="001141.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Tips for a real-time (low latency) application?</H1>
+    <B>Richard Hansen</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Tips%20for%20a%20real-time%20%28low%20latency%29%20application%3F&In-Reply-To=01e401c690d7%24336e41b0%241a4da8c0%40NELSON2"
+       TITLE="[Winpcap-users] Tips for a real-time (low latency) application?">pcap-ri at scientician.org
+       </A><BR>
+    <I>Fri Jun 16 02:00:25 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001139.html">[Winpcap-users] Tips for a real-time (low latency) application?
+</A></li>
+        <LI>Next message: <A HREF="001141.html">[Winpcap-users] Tips for a real-time (low latency) application?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1140">[ date ]</a>
+              <a href="thread.html#1140">[ thread ]</a>
+              <a href="subject.html#1140">[ subject ]</a>
+              <a href="author.html#1140">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+&gt;<i> Richard,
+</I>&gt;<i> 
+</I>&gt;<i> all the ideas that you propose can make sense. What's missing from your
+</I>&gt;<i> mail is the maximum latency that you want to achieve
+</I>
+Unfortunately, the best answer I can give is &quot;it depends.&quot;  :)
+
+I'm currently trying to figure out what latency I am willing to accept.  For now, I want to be able to *control* the latency between packet arrival and application processing (by trading off CPU, throughput, memory consumption, etc.).
+
+&gt;<i> (which basically means &quot;what is the purpose of your app?&quot;).
+</I>
+For my research I'm building a system of mostly-application-independent proxies that provide a layer of indirection between a sender and receiver.  (Sorry for being so abstract -- I don't know if going into the gory details will be very useful.)  Due to the system's architecture, the proxies will inevitably introduce a significant amount of latency.  I'm trying to squish out as much of the latency as possible.
+
+Based on my imperfect understanding of how WinPcap/libpcap works, I am concerned that the packet capture process will contribute a non-negligible amount of latency.  I would love to know more about the internal workings of WinPcap to see if my concerns are well-founded.  I am early enough in development that I have not yet tested how much latency each component introduces -- I just wanted to be aware of any potential problems before investing a lot of time in development.
+
+Thank you,
+Richard
+
+
+&gt;<i> 
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;Richard Hansen&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">pcap-ri at scientician.org</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Thursday, June 15, 2006 3:31 PM
+</I>&gt;<i> Subject: [Winpcap-users] Tips for a real-time (low latency) application?
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;&gt;<i> Hi all,
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I'm new to WinPcap/libpcap and have some questions on how to use WinPcap
+</I>&gt;&gt;<i> for a low-latency app.  I'm willing to sacrifice some throughput and CPU
+</I>&gt;&gt;<i> usage to improve latency. 
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I can think of three ways to minimize latency, and I have a bunch of
+</I>&gt;&gt;<i> questions related to them: 
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> 1.  Use pcap_setmintocopy() to improve real-time responsiveness.  Is
+</I>&gt;&gt;<i> there a practical limit to how low I can set this?  Would it be bad to
+</I>&gt;&gt;<i> set it to 0?  Also, is there a libpcap equivalent to this?
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> 2.  Make sure pcap_next() returns the instant a packet is available.  I'm
+</I>&gt;&gt;<i> somewhat confused about how to_ms affects how pcap_next() returns.  Does
+</I>&gt;&gt;<i> it return immediately if a packet is available?  Or is it possible for
+</I>&gt;&gt;<i> pcap_next() to wait up to to_ms even if a packet is immediately
+</I>&gt;&gt;<i> available? Is this affected by pcap_setmintocopy()?
+</I>&gt;&gt;<i>    What I would like is a function that returns a packet immediately if
+</I>&gt;&gt;<i> one is available, otherwise it will wait up to a specified amount of time
+</I>&gt;&gt;<i> for a packet to arrive (and will return the instant a packet arrives).
+</I>&gt;&gt;<i> And -- if at all possible -- I would like it to work on multiple
+</I>&gt;&gt;<i> platforms (especially Linux and BSD).  Is this possible?  I am currently
+</I>&gt;&gt;<i> setting pcap to non-blocking mode and doing a tight poll, but that pegs
+</I>&gt;&gt;<i> the CPU. 
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> 3.  Mess with the kernel queue behavior.  It would be nifty if the kernel
+</I>&gt;&gt;<i> buffer was a head-drop FIFO queue that automatically dropped packets
+</I>&gt;&gt;<i> older than a specified cutoff age.  This way I wouldn't waste time
+</I>&gt;&gt;<i> copying stale packets into userspace.  Is this possible without messing
+</I>&gt;&gt;<i> with the WinPcap source code?  How does WinPcap's kernel buffer behave? 
+</I>&gt;&gt;<i> How does libpcap behave? 
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> Any other suggestions for improving latency would be much appreciated.
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> Thank you!
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> Richard
+</I>
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001139.html">[Winpcap-users] Tips for a real-time (low latency) application?
+</A></li>
+	<LI>Next message: <A HREF="001141.html">[Winpcap-users] Tips for a real-time (low latency) application?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1140">[ date ]</a>
+              <a href="thread.html#1140">[ thread ]</a>
+              <a href="subject.html#1140">[ subject ]</a>
+              <a href="author.html#1140">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

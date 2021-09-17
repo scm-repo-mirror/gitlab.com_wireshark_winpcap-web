@@ -1,0 +1,166 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] about the sending packets rate...
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20about%20the%20sending%20packets%20rate...&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003787.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] about the sending packets rate...</H1>
+    <B>yulou liu</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20about%20the%20sending%20packets%20rate...&In-Reply-To="
+       TITLE="[Winpcap-users] about the sending packets rate...">lyulou at gmail.com
+       </A><BR>
+    <I>Wed Apr 28 09:47:13 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003787.html">[Winpcap-users] MAINTENANCE: fixed help message
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3788">[ date ]</a>
+              <a href="thread.html#3788">[ thread ]</a>
+              <a href="subject.html#3788">[ subject ]</a>
+              <a href="author.html#3788">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE> hi
+
+
+I  have been working on a project in which PC send/receive  ethernet
+frame to/from a FPGA board.
+The connection via a 1 Gb switcher.
+
+In order to test the limitation of the switcher,  I send a big file
+(about 2.6GB) from PC TO PC via the switcher by an application like
+IM. The rate is about 30 MB/s.
+
+I programmed a software based on winpcap,  but the rate of sending
+seems not so fast as what it is supposed to be.   The rate is about
+4MB/S.
+
+In order to figure out the bottleneck,  I made a simplest program
+which only  sends Ethernet  frame in loop.  Each frame 's size is
+about 1460 bytes.   And I captured the frame by Wireshark.  I  noticed
+that the  period time between  each frames   is about 0.0002
+seconds.    According to that , I can calculate the rate like :  1460
+bytes/ 0.0002= 6.9 MB/S.   And I runed the program on PCs  with 100M
+Ethernet cards  and  on 1G Ethernet cards. There is no difference no
+matter that the netcard is  100M or  1G.
+
+The question is how could I improve  Is there any parameters that I
+need to configure  to improve the period time between the frames so
+that I can increase the rate of sending Ethernet frame ?
+
+
+
+void CWndDown::OnBtnTst()
+{
+// TODO: Add your control notification handler code here
+
+//
+int iAmount= sizeof (FrameHead ) + sizeof(FrameHead2 )+1440*sizeof
+(char);//length of the frame
+unsigned char *pData2=new unsigned char [iAmount ];//
+FrameHead * pfHead=(FrameHead *)pData2; //
+FrameHead2 * pfHead2=(FrameHead2 *)( pData2+sizeof (FrameHead ));//
+unsigned char *pData=(unsigned char *)( pData2+sizeof (FrameHead ) +
+sizeof(FrameHead2 ));//
+CString tmp; //
+unsigned char pp[6];//
+unsigned long i;
+//get the destination'S  MAC
+for(i=0;i&lt;6;i++)
+       {
+  tmp.Format(&quot;0x%c%c&quot;,m_MacAddrSel.macAddrFpgaA.GetAt(i*3),
+        m_MacAddrSel.macAddrFpgaA.GetAt(i*3+1));
+        pp[i]=_tcstoul(tmp,0,16);
+
+       }
+
+pfHead-&gt;DesAddr.addr0=pp[0];
+    pfHead-&gt;DesAddr.addr1=pp[1];
+    pfHead-&gt;DesAddr.addr2=pp[2];
+    pfHead-&gt;DesAddr.addr3=pp[3];
+    pfHead-&gt;DesAddr.addr4=pp[4];
+    pfHead-&gt;DesAddr.addr5=pp[5];
+
+
+//get the SOURCE'S MAC
+for(i=0;i&lt;6;i++)
+       {
+  tmp.Format(&quot;0x%c%c&quot;,m_MacAddrSel.macAddrPc.GetAt(i*3),
+m_MacAddrSel.macAddrPc.GetAt(i*3+1));
+        pp[i]=_tcstoul(tmp,0,16);//
+
+       }
+
+
+pfHead-&gt;SrcAddr.addr0=pp[0];
+    pfHead-&gt;SrcAddr.addr1=pp[1];
+    pfHead-&gt;SrcAddr.addr2=pp[2];
+    pfHead-&gt;SrcAddr.addr3=pp[3];
+    pfHead-&gt;SrcAddr.addr4=pp[4];
+    pfHead-&gt;SrcAddr.addr5=pp[5];
+
+pfHead-&gt;FrmLgth=htons(0x002e);//
+
+
+pfHead-&gt;FrmTyp=htons(FRAME_DATA);
+
+
+    pfHead2-&gt;len= 1;
+
+memset(pData, 0x55, 1440);
+pfHead2-&gt;seq=htonl(i);
+
+int iLoopTime=1;
+
+while(iLoopTime)
+{
+/* SEND PACKETS */
+if (pcap_sendpacket(m_gadhandle,pData2, iAmount ) != 0)
+{
+MessageBox(&quot;\nError sending the packet: \n&quot;,&quot;&#25552;&#31034;&quot;,MB_OK|
+MB_ICONINFORMATION);
+}
+}
+
+delete []pData2;
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100429/a3199be5/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100429/a3199be5/attachment.htm</A> 
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003787.html">[Winpcap-users] MAINTENANCE: fixed help message
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3788">[ date ]</a>
+              <a href="thread.html#3788">[ thread ]</a>
+              <a href="subject.html#3788">[ subject ]</a>
+              <a href="author.html#3788">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

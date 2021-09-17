@@ -1,0 +1,264 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Unable to send or receive some IP packets on WinXP
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Unable%20to%20send%20or%20receive%20some%20IP%20packets%20on%20WinXP&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000265.html">
+   <LINK REL="Next"  HREF="000267.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Unable to send or receive some IP packets on WinXP</H1>
+    <B>Heyligen Tom</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Unable%20to%20send%20or%20receive%20some%20IP%20packets%20on%20WinXP&In-Reply-To="
+       TITLE="[Winpcap-users] Unable to send or receive some IP packets on WinXP">Tom.Heyligen at thomson.net
+       </A><BR>
+    <I>Thu Aug 11 09:11:42 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000265.html">[Winpcap-users] Generating the winpcap installer
+</A></li>
+        <LI>Next message: <A HREF="000267.html">[Winpcap-users] Installation Questions
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#266">[ date ]</a>
+              <a href="thread.html#266">[ thread ]</a>
+              <a href="subject.html#266">[ subject ]</a>
+              <a href="author.html#266">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Dear WinPcap-users,
+
+As I wrote in my original posting, I disabled the SP2 firewall and other security tools before playing around with raw packets. Unfortunately, my ZoneAlarm firewall kept checking/dropping despite being disabled. Thus, below send/receive problem was gone as soon as ZoneAlarm was completely uninstalled :-)
+
+Apparently, ZoneAlarm has a NDIS intermediate driver, which is alive all the time, even when set to state disabled... While browsing the ZoneAlarm forums, I noticed similar complaints. E.g. the &quot;ZA interference even with everything is disabled&quot; topic by clarke on 02-28-2005.
+
+Thanks to the guys that took the time to help me out!
+ Tom.
+
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>]On Behalf Of Loris Degioanni
+Sent: woensdag 10 augustus 2005 18:34
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Unable to send or receive some IP packets
+on WinXP
+
+
+Tom,
+the relationship between the WinPcap driver and the OS is shown at 
+<A HREF="http://www.winpcap.org/docs/docs31/html/group__NPF.html.">http://www.winpcap.org/docs/docs31/html/group__NPF.html.</A>
+The WinPcap driver is a protocol driver, and uses the standard NDIS 
+interface (NdisSend) to send packets to the network. NdisSend delivers 
+the packet to the NIC driver, that in turs transmits it on the wire.
+
+I can see two reasons why your packets are not transmitted:
+
+- the NIC driver does something strange with some kind of packets. This 
+is very remote, but could maybe happen if your network card has fancy 
+features like TCP offloading engines. In that case, you can try to 
+disable them.
+- there is an intermediate driver between NPF and the NIC driver. This 
+is more probable. Typical NDIS intermediate drivers are personal 
+firewalls, packet schedulers, third party VPN clients, and so on. You 
+can try to disable all these softwares and see if it works better.
+
+Loris
+
+
+Heyligen Tom wrote:
+&gt;<i> Dear WinPcap-users,
+</I>&gt;<i> 
+</I>&gt;<i> So far I didn't receive any reply on below WinXP packet send/receive question, so I continued the investigation by linking my code with wpcap.lib from the new WinPcap v3.1.
+</I>&gt;<i> Unfortunately, the result is still the same: The packets don't appear on the wire while pcap_sendpacket() returns 0 (indicating success)...
+</I>&gt;<i> 
+</I>&gt;<i> Any clues?
+</I>&gt;<i> 
+</I>&gt;<i> Thanks again,
+</I>&gt;<i>  Tom.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>]On Behalf Of Heyligen Tom
+</I>&gt;<i> Sent: dinsdag 2 augustus 2005 15:47
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: [Winpcap-users] Unable to send or receive some IP packets on
+</I>&gt;<i> WinXP
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Dear WinPcap-users,
+</I>&gt;<i> 
+</I>&gt;<i> WinPcap on my WinXP is unable to send (and receive, see later) some mangled or non-standard IGMP/ICMP/TCP/UDP packets. Please find below some specific sample packets, captured with libpcap/ethereal on Linux 2.6.9. Apparently, they all struggle with some length at some point?
+</I>&gt;<i> 
+</I>&gt;<i> They never appear in Ethereal, nor on the wire. These packets can however be send when changing the Ethernet type from 0x08 0x00 (IP) to e.g. 0x09 0x00 (unknown) or changing the IP protocol to e.g. 0xFF. This happens on any Ethernet interface on that machine...making me believe it must be a &quot;security feature/setting&quot; hidden somewhere in Windows? Strangely, I am unable to reproduce this problem on similar WinXP machines with/without SP2 installed.
+</I>&gt;<i> 
+</I>&gt;<i> I use the Win32 specific function pcap_sendpacket(pcap_t*,u_char*,int) to send the raw data. This function returns 0, so the packet should be succesfully sent...
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Additionally, when trying to receive such packets, below sample packets 1 and 3 were transferred to my pcap_handler callback (and seen in Ethereal), while packet 2 wasn't...
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Any ideas which part in WinPcap or WinXP is responsible for this unexpected and unwanted behavior?
+</I>&gt;<i> P.S. No problems seen on Linux when calling write() to send and using libpcap to receive.
+</I>&gt;<i> 
+</I>&gt;<i> Thanks a lot,
+</I>&gt;<i>  Tom.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Environment:
+</I>&gt;<i> ------------
+</I>&gt;<i> (Although I played around with versions and OS hotfixes, in vain):
+</I>&gt;<i>  MS WinXP SP2 (firewall and other security tools disabled)
+</I>&gt;<i>  WinPcap v3.0
+</I>&gt;<i>  Ethereal v0.10.10 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> sample packet 1 
+</I>&gt;<i> (IGMP part should be at least 8 bytes long?)
+</I>&gt;<i> --------------------------------------------
+</I>&gt;<i> Frame 1 (40 bytes on wire, 40 bytes captured)
+</I>&gt;<i> Ethernet II, Src: 00:01:02:03:04:05, Dst: 00:0d:56:c5:01:a5
+</I>&gt;<i> Internet Protocol, Src Addr: 192.168.1.123 (192.168.1.123), Dst Addr: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i>     Version: 4
+</I>&gt;<i>     Header length: 20 bytes
+</I>&gt;<i>     Differentiated Services Field: 0x00 (DSCP 0x00: Default; ECN: 0x00)
+</I>&gt;<i>     Total Length: 26
+</I>&gt;<i>     Identification: 0x5456 (21590)
+</I>&gt;<i>     Flags: 0x00
+</I>&gt;<i>     Fragment offset: 0
+</I>&gt;<i>     Time to live: 1
+</I>&gt;<i>     Protocol: IGMP (0x02)
+</I>&gt;<i>     Header checksum: 0xe0c2 (correct)
+</I>&gt;<i>     Source: 192.168.1.123 (192.168.1.123)
+</I>&gt;<i>     Destination: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i> Internet Group Management Protocol
+</I>&gt;<i>     Type: Unknown (0xaa)
+</I>&gt;<i>     Data
+</I>&gt;<i> 
+</I>&gt;<i> 0000  00 0d 56 c5 01 a5 00 01 02 03 04 05 08 00 45 00   ..V...........E.
+</I>&gt;<i> 0010  00 1a 54 56 00 00 01 02 e0 c2 c0 a8 01 7b c0 a8   ..TV.........{..
+</I>&gt;<i> 0020  01 fe aa bb cc dd ee ff                           ........
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> sample packet 2 
+</I>&gt;<i> (ip.hdr_len 0x06 should be 0x05?)
+</I>&gt;<i> ---------------------------------
+</I>&gt;<i> Frame 2 (74 bytes on wire, 74 bytes captured)
+</I>&gt;<i> Ethernet II, Src: 00:01:02:03:04:05, Dst: 00:0d:56:c5:01:a5
+</I>&gt;<i> Internet Protocol, Src Addr: 192.168.1.123 (192.168.1.123), Dst Addr: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i>     Version: 4
+</I>&gt;<i>     Header length: 24 bytes
+</I>&gt;<i>     Differentiated Services Field: 0x00 (DSCP 0x00: Default; ECN: 0x00)
+</I>&gt;<i>     Total Length: 60
+</I>&gt;<i>     Identification: 0x0188 (392)
+</I>&gt;<i>     Flags: 0x04 (Don't Fragment)
+</I>&gt;<i>     Fragment offset: 0
+</I>&gt;<i>     Time to live: 128
+</I>&gt;<i>     Protocol: ICMP (0x01)
+</I>&gt;<i>     Header checksum: 0x736f (incorrect, should be 0x2613)
+</I>&gt;<i>     Source: 192.168.1.123 (192.168.1.123)
+</I>&gt;<i>     Destination: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i>     Options: (4 bytes)
+</I>&gt;<i> Internet Control Message Protocol
+</I>&gt;<i>     Type: 3 (Destination unreachable)
+</I>&gt;<i>     Code: 0 (Network unreachable)
+</I>&gt;<i>     Checksum: 0x0500 (incorrect, should be 0x525c)
+</I>&gt;<i>     Internet Protocol, Src Addr: 113.114.115.116 (113.114.115.116), Dst Addr: 117.118.119.97 (117.118.119.97)
+</I>&gt;<i>         Version: 6
+</I>&gt;<i>         Header length: 20 bytes
+</I>&gt;<i>         Differentiated Services Field: 0x66 (DSCP 0x19: Unknown DSCP; ECN: 0x02)
+</I>&gt;<i>         Total Length: 26472
+</I>&gt;<i>         Identification: 0x696a (26986)
+</I>&gt;<i>         Flags: 0x06 (Don't Fragment) (More Fragments)
+</I>&gt;<i>         Fragment offset: 23392
+</I>&gt;<i>         Time to live: 109
+</I>&gt;<i>         Protocol: Compaq Peer (0x6e)
+</I>&gt;<i>         Header checksum: 0x6f70 (incorrect, should be 0x1f2d)
+</I>&gt;<i>         Source: 113.114.115.116 (113.114.115.116)
+</I>&gt;<i>         Destination: 117.118.119.97 (117.118.119.97)
+</I>&gt;<i>     Data (8 bytes)
+</I>&gt;<i> 
+</I>&gt;<i> 0000  00 0d 56 c5 01 a5 00 01 02 03 04 05 08 00 46 00   ..V...........F.
+</I>&gt;<i> 0010  00 3c 01 88 40 00 80 01 73 6f c0 a8 01 7b c0 a8   .&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">.. at ...so...</A>{..
+</I>&gt;<i> 0020  01 fe 08 00 45 5c 03 00 05 00 61 62 63 64 65 66   ....E\....abcdef
+</I>&gt;<i> 0030  67 68 69 6a 6b 6c 6d 6e 6f 70 71 72 73 74 75 76   ghijklmnopqrstuv
+</I>&gt;<i> 0040  77 61 62 63 64 65 66 67 68 69                     wabcdefghi
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> sample packet 3
+</I>&gt;<i> (ip.len 0x00 0x3C is too long?)
+</I>&gt;<i> -------------------------------
+</I>&gt;<i> Frame 3 (41 bytes on wire, 41 bytes captured)
+</I>&gt;<i> Ethernet II, Src: 00:01:02:03:04:05, Dst: 00:0d:56:c5:01:a5
+</I>&gt;<i> Internet Protocol, Src Addr: 192.168.1.123 (192.168.1.123), Dst Addr: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i>     Version: 4
+</I>&gt;<i>     Header length: 20 bytes
+</I>&gt;<i>     Differentiated Services Field: 0x00 (DSCP 0x00: Default; ECN: 0x00)
+</I>&gt;<i>     Total Length: 60
+</I>&gt;<i>     Identification: 0x0188 (392)
+</I>&gt;<i>     Flags: 0x04 (Don't Fragment)
+</I>&gt;<i>     Fragment offset: 0
+</I>&gt;<i>     Time to live: 128
+</I>&gt;<i>     Protocol: ICMP (0x01)
+</I>&gt;<i>     Header checksum: 0x746f (correct)
+</I>&gt;<i>     Source: 192.168.1.123 (192.168.1.123)
+</I>&gt;<i>     Destination: 192.168.1.254 (192.168.1.254)
+</I>&gt;<i> Internet Control Message Protocol
+</I>&gt;<i>     Type: 8 (Echo (ping) request)
+</I>&gt;<i>     Code: 0 
+</I>&gt;<i>     Checksum: 0x455c (incorrect, should be 0xefff)
+</I>&gt;<i>     Identifier: 0x0300
+</I>&gt;<i> [Malformed Packet: ICMP]
+</I>&gt;<i> 
+</I>&gt;<i> 0000  00 0d 56 c5 01 a5 00 01 02 03 04 05 08 00 45 00   ..V...........E.
+</I>&gt;<i> 0010  00 3c 01 88 40 00 80 01 74 6f c0 a8 01 7b c0 a8   .&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">.. at ...to...</A>{..
+</I>&gt;<i> 0020  01 fe 08 00 45 5c 03 00 05                        ....E\...
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000265.html">[Winpcap-users] Generating the winpcap installer
+</A></li>
+	<LI>Next message: <A HREF="000267.html">[Winpcap-users] Installation Questions
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#266">[ date ]</a>
+              <a href="thread.html#266">[ thread ]</a>
+              <a href="subject.html#266">[ subject ]</a>
+              <a href="author.html#266">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

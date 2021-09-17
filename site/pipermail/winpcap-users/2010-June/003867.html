@@ -1,0 +1,164 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_sendpacket to local adaptor (Sending tothe	local machine)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_sendpacket%20to%20local%20adaptor%20%28Sending%20tothe%0A%09local%20machine%29&In-Reply-To=000501caf7e9%24047fde90%240d7f9bb0%24%40org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003873.html">
+   <LINK REL="Next"  HREF="003868.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_sendpacket to local adaptor (Sending tothe	local machine)</H1>
+    <B>Mark Pizzolato - WinPCap-Users</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_sendpacket%20to%20local%20adaptor%20%28Sending%20tothe%0A%09local%20machine%29&In-Reply-To=000501caf7e9%24047fde90%240d7f9bb0%24%40org"
+       TITLE="[Winpcap-users] pcap_sendpacket to local adaptor (Sending tothe	local machine)">winpcap-users-20040408 at subscriptions.pizzolato.net
+       </A><BR>
+    <I>Wed Jun  2 12:33:06 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003873.html">[Winpcap-users] Some network adapter not detected
+</A></li>
+        <LI>Next message: <A HREF="003868.html">[Winpcap-users] pcap_sendpacket to local adaptor (Sending	tothelocal machine)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3867">[ date ]</a>
+              <a href="thread.html#3867">[ thread ]</a>
+              <a href="subject.html#3867">[ subject ]</a>
+              <a href="author.html#3867">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Wednesday, May 19, 2010 at 11:52 PM, &quot;Fish&quot; (David B. Trout) &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at infidels.org</A>&gt; wrote:
+
+&gt;<i> Mark Pizzolato wrote:
+</I>&gt;<i> 
+</I>&gt;<i> [...]
+</I>&gt;<i> &gt; In general, a host never sends packets on a LAN to itself.
+</I>&gt;<i> 
+</I>&gt;<i> In general.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> &gt; NICs are not designed to do that.
+</I>&gt;<i> 
+</I>&gt;<i> Misleading. NICs are designed to send whatever data you want them to
+</I>&gt;<i> send.
+</I>&gt;<i> 
+</I>&gt;<i> Whether the Ethernet packet just so happens to have the NIC's MAC in the
+</I>&gt;<i> Ethernet packet's destination MAC field or not is immaterial. The NIC should
+</I>&gt;<i> send whatever data you tell it to send. (That is to say the packet SHOULD
+</I>&gt;<i> make it &quot;onto the wire. If it doesn't then it's malfunctioning. Buy a new
+</I>&gt;<i> NIC.)
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> &gt; Pcap_sendpacket() merely asks the NIC to do what it normally does and
+</I>&gt;<i> &gt; send the packet out.
+</I>&gt;<i> 
+</I>&gt;<i> Correct. And whatever value is in the target MAC field of the packet being
+</I>&gt;<i> sent shouldn't matter. The packet should get sent. Period.
+</I>
+I never said anything to the contrary.  
+
+&gt;<i> &lt;snip remainder&gt;
+</I>&gt;<i> 
+</I>&gt;<i> FWIW, my software[1] successfully does what Kyle is currently having trouble
+</I>&gt;<i> doing and has been successfully doing it now for many years now (since
+</I>&gt;<i> WinPCap version 2.x on many different systems around the world each using
+</I>&gt;<i> many different types and models (brands/manufacturers) of NICs) with
+</I>&gt;<i> absolutely no problems whatsoever. It works fine.
+</I>&gt;<i> 
+</I>&gt;<i> The only reason I can think of as to why Kyle's efforts are working for him is
+</I>&gt;<i> *maybe* because maybe the NIC wasn't set to promiscuous mode
+</I>&gt;<i> beforehand.
+</I>&gt;<i> Not sure if that's a requirement for this technique to work or not, but FWIW
+</I>&gt;<i> that's the way my software does it.[2]
+</I>&gt;<i> 
+</I>&gt;<i> Hope that helps.
+</I>
+Actually it certainly does since your success cause me to question my base assumptions which are:
+
+    There is no requirement for a NIC to receive packets which it sends, I believe 
+    that very few do.  The network stacks of the system are designed to internally
+    &quot;loop back&quot; any packets which might be destined to the originating system 
+    BEFORE the packets are presented to the NIC (or even anything at layer 2).  
+    Pcap_sendpacket() sidesteps the network stacks and directly puts the packet 
+    on the wire.  This is fine whenever the destination is someplace out on the 
+    LAN, however when the destination is the local (host) computer, the 
+    destination MAC address will be the hardware mac address of the local NIC.  
+    Since most NICs aren't designed to receive packets which they send which 
+    have their own MAC address the packets will be transmitted on the wire, 
+    BUT they won't be received by the NIC's receive side and they therefore 
+    won't make it to the host systems's IP stack.
+
+Well, these assumptions ARE correct on Non-Windows platforms (using libpcap).  However, since it works for you they clearly are NOT correct on Windows.  With an network interface using WinPcap in promiscuous mode, packets sent with pcap_sendpacket() are indeed received by the host system's network stack.
+ 
+&gt;<i> 
+</I>&gt;<i> --
+</I>&gt;<i> &quot;Fish&quot;&#160;(David B. Trout)
+</I>&gt;<i>  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i> 
+</I>&gt;<i> [1] <A HREF="http://www.softdevlabs.com/ctciw32">http://www.softdevlabs.com/ctciw32</A>
+</I>&gt;<i> 
+</I>&gt;<i> See specifically,
+</I>&gt;<i> <A HREF="http://www.softdevlabs.com/Hercules/ctci-w32-readme.html#overview">http://www.softdevlabs.com/Hercules/ctci-w32-readme.html#overview</A>
+</I>&gt;<i> 
+</I>&gt;<i> [2] Our product (Hercules, a mainframe emulator
+</I>&gt;<i> (<A HREF="http://www.hercules-390.org">http://www.hercules-390.org</A>)) runs as a virtual machine on the Windows
+</I>&gt;<i> host, and needs to be able to exchange packets with it (or any other system
+</I>&gt;<i> really). My CTCI-W32 software (scheduled to be renamed to CTCI-WIN)
+</I>&gt;<i> accomplishes this by having WinPCap set the adapter into promiscuous mode
+</I>&gt;<i> and monitoring for any packet whose destination MAC matches that of the
+</I>&gt;<i> virtual NIC's (or has the all stations broadcast bit on). If so, the packet is
+</I>&gt;<i> returned back to the virtual machine (i.e. Hercules) and the guest operating
+</I>&gt;<i> system (running under Hercules) receives it. Packets that the guest machine
+</I>&gt;<i> wants to send Hercules pass on to my code which simply does a WinPCap
+</I>&gt;<i> sendpacket.
+</I>&gt;<i> 
+</I>&gt;<i> And as I said this all works fine and HAS been working fine for many years.
+</I>
+My experience comes from a very similar place.  I'm one of the authors of the network layer code for Bob Supnik's simh simulator family (<A HREF="http://simh.trailing-edge.com">http://simh.trailing-edge.com</A>).  The simulators with network support are: VAX, PDP11, and PDP10.
+
+We've also been using WinPcap since the Version 2.x days.  We use a promiscuous mode pcap interface to implement the receive side of our processing and pcap_sendpacket() to send packets.  Since we're using the pcap layer for this functionality, our implementation works on windows as well as essentially any platform which has working libpcap.
+
+Our experience on both Windows AND the various *nix platforms was that you CAN use this model to talk to all other systems on the LAN, but you CAN'T use it doesn't to talk the host system's IP stack without some sort of bridge monkey business like I mentioned (this bridge model works on BOTH the Windows and *nix platforms).  A simpler approach that most folks use is to dedicate an extra NIC just to our a simulator and connect that NIC to the same LAN.
+
+Since your experience talking to the local host seems to be successful while ours wasn't, I'm was extremely motivated to avoid the bridge monkey business or extra NICs on windows hosts.
+
+After some digging I determined the reasons why host to guest networking wasn't working  on windows for us:
+  1)  Host to guest IP communications start with an ARP request.  This request is sent to the NIC as a 42 byte frame which the NIC would expand to the minimal Ethernet frame size as it was transmitted. The code in our simulated network adapter saw this 42 byte packet as a RUNT and discarded it.  Our receive code has now been fixed to perform the expansion that NIC would have actually done for these cases.
+  2) Once #1 was fixed, on some systems I observed that Host to guest ICMP, UDP and TCP packets were being received by the network stack in the simulated system, but the stack was discarding these packets since they had invalid/garbage IP, ICMP, UDP, and TCP checksums.  This issue was due to the fact that all of these frames were being sent to the host NIC with the Windows IP stack assuming that the NIC would perform the various checksum computations due to the TOE (TCP Offload Engine) capabilities of the NICs on these systems.  Our receive code has now been modified to perform these checksum computations for all IPv4 frames originating from the host.
+  3) Once #2 was fixed, there were still some situations where host to guest traffic didn't arrive.  These cases turned out to be when large amounts of data was being sent via TCP and the NIC had the TOE LSO (Large Send Offload) aka TSO (TCP Segment Offload) features available and enabled.  Our receive code has now been modified to perform the segmentation activities as large TCP packets are received from the host and small segments are dropped into the simulated NIC's receive queue.  This segmentation capability also enables simulated systems to exist on a LAN segment where Jumbo frames are in use.
+
+Thank you very much David for helping me see the light here.
+
+- Mark Pizzolato
+
+By the way, your website <A HREF="http://www.softdevlabs.com">http://www.softdevlabs.com</A> seems offline (as does your <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A> email address), I was able to look at some of your stuff in Google's cache though.
+
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003873.html">[Winpcap-users] Some network adapter not detected
+</A></li>
+	<LI>Next message: <A HREF="003868.html">[Winpcap-users] pcap_sendpacket to local adaptor (Sending	tothelocal machine)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3867">[ date ]</a>
+              <a href="thread.html#3867">[ thread ]</a>
+              <a href="subject.html#3867">[ subject ]</a>
+              <a href="author.html#3867">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

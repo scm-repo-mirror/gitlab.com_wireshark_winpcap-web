@@ -1,0 +1,95 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Best approach for multithreaded read/write
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Best%20approach%20for%20multithreaded%20read/write&In-Reply-To=%3CDUB115-W16C4C7F1FBB2FA12E10BB29D9C0%40phx.gbl%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004866.html">
+   <LINK REL="Next"  HREF="004863.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Best approach for multithreaded read/write</H1>
+    <B>J M</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Best%20approach%20for%20multithreaded%20read/write&In-Reply-To=%3CDUB115-W16C4C7F1FBB2FA12E10BB29D9C0%40phx.gbl%3E"
+       TITLE="[Winpcap-users] Best approach for multithreaded read/write">carpe7 at hotmail.com
+       </A><BR>
+    <I>Fri Feb 14 11:29:40 UTC 2014</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004866.html">[Winpcap-users] winpcap alternatives
+</A></li>
+        <LI>Next message: <A HREF="004863.html">[Winpcap-users] pcap_loop wait
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4862">[ date ]</a>
+              <a href="thread.html#4862">[ thread ]</a>
+              <a href="subject.html#4862">[ subject ]</a>
+              <a href="author.html#4862">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello,
+ 
+&gt;<i>From your experience, what is the best approach for a service using WinPcap to read/write raw packets at high speeds (Gbps or more).
+</I> 
+I'm P/invoking from .NET.
+ 
+For reading, I am currently using a single thread that invokes pcac_read_next_ex in a loop and copies the bytes (with Marshal.Copy) to a ring buffer. Another single thread converts those individual reads left in the ring buffer into TPL tasks to process the individual messages in managed thread pool threads, allowing multithreaded processing. I use a -1 timeout and switch to a wait on the result of pcap_getevent when a certain amount of consecutive reads don't yield a message. That way I limit CPU comsumption in that case.
+ 
+For writing, I would like to be as multithreaded as possible, having into account that messages to be written are produced concurrently by multiple threads. If each thread can call pcap_sendpacket right away, and use the pinned buffer it already owns, I think the global performance must increase.
+ 
+I'm aware that a single pcap_t contains certain resources that are not directly shareable by different threads (e.g., an errbuf). So I think I cannot reuse for writing the same pcap_t (from pcap_open) used for reading.
+ 
+Furthermore, I think I cannot open a second pcap_t and use it for writing from several threads concurrently (for the same sharing problem).
+ 
+One approach to do it would be to use Threading.ThreadLocal&lt;T&gt; in .NET. It gives a different instance of T per thread.
+If I build a managed wrapper over pcap_t, initialized in every writing thread to the result of a new pcap_open (independent of the pcap_open for reading), and provide a destructor to conveniently recycle the pcap_t in case of thread destruction, I can have a convenient mechanism to have a different pcap_t per writing thread.
+ 
+But what about global resources consumed by this approach? I plan to use thread pool threads to write (potencially a big number). How many resources does a pcap_t hold? Imagine multiplying it by 1000 or more.
+ 
+Can an &quot;only for writing&quot; pcap_t be made tiny in resource consumption compared to a reading capable pcap_t or else will it also spend kernel buffers, capture all packets again even if no one will ask for them, etc.? I find prohibitive having 1001 pcap_t's, each consuming 1 MByte kernel buffer and capturing the whole stream of bytes from the NIC.
+ 
+But, at the same time, synchronizing writes in my service to perform them with a single thread if the driver already perfoms that synchronization or it is avoidable is a wasteful expense of resources.
+ 
+Thank you very much.
+ 
+Regards,
+J.M.
+ 		 	   		  
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20140214/919d0533/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20140214/919d0533/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004866.html">[Winpcap-users] winpcap alternatives
+</A></li>
+	<LI>Next message: <A HREF="004863.html">[Winpcap-users] pcap_loop wait
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4862">[ date ]</a>
+              <a href="thread.html#4862">[ thread ]</a>
+              <a href="subject.html#4862">[ subject ]</a>
+              <a href="author.html#4862">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

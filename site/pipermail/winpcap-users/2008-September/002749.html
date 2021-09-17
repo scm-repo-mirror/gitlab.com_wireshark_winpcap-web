@@ -1,0 +1,149 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] is winpcap appropriate formygigabitethernetdevice?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20formygigabitethernetdevice%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002745.html">
+   <LINK REL="Next"  HREF="002746.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] is winpcap appropriate formygigabitethernetdevice?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20formygigabitethernetdevice%3F&In-Reply-To="
+       TITLE="[Winpcap-users] is winpcap appropriate formygigabitethernetdevice?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sat Sep  6 00:46:10 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002745.html">[Winpcap-users] is winpcap appropriate for
+	mygigabitethernetdevice?
+</A></li>
+        <LI>Next message: <A HREF="002746.html">[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2749">[ date ]</a>
+              <a href="thread.html#2749">[ thread ]</a>
+              <a href="subject.html#2749">[ subject ]</a>
+              <a href="author.html#2749">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;max reason&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">maxreason at maxreason.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, September 05, 2008 1:25 AM
+Subject: RE: [Winpcap-users] is winpcap appropriate 
+formygigabitethernetdevice?
+
+
+&gt;<i>
+</I>&gt;<i> I was almost certain one SATAII disk wouldn't keep up, and almost
+</I>&gt;<i> certain two disks would work with just enough margin to be reliable.
+</I>&gt;<i> However, you are the second person to mention RAID - I don't understand.
+</I>&gt;<i> As long as the computer has two disk controllers (which many do),
+</I>&gt;<i> I assumed my application could alternately write to the two drives
+</I>&gt;<i> and expect everything to work.  Or is there something special about
+</I>&gt;<i> one or more of the RAID modes that I don't know about?
+</I>&gt;<i>
+</I>
+Well, one of the reasons why you want to use RAID is that you can create a 
+single file, instead of separate ones and then merge them.
+
+&gt;<i> Is your suggestion to &quot;disable file system caching&quot; while dumping
+</I>&gt;<i> to disk related to the CPU cache concerns I expressed in my reply
+</I>&gt;<i> to Zafer Savas?  Or do you refer to the memory cache on the disk?
+</I>
+It's not specifically related to CPU caching. And neither to the memory 
+cache on the disk, which is basically useless if you are dumping a 
+continuous stream of packets to disk.
+The reason why you want to disable the file system cache when dumping 
+packets to disk at this speed is that it doesn't help at all. The file 
+system cache helps (a lot) when you are basically accessing the disk in a 
+burst mode (for example you are saving or reading a small file). The file 
+system cache gives you the illusion that the disk is faster than it really 
+is, by caching the write operation at a later point in time. Of course at 
+the expense of using your RAM (all of it) for the cache. Try to dump a very 
+big file at the fastest possible rate on a disk with file system caching 
+enabled (i.e. use the normal fopen fwrite and such). If you look at the task 
+manager, you will see that the system cache will grow up to use almost all 
+your memory. When you dump in a sequential way hundreds of megabytes to disk 
+at gigabit rate, you don't care about caching. You would care only if the 
+amount of data to dump on a single file is less than your amount of RAM. In 
+that case the cache will be useful as it will store temporarily all your 
+data even if the disk cannot keep up. More or less like using a RAMdisk.
+
+GV
+
+&gt;<i>
+</I>&gt;<i> In those applications where the speed of the computer system and
+</I>&gt;<i> peripherals are pushed to the limit, my $250 ~ $500 device replaces
+</I>&gt;<i> $12,000 ~ $38,000 alternatives!  Therefore, it is entirely reasonable
+</I>&gt;<i> to *require* the computer is doing nothing else (of significance)
+</I>&gt;<i> during high-speed image capture/display/save.  This also means it
+</I>&gt;<i> is perfectly okay to put the computer into special configurations
+</I>&gt;<i> while the capture process is active.  So, it is perfectly okay to
+</I>&gt;<i> lock any quantity of memory that doesn't interfere with the OS or
+</I>&gt;<i> peripheral controllers doing their jobs.  Therefore, the kind of
+</I>&gt;<i> tips you give are relevant and very appreciated.
+</I>&gt;<i>
+</I>&gt;<i> Thanks much.  And yes, your and Zafer have made my day nice indeed!
+</I>&gt;<i> Well, and winpcap of course!  :-)
+</I>&gt;<i>
+</I>&gt;<i> Max
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> To add something to it.  If your main objective is dumping to disk,
+</I>&gt;&gt;<i> by far the most important things are:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>   1. use RAID. A single disk CANNOT keep up.
+</I>&gt;&gt;<i>   2. you can also use one single thread and use overlapped i/o to
+</I>&gt;&gt;<i>      dump to disk.  And disable file system caching while dumping
+</I>&gt;&gt;<i>      to disk (you do that with the flags of CreateFile).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Creating big buffers in user mode is not always useful. Unless you
+</I>&gt;&gt;<i> lock all that amount of memory so that it's in your working set
+</I>&gt;&gt;<i> (i.e. it's not swapped out), the risk is that that big amount of
+</I>&gt;&gt;<i> memory gets swapped in/out to disk when you use it (because the OS
+</I>&gt;&gt;<i> tries to trim your working set size).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I played a lot with these things recently while developing TurboCap,
+</I>&gt;&gt;<i> and these were the major bottlenecks when dumping to disk.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Have a nice day
+</I>&gt;&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002745.html">[Winpcap-users] is winpcap appropriate for
+	mygigabitethernetdevice?
+</A></li>
+	<LI>Next message: <A HREF="002746.html">[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2749">[ date ]</a>
+              <a href="thread.html#2749">[ thread ]</a>
+              <a href="subject.html#2749">[ subject ]</a>
+              <a href="author.html#2749">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

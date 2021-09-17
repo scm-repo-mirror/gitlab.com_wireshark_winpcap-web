@@ -1,0 +1,127 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Filter in winpcap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Filter%20in%20winpcap&In-Reply-To=IIXT0Q%24BCCBA981B8D0ED5C33DFD650C8C05668%40libero.it">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000139.html">
+   <LINK REL="Next"  HREF="000140.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Filter in winpcap</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Filter%20in%20winpcap&In-Reply-To=IIXT0Q%24BCCBA981B8D0ED5C33DFD650C8C05668%40libero.it"
+       TITLE="[Winpcap-users] Filter in winpcap">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Jul  1 17:01:53 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000139.html">[Winpcap-users] Filter in winpcap
+</A></li>
+        <LI>Next message: <A HREF="000140.html">[Winpcap-users] Filter in winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#142">[ date ]</a>
+              <a href="thread.html#142">[ thread ]</a>
+              <a href="subject.html#142">[ subject ]</a>
+              <a href="author.html#142">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Alessandro wrote:
+
+&gt;<i> I want to apply a filter to capture....and this filter is:
+</I>&gt;<i> 
+</I>&gt;<i> - capture only packet that go to internet...outside..
+</I>
+&quot;Outside&quot; meaning &quot;to a host that's not on your LAN segment&quot;, or &quot;to a 
+host that's on the Internet, beyond your Internet gateway&quot;?
+
+*Either* of those would *REQUIRE* that you know the address and network 
+mask of your network; there's no magic flag in a packet saying it's 
+going to the Internet.  You could get that from the GUI (the exact path 
+through the GUI depends on the version of Windows you're running), or 
+you could get it from the command line with ipconfig/all - or, if this 
+is your own program, you could get that by calling &quot;pcap_lookupnet()&quot; on 
+the adapter on which you're capturing.
+
+&quot;To a host that's not on your LAN segment&quot; could be done with
+
+	(not src net {address} mask {netmask} and dst net {address} mask 
+{netmask}) or (not dst net {address} mask {netmask} and src net 
+{address} mask {netmask})
+
+where {address} is the network address of your LAN and {netmask} is the 
+netmask of your LAN.
+
+&quot;To a host that's on the Internet&quot; is harder, as that would mean 
+excluding the address of all the networks at your site.
+
+If this is at home, on a small network, that might be the same as &quot;to a 
+host that's not on your LAN segment&quot; or might be &quot;to a host that's not 
+on your small set of LAN segments&quot; - take expressions of the sort given 
+above and &quot;or&quot; them together (you probably want to parenthesize them 
+before &quot;or&quot;ing them together, just to make it clearer where the &quot;or&quot;s 
+and &quot;and&quot;s are happening - I can never remember which has higher 
+precedence; yes, I know I can read the tcpdump/WinDump man page, but 
+it's best if you don't *have* to look that up to interpret the expression).
+
+On a large institutional (corporate/government/academic/etc.) network, 
+that might be difficult.  If the internal network is using RFC 1918 
+private addresses, you could just use &quot;not net&quot; to exclude all the 
+addresses in the RFC 1918 range you're using, such as
+
+	(not src net 10.0.0.0/8 and dst net 10.0.0.0/8) or (not dst net 
+10.0.0.0/8 and src net 10.0.0.0/8)
+	(not src net 172.16.0.0/12 and dst net 172.16.0.0/12) or (not dst net 
+172.16.0.0/12 and and src net 172.16.0.0/12)
+	(not src net 192.168.0.0/16 and dst net 192.168.0.0/16) or (not src net 
+192.168.0.0/16 and dst net 192.168.0.0/16)
+
+(or, if you're using more than one such range, &quot;or&quot; multiple such 
+expressions together).
+
+If your institution has been assigned a given range or ranges of IP 
+addresses, and it's using addresses in that range on your internal 
+network, use those ranges in expressions such as the ones above.
+
+&gt;<i> - discard packet from two PC of my LAN
+</I>
+Add in &quot;and not host {IP address of the PC} for each of the PC's (or, if 
+you even want to exclude non-IPv4 packets from those PC's, use the MAC 
+addresses of the PC's adapters instead).
+
+&gt;<i> My problem is, I want this filter generic...in other words, I don't know the 
+</I>&gt;<i> address of the PC where it runs, and neither if its IP is in a net of Class A,B 
+</I>&gt;<i> or C, how could I make this?
+</I>
+You can't - as noted, there's no magic &quot;this goes off the local segment&quot; 
+or &quot;this goes to the Internet&quot; flag in packets to test, you can only 
+rule out packets on the local segment by ruling out packets to hosts 
+with addresses on that segment, and rule out packets on your internal 
+network by ruling out packets to hosts
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000139.html">[Winpcap-users] Filter in winpcap
+</A></li>
+	<LI>Next message: <A HREF="000140.html">[Winpcap-users] Filter in winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#142">[ date ]</a>
+              <a href="thread.html#142">[ thread ]</a>
+              <a href="subject.html#142">[ subject ]</a>
+              <a href="author.html#142">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

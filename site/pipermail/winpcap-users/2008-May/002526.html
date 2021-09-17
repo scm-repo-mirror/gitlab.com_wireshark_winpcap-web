@@ -1,0 +1,310 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards
+	- and how to order the packets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Capturing%20from%20a%27tap%27typedeviceusing2networkcards%0A%09-%20and%20how%20to%20order%20the%20packets&In-Reply-To=022801c8c1cd%24cf4d3860%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002525.html">
+   <LINK REL="Next"  HREF="002527.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards
+	- and how to order the packets</H1>
+    <B>Michael Shiels (MaS Software)</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Capturing%20from%20a%27tap%27typedeviceusing2networkcards%0A%09-%20and%20how%20to%20order%20the%20packets&In-Reply-To=022801c8c1cd%24cf4d3860%241a4da8c0%40NELSON2"
+       TITLE="[Winpcap-users] Capturing from a'tap'typedeviceusing2networkcards
+	- and how to order the packets">MaSSoft at massoftware.com
+       </A><BR>
+    <I>Thu May 29 21:17:50 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002525.html">[Winpcap-users] Capturing from a
+	'tap'typedeviceusing2networkcards - and how to order the packets
+</A></li>
+        <LI>Next message: <A HREF="002527.html">[Winpcap-users] RE: Several queries (Esmond Pitt) (Winpcap-users
+	Digest, Vol 38, Issue 21)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2526">[ date ]</a>
+              <a href="thread.html#2526">[ thread ]</a>
+              <a href="subject.html#2526">[ subject ]</a>
+              <a href="author.html#2526">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Very simple loop that polls each
+
+Yes in theory it could be two threads, but that doesn't really change the
+problem I have right now.
+
+That thread just allocates buffers/copies/queues data.  
+
+ANOTHER thread which waits till the data timestamps are at least X seconds
+old (5 didn't work, 30 seems to be better) then attempts to merge the data
+packet by packet into order by timestamp, as long as one of the queues has
+something &gt; X seconds old.  Very simple/basic.  EXCEPT that once in a while
+literally there is no data from pcap for X seconds which means we HAVE TO
+HAVE POLLED it many times and got nothing, then boom packets that are &gt;X
+seconds old.
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Gianluca Varenni
+Sent: May 29, 2008 4:52 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Capturing from
+a'tap'typedeviceusing2networkcards - and how to order the packets
+
+In your original email, you said &quot;then polls both pcap handles till we find 
+no data ON BOTH
+HANDLES&quot;.
+
+How do you &quot;poll both the pcap handles till we find no data&quot;? Do you use two
+threads to do that? A round robin algorithm?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: &quot;Michael Shiels&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MaSSoft at massoftware.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Thursday, May 29, 2008 12:29 PM
+Subject: RE: [Winpcap-users] Capturing from a 
+'tap'typedeviceusing2networkcards - and how to order the packets
+
+
+&gt;<i> Hmm.  Good questions.
+</I>&gt;<i>
+</I>&gt;<i> Right now I am just going by the fact that the packets timestamps on them,
+</I>&gt;<i> are 'out of order', not even looking at the packet flow/protocol flow at
+</I>&gt;<i> all.
+</I>&gt;<i>
+</I>&gt;<i> SO the problem you described about packets being stamped wrong is not what
+</I>
+&gt;<i> I
+</I>&gt;<i> am running into.  It's more a packets are stuck/queued somewhere, such 
+</I>&gt;<i> that
+</I>&gt;<i> when I pull pcap_next_ex() there is no data from that card for many 
+</I>&gt;<i> seconds,
+</I>&gt;&gt;<i>5 in this case, then all of a suddent packets with time stamps over 5
+</I>&gt;<i> seconds old are released from within pcap.
+</I>&gt;<i>
+</I>&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Gianluca Varenni
+</I>&gt;<i> Sent: Thursday, May 29, 2008 1:51 PM
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: Re: [Winpcap-users] Capturing from a 'tap'
+</I>&gt;<i> typedeviceusing2networkcards - and how to order the packets
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Michael Shiels (MaS Software)&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MaSSoft at massoftware.com</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Thursday, May 29, 2008 4:24 AM
+</I>&gt;<i> Subject: RE: [Winpcap-users] Capturing from a 'tap' type
+</I>&gt;<i> deviceusing2networkcards - and how to order the packets
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> Oh I don't think we miss any packets in our situation, they just seem
+</I>&gt;&gt;<i> buffered up somewhere and unable to flow evenly through the system.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Not sure if there is a list anywhere, but I know way way back in the day
+</I>&gt;&gt;<i> when I hand did network analyzers (DOS days) there were certain cards 
+</I>&gt;&gt;<i> that
+</I>&gt;&gt;<i> were superb for network analysis, since they were extreme high
+</I>&gt;&gt;<i> performance,
+</I>&gt;&gt;<i> but now sure if such a list exists for WinPCap.
+</I>&gt;<i>
+</I>&gt;<i> If it's a network card (or NIC driver) problem, what you would see is
+</I>&gt;<i> packets with a completely bogus timestamp, i.e. the packet has been 
+</I>&gt;<i> received
+</I>&gt;<i>
+</I>&gt;<i> by the hardware at time X, and WinPcap timestamped it at X+5seconds, 
+</I>&gt;<i> because
+</I>&gt;<i>
+</I>&gt;<i> either the NIC notified its NIC driver after a long delay, or the NIC 
+</I>&gt;<i> driver
+</I>&gt;<i>
+</I>&gt;<i> notified WinPcap of the received packet with such long delay. (Please
+</I>&gt;<i> remember that it's WinPcap who timestamps the packets as soon as the 
+</I>&gt;<i> packet
+</I>&gt;<i> gets delivered by the NIC driver to the WinPcap protocol driver).
+</I>&gt;<i>
+</I>&gt;&gt;<i>From what you say, it looks like the packets have meaningful timestamps,
+</I>&gt;<i> but
+</I>&gt;<i> they somewhat get &quot;jammed&quot; between the WinPcap driver and your application
+</I>&gt;<i> calling pcap_next_ex (or any other routine to receive packets).
+</I>&gt;<i>
+</I>&gt;<i> Can you please confirm this?
+</I>&gt;<i>
+</I>&gt;<i> If this is the case, the choice of a network card vs. another one will not
+</I>&gt;<i> make any difference, expecially if you are not working at high packet 
+</I>&gt;<i> rate.
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> -----Original Message-----
+</I>&gt;&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Maria de Fatima
+</I>&gt;&gt;<i> Requena
+</I>&gt;&gt;<i> Sent: May 29, 2008 6:09 AM
+</I>&gt;&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> Subject: RE: [Winpcap-users] Capturing from a 'tap' type device
+</I>&gt;&gt;<i> using2networkcards - and how to order the packets
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I have similar problems. I posted some time ago about missing packets
+</I>&gt;&gt;<i> (packets that Wireshark captured but my application didn't) but now I am
+</I>&gt;&gt;<i> in
+</I>&gt;&gt;<i> a different machine with high traffic and both Wireshark and my app miss
+</I>&gt;&gt;<i> them.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Any ideas?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Mar&#237;a de F&#225;tima Requena Cabot (2488)
+</I>&gt;&gt;<i> +34 91 787 23 00 alhambra-eidos.es
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> -----Mensaje original-----
+</I>&gt;&gt;<i> De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] En nombre de Gianluca Varenni
+</I>&gt;&gt;<i> Enviado el: mi&#233;rcoles, 28 de mayo de 2008 19:55
+</I>&gt;&gt;<i> Para: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> Asunto: Re: [Winpcap-users] Capturing from a 'tap' type device using
+</I>&gt;&gt;<i> 2networkcards - and how to order the packets
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> ----- Original Message ----- 
+</I>&gt;&gt;<i> From: &quot;Michael Shiels&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MaSSoft at massoftware.com</A>&gt;
+</I>&gt;&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;&gt;<i> Sent: Wednesday, May 28, 2008 7:06 AM
+</I>&gt;&gt;<i> Subject: [Winpcap-users] Capturing from a 'tap' type device using 2
+</I>&gt;&gt;<i> networkcards - and how to order the packets
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> This problem has had a couple attempts and each has failed to get the
+</I>&gt;&gt;&gt;<i> packets ALWAYS into the proper order.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> It seems some packets hang around for many seconds somewhere in the pcap
+</I>&gt;&gt;&gt;<i> world, but I can't say for sure.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> The code is doing everything I could find for high speed/high volume
+</I>&gt;&gt;&gt;<i> capturing.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Specifically
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Timeout of '1' on pcap_open, with flags PCAP_OPENFLAG_PROMISCUOUS
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Pcap_setbuff( 5*1024*1024 )
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Pcap_setmintocopy(0)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Putting mintocopy to 0 and setting the timeout to 1ms does *not* help
+</I>&gt;&gt;<i> getting better performance. It increases the responsiveness of the
+</I>&gt;&gt;<i> application, at the expense of a higher CPU load (because of the larger
+</I>&gt;&gt;<i> number of syscalls/second used to bring packets to user level).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> We then have a loop of code that gets the pcap events and does a wait
+</I>&gt;&gt;&gt;<i> with
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> 1
+</I>&gt;&gt;&gt;<i> second timeout, then polls both pcap handles till we find no data ON 
+</I>&gt;&gt;&gt;<i> BOTH
+</I>&gt;&gt;&gt;<i> HANDLES.  That should retrieve all packets is my understanding. We then
+</I>&gt;&gt;&gt;<i> delay the packets in some queues for a period of time, that should allow
+</I>&gt;&gt;&gt;<i> all
+</I>&gt;&gt;&gt;<i> 'hardware/software' buffers to empty I expected.  Then the packets are
+</I>&gt;&gt;&gt;<i> merged by timestamp.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> BUT under load it seems that we still some packets stuck somewhere, for
+</I>&gt;&gt;&gt;<i> multiple seconds.  WE started by waiting for packets to be older than 5
+</I>&gt;&gt;&gt;<i> seconds to merge, and it had problems.  Bumping the process to wait for
+</I>&gt;&gt;&gt;<i> 30
+</I>&gt;&gt;&gt;<i> seconds before merging packets, seems to work, but it's a supreme
+</I>&gt;&gt;&gt;<i> hack/probably not something 100% reliable.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> WinPcap does not starve the packets in the driver for all that time (5
+</I>&gt;&gt;<i> seconds or so), if you are actively reading data from the devices. How do
+</I>&gt;&gt;<i> you &quot;poll both the pcap handler till we find no data&quot;? Do you use two
+</I>&gt;&gt;<i> threads to do that?
+</I>&gt;&gt;<i> Also, what is the traffic load we are talking about?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Have a nice day
+</I>&gt;&gt;<i> GV
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> ANY IDEAS?? HELP!!!!!!
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002525.html">[Winpcap-users] Capturing from a
+	'tap'typedeviceusing2networkcards - and how to order the packets
+</A></li>
+	<LI>Next message: <A HREF="002527.html">[Winpcap-users] RE: Several queries (Esmond Pitt) (Winpcap-users
+	Digest, Vol 38, Issue 21)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2526">[ date ]</a>
+              <a href="thread.html#2526">[ thread ]</a>
+              <a href="subject.html#2526">[ subject ]</a>
+              <a href="author.html#2526">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

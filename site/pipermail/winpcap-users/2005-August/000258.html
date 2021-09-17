@@ -1,0 +1,118 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: [Ethereal-dev] Re: Subject: [Ethereal-users]
+ Undefined struct 'sockaddr_storage' compiling under Win32
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20Subject%3A%20%5BEthereal-users%5D%0A%20Undefined%20struct%20%27sockaddr_storage%27%20compiling%20under%20Win32&In-Reply-To=257834410%40web.de">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000250.html">
+   <LINK REL="Next"  HREF="000259.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: [Ethereal-dev] Re: Subject: [Ethereal-users]
+ Undefined struct 'sockaddr_storage' compiling under Win32</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20%5BEthereal-dev%5D%20Re%3A%20Subject%3A%20%5BEthereal-users%5D%0A%20Undefined%20struct%20%27sockaddr_storage%27%20compiling%20under%20Win32&In-Reply-To=257834410%40web.de"
+       TITLE="[Winpcap-users] Re: [Ethereal-dev] Re: Subject: [Ethereal-users]
+ Undefined struct 'sockaddr_storage' compiling under Win32">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Wed Aug 10 08:28:44 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000250.html">[Winpcap-users] Problems when moving from 3.0 to 3.1
+</A></li>
+        <LI>Next message: <A HREF="000259.html">[Winpcap-users] Unable to send or receive some IP packets on WinXP
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#258">[ date ]</a>
+              <a href="thread.html#258">[ thread ]</a>
+              <a href="subject.html#258">[ subject ]</a>
+              <a href="author.html#258">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Ulf,
+the dependence on the platform SDK has been introduced, if I remember 
+well, in the first alpha of 3.1, when we added the ability to return 
+IPv6 addresses for the datected adapters.
+The PacketGetNetInfoEx() function of packet.dll returns these addresses 
+to the calling application in an application-allocated array of struct 
+sockaddr_storage, and therefore the application needs the definition of 
+that structure.
+If I remember well, wpcap has a different approach: it provides storage 
+for addresses in the list created by pcap_findalldevs, therefore the 
+application can use a normal struct sockaddr and ignore the address if 
+it doesn't understand IPv6. This is the reason, I think, why we don't 
+document the dependence on the platform SDK in the developer's pack: 
+wpcap-based apps *should* not be dependent on the platform SDK (I may be 
+wrong, I didn't try without it recently), and the developer's pack *is* 
+for wpcap-based apps.
+
+The platform SDK is freely available on the internet (just google 
+&quot;platform SDK&quot;), and in a general way it's suggested when developing 
+networking applications for Windows.
+BUT, since last version, MS decided to make it incompatible with Visual 
+Studio 6, and therefore you are forced to have VS.NET or better to for 
+the definition of struct sockaddr_storage.
+Or define it on your own somewhere.
+
+Loris
+
+
+Ulf Lamping wrote:
+&gt;<i> Hi Ross!
+</I>&gt;<i> 
+</I>&gt;<i> I've found some time to install the WpdPack_3_1.zip and ran into the same problem than you.
+</I>&gt;<i> 
+</I>&gt;<i> The problem is: the file Packet32.h shipped with WpdPack's version 3.1 is now using &quot;struct sockaddr_storage&quot; which is not part of the Win32 API but part of the Windows &quot;Platform SDK&quot;, which is not part of MSVC (and must be installed). The platform SDK contains more recent implementations, like this struct which is used for IP V6 addressing.
+</I>&gt;<i> 
+</I>&gt;<i> See: <A HREF="http://msdn.microsoft.com/library/default.asp?url=/library/en-us/winsock/winsock/sockaddr_storage_2.asp">http://msdn.microsoft.com/library/default.asp?url=/library/en-us/winsock/winsock/sockaddr_storage_2.asp</A> for details of this struct.
+</I>&gt;<i> 
+</I>&gt;<i> So the solution for now: install the Platform SDK (didn't tried myself) or use the WpdPack 3.0 for now.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> I've CC this to the WinPcap developer list if they are aware of this and what they suggest to do about it.
+</I>&gt;<i> 
+</I>&gt;<i> At least, I didn't found any hints that the Platform SDK is required if you want to use Packet32.h in their documentation ...
+</I>&gt;<i> 
+</I>&gt;<i> The SDK is only mentioned to compile the WinPcap drivers itself: <A HREF="http://www.winpcap.org/docs/docs31/html/group__compilation.html">http://www.winpcap.org/docs/docs31/html/group__compilation.html</A>
+</I>&gt;<i> 
+</I>&gt;<i> Regards, ULFL
+</I>&gt;<i> 
+</I>&gt;<i> ______________________________________________________________
+</I>&gt;<i> Verschicken Sie romantische, coole und witzige Bilder per SMS!
+</I>&gt;<i> Jetzt bei WEB.DE FreeMail: <A HREF="http://f.web.de/?mc=021193">http://f.web.de/?mc=021193</A>
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Ethereal-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Ethereal-dev at ethereal.com</A>
+</I>&gt;<i> <A HREF="http://www.ethereal.com/mailman/listinfo/ethereal-dev">http://www.ethereal.com/mailman/listinfo/ethereal-dev</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000250.html">[Winpcap-users] Problems when moving from 3.0 to 3.1
+</A></li>
+	<LI>Next message: <A HREF="000259.html">[Winpcap-users] Unable to send or receive some IP packets on WinXP
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#258">[ date ]</a>
+              <a href="thread.html#258">[ thread ]</a>
+              <a href="subject.html#258">[ subject ]</a>
+              <a href="author.html#258">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

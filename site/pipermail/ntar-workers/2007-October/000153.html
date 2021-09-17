@@ -1,0 +1,218 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20Major%20rework%20/%20review%20of%20pcapng%20file%20format%20in%0A%09CVS%20-%20please%20review&In-Reply-To=036201c814dd%240541deb0%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000151.html">
+   <LINK REL="Next"  HREF="000155.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review</H1>
+    <B>Ulf Lamping</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20Major%20rework%20/%20review%20of%20pcapng%20file%20format%20in%0A%09CVS%20-%20please%20review&In-Reply-To=036201c814dd%240541deb0%241a4da8c0%40NELSON2"
+       TITLE="[ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review">ulf.lamping at web.de
+       </A><BR>
+    <I>Mon Oct 22 20:03:03 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000151.html">[ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+</A></li>
+        <LI>Next message: <A HREF="000155.html">[ntar-workers] Re: Major rework / review of pcapng file format
+	in	CVS - please review
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#153">[ date ]</a>
+              <a href="thread.html#153">[ thread ]</a>
+              <a href="subject.html#153">[ subject ]</a>
+              <a href="author.html#153">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni schrieb:
+&gt;<i> - block types 0x0A0D0A00-0x0A0D0AFF. Ok for me to put them as 
+</I>&gt;<i> reserved. Do you know how this can happen with IE? I haven't checked 
+</I>&gt;<i> the ntar code, but I'm pretty sure i don't deal with that case (as it 
+</I>&gt;<i> should not be possible...).
+</I>I was using MSIE7 to get the file using the web interface of web.de (my 
+&quot;mail provider&quot;). I'm not sure what's actually happened and where. When 
+I downloaded the mail using thunderbird later on, the file was ok. So I 
+guess it must be related the way the HTTP server (IIS?) transferred the 
+file.
+&gt;<i> - mandatory blocks. Maybe we need to specify that the IDB is mandatory 
+</I>&gt;<i> in each section of the file. The main problem here is that we define 
+</I>&gt;<i> what a section is later in the document.
+</I>Maybe explain it a bit better in the IDB section?
+&gt;<i> - padding bytes. For security purposes they should be set to zero (or 
+</I>&gt;<i> any other common value). I don't think it will affect performance.
+</I>Then we should simply remove that TODO.
+&gt;<i> - block total length with or without the padding bytes. Here is the 
+</I>&gt;<i> thing: blocks can always contain options. Options are 32-bit aligned 
+</I>&gt;<i> between each other. So options MUST start on 32-bit boundaries. So if 
+</I>&gt;<i> a block contains whatever options, its block total length is 32-bit 
+</I>&gt;<i> aligned (and the padding bytes are between the block data and the 
+</I>&gt;<i> options). The only case in which there can be ambiguity is when there 
+</I>&gt;<i> are no options. I would say that the block total length is 32-bit 
+</I>&gt;<i> aligned.
+</I>Agreed, but we should explicitly mention this to avoid confusion.
+&gt;<i> In any case, if padding is added, the block body of the specific block 
+</I>&gt;<i> must contain some internal information specifying the actual length of 
+</I>&gt;<i> the data. E.g. in the case of the packet blocks, the captured 
+</I>&gt;<i> length/packet length fields clearly specify the data length without 
+</I>&gt;<i> padding.
+</I>Might be worth mentioned as well.
+&gt;<i> - snaplen field: i don't think we need to signal &quot;no limit&quot;, but we 
+</I>&gt;<i> definitely need to write that 0 is not a valid value (or it is?!?). 
+</I>I don't think we should say that 0 is invalid, e.g. if you only want the 
+timestamp, length information but no data content itself.
+&gt;<i> Also, the sentence &quot;the portion that exceeds this value will not be 
+</I>&gt;<i> stored in the file&quot; is a bit ambiguous. Maybe we should point out that 
+</I>&gt;<i> it always refers to the packets captured on this interface in the 
+</I>&gt;<i> current section of the file.
+</I>I guess that's obvious, but it wouldn't hurt to mention it.
+&gt;<i> - &quot;(TODO - It would be nice, to have a &quot;invalid Interface ID&quot; defined, 
+</I>&gt;<i> e.g. 0xFFFFFFFF)&quot;. No problem in adding an &quot;invalid interface id&quot; 
+</I>&gt;<i> value, but what's the purpose of it? Nothing came to my mind...
+</I>It's about how to work with the data inside an application. My idea is 
+to have structs for the blocks and set the members of that struct to 
+such an &quot;invalid&quot; marker if the option isn't available. If you don't 
+have such a special invalid marker, you need to store two informations 
+(a boolean &quot;this value is valid&quot; and the value itself). This is also 
+true for lot's of the other values then ...
+&gt;<i> - if_filter: i generally agree at splitting the if_filter option into 
+</I>&gt;<i> multiple ones, it makes everything easier to understand. Having 
+</I>&gt;<i> another layer of indirection (i.e. 1 option with another internal 
+</I>&gt;<i> &quot;type&quot; field) is something that I would avoid. 
+</I>FULLY ACK
+&gt;<i> Also, what happens if multiple filters are defined in the options? Are 
+</I>&gt;<i> they implicitely AND-combined?
+</I>Although I don't know an application that would do so, it doesn't 
+matter. As I understand it, these fields will only be displayed but not 
+&quot;used&quot;.
+&gt;<i> - if_fcslen option: it's not clear what to write in this field when 
+</I>&gt;<i> the FCS is variable. 
+</I>simply ommit it (we might need to mention this)
+&gt;<i> 0 and the right effective FCS length in each packet? 
+</I>0 is perfectly valid and should not indicate something else (Wireshark 
+uses -1 to indicate &quot;don't know FCS len&quot;).
+&gt;<i> having the effective FCS length in an option is a bit dumb in my 
+</I>&gt;<i> opinion (if we do not have a way to declare that the FCS length is in 
+</I>&gt;<i> the option, properly decoding the packets will always require decoding 
+</I>&gt;<i> the options of the packet block!
+</I>I guess there's no good way to surround this. The other way would be to 
+have a mandatory fcs len field with a 0-n value or -1 for &quot;don't know&quot; - 
+but I don't know if that's any better ;-)
+&gt;<i> - epb_hash option: the sentence &quot;the hash covers only the packet, not 
+</I>&gt;<i> the header added by the capture driver&quot; is ambiguous and doesn't make 
+</I>&gt;<i> a lot of sense anyway. Does it mean that if the linktype is radiotap 
+</I>&gt;<i> (or PPI), then the hash is computed on the packet excluding the 
+</I>&gt;<i> radiotap header? This would mean that the hash computation depends on 
+</I>&gt;<i> the specific linktype in use, which is dumb.
+</I>IMHO I don't see a good use for this at all ;-)
+&gt;<i> -nres_ip4record and nres_ip6record: the name is quite inconsistent 
+</I>&gt;<i> with similar options in the IDB where we use the string IPv4 and 
+</I>&gt;<i> IPv6... same for ns_dnsIP6addr and ns_dnsIP4addr.
+</I>should be fixed
+&gt;<i> -Interface ID option in the name resolution block. It can make sense. 
+</I>&gt;<i> It also introduces a lot of complications when reading a file. Which 
+</I>&gt;<i> made me think &quot;what happens if a section has two NRBs with conflicting 
+</I>&gt;<i> records e.g. 10.0.0.1 --&gt; www.foo.com and 10.0.0.1 --&gt; www.bar.com?&quot;
+</I>The problem is, this can happen already now AFAIK, with all this virtual 
+server stuff having lot's of server names with the same IP address - but 
+I'm not an expert on this!
+&gt;<i> - Name resolution block, two &quot;optional mechanisms&quot; (records vs 
+</I>&gt;<i> options). I would vote for no. 
+</I>No to what?!?
+&gt;<i> Having options only creates a possibly empty block which is something 
+</I>&gt;<i> i don't personally like too much. 
+</I>As the records are also optional, there is no difference to &quot;Options 
+only&quot; that I can see - both can lead to an empty block ;-)
+&gt;<i> But it's something we already have in place for the interface 
+</I>&gt;<i> statistics block.
+</I>&gt;<i> - isb_usrdeliv option: isn't this information redundant? I mean, it's 
+</I>&gt;<i> the number of packets captured and delivered to the application, i.e. 
+</I>&gt;<i> the ones that we have dumped to the trace file so far (for a specific 
+</I>&gt;<i> interface).
+</I>... asked by the person who is one of the WinPcap capturing experts ;-)
+
+Ok, seriously, I don't thought about these Options much.
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Changes (committed on the CVS and on the web version of the document)
+</I>&gt;<i> - 64bit values are *not* aligned to 64bit boundaries. Added a TODO note.
+</I>ACK
+&gt;<i> - options. The option length is the length without padding.
+</I>ACK
+&gt;<i> - added a note specifying that since all the blocks are 32bit aligned, 
+</I>&gt;<i> the section length field in the SHB is always either 
+</I>&gt;<i> 0xFFFFFFFFFFFFFFFF or a 32-bit aligned value. Also, moved a note 
+</I>&gt;<i> related to it from the end of section 3.1 to the Section Length field 
+</I>&gt;<i> description.
+</I>ACK
+&gt;<i> -typos here and there
+</I>&gt;<i> -specified that the if_IPv4addr and if_IPv6addr can be repeated 
+</I>&gt;<i> multiple times. Added an example for an ipv6 address.
+</I>ACK
+&gt;<i> -in the if_speed option, modified &quot;100.000.000&quot; into &quot;10000000 for 
+</I>&gt;<i> 100Mbps&quot; (it gets confusing here in the US where the comma is used 
+</I>&gt;<i> instead of the dots)
+</I>ACK
+&gt;<i> -added a note regarding the timestamps: they are not saved as 
+</I>&gt;<i> seconds/microseconds like in libpcap. They are saved as a single 
+</I>&gt;<i> 64-bit value split into 2 32-bit words.
+</I>Which timestamps do you refer to?!?
+&gt;<i> - epb_hash option: fixed a typo, bit should read byte
+</I>ACK
+&gt;<i> - simple packet block. The block data is aligned to 32bit as usual. 
+</I>&gt;<i> The picture does not show options. Can it contain options? Section 2.5 
+</I>&gt;<i> says that all the blocks can have options. 
+</I>ACK (especially a comment block should be possible). Or do we simply say 
+that this block is for obsolete applications only, and those 
+applications didn't added any blocks to this? If newly written 
+applications should not use this block and old applications doesn't put 
+an option in here, the picture is correct - but then we should mention 
+&quot;this situation&quot; somehow.
+&gt;<i> BTW this is one of the worst blocks to decode (in NTAR) as the 
+</I>&gt;<i> position of the options depends on a field (IDB::SnapLen) that is not 
+</I>&gt;<i> part of the block itself.
+</I>Yes, that's ugly.
+&gt;<i> - added some options examples here and there
+</I>GOOD
+
+Unfortunately, I won't have lot's of time to work on this doc in the 
+next time :-(
+
+Regards, ULFL
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000151.html">[ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+</A></li>
+	<LI>Next message: <A HREF="000155.html">[ntar-workers] Re: Major rework / review of pcapng file format
+	in	CVS - please review
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#153">[ date ]</a>
+              <a href="thread.html#153">[ thread ]</a>
+              <a href="subject.html#153">[ subject ]</a>
+              <a href="author.html#153">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

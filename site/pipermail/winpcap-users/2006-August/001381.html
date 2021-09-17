@@ -1,0 +1,161 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next_ex for real time application
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20for%20real%20time%20application&In-Reply-To=23755644.1156941677889.JavaMail.www%40wwinf4002">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001379.html">
+   <LINK REL="Next"  HREF="001382.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next_ex for real time application</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20for%20real%20time%20application&In-Reply-To=23755644.1156941677889.JavaMail.www%40wwinf4002"
+       TITLE="[Winpcap-users] pcap_next_ex for real time application">loris.degioanni at cacetech.com
+       </A><BR>
+    <I>Wed Aug 30 15:07:23 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001379.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+        <LI>Next message: <A HREF="001382.html">[Winpcap-users] RE: Winpcap-users Digest, Vol 17, Issue 32
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1381">[ date ]</a>
+              <a href="thread.html#1381">[ thread ]</a>
+              <a href="subject.html#1381">[ subject ]</a>
+              <a href="author.html#1381">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE><A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A> wrote:
+
+&gt;<i> Actually, I found the explanation of what is happening at low level (cf. <A HREF="http://www.winpcap.org/docs/docs31/html/group__NPF.html">http://www.winpcap.org/docs/docs31/html/group__NPF.html</A>)
+</I>&gt;<i> [Extract]
+</I>&gt;<i> The size of the user buffer is very important because it determines the maximum amount of data that can be copied from kernel space to user space within a single system call. On the other hand, it can be noticed that also the minimum amount of data that can be copied in a single call is extremely important. In presence of a large value for this variable, the kernel waits for the arrival of several packets before copying the data to the user. This guarantees a low number of system calls, i.e. low processor usage, which is a good setting for applications like sniffers. On the other side, a small value means that the kernel will copy the packets as soon as the application is ready to receive them. This is excellent for real time applications (like, for example, ARP redirectors or bridges) that need the better responsiveness from the kernel. From this point of view, NPF has a configurable behavior, that allows users to choose between best efficiency or best responsiveness (or 
+</I>any intermediate situation). 
+&gt;<i> 
+</I>&gt;<i> The wpcap library includes a couple of system calls that can be used both to set the timeout after which a read expires and the minimum amount of data that can be transferred to the application. By default, the read timeout is 1 second, and the minimum amount of data copied between the kernel and the application is 16K.
+</I>&gt;<i> [End of the extract]
+</I>&gt;<i> 
+</I>&gt;<i> So now, let's try to reduce user buffer's length and keep an eye on CPU behaviour in the meantime.
+</I>
+Don't play with the user buffer. Use pcap_setmintocopy() instead 
+(<A HREF="http://www.winpcap.org/docs/docs31/html/group__wpcapfunc.html#ga49">http://www.winpcap.org/docs/docs31/html/group__wpcapfunc.html#ga49</A>).
+
+Loris
+
+&gt;<i> Laurent Charreire
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;&gt;<i> Message du 30/08/06 &#224; 12h35
+</I>&gt;&gt;<i> De : &quot;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A>&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A>&gt;
+</I>&gt;&gt;<i> A : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at RedTile.Com</A>, <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> Copie &#224; : 
+</I>&gt;&gt;<i> Objet : Re: [Winpcap-users] pcap_next_ex for real time application
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> My application uses only 5% to 35% CPU, depending on what threads are working : some are more cpu consumer...
+</I>&gt;&gt;<i> You will find attached a copy of overall cpu used while my application is running.
+</I>&gt;&gt;<i> Yes, I'm looping in order to handle every packet sniffed.
+</I>&gt;&gt;<i> Here is a sample of my (overloaded) pcaploop method:
+</I>&gt;&gt;<i> void OCA_ThdFiltrage::PcapLoop() {
+</I>&gt;&gt;<i>     DWORD resultat = WaitForMultipleObjects(2, _tabEvt, FALSE, 0);
+</I>&gt;&gt;<i>     [...]
+</I>&gt;&gt;<i>     while (resultat != WAIT_OBJECT_0+1) {
+</I>&gt;&gt;<i>          RetrievePacket(_qCapture);
+</I>&gt;&gt;<i>     }
+</I>&gt;&gt;<i> [...]
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> where RetrievePacket calls pcap_next_ex as you can see in this sample:
+</I>&gt;&gt;<i> void OCA_ThdFiltrage::RetrievePacket(pcap_t* pdev) {
+</I>&gt;&gt;<i> 	struct pcap_pkthdr *pkt_header;
+</I>&gt;&gt;<i> 	const u_char *pkt_data;
+</I>&gt;&gt;<i> 	int res;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 	while((res = pcap_next_ex( pdev, &amp;pkt_header, &amp;pkt_data)) &gt;= 0){
+</I>&gt;&gt;<i>              [...]
+</I>&gt;&gt;<i>         }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I pointed out that there is (fake) packets bursts, then my thread is waiting about 1 sec for new packets (~ 50 packets).
+</I>&gt;&gt;<i> Hence, I suppose that some packets (I logged it : there are about 50 packets) are received and buffered (somewhere in kernel space I suppose). That would be why, on the one hand, my thread is handling so quickly packets and on the other hand, the same thread is waiting for new packets because of the kernel space buffer which may not be enough filled in.
+</I>&gt;&gt;<i> Am I right?
+</I>&gt;&gt;<i> If yes, what can I do to deal with that?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Rgds,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Laurent Charreire
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Message du 30/08/06 &#224; 10h23
+</I>&gt;&gt;&gt;<i> De : &quot;Thomas O'Hare&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at RedTile.Com</A>&gt;
+</I>&gt;&gt;&gt;<i> A : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A>, <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> Copie &#65533;&#65533; : 
+</I>&gt;&gt;&gt;<i> Objet : Re: [Winpcap-users] pcap_next_ex for real time application
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> We just has a question similar in nature.  May I ask what CPU load you
+</I>&gt;&gt;&gt;<i> are using?  IOW, are you looping or using another technique.  I guess %
+</I>&gt;&gt;&gt;<i> of CPU use would be a good indicator.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Thanks,
+</I>&gt;&gt;&gt;<i> ~ Thomas O'Hare ~
+</I>&gt;&gt;&gt;<i> President, RedTile, Inc. - DBA: RedTile Software
+</I>&gt;&gt;&gt;<i> Web, Wireless, Network, Database &amp; Systems Software
+</I>&gt;&gt;&gt;<i> +1.407.295.9148 ; +49.8651.717950 ; <A HREF="http://www.RedTile.Com/">http://www.RedTile.Com/</A>
+</I>&gt;&gt;&gt;<i> Operations Manager; Virtual FoxPro User Group
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at VFUG.Org</A> ; <A HREF="http://www.VFUG.Org/">http://www.VFUG.Org/</A>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A> wrote:
+</I>&gt;&gt;&gt;&gt;<i> Hello,
+</I>&gt;&gt;&gt;&gt;<i> I'm developping a real time application (multi-threading with MFC) which aims at decoding RTP packets to create audio file.
+</I>&gt;&gt;&gt;&gt;<i> I make use of pcap_next_ex() in my filtering thread.
+</I>&gt;&gt;&gt;&gt;<i> To test my program, I'm using a rtpdump file (G.711 PCMA) and rtpplay tool.
+</I>&gt;&gt;&gt;&gt;<i> I don't understand why my filtering thread handles packets faster than 20 ms (length of my packet G.711 PCMA): it detects packets every 2 ms... :(
+</I>&gt;&gt;&gt;&gt;<i> As a consequence, my decoding thread can not deal with so many bursts : buffer jitter is getting full and so on.
+</I>&gt;&gt;&gt;&gt;<i> Thanks in advance for your support.
+</I>&gt;&gt;&gt;&gt;<i> <A HREF="http://mail1.voila.fr/webmail/fr_FR/write.html#">http://mail1.voila.fr/webmail/fr_FR/write.html#</A>
+</I>&gt;&gt;&gt;&gt;<i> Envoyer
+</I>&gt;&gt;&gt;&gt;<i> Regards,
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> Laurent Charreire
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i> [ cpuLoad.JPG (118.5 Ko) ]
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001379.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+	<LI>Next message: <A HREF="001382.html">[Winpcap-users] RE: Winpcap-users Digest, Vol 17, Issue 32
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1381">[ date ]</a>
+              <a href="thread.html#1381">[ thread ]</a>
+              <a href="subject.html#1381">[ subject ]</a>
+              <a href="author.html#1381">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,134 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3C001901cbf1cd%24c1eebf30%2445cc3d90%24%40org%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004357.html">
+   <LINK REL="Next"  HREF="004350.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8</H1>
+    <B>Fish&quot; (David B. Trout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3C001901cbf1cd%24c1eebf30%2445cc3d90%24%40org%3E"
+       TITLE="[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8">fish at infidels.org
+       </A><BR>
+    <I>Sun Apr  3 00:07:08 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004357.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+        <LI>Next message: <A HREF="004350.html">[Winpcap-users] List different Access Points (AP),	MAC addresses and/or signal strenght
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4349">[ date ]</a>
+              <a href="thread.html#4349">[ thread ]</a>
+              <a href="subject.html#4349">[ subject ]</a>
+              <a href="author.html#4349">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni wrote:
+
+&gt;<i> There is always a wait, but it's performed in user mode
+</I>&gt;<i> (and not in the driver). So the driver doesn't need the
+</I>&gt;<i> timeout.
+</I>&gt;<i> 
+</I>&gt;<i> This is what happens:
+</I>&gt;<i> 1. packet.dll creates an unnamed event and passes the HANDLE
+</I>&gt;<i> to the driver
+</I>
+You forgot CreateFile. The HANDLE returned by CreateFile is what is used in
+that BIOCSETEVENTHANDLE call.
+
+The BIOCSETEVENTHANDLE call associates an event handle with a given open
+instance. It essentially associates a CreateEvent HANDLE with a given
+CreateFile HANDLE.
+
+
+&gt;<i> 2. the driver is responsible for setting/resetting the event
+</I>&gt;<i> when packets are available or not
+</I>
+Yes.
+
+
+&gt;<i> 3. inside PacketReceivePacket, there is a WaitForSingleObject
+</I>&gt;<i> on that HANDLE (with a timeout)
+</I>
+Correct.
+
+Each open instance has its own event handle it can wait on. As long as each
+WinPCap &quot;user&quot; only uses their own handle (as returned by CreateFile), then
+none of them can interfere with each other. That is what PacketOpenAdapter,
+PacketSetReadEvt (done by PacketOpenAdapter) and PacketReceivePacket is
+designed to control.
+
+But if I more or less do the exact same thing myself, then there is no way
+for me to interfere with anyone else.
+
+The point I was simply trying to make is simply the following:
+
+1. BIOCSRTIMEOUT is still supported.
+2. If it goes away, then BIOCSETEVENTHANDLE should be used.
+3. calling the low level ioctls is NOT more risky or dangerous that using
+the Packet APIs since the Packet APIs themselves are (since they're doing
+the same thing).
+
+Some people like using &quot;fopen&quot; and &quot;fread&quot;, etc (i.e. using the CRT to
+access their files). I prefer using CreateFile and ReadFile.
+
+Doing CreateFile and ReadFile is not more &quot;dangerous&quot; than using the CRT's
+&quot;fopen&quot; and &quot;fread&quot;, since ultimately that's what fopen and fread does.
+
+Understanding how the low level i/o works and having the option of using it
+is important to some of us, and blanketly stating that using anything other
+than the &quot;Packet&quot; APIs is wrong in my opinion. It is NOT wrong to bypass the
+Packet APIs and do the low level yourself.
+
+As long as you fully understand the repercussions of your doing so.
+
+Which is NOT very clearly documents unfortunately.
+
+And THAT, more than anything, is what is ultimate wrong.
+
+Thanks for listening.
+
+-- 
+&quot;Fish&quot;&#160;(David B. Trout) 
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004357.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+	<LI>Next message: <A HREF="004350.html">[Winpcap-users] List different Access Points (AP),	MAC addresses and/or signal strenght
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4349">[ date ]</a>
+              <a href="thread.html#4349">[ thread ]</a>
+              <a href="subject.html#4349">[ subject ]</a>
+              <a href="author.html#4349">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

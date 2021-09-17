@@ -1,0 +1,84 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C612557DE-084D-4C3A-BDCB-738DA0E78A73%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000409.html">
+   <LINK REL="Next"  HREF="000405.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C612557DE-084D-4C3A-BDCB-738DA0E78A73%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Oct  5 06:10:44 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000409.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+        <LI>Next message (by thread): <A HREF="000405.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#404">[ date ]</a>
+              <a href="thread.html#404">[ thread ]</a>
+              <a href="subject.html#404">[ subject ]</a>
+              <a href="author.html#404">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Sep 30, 2018, at 10:47 AM, Peter Wu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">peter at lekensteyn.nl</A>&gt; wrote:
+
+&gt;<i> Requirements for block placement:
+</I>&gt;<i> - No requirement. Producers are allowed to write the block anywhere.
+</I>&gt;<i>  Disadvantages for consumers: requires a two-pass scan to collect
+</I>&gt;<i>  secrets before they are used.
+</I>&gt;<i> - Place secrets before the packet blocks that require them. Consumers
+</I>&gt;<i>  can read and decrypt in one pass. Disadvantage: producers cannot
+</I>&gt;<i>  always guarantee availability of secrets while writing the capture.
+</I>&gt;<i> - Place a single secret block before the first packet block. Consumers
+</I>&gt;<i>  can read and decrypt in one pass. Disadvantage: requires producers to
+</I>&gt;<i>  post-process (rewrite) the capture file to insert secrets.
+</I>
+The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably &quot;before the packet blocks that require them&quot; just means &quot;*somewhere* before the packet blocks that require them&quot;, which is *allowed* to be &quot;before all packet blocks in the file&quot; but not *required* to be &quot;before all packet blocks in the file&quot;.
+
+If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+
+The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two-pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+
+The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file (&quot;before all the packet blocks&quot; is probably the simplest implementation).
+
+A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000409.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+	<LI>Next message (by thread): <A HREF="000405.html">[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#404">[ date ]</a>
+              <a href="thread.html#404">[ thread ]</a>
+              <a href="subject.html#404">[ subject ]</a>
+              <a href="author.html#404">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

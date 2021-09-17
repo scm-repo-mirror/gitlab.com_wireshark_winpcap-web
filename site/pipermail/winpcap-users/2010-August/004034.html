@@ -1,0 +1,114 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] can I change a filter during capture	withWinPCapwithout losing packets?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20can%20I%20change%20a%20filter%20during%20capture%0A%09withWinPCapwithout%20losing%20packets%3F&In-Reply-To=48A31B71-E828-48F2-95B7-EFCB1D85EEBE%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004033.html">
+   <LINK REL="Next"  HREF="004035.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] can I change a filter during capture	withWinPCapwithout losing packets?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20can%20I%20change%20a%20filter%20during%20capture%0A%09withWinPCapwithout%20losing%20packets%3F&In-Reply-To=48A31B71-E828-48F2-95B7-EFCB1D85EEBE%40alum.mit.edu"
+       TITLE="[Winpcap-users] can I change a filter during capture	withWinPCapwithout losing packets?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Aug 24 10:49:34 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004033.html">[Winpcap-users] can I change a filter during capture with	WinPCapwithout losing packets?
+</A></li>
+        <LI>Next message: <A HREF="004035.html">[Winpcap-users] can I change a filter during capture	withWinPCapwithout losing packets?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4034">[ date ]</a>
+              <a href="thread.html#4034">[ thread ]</a>
+              <a href="subject.html#4034">[ subject ]</a>
+              <a href="author.html#4034">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+
+--------------------------------------------------
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+Sent: Monday, August 23, 2010 4:38 PM
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Subject: Re: [Winpcap-users] can I change a filter during capture 
+withWinPCapwithout losing packets?
+
+&gt;<i>
+</I>&gt;<i> On Aug 23, 2010, at 4:28 PM, Gianluca Varenni wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> The problem is not the swap time. The problem is that immediately before 
+</I>&gt;&gt;<i> the
+</I>&gt;&gt;<i> swap, the kernel ring buffer holding the packets in the driver is 
+</I>&gt;&gt;<i> emptied.
+</I>&gt;<i>
+</I>&gt;<i> FreeBSD has, as of FreeBSD 7.1:
+</I>&gt;<i>
+</I>&gt;<i> <A HREF="http://www.freebsd.org/cgi/man.cgi?query=bpf&amp;apropos=0&amp;sektion=0&amp;manpath=FreeBSD+7.1-RELEASE&amp;format=html">http://www.freebsd.org/cgi/man.cgi?query=bpf&amp;apropos=0&amp;sektion=0&amp;manpath=FreeBSD+7.1-RELEASE&amp;format=html</A>
+</I>&gt;<i>
+</I>&gt;<i> two ioctls to set the filter - one of which flushes the old packets in the 
+</I>&gt;<i> buffer when switching filters (so that no packets that passed the old 
+</I>&gt;<i> filter but would not have passed the new filter are left in the buffer to 
+</I>&gt;<i> read after switching the filter), and one of which doesn't (for use in 
+</I>&gt;<i> cases where you don't expect that, after setting the filter, *no* packets 
+</I>&gt;<i> that would not pass the new filter will be read, which might be the case 
+</I>&gt;<i> here).
+</I>&gt;<i>
+</I>&gt;<i> WinPcap could probably do the same thing - but it currently doesn't, so 
+</I>&gt;<i> that suggestion is currently of use only to somebody willing to dive in 
+</I>&gt;<i> and tweak the WinPcap driver and run the modified driver.  For programs 
+</I>&gt;<i> using libpcap/WinPcap, it'd also require a pcap_setfilter_noflush() call 
+</I>&gt;<i> in libpcap/WinPcap.  (Now that FreeBSD has it, and given that I think 
+</I>&gt;<i> Linux doesn't flush the buffer when you change the filter, it might be 
+</I>&gt;<i> worth adding that API, although it'd fail on platforms where that can't be 
+</I>&gt;<i> done.)
+</I>
+The main problem would be linux, where the only behavior is not flushing the 
+buffers. So either you have a broken API like pcap_setfilter that is 
+supposed to flush the buffer (but it doesn't) or you break the linux 
+applications by adding the pcap_setfilter_noflush and have pcap_setfilter 
+fail on linux. Something broken in both cases...
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> (Of course, if there's some mechanism by which a program can find out the 
+</I>&gt;<i> names or IP addresses of *all* the HTTP proxy servers Greg's machine could 
+</I>&gt;<i> be using, an ordinary filter giving &quot;host XXX or host YYY or host ZZZ&quot; 
+</I>&gt;<i> would suffice here - you wouldn't have to try to capture the DNS reply 
+</I>&gt;<i> giving the proxy IP address and switch the filter to look for that host.)
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004033.html">[Winpcap-users] can I change a filter during capture with	WinPCapwithout losing packets?
+</A></li>
+	<LI>Next message: <A HREF="004035.html">[Winpcap-users] can I change a filter during capture	withWinPCapwithout losing packets?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4034">[ date ]</a>
+              <a href="thread.html#4034">[ thread ]</a>
+              <a href="subject.html#4034">[ subject ]</a>
+              <a href="author.html#4034">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

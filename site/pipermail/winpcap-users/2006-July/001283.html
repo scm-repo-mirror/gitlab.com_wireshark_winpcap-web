@@ -1,0 +1,161 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%20the%0A%09length/type%20field%20of%20mac%20frames&In-Reply-To=44CDCFBD.3050903%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001279.html">
+   <LINK REL="Next"  HREF="001284.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames</H1>
+    <B>Eduardo Escudero S&#225;nchez</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%20the%0A%09length/type%20field%20of%20mac%20frames&In-Reply-To=44CDCFBD.3050903%40alum.mit.edu"
+       TITLE="[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames">edu.kungfu at gmail.com
+       </A><BR>
+    <I>Mon Jul 31 17:00:50 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001279.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+        <LI>Next message: <A HREF="001284.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1283">[ date ]</a>
+              <a href="thread.html#1283">[ thread ]</a>
+              <a href="subject.html#1283">[ subject ]</a>
+              <a href="author.html#1283">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Sorry if i havent explained me well. The application i'm developing must
+show the user how the mac sublayer operates. You can pass it data and you
+will see how this artificial MAC sublayer constructs a mac frame with the
+data you have passed to it. Then , once the frame is built , this entity
+would send the built frame using tha packet.dll API. I expected the API to
+deliver my packet as i have set up it. This means that if i build a frme
+with two mac addrsses, a length /type field and data and some pad i expected
+to receive in the other instance of my application, which is running in the
+destination machine, exactly the same bytes i sent. But i encountered the
+problem of the length /type field modification which i was talking about
+before. The other machine running my application must receive all the data,
+including the pad , because it expects to receive it.(This is because i was
+thinking that the data i was sending will arrive as i send it tto the other
+side) &#191;do you understand me now?. Then the remote application instance would
+look at the frame and tell the user that a mac frame has been received with
+two addresses, a length type field, some data and a pad .
+If something is adding the pad transparently and removing it in the remote
+machine the user of my application wont see this pad-function, and i wanted
+him to see it. That's why i need to send and receive mac frame with pad. One
+solution is to add it artificially on the sending and receiving to tell the
+user : ey ,here some pad has been added. And then send the data without pad
+as you say.
+I don't know if im explaining me well, i have difficulties on explaining
+this things in english, sorry.
+
+
+2006/7/31, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;:
+&gt;<i>
+</I>&gt;<i> Eduardo Escudero S&#225;nchez wrote:
+</I>&gt;<i> &gt; So then as far as i have understand is the operative system the one who
+</I>&gt;<i> &gt; is modifying me the length field. I pass to PacketInitPacket the length
+</I>&gt;<i> &gt; of all the MAC frame wgich includes: header with the source and
+</I>&gt;<i> &gt; destination addresses(12 bytes), length /type field which are two bytes,
+</I>&gt;<i> &gt; the data which i want to send (suppose three bytes) and the pad (43
+</I>&gt;<i> &gt; bytes). In the length / type field i put a value of three (which is the
+</I>&gt;<i> &gt; length of the data) but i pass to packetsendpacket a length value of 60
+</I>&gt;<i> &gt; (the length of all the frame);
+</I>&gt;<i> &gt; If i have understand you you are saying me the i must not put the pad by
+</I>&gt;<i> &gt; myself, i must put only the data and then the operative system will put
+</I>&gt;<i> &gt; the pad for me.
+</I>&gt;<i>
+</I>&gt;<i> Yes.
+</I>&gt;<i>
+</I>&gt;<i> And, in addition, when you tell packet.dll how much data you're
+</I>&gt;<i> supplying, you tell it an amount that does *NOT* include the padding.
+</I>&gt;<i> I.e., you do *NOT* pass a length value of 60 to PacketInitPacket(), you
+</I>&gt;<i> pass a length value of 12+2+3 = 17.
+</I>&gt;<i>
+</I>&gt;<i> (At least in WinPcap 3.1 and 4.0alpha1, you don't pass *any* length
+</I>&gt;<i> value to PacketSendPacket(), you just pass it an LPPACKET pointer to a
+</I>&gt;<i> structure that's been initialized by PacketInitPacket(); that structure
+</I>&gt;<i> presumably contains the length value provided to PacketInitPacket().)
+</I>&gt;<i>
+</I>&gt;<i> &gt; I already have done that.
+</I>&gt;<i>
+</I>&gt;<i> You've already passed a length value of 17, *NOT* 60, to
+</I>&gt;<i> PacketInitPacket()?  (You're not passing *any* length value to
+</I>&gt;<i> PacketSendPacket(), unless you're using a pre-3.1 version of WinPcap.)
+</I>&gt;<i>
+</I>&gt;<i> &gt; But when the frame is received
+</I>&gt;<i> &gt; in the other side its received also without pad. My application has to
+</I>&gt;<i> &gt; analize the MAC frame received or sent and its interesant to ensure that
+</I>&gt;<i> &gt; the pad field will be there in order to see when the pad needs to be
+</I>&gt;<i> &gt; added and when not, do you understand me?
+</I>&gt;<i>
+</I>&gt;<i> No.  I don't understand at all.
+</I>&gt;<i>
+</I>&gt;<i> For one thing, I don't understand what you mean by &quot;analyze&quot;.
+</I>&gt;<i>
+</I>&gt;<i> If this is a protocol that that the two processes on the two machines
+</I>&gt;<i> are using, then presumably, if the process on the sending machine is
+</I>&gt;<i> sending a packet with three bytes of data, three bytes of data are being
+</I>&gt;<i> sent using the protocol, and therefore the receiving machine is being
+</I>&gt;<i> sent three bytes to process, and should only process those three bytes.
+</I>&gt;<i>
+</I>&gt;<i> I.e., it should be irrelevant to the application whether there's padding
+</I>&gt;<i> in the frame or not, as it will look only at the three bytes of data in
+</I>&gt;<i> the packet.  Therefore, the padding doesn't have to be there in order
+</I>&gt;<i> for the receiving process to be able to process the packet.
+</I>&gt;<i>
+</I>&gt;<i> So, if by &quot;analyze&quot; you mean &quot;process the packet for the protocol when
+</I>&gt;<i> it's received&quot;, the padding doesn't need to be there in order to analyze
+</I>&gt;<i> the packet.
+</I>&gt;<i>
+</I>&gt;<i> As for *sending* the packet, the sending process doesn't add the padding
+</I>&gt;<i> - it supplies the packet, without padding, to WinPcap or to packet.dll,
+</I>&gt;<i> and that supplies it to the WinPcap driver, and that supplies it to
+</I>&gt;<i> NDIS, and that supplies it to the network adapter driver, and the
+</I>&gt;<i> network adapter driver adds the padding.  Therefore, it doesn't need to
+</I>&gt;<i> add the padding.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060731/28075bcf/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060731/28075bcf/attachment.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001279.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+	<LI>Next message: <A HREF="001284.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1283">[ date ]</a>
+              <a href="thread.html#1283">[ thread ]</a>
+              <a href="subject.html#1283">[ subject ]</a>
+              <a href="author.html#1283">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,4553 @@
+From gianluca.varenni at cacetech.com  Tue Sep  1 08:14:36 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 1 Sep 2009 08:14:36 -0700
+Subject: [Winpcap-users] What does WinPcap do when setting a
+	802.11wireless NIC into promiscuous mode?
+References: <eddf8e8f0908311949r42311b7cu515b584c822bf67@mail.gmail.com>
+	<eddf8e8f0908312310v5c26bcf6rfaa18fc9e69bfab7@mail.gmail.com>
+Message-ID: <F5301CB7A6B2495BA97B0709ED219CC8@NELSON3>
+
+What you are reading is the documentation for an NDIS 6.0 driver. WinPcap is still an NDIS 5.x one, so the NDIS_PACKET_TYPE_802_11_xxxx filters are not usable from WinPcap. I don't know exactly what the NDIS 5x <--> 6.0 thunking layer does when you set the promiscuous mode, however.
+
+GV
+  ----- Original Message ----- 
+  From: yu-ruei woo 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, August 31, 2009 11:10 PM
+  Subject: Re: [Winpcap-users] What does WinPcap do when setting a 802.11wireless NIC into promiscuous mode?
+
+
+  Hi,
+
+
+  After tracing the source code, I found that in PacketSetHwFilter, you set the packet filter NDIS_PACKET_TYPE_PROMISCUOUS is true. Otherwise the packet filter is set to NDIS_PACKET_TYPE_ALL_LOCAL.
+
+
+  In the WDK documentation, it says:
+  It is only valid for the miniport driver to enable the NDIS_PACKET_TYPE_PROMISCUOUS, NDIS_PACKET_TYPE_802_11_PROMISCUOUS_MGMT, or NDIS_PACKET_TYPE_802_11_PROMISCUOUS_CTRL packet filters if the driver is operating in Network Monitor (NetMon) mode.
+
+
+  But in the source code, I can't find any request to the driver that sets its operation mode to NetMon mode.
+
+
+  So I think setting promiscuous mode in WireShard will have to effect on the NIC if the NIC driver follows the WDK documentation.
+
+
+  Is that right?
+
+
+  Best regards, 
+  Haich
+
+
+  On Tue, Sep 1, 2009 at 10:49 AM, yu-ruei woo <haich.woo at gmail.com> wrote:
+
+Hi,I am recently modifying a WLAN driver such that it can receive 802.11 packets without filtering packets destined to other STA in the same BSS while keep the connection with the BSS. I've tried the promiscuous mode, but I found that no OID is set to the WLAN driver to notify the driver that it should now operate in promiscuous mode.I would like to know what does WinPcap do when setting a WLAN NIC into promiscuous receiving mode. Specifically, how does WinPcap notify the WLAN NIC that it should operate in promiscuous mode.Best regards,Haich
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090901/1b7d5ba5/attachment.htm 
+
+From swzhao at gmail.com  Tue Sep  1 16:41:53 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 16:41:53 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+Message-ID: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+
+I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+in capture options panel, I cannot get the expected linktype
+DLT_IEEE802_11_RADIO.
+I know the device driver is in monitor mode and it works if I manually
+add a DLT_IEEE802_11_RADIO type there and choose it.
+But how does Wireshark/winpcap get the default type, via a OID request
+OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+I believe the driver does have support on these two OIDs.
+
+Is this a known problem or is there sth not compatible between my
+driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+to retrieve the media type.
+
+Many thanks,
+Joshua
+
+From guy at alum.mit.edu  Tue Sep  1 17:05:46 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2009 17:05:46 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+Message-ID: <9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+
+
+On Sep 1, 2009, at 4:41 PM, Joshua (Shiwei) Zhao wrote:
+
+> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+> in capture options panel, I cannot get the expected linktype
+> DLT_IEEE802_11_RADIO.
+> I know the device driver is in monitor mode and it works if I manually
+> add a DLT_IEEE802_11_RADIO type there and choose it.
+> But how does Wireshark/winpcap get the default type, via a OID request
+> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+> I believe the driver does have support on these two OIDs.
+>
+> Is this a known problem or is there sth not compatible between my
+> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+> to retrieve the media type.
+
+Wireshark's default link-layer type for a network adapter is the  
+default link-layer type that libpcap/WinPcap chooses for the device,  
+so it gets it with pcap_datalink().
+
+If you want DLT_IEEE802_11_RADIO to be the default link-layer type for  
+Wireshark, you will either have to
+
+	1) choose a default by looking at the list of link-layer types  
+supported by the device and picking the "best" one (which I *really*  
+wouldn't advise doing in the standard version of Wireshark, as, on Mac  
+OS X Leopard and Snow Leopard, if you pick DLT_IEEE802_11_RADIO or  
+even DLT_IEEE802_11 for an 802.11 adapter you'll put the adapter into  
+monitor mode, which, on Atheros-based adapters, such as the ones on  
+many Apple notebooks, will disassociate it from the network)
+
+or
+
+	2) change WinPcap to use DLT_IEEE802_11_RADIO as its default, as  
+returned by pcap_datalink().
+
+From gianluca.varenni at cacetech.com  Tue Sep  1 17:29:02 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 1 Sep 2009 17:29:02 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+Message-ID: <5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+
+On Windows/WinPcap the only devices that support any of the wireless DLTs 
+(DLT_IEEE802_11, DLT_IEEE802_11_RADIO or eventually DLT_PPI) are the AirPcap 
+adapters.
+
+Are you using an AirPcap adapter?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>; 
+<winpcap-users at winpcap.org>
+Sent: Tuesday, September 01, 2009 4:41 PM
+Subject: [Winpcap-users] how Wireshark get linktype?
+
+
+> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+> in capture options panel, I cannot get the expected linktype
+> DLT_IEEE802_11_RADIO.
+> I know the device driver is in monitor mode and it works if I manually
+> add a DLT_IEEE802_11_RADIO type there and choose it.
+> But how does Wireshark/winpcap get the default type, via a OID request
+> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+> I believe the driver does have support on these two OIDs.
+>
+> Is this a known problem or is there sth not compatible between my
+> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+> to retrieve the media type.
+>
+> Many thanks,
+> Joshua
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From swzhao at gmail.com  Tue Sep  1 17:31:19 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 17:31:19 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+Message-ID: <d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com>
+
+1) In Wireshark, we can choose a default interface but cannot choose a
+default linktype for that interface, right? Maybe we need to add that
+option :)
+
+2) Since I already set the driver to monitor mode, I thought winpcap
+should return that as the default.
+    In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+option. It only gives the default linke types. That's why I wonder
+whether there is compatibility issue between winpcap and the driver
+and whether winpcap uses those two OIDs for linktype queries.
+
+Thanks,
+Joshua
+
+
+
+On Tue, Sep 1, 2009 at 5:05 PM, Guy Harris<guy at alum.mit.edu> wrote:
+>
+> On Sep 1, 2009, at 4:41 PM, Joshua (Shiwei) Zhao wrote:
+>
+>> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+>> in capture options panel, I cannot get the expected linktype
+>> DLT_IEEE802_11_RADIO.
+>> I know the device driver is in monitor mode and it works if I manually
+>> add a DLT_IEEE802_11_RADIO type there and choose it.
+>> But how does Wireshark/winpcap get the default type, via a OID request
+>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+>> I believe the driver does have support on these two OIDs.
+>>
+>> Is this a known problem or is there sth not compatible between my
+>> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+>> to retrieve the media type.
+>
+> Wireshark's default link-layer type for a network adapter is the
+> default link-layer type that libpcap/WinPcap chooses for the device,
+> so it gets it with pcap_datalink().
+>
+> If you want DLT_IEEE802_11_RADIO to be the default link-layer type for
+> Wireshark, you will either have to
+>
+> ? ? ? ?1) choose a default by looking at the list of link-layer types
+> supported by the device and picking the "best" one (which I *really*
+> wouldn't advise doing in the standard version of Wireshark, as, on Mac
+> OS X Leopard and Snow Leopard, if you pick DLT_IEEE802_11_RADIO or
+> even DLT_IEEE802_11 for an 802.11 adapter you'll put the adapter into
+> monitor mode, which, on Atheros-based adapters, such as the ones on
+> many Apple notebooks, will disassociate it from the network)
+>
+> or
+>
+> ? ? ? ?2) change WinPcap to use DLT_IEEE802_11_RADIO as its default, as
+> returned by pcap_datalink().
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From guy at alum.mit.edu  Tue Sep  1 17:37:45 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2009 17:37:45 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+	<d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com>
+Message-ID: <D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu>
+
+
+On Sep 1, 2009, at 5:31 PM, Joshua (Shiwei) Zhao wrote:
+
+> 2) Since I already set the driver to monitor mode, I thought winpcap
+> should return that as the default.
+>    In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+> option. It only gives the default linke types. That's why I wonder
+> whether there is compatibility issue between winpcap and the driver
+> and whether winpcap uses those two OIDs for linktype queries.
+
+WinPcap knows nothing about monitor mode; it's a NDIS 5.x driver, and  
+there's no notion of "monitor mode" in NDIS 5.x.  It also has no  
+notion of DLT_IEEE802_11_RADIO or even DLT_IEEE802_11, as there's no  
+notion of a device returning 802.11 headers in NDIS 5.x.
+
+
+From swzhao at gmail.com  Tue Sep  1 17:48:00 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 17:48:00 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+Message-ID: <d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+
+No it's not airpcap. But they don't want us to disclose their name yet :)
+I have the driver source code and it does return media type as
+NdisMedium802_11_Radio if it receives an OID as I mentioned earlier.
+But the driver never sees a request for those OIDs.
+
+In Wireshark I also tried to add code to send OIDs request to the
+driver, using wpcap_packet_request(). If I define a new OID on both
+side, it works fine. However, when I send an OID of
+OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+this OID. It's lost somewhere? I still cannot figure out....
+
+
+Thanks,
+Joshua
+
+
+On Tue, Sep 1, 2009 at 5:29 PM, Gianluca
+Varenni<gianluca.varenni at cacetech.com> wrote:
+> On Windows/WinPcap the only devices that support any of the wireless DLTs
+> (DLT_IEEE802_11, DLT_IEEE802_11_RADIO or eventually DLT_PPI) are the AirPcap
+> adapters.
+>
+> Are you using an AirPcap adapter?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+> To: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>;
+> <winpcap-users at winpcap.org>
+> Sent: Tuesday, September 01, 2009 4:41 PM
+> Subject: [Winpcap-users] how Wireshark get linktype?
+>
+>
+>> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+>> in capture options panel, I cannot get the expected linktype
+>> DLT_IEEE802_11_RADIO.
+>> I know the device driver is in monitor mode and it works if I manually
+>> add a DLT_IEEE802_11_RADIO type there and choose it.
+>> But how does Wireshark/winpcap get the default type, via a OID request
+>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+>> I believe the driver does have support on these two OIDs.
+>>
+>> Is this a known problem or is there sth not compatible between my
+>> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+>> to retrieve the media type.
+>>
+>> Many thanks,
+>> Joshua
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From swzhao at gmail.com  Tue Sep  1 17:54:00 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 17:54:00 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+	<d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com>
+	<D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu>
+Message-ID: <d521a2310909011754g2807b845g30208f0ecb7bf000@mail.gmail.com>
+
+Is there a way to debug winpcap at runtime when Wireshark calls it?
+
+Many thanks,
+Joshua
+
+
+On Tue, Sep 1, 2009 at 5:37 PM, Guy Harris<guy at alum.mit.edu> wrote:
+>
+> On Sep 1, 2009, at 5:31 PM, Joshua (Shiwei) Zhao wrote:
+>
+>> 2) Since I already set the driver to monitor mode, I thought winpcap
+>> should return that as the default.
+>> ? ?In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+>> option. It only gives the default linke types. That's why I wonder
+>> whether there is compatibility issue between winpcap and the driver
+>> and whether winpcap uses those two OIDs for linktype queries.
+>
+> WinPcap knows nothing about monitor mode; it's a NDIS 5.x driver, and
+> there's no notion of "monitor mode" in NDIS 5.x. ?It also has no
+> notion of DLT_IEEE802_11_RADIO or even DLT_IEEE802_11, as there's no
+> notion of a device returning 802.11 headers in NDIS 5.x.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From gianluca.varenni at cacetech.com  Tue Sep  1 18:32:03 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 1 Sep 2009 18:32:03 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com><5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+	<d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+Message-ID: <48D561339BEA460BA12E4D9FB9D530C0@NELSON3>
+
+Is it an NDIS 6.x driver?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: <winpcap-users at winpcap.org>
+Cc: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>
+Sent: Tuesday, September 01, 2009 5:48 PM
+Subject: Re: [Winpcap-users] how Wireshark get linktype?
+
+
+> No it's not airpcap. But they don't want us to disclose their name yet :)
+> I have the driver source code and it does return media type as
+> NdisMedium802_11_Radio if it receives an OID as I mentioned earlier.
+> But the driver never sees a request for those OIDs.
+>
+> In Wireshark I also tried to add code to send OIDs request to the
+> driver, using wpcap_packet_request(). If I define a new OID on both
+> side, it works fine. However, when I send an OID of
+> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+> this OID. It's lost somewhere? I still cannot figure out....
+>
+>
+> Thanks,
+> Joshua
+>
+>
+> On Tue, Sep 1, 2009 at 5:29 PM, Gianluca
+> Varenni<gianluca.varenni at cacetech.com> wrote:
+>> On Windows/WinPcap the only devices that support any of the wireless DLTs
+>> (DLT_IEEE802_11, DLT_IEEE802_11_RADIO or eventually DLT_PPI) are the 
+>> AirPcap
+>> adapters.
+>>
+>> Are you using an AirPcap adapter?
+>>
+>> Have a nice day
+>> GV
+>>
+>> ----- Original Message -----
+>> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+>> To: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>;
+>> <winpcap-users at winpcap.org>
+>> Sent: Tuesday, September 01, 2009 4:41 PM
+>> Subject: [Winpcap-users] how Wireshark get linktype?
+>>
+>>
+>>> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+>>> in capture options panel, I cannot get the expected linktype
+>>> DLT_IEEE802_11_RADIO.
+>>> I know the device driver is in monitor mode and it works if I manually
+>>> add a DLT_IEEE802_11_RADIO type there and choose it.
+>>> But how does Wireshark/winpcap get the default type, via a OID request
+>>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+>>> I believe the driver does have support on these two OIDs.
+>>>
+>>> Is this a known problem or is there sth not compatible between my
+>>> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+>>> to retrieve the media type.
+>>>
+>>> Many thanks,
+>>> Joshua
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Tue Sep  1 18:34:01 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 1 Sep 2009 18:34:01 -0700
+Subject: [Winpcap-users] [Wireshark-dev]  how Wireshark get linktype?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com><9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu><d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com><D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu>
+	<d521a2310909011754g2807b845g30208f0ecb7bf000@mail.gmail.com>
+Message-ID: <1CCBDC0586194A60AE1DCE5F0071B627@NELSON3>
+
+If you want to debug the winpcap driver (npf.sys) you will need two machines 
+(or eventually a virtual machine supporting your device) and WinDbg for 
+kernel debugging.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: <winpcap-users at winpcap.org>; "Developer support list for Wireshark" 
+<wireshark-dev at wireshark.org>
+Sent: Tuesday, September 01, 2009 5:54 PM
+Subject: Re: [Wireshark-dev] [Winpcap-users] how Wireshark get linktype?
+
+
+Is there a way to debug winpcap at runtime when Wireshark calls it?
+
+Many thanks,
+Joshua
+
+
+On Tue, Sep 1, 2009 at 5:37 PM, Guy Harris<guy at alum.mit.edu> wrote:
+>
+> On Sep 1, 2009, at 5:31 PM, Joshua (Shiwei) Zhao wrote:
+>
+>> 2) Since I already set the driver to monitor mode, I thought winpcap
+>> should return that as the default.
+>> In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+>> option. It only gives the default linke types. That's why I wonder
+>> whether there is compatibility issue between winpcap and the driver
+>> and whether winpcap uses those two OIDs for linktype queries.
+>
+> WinPcap knows nothing about monitor mode; it's a NDIS 5.x driver, and
+> there's no notion of "monitor mode" in NDIS 5.x. It also has no
+> notion of DLT_IEEE802_11_RADIO or even DLT_IEEE802_11, as there's no
+> notion of a device returning 802.11 headers in NDIS 5.x.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+___________________________________________________________________________
+Sent via:    Wireshark-dev mailing list <wireshark-dev at wireshark.org>
+Archives:    http://www.wireshark.org/lists/wireshark-dev
+Unsubscribe: https://wireshark.org/mailman/options/wireshark-dev
+             mailto:wireshark-dev-request at wireshark.org?subject=unsubscribe 
+
+
+From swzhao at gmail.com  Tue Sep  1 18:34:21 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 18:34:21 -0700
+Subject: [Winpcap-users] [Wireshark-dev]  how Wireshark get linktype?
+In-Reply-To: <48D561339BEA460BA12E4D9FB9D530C0@NELSON3>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+	<d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+	<48D561339BEA460BA12E4D9FB9D530C0@NELSON3>
+Message-ID: <d521a2310909011834w414ad4a1u55a9dad303d74e76@mail.gmail.com>
+
+No, it is NDIS 5.x on winxp.
+
+
+
+On Tue, Sep 1, 2009 at 6:32 PM, Gianluca
+Varenni<gianluca.varenni at cacetech.com> wrote:
+> Is it an NDIS 6.x driver?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+> To: <winpcap-users at winpcap.org>
+> Cc: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>
+> Sent: Tuesday, September 01, 2009 5:48 PM
+> Subject: Re: [Winpcap-users] how Wireshark get linktype?
+>
+>
+>> No it's not airpcap. But they don't want us to disclose their name yet :)
+>> I have the driver source code and it does return media type as
+>> NdisMedium802_11_Radio if it receives an OID as I mentioned earlier.
+>> But the driver never sees a request for those OIDs.
+>>
+>> In Wireshark I also tried to add code to send OIDs request to the
+>> driver, using wpcap_packet_request(). If I define a new OID on both
+>> side, it works fine. However, when I send an OID of
+>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+>> this OID. It's lost somewhere? I still cannot figure out....
+>>
+>>
+>> Thanks,
+>> Joshua
+>>
+>>
+>> On Tue, Sep 1, 2009 at 5:29 PM, Gianluca
+>> Varenni<gianluca.varenni at cacetech.com> wrote:
+>>> On Windows/WinPcap the only devices that support any of the wireless DLTs
+>>> (DLT_IEEE802_11, DLT_IEEE802_11_RADIO or eventually DLT_PPI) are the
+>>> AirPcap
+>>> adapters.
+>>>
+>>> Are you using an AirPcap adapter?
+>>>
+>>> Have a nice day
+>>> GV
+>>>
+>>> ----- Original Message -----
+>>> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+>>> To: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>;
+>>> <winpcap-users at winpcap.org>
+>>> Sent: Tuesday, September 01, 2009 4:41 PM
+>>> Subject: [Winpcap-users] how Wireshark get linktype?
+>>>
+>>>
+>>>> I'm using Wireshark 1.0.4 with a WiFi device. When I select the device
+>>>> in capture options panel, I cannot get the expected linktype
+>>>> DLT_IEEE802_11_RADIO.
+>>>> I know the device driver is in monitor mode and it works if I manually
+>>>> add a DLT_IEEE802_11_RADIO type there and choose it.
+>>>> But how does Wireshark/winpcap get the default type, via a OID request
+>>>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE?
+>>>> I believe the driver does have support on these two OIDs.
+>>>>
+>>>> Is this a known problem or is there sth not compatible between my
+>>>> driver and Wireshark/winpcap? I know Wireshark calls pcap_datalink()
+>>>> to retrieve the media type.
+>>>>
+>>>> Many thanks,
+>>>> Joshua
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> ___________________________________________________________________________
+> Sent via: ? ?Wireshark-dev mailing list <wireshark-dev at wireshark.org>
+> Archives: ? ?http://www.wireshark.org/lists/wireshark-dev
+> Unsubscribe: https://wireshark.org/mailman/options/wireshark-dev
+> ? ? ? ? ? ? mailto:wireshark-dev-request at wireshark.org?subject=unsubscribe
+>
+
+From swzhao at gmail.com  Tue Sep  1 18:37:18 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Tue, 1 Sep 2009 18:37:18 -0700
+Subject: [Winpcap-users] [Wireshark-dev] how Wireshark get linktype?
+In-Reply-To: <1CCBDC0586194A60AE1DCE5F0071B627@NELSON3>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu>
+	<d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com>
+	<D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu>
+	<d521a2310909011754g2807b845g30208f0ecb7bf000@mail.gmail.com>
+	<1CCBDC0586194A60AE1DCE5F0071B627@NELSON3>
+Message-ID: <d521a2310909011837p1e6a4c8ya7c99be4c8af7708@mail.gmail.com>
+
+Do I need to debug on npf.sys or wpcap.dll for this problem?
+
+Thanks,
+Joshua
+
+
+On Tue, Sep 1, 2009 at 6:34 PM, Gianluca
+Varenni<gianluca.varenni at cacetech.com> wrote:
+> If you want to debug the winpcap driver (npf.sys) you will need two machines
+> (or eventually a virtual machine supporting your device) and WinDbg for
+> kernel debugging.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+> To: <winpcap-users at winpcap.org>; "Developer support list for Wireshark"
+> <wireshark-dev at wireshark.org>
+> Sent: Tuesday, September 01, 2009 5:54 PM
+> Subject: Re: [Wireshark-dev] [Winpcap-users] how Wireshark get linktype?
+>
+>
+> Is there a way to debug winpcap at runtime when Wireshark calls it?
+>
+> Many thanks,
+> Joshua
+>
+>
+> On Tue, Sep 1, 2009 at 5:37 PM, Guy Harris<guy at alum.mit.edu> wrote:
+>>
+>> On Sep 1, 2009, at 5:31 PM, Joshua (Shiwei) Zhao wrote:
+>>
+>>> 2) Since I already set the driver to monitor mode, I thought winpcap
+>>> should return that as the default.
+>>> In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+>>> option. It only gives the default linke types. That's why I wonder
+>>> whether there is compatibility issue between winpcap and the driver
+>>> and whether winpcap uses those two OIDs for linktype queries.
+>>
+>> WinPcap knows nothing about monitor mode; it's a NDIS 5.x driver, and
+>> there's no notion of "monitor mode" in NDIS 5.x. It also has no
+>> notion of DLT_IEEE802_11_RADIO or even DLT_IEEE802_11, as there's no
+>> notion of a device returning 802.11 headers in NDIS 5.x.
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> ___________________________________________________________________________
+> Sent via: ? ?Wireshark-dev mailing list <wireshark-dev at wireshark.org>
+> Archives: ? ?http://www.wireshark.org/lists/wireshark-dev
+> Unsubscribe: https://wireshark.org/mailman/options/wireshark-dev
+> ? ? ? ? ? ? mailto:wireshark-dev-request at wireshark.org?subject=unsubscribe
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From guy at alum.mit.edu  Tue Sep  1 18:42:32 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 1 Sep 2009 18:42:32 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+In-Reply-To: <d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+	<d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+Message-ID: <AB1E080E-C215-4510-9EE1-98E096CE4BCE@alum.mit.edu>
+
+
+On Sep 1, 2009, at 5:48 PM, Joshua (Shiwei) Zhao wrote:
+
+> No it's not airpcap.
+
+Then, as Gianluca noted, getting DLT_IEEE802_11_RADIO or  
+DLT_IEEE802_11 is not supported in WinPcap.
+
+> I have the driver source code and it does return media type as
+> NdisMedium802_11_Radio
+
+(Do you mean NdisMediumRadio80211?)
+
+> if it receives an OID as I mentioned earlier.
+
+That's not a standard NDIS medium type according to
+
+	http://msdn.microsoft.com/en-us/library/cc514150.aspx
+
+and that's NDIS 6.0 documentation, so it's not even in NDIS 6.0, much  
+less the 5.x that WinPcap supports.  If the driver returns that in  
+response to OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, I don't  
+know whether Microsoft will guarantee that it will work.
+
+NdisMediumRadio80211 is also not a standard NDIS medium type.
+
+I have the impression that the AirPcap driver is *NOT* an NDIS driver;  
+the AirPcap device can be used for capturing traffic, but it can't be  
+used as a regular network device.  I think WinPcap communicates with  
+the AirPcap driver with a special private interface, not through NDIS.
+
+> But the driver never sees a request for those OIDs.
+
+If you look at, for example, the WinPcap 4.0.2 source, you see that  
+PacketGetLinkLayerFromRegistry(), in packetNtx/Dll/AdInfo.c, requests  
+the medium type with OID_GEN_MEDIA_IN_USE.
+
+> In Wireshark I also tried to add code to send OIDs request to the
+> driver, using wpcap_packet_request(). If I define a new OID on both
+> side, it works fine. However, when I send an OID of
+> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+> this OID. It's lost somewhere? I still cannot figure out....
+
+Perhaps there's something wrong with the driver?  Perhaps NDIS gets  
+confused if it reports a medium type that's not one of the ones  
+defined by NDIS?
+
+From gianluca.varenni at cacetech.com  Tue Sep  1 19:01:26 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 1 Sep 2009 19:01:26 -0700
+Subject: [Winpcap-users] how Wireshark get linktype?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com><5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3><d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+	<AB1E080E-C215-4510-9EE1-98E096CE4BCE@alum.mit.edu>
+Message-ID: <7057FFF8C59B45A69908BBC28CD83019@NELSON3>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy at alum.mit.edu>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, September 01, 2009 6:42 PM
+Subject: Re: [Winpcap-users] how Wireshark get linktype?
+
+
+>
+> On Sep 1, 2009, at 5:48 PM, Joshua (Shiwei) Zhao wrote:
+>
+>> No it's not airpcap.
+>
+> Then, as Gianluca noted, getting DLT_IEEE802_11_RADIO or
+> DLT_IEEE802_11 is not supported in WinPcap.
+>
+>> I have the driver source code and it does return media type as
+>> NdisMedium802_11_Radio
+>
+> (Do you mean NdisMediumRadio80211?)
+>
+>> if it receives an OID as I mentioned earlier.
+>
+> That's not a standard NDIS medium type according to
+>
+> http://msdn.microsoft.com/en-us/library/cc514150.aspx
+>
+> and that's NDIS 6.0 documentation, so it's not even in NDIS 6.0, much
+> less the 5.x that WinPcap supports.  If the driver returns that in
+> response to OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, I don't
+> know whether Microsoft will guarantee that it will work.
+>
+> NdisMediumRadio80211 is also not a standard NDIS medium type.
+>
+> I have the impression that the AirPcap driver is *NOT* an NDIS driver;
+> the AirPcap device can be used for capturing traffic, but it can't be
+> used as a regular network device.  I think WinPcap communicates with
+> the AirPcap driver with a special private interface, not through NDIS.
+
+It's exactly like that. It's a standard WDM driver with a private interface.
+
+>
+>> But the driver never sees a request for those OIDs.
+>
+> If you look at, for example, the WinPcap 4.0.2 source, you see that
+> PacketGetLinkLayerFromRegistry(), in packetNtx/Dll/AdInfo.c, requests
+> the medium type with OID_GEN_MEDIA_IN_USE.
+>
+>> In Wireshark I also tried to add code to send OIDs request to the
+>> driver, using wpcap_packet_request(). If I define a new OID on both
+>> side, it works fine. However, when I send an OID of
+>> OID_GEN_MEDIA_SUPPORTED or OID_GEN_MEDIA_IN_USE, the driver never sees
+>> this OID. It's lost somewhere? I still cannot figure out....
+>
+> Perhaps there's something wrong with the driver?  Perhaps NDIS gets
+> confused if it reports a medium type that's not one of the ones
+> defined by NDIS?
+
+If I remember well, returning a custom media type is not supported, but I 
+might be totally wrong here...
+
+GV
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From vkkrjnf at gmail.com  Tue Sep  1 19:15:33 2009
+From: vkkrjnf at gmail.com (kazuhiro KAMIMURA)
+Date: Wed, 2 Sep 2009 11:15:33 +0900
+Subject: [Winpcap-users] Capturing 802.1Q tagged frames on Vista/x64 with
+	Intel NIC
+Message-ID: <b6a8e9b70909011915v4b4ed8e6ud3715c60d8aedd92@mail.gmail.com>
+
+Hi, everyone.
+
+I have trouble in capturing 802.1Q tagged frames on Window Vista (x64) platform.
+
+I am using Intel PRO/1000 NIC, so I have made registry setting for the
+NIC noted in WireShark's support page [1] & Intel's support page [2].
+[1] http://wiki.wireshark.org/CaptureSetup/VLAN
+[2] http://www.intel.com/support/network/sb/CS-005897.htm
+But, 802.1Q tagged frames are captured as tag-stripped frames as
+before modifying the registry.
+
+Using Windows XP (x86) on the same machine with the above setting, I
+have confirmed 802.1Q frames can be captured as it is with their tag.
+So I guess the trouble is peculiar to Vista/x64 platform.
+
+Is there anyone who meets the same problem, or who succeed in
+capturing 802.1Q frames as it is on Vista/x64?
+Do I need more special setting on Vista platform?
+
+I'll appreciate any suggestions regarding this problem.
+Thanks in advance.
+
+OS: Windows Vista Enterprise SP2 (x64)
+NIC: Intel PRO/1000 MT Dual Port Server Adapter with driver Ver.8.3.15.0
+WinPcap Ver.: 4.1 beta 5
+
+-----
+KAMIMURA Kazuhiro
+vkkrjnf at gmail.com
+
+From joereichman at optonline.net  Tue Sep  1 19:30:53 2009
+From: joereichman at optonline.net (Joe Reichman)
+Date: Tue, 01 Sep 2009 22:30:53 -0400
+Subject: [Winpcap-users] Wifi Link AGN 5100
+Message-ID: <004b01ca2b75$64cbb440$2e631cc0$@net>
+
+Hi,
+
+ 
+
+ I just bought a HP laptop with a INTEL Wifi  Link AGN 5100 wireless card
+would anyone know if this works with WinPcap   
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090901/cae9bbb7/attachment.htm 
+
+From fish at infidels.org  Wed Sep  2 09:18:09 2009
+From: fish at infidels.org (Fish)
+Date: Wed, 02 Sep 2009 09:18:09 -0700
+Subject: [Winpcap-users] How to tell which NDIS version is being used?
+In-Reply-To: <AB1E080E-C215-4510-9EE1-98E096CE4BCE@alum.mit.edu>
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com>
+	<5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3>
+	<d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com>
+	<AB1E080E-C215-4510-9EE1-98E096CE4BCE@alum.mit.edu>
+Message-ID: <03c401ca2be8$f6f15aa0$e4d40fe0$@org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Guy Harris wrote:
+
+[...]
+> and that's NDIS 6.0 documentation, so it's not even in NDIS 6.0,
+> much less the 5.x that WinPcap supports.  [...]
+
+Speaking of which, how can one tell which version of NDIS a given driver
+supports?
+
+Is there a special call one can make? Note: I'm not talking about a special
+WinPcap call (although if there is one it'd be nice to know what it is!),
+but rather some, um... NDIS call? OID? that one can issue to ANY network
+device driver to determine what version of NDIS it's using.
+
+Thanks.
+
+- --
+"Fish" (David B. Trout) - fish at softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: us-ascii
+
+wj8DBQFKnprLSPXX9MTuPioRAvnOAKCGs68VX8jh0oncHl3kc2ZazVj39QCdEO6e
+t5xU0SV46OFV2Qlwic3JY8c=
+=dEZ8
+-----END PGP SIGNATURE-----
+
+From t.dylla at stagetec.com  Mon Sep  7 04:01:24 2009
+From: t.dylla at stagetec.com (Tim Dylla)
+Date: Mon, 07 Sep 2009 13:01:24 +0200
+Subject: [Winpcap-users] winpcap-app looses packets on full duplex Gigabit
+	Ethernet connection
+Message-ID: <4AA4E804.1080308@stagetec.com>
+
+Hi List,
+
+  I'm trying to exchange Data between a PC and a DSP over Gigabit
+Ethernet. Since it's a point-to-point connection and bandwidth is
+critical I don't use any other Protocol than Ethernet frames.
+The DSP is capable of utilizing the full bandwidth of a full duplex
+Gigabit Connection, so there is a lot of traffic to be captured and sent.
+On the PC I use WinPcap to capture and send raw Ethernet frames from/to
+the DSP. Unfortunately, when I stress the Connection (sending and
+receiving Packets at full bandwidth), packets get lost while capturing.
+Interestingly, if I use Wireshark and let it write the captured packets
+to disk, all packets get captured, but at the same time, some of them do
+not show up in my little Winpcap-based app.
+I use the pcap_loop() approach in a dedicated Thread and provide a -1
+for the amount of packets to capture (capture unless pcap_breakloop() is
+called). Another Thread sends packet queues by subsequent calls of
+pcap_sendqueue_transmit().
+To open the NIC-device I call pcap_open() with following flags:
+PCAP_OPENFLAG_MAX_RESPONSIVENESS | PCAP_OPENFLAG_NOCAPTURE_LOCAL.
+The packets have all the same Length of 1514 byte (incl. Etherframe header).
+
+Does anyone know a better way to capture Ethernet frames
+programmatically? Or can anyone give me a hint, how to avoid this problem?
+
+Best,
+
+     T. Dylla
+
+
+
+From joereichman at optonline.net  Mon Sep  7 06:39:56 2009
+From: joereichman at optonline.net (Joe Reichman)
+Date: Mon, 07 Sep 2009 09:39:56 -0400
+Subject: [Winpcap-users] Intel Adminstrative Tool
+Message-ID: <001201ca2fc0$afd61670$0f824350$@net>
+
+Hi,
+
+ 
+
+ Would anyone have any info regarding the intel Adminstrative tool seems
+that this is a Way to Customize a intel Pro Set Wireless card to run In
+promiscuous mode
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090907/e233d893/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep  8 09:04:18 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Sep 2009 09:04:18 -0700
+Subject: [Winpcap-users] [Wireshark-dev] how Wireshark get linktype?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com><9569FA19-4CC9-47B2-BA63-9CD5921B463E@alum.mit.edu><d521a2310909011731v35ba9b98j590e78e2bd895b1d@mail.gmail.com><D504408E-8635-433C-9B74-6C516AAC83A3@alum.mit.edu><d521a2310909011754g2807b845g30208f0ecb7bf000@mail.gmail.com><1CCBDC0586194A60AE1DCE5F0071B627@NELSON3>
+	<d521a2310909011837p1e6a4c8ya7c99be4c8af7708@mail.gmail.com>
+Message-ID: <51A5027861164EC9B08B2F8B83E90A91@NELSON3>
+
+You will probably need to start with npf.sys
+
+GV
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, September 01, 2009 6:37 PM
+Subject: Re: [Winpcap-users] [Wireshark-dev] how Wireshark get linktype?
+
+
+Do I need to debug on npf.sys or wpcap.dll for this problem?
+
+Thanks,
+Joshua
+
+
+On Tue, Sep 1, 2009 at 6:34 PM, Gianluca
+Varenni<gianluca.varenni at cacetech.com> wrote:
+> If you want to debug the winpcap driver (npf.sys) you will need two 
+> machines
+> (or eventually a virtual machine supporting your device) and WinDbg for
+> kernel debugging.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+> To: <winpcap-users at winpcap.org>; "Developer support list for Wireshark"
+> <wireshark-dev at wireshark.org>
+> Sent: Tuesday, September 01, 2009 5:54 PM
+> Subject: Re: [Wireshark-dev] [Winpcap-users] how Wireshark get linktype?
+>
+>
+> Is there a way to debug winpcap at runtime when Wireshark calls it?
+>
+> Many thanks,
+> Joshua
+>
+>
+> On Tue, Sep 1, 2009 at 5:37 PM, Guy Harris<guy at alum.mit.edu> wrote:
+>>
+>> On Sep 1, 2009, at 5:31 PM, Joshua (Shiwei) Zhao wrote:
+>>
+>>> 2) Since I already set the driver to monitor mode, I thought winpcap
+>>> should return that as the default.
+>>> In fact, winpcap doesn't even return DLT_IEEE802_11_RADIO as an
+>>> option. It only gives the default linke types. That's why I wonder
+>>> whether there is compatibility issue between winpcap and the driver
+>>> and whether winpcap uses those two OIDs for linktype queries.
+>>
+>> WinPcap knows nothing about monitor mode; it's a NDIS 5.x driver, and
+>> there's no notion of "monitor mode" in NDIS 5.x. It also has no
+>> notion of DLT_IEEE802_11_RADIO or even DLT_IEEE802_11, as there's no
+>> notion of a device returning 802.11 headers in NDIS 5.x.
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> ___________________________________________________________________________
+> Sent via: Wireshark-dev mailing list <wireshark-dev at wireshark.org>
+> Archives: http://www.wireshark.org/lists/wireshark-dev
+> Unsubscribe: https://wireshark.org/mailman/options/wireshark-dev
+> mailto:wireshark-dev-request at wireshark.org?subject=unsubscribe
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Tue Sep  8 09:05:26 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Sep 2009 09:05:26 -0700
+Subject: [Winpcap-users] Wifi Link AGN 5100
+References: <004b01ca2b75$64cbb440$2e631cc0$@net>
+Message-ID: <492BC097A08249A0A0E228FA5604B277@NELSON3>
+
+It will allow to capture the packets sent and received by your laptop, probably nothing more and nothing less.
+
+GV
+  ----- Original Message ----- 
+  From: Joe Reichman 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, September 01, 2009 7:30 PM
+  Subject: [Winpcap-users] Wifi Link AGN 5100
+
+
+  Hi,
+
+   
+
+   I just bought a HP laptop with a INTEL Wifi  Link AGN 5100 wireless card would anyone know if this works with WinPcap   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090908/d5962b45/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep  8 09:07:34 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Sep 2009 09:07:34 -0700
+Subject: [Winpcap-users] How to tell which NDIS version is being used?
+References: <d521a2310909011641h6779c8f6ya024f5e2a266eb3f@mail.gmail.com><5C3C5548E49F42D68EF02C4E0E3E4789@NELSON3><d521a2310909011748m7ccfb044je889d5aaf5fb84b@mail.gmail.com><AB1E080E-C215-4510-9EE1-98E096CE4BCE@alum.mit.edu>
+	<03c401ca2be8$f6f15aa0$e4d40fe0$@org>
+Message-ID: <5316696C259A46F4B0FD4D5C1F4654F8@NELSON3>
+
+You can probably query the OID OID_GEN_DRIVER_VERSION.
+
+http://msdn.microsoft.com/en-us/library/bb648534.aspx
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Fish" <fish at infidels.org>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, September 02, 2009 9:18 AM
+Subject: [Winpcap-users] How to tell which NDIS version is being used?
+
+
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+>
+> Guy Harris wrote:
+>
+> [...]
+>> and that's NDIS 6.0 documentation, so it's not even in NDIS 6.0,
+>> much less the 5.x that WinPcap supports.  [...]
+>
+> Speaking of which, how can one tell which version of NDIS a given driver
+> supports?
+>
+> Is there a special call one can make? Note: I'm not talking about a 
+> special
+> WinPcap call (although if there is one it'd be nice to know what it is!),
+> but rather some, um... NDIS call? OID? that one can issue to ANY network
+> device driver to determine what version of NDIS it's using.
+>
+> Thanks.
+>
+> - --
+> "Fish" (David B. Trout) - fish at softdevlabs.com
+> Fight Spam! Join CAUCE! <http://www.cauce.org/>
+> 7 reasons why HTML email is a bad thing
+> http://www.georgedillon.com/web/html_email_is_evil.shtml
+> PGP key fingerprints:
+> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+>
+>
+>
+>
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: PGP Desktop 9.8.0 (Build 2158)
+> Charset: us-ascii
+>
+> wj8DBQFKnprLSPXX9MTuPioRAvnOAKCGs68VX8jh0oncHl3kc2ZazVj39QCdEO6e
+> t5xU0SV46OFV2Qlwic3JY8c=
+> =dEZ8
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Tue Sep  8 09:10:32 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Sep 2009 09:10:32 -0700
+Subject: [Winpcap-users] winpcap-app looses packets on full duplex
+	GigabitEthernet connection
+References: <4AA4E804.1080308@stagetec.com>
+Message-ID: <28594EF5BADF40AD8D715987C738C497@NELSON3>
+
+
+----- Original Message ----- 
+From: "Tim Dylla" <t.dylla at stagetec.com>
+To: <winpcap-users at winpcap.org>
+Sent: Monday, September 07, 2009 4:01 AM
+Subject: [Winpcap-users] winpcap-app looses packets on full duplex 
+GigabitEthernet connection
+
+
+> Hi List,
+>
+>  I'm trying to exchange Data between a PC and a DSP over Gigabit
+> Ethernet. Since it's a point-to-point connection and bandwidth is
+> critical I don't use any other Protocol than Ethernet frames.
+> The DSP is capable of utilizing the full bandwidth of a full duplex
+> Gigabit Connection, so there is a lot of traffic to be captured and sent.
+> On the PC I use WinPcap to capture and send raw Ethernet frames from/to
+> the DSP. Unfortunately, when I stress the Connection (sending and
+> receiving Packets at full bandwidth), packets get lost while capturing.
+> Interestingly, if I use Wireshark and let it write the captured packets
+> to disk, all packets get captured, but at the same time, some of them do
+> not show up in my little Winpcap-based app.
+> I use the pcap_loop() approach in a dedicated Thread and provide a -1
+> for the amount of packets to capture (capture unless pcap_breakloop() is
+> called). Another Thread sends packet queues by subsequent calls of
+> pcap_sendqueue_transmit().
+> To open the NIC-device I call pcap_open() with following flags:
+> PCAP_OPENFLAG_MAX_RESPONSIVENESS | PCAP_OPENFLAG_NOCAPTURE_LOCAL.
+> The packets have all the same Length of 1514 byte (incl. Etherframe 
+> header).
+>
+> Does anyone know a better way to capture Ethernet frames
+> programmatically? Or can anyone give me a hint, how to avoid this problem?
+>
+
+I would avoid using PCAP_OPENFLAG_MAX_RESPONSIVENESS, it gives better 
+responsiveness at the expense of a bigger cpu load, possibly causing packet 
+losses.
+Also, which network card are you using?
+
+Have a nice day
+GV
+
+> Best,
+>
+>     T. Dylla
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Tue Sep  8 09:14:27 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Sep 2009 09:14:27 -0700
+Subject: [Winpcap-users] Intel Adminstrative Tool
+References: <001201ca2fc0$afd61670$0f824350$@net>
+Message-ID: <3B8FDC05733F421C9693F3A94971697B@NELSON3>
+
+What do you mean exactly by "promiscuous mode" for a wireless card?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Joe Reichman 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, September 07, 2009 6:39 AM
+  Subject: [Winpcap-users] Intel Adminstrative Tool
+
+
+  Hi,
+
+   
+
+   Would anyone have any info regarding the intel Adminstrative tool seems that this is a Way to Customize a intel Pro Set Wireless card to run In promiscuous mode
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090908/17f71ac8/attachment.htm 
+
+From t.dylla at stagetec.com  Tue Sep  8 12:12:38 2009
+From: t.dylla at stagetec.com (Tim Dylla)
+Date: Tue, 08 Sep 2009 21:12:38 +0200
+Subject: [Winpcap-users] winpcap-app looses packets on full
+ duplex	GigabitEthernet connection
+In-Reply-To: <28594EF5BADF40AD8D715987C738C497@NELSON3>
+References: <4AA4E804.1080308@stagetec.com>
+	<28594EF5BADF40AD8D715987C738C497@NELSON3>
+Message-ID: <4AA6ACA6.1070007@stagetec.com>
+
+Hi Gianluca,
+
+   thanx for your immediate reply!
+
+Gianluca Varenni schrieb:
+> I would avoid using PCAP_OPENFLAG_MAX_RESPONSIVENESS, 
+Hmm, I already tried it, but this flag seem to have no influence at all 
+to my problem...
+> Also, which network card are you using?
+>   
+It's an Intel Gigabit CT desktop Adapter. Not the best choice, I presume...
+
+I found out that even Wireshark looses some Packets. As I raised the 
+Priority of the receiver-Thread of my little PC-pcap-App, I was able to 
+collect all Packets wireshark could grab. So, at least winpcap behaves 
+coherently. :)
+
+I think the Problem is Intel-Hardware related... grrr
+> Have a nice day
+> GV
+>   
+Thanks for your patience!
+
+    Tim
+
+From gianluca.varenni at cacetech.com  Wed Sep  9 18:01:39 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 9 Sep 2009 18:01:39 -0700
+Subject: [Winpcap-users] winpcap-app looses packets on full
+	duplex	GigabitEthernet connection
+References: <4AA4E804.1080308@stagetec.com><28594EF5BADF40AD8D715987C738C497@NELSON3>
+	<4AA6ACA6.1070007@stagetec.com>
+Message-ID: <F4A7681E1F784913B1DC6505BFDEF191@NELSON3>
+
+Wireshark definitely is not the right tool for a full gigabit link: it 
+always dumps the packets to disk, and a standard disk cannot keep up at that 
+speed.
+
+What are you doing with the packets in your application?
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Tim Dylla" <t.dylla at stagetec.com>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, September 08, 2009 12:12 PM
+Subject: Re: [Winpcap-users] winpcap-app looses packets on full duplex 
+GigabitEthernet connection
+
+
+> Hi Gianluca,
+>
+>   thanx for your immediate reply!
+>
+> Gianluca Varenni schrieb:
+>> I would avoid using PCAP_OPENFLAG_MAX_RESPONSIVENESS,
+> Hmm, I already tried it, but this flag seem to have no influence at all
+> to my problem...
+>> Also, which network card are you using?
+>>
+> It's an Intel Gigabit CT desktop Adapter. Not the best choice, I 
+> presume...
+>
+> I found out that even Wireshark looses some Packets. As I raised the
+> Priority of the receiver-Thread of my little PC-pcap-App, I was able to
+> collect all Packets wireshark could grab. So, at least winpcap behaves
+> coherently. :)
+>
+> I think the Problem is Intel-Hardware related... grrr
+>> Have a nice day
+>> GV
+>>
+> Thanks for your patience!
+>
+>    Tim
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From t.dylla at stagetec.com  Thu Sep 10 02:11:34 2009
+From: t.dylla at stagetec.com (Tim Dylla)
+Date: Thu, 10 Sep 2009 11:11:34 +0200
+Subject: [Winpcap-users] winpcap-app looses packets on
+ full	duplex	GigabitEthernet connection
+In-Reply-To: <F4A7681E1F784913B1DC6505BFDEF191@NELSON3>
+References: <4AA4E804.1080308@stagetec.com><28594EF5BADF40AD8D715987C738C497@NELSON3>	<4AA6ACA6.1070007@stagetec.com>
+	<F4A7681E1F784913B1DC6505BFDEF191@NELSON3>
+Message-ID: <4AA8C2C6.7000203@stagetec.com>
+
+Gianluca Varenni schrieb:
+> Wireshark definitely is not the right tool for a full gigabit link: it 
+> always dumps the packets to disk, and a standard disk cannot keep up at that 
+> speed.
+>   
+I used Wireshark just to compare its capturing capabilities with those 
+of my app. In this case I limited the captured size per packet to 68 
+Bytes instead of the full 1514.
+> What are you doing with the packets in your application?
+>   
+In the target app, the packets will get processed in time (for example 
+routing to other non-ethernet hosts).
+These problems are not a kind of a showstopper, as of reliability 
+reasons I have to implement a simple ACK-scheme anyway.
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message ----- 
+> From: "Tim Dylla" <t.dylla at stagetec.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Tuesday, September 08, 2009 12:12 PM
+> Subject: Re: [Winpcap-users] winpcap-app looses packets on full duplex 
+> GigabitEthernet connection
+>
+>
+>   
+>> Hi Gianluca,
+>>
+>>   thanx for your immediate reply!
+>>
+>> Gianluca Varenni schrieb:
+>>     
+>>> I would avoid using PCAP_OPENFLAG_MAX_RESPONSIVENESS,
+>>>       
+>> Hmm, I already tried it, but this flag seem to have no influence at all
+>> to my problem...
+>>     
+>>> Also, which network card are you using?
+>>>
+>>>       
+>> It's an Intel Gigabit CT desktop Adapter. Not the best choice, I 
+>> presume...
+>>
+>> I found out that even Wireshark looses some Packets. As I raised the
+>> Priority of the receiver-Thread of my little PC-pcap-App, I was able to
+>> collect all Packets wireshark could grab. So, at least winpcap behaves
+>> coherently. :)
+>>
+>> I think the Problem is Intel-Hardware related... grrr
+>>     
+>>> Have a nice day
+>>> GV
+>>>
+>>>       
+>> Thanks for your patience!
+>>
+>>    Tim
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>>     
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>   
+
+
+-- 
+#####################################################################
+
+Dipl.-Inf. Tim Dylla - Software Entwickler
+
+Stage Tec GmbH
+Tabbertstra?e 10
+D - 12459 Berlin
+
+Tel.: +49 (0)30 639 90 2 - 48
+Fax : +49 (0)30 639 90 2 - 32
+
+Mail: t.dylla at stagetec.com
+Link: www.stagetec.com
+
+
+From gianluca.varenni at cacetech.com  Thu Sep 10 09:02:08 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 10 Sep 2009 09:02:08 -0700
+Subject: [Winpcap-users] Problemi con Winpcap e windows vista
+References: <962338939.20090910121652@sysweb.it>
+Message-ID: <95BA04EE4BAF40A682946559112280DF@NELSON3>
+
+This mailing list is in english, only.
+
+This is the answer to your question (in italian).
+
+Ha UAC attivo? Se UAC e' attivo (di default sotto Vista), l'applicazione 
+deve essere eseguita con privilegi elevati i.e. cliccando con il tasto 
+destro sul link e utilizzando "Run-as administrator".
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Sysweb (From Euro)" <daniele at sysweb.it>
+To: <winpcap-users at winpcap.org>
+Cc: <winpcap-users at winpcap.polito.it>; <gianluca.varenni at cacetech.com>
+Sent: Thursday, September 10, 2009 3:16 AM
+Subject: Problemi con Winpcap e windows vista
+
+
+Egregio sig. Varenni,
+sono giorni che ci sbatto il naso ma non riesco a risolvere un
+problema.
+
+Ho sviluppato un applicazione che utilizza la vostra libreria per
+intercettare la quantit? di dati scambiati sulla rete e devo dire che
+funziona egregiamente.
+Tuttavia con windows VISTA a volte non riesco ad utilizzarla.
+
+Mi spiego meglio: Nella maggior parte dei casi la libreria funziona
+egregiamente, mentre su alcuni sistemi (specialmente con vista) la libreria 
+non
+funziona. L'installazione avviene correttamente, ma al momento in cui
+eseguo la ricerca dei dispositivi 
+(usando:pcap_findalldevs_ex(PCAP_SRC_IF_STRING, NULL , &alldevs, errbuf))
+ mi viene dato un errore (-1) e non ? possibile procedere.
+
+Il problema a mio parere ? casuale e non riesco a capire quale sia la
+circostanza che impedisce il corretto funzionamento. Ho letto le
+vostre faqs ma senza risultato
+
+Lei ha qualche idea in proposito?
+
+La ringrazio anticipatamente per la sua attenzione
+
+Saluti
+Daniele Ghisla
+
+
+
+
+
+
+From manie at ti.com  Fri Sep 11 01:06:13 2009
+From: manie at ti.com (E, Manivannan)
+Date: Fri, 11 Sep 2009 13:36:13 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com>
+
+Hi,
+     I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+Winpcap Version - 4.0.2
+
+Regards,
+Mani
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090911/de52f600/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Sep 11 08:43:36 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 11 Sep 2009 08:43:36 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com>
+Message-ID: <328EE1F9A2694199AE404450AC5B0BB3@NELSON3>
+
+Are you using any of the jave wrapper already available for WinPcap?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, September 11, 2009 1:06 AM
+  Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  Hi,
+
+       I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+   
+
+  Winpcap Version - 4.0.2
+
+   
+
+  Regards,
+
+  Mani
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090911/a1a91b8e/attachment.htm 
+
+From manie at ti.com  Fri Sep 11 09:28:02 2009
+From: manie at ti.com (E, Manivannan)
+Date: Fri, 11 Sep 2009 21:58:02 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <328EE1F9A2694199AE404450AC5B0BB3@NELSON3>
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com>
+	<328EE1F9A2694199AE404450AC5B0BB3@NELSON3>
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com>
+
+I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Friday, September 11, 2009 9:14 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Are you using any of the jave wrapper already available for WinPcap?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 1:06 AM
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Hi,
+     I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+Winpcap Version - 4.0.2
+
+Regards,
+Mani
+
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090911/51b5836d/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Sep 11 09:48:44 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 11 Sep 2009 09:48:44 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com><328EE1F9A2694199AE404450AC5B0BB3@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com>
+Message-ID: <1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3>
+
+Which version of Windows are you using?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, September 11, 2009 9:28 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+   
+
+  Regards,
+
+  Mani
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Friday, September 11, 2009 9:14 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+   
+
+  Are you using any of the jave wrapper already available for WinPcap?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: E, Manivannan 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Friday, September 11, 2009 1:06 AM
+
+    Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    Hi,
+
+         I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+     
+
+    Winpcap Version - 4.0.2
+
+     
+
+    Regards,
+
+    Mani
+
+     
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090911/0dd9859a/attachment-0001.htm 
+
+From manie at ti.com  Fri Sep 11 09:55:45 2009
+From: manie at ti.com (E, Manivannan)
+Date: Fri, 11 Sep 2009 22:25:45 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3>
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com><328EE1F9A2694199AE404450AC5B0BB3@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com>
+	<1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3>
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9C311A4@dbde02.ent.ti.com>
+
+I am using Window XP with SP2.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Friday, September 11, 2009 10:19 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Which version of Windows are you using?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 9:28 AM
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Friday, September 11, 2009 9:14 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Are you using any of the jave wrapper already available for WinPcap?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 1:06 AM
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Hi,
+     I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+Winpcap Version - 4.0.2
+
+Regards,
+Mani
+
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090911/7d555450/attachment.htm 
+
+From joereichman at optonline.net  Sat Sep 12 19:30:59 2009
+From: joereichman at optonline.net (Joe Reichman)
+Date: Sat, 12 Sep 2009 22:30:59 -0400
+Subject: [Winpcap-users] Is AirPcap a wirless adapter
+Message-ID: <000001ca341a$3c2bd4e0$b4837ea0$@net>
+
+Hi,
+
+ 
+
+I just purchased AirPcap adapter and software I was under the impression the
+AirPcap USB adapter is wireless internet connection 
+
+ 
+
+After plugging it in I should be able to connect to the internet ????
+
+ 
+
+After disabling my Intel wifi 5100 agn I figured I would be able to connect
+to the internet using AirPcap not so ..
+
+ 
+
+Down anybody have any info on this  
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090912/145d1dd2/attachment.htm 
+
+From j.snelders at telfort.nl  Sat Sep 12 22:33:03 2009
+From: j.snelders at telfort.nl (j.snelders)
+Date: Sun, 13 Sep 2009 07:33:03 +0200
+Subject: [Winpcap-users] Is AirPcap a wirless adapter
+In-Reply-To: <000001ca341a$3c2bd4e0$b4837ea0$@net>
+Message-ID: <4A542FF700032C83@mail-5-nl.mail.tiscali.sys>
+
+See the product info and AirPcap FAQ at the website of CACE Technologies:
+
+AirPcap Adapters
+Wireless Capture and Analysis
+The AirPcap Family of wireless capture products provides a wide range of
+options for trouble-shooting 802.11 wireless networks. USB-based AirPcap
+adapters include our Multi-Channel Aggregator technology allowing simultaneous
+capture on multiple channels.
+
+http://www.cacetech.com
+http://www.cacetech.com/products/airpcap.html
+http://www.cacetech.com/support/airpcap_faq.html
+http://wiki.wireshark.org/CaptureSetup/WLAN?highlight=%28airpcap%29#head-02456742c655394c9e948a4c9a59d3441c92782f
+
+Cheers
+Joan
+
+On Sat, 12 Sep 2009 22:30:59 -0400 Joe Reichman wrote:
+>
+>I just purchased AirPcap adapter and software I was under the impression
+>the
+>AirPcap USB adapter is wireless internet connection 
+>
+>After plugging it in I should be able to connect to the internet ????
+>
+>After disabling my Intel wifi 5100 agn I figured I would be able to connect
+>to the internet using AirPcap not so ..
+>
+>Down anybody have any info on this  
+
+       
+
+
+
+From boaz.brickner at gmail.com  Sat Sep 12 23:56:23 2009
+From: boaz.brickner at gmail.com (Boaz Brickner)
+Date: Sun, 13 Sep 2009 09:56:23 +0300
+Subject: [Winpcap-users] Pcap.Net - new .NET wrapper for WinPcap
+Message-ID: <3cfb70d30909122356k71537e3exd87f4f3d40c13831@mail.gmail.com>
+
+Hello,
+
+I would like to inform all the users of WinPcap about a new .NET wrapper for
+WinPcap that includes a packet interpretation framework.
+
+Available at:
+http://pcapdotnet.codeplex.com/
+
+Pcap.Net is a .net wrapper for WinPcap written in C++/CLI and C#.
+It Features almost all WinPcap features and includes a packet interpretation
+framework.
+It has different advantages over previously existing WinPcap wrappers and is
+still in development for new features and bug fixes and is written with
+pretty high standards of coding.
+
+Pcap.Net in its current version (0.2.0) has the following features:
+
+*.Net wrap for WinPcap*
+
+Including:
+
+   - Getting the list of Live Devices on the local host.
+   - Reading packets from Live Devices (Network Devices) and Offline Devices
+   (Files) using the different WinPcap methods.
+   - Receiving statistics on the entire capture.
+   - Receiving statistics of packets instead of the full packets.
+   - Using different sampling methods.
+   - Applying Berkley Packet Filters.
+   - Sending packets to Live Devices directly or using WinPcap's send
+   queues.
+   - Dumping packets to Pcap files.
+
+Not including:
+
+   - AirPcap features.
+   - Remote Pcap features.
+
+
+*Packet interpretation*
+
+   - Ethernet
+   - IPv4
+   - UDP
+   - TCP
+
+You are welcome to send any comments on Pcap.Net directly to me using my
+email or using the Pcap.Net project site.
+
+Enjoy.
+
+Boaz.
+
+http://pcapdotnet.codeplex.com/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090913/095f1343/attachment.htm 
+
+From marina.peixe at terra.com.br  Sun Sep 13 17:33:42 2009
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Sun, 13 Sep 2009 21:33:42 -0300
+Subject: [Winpcap-users] Winpcap in Intanium machine
+Message-ID: <6B84A9129D034074B8707CC36C084CA2@home>
+
+Hello all!!
+
+Someone sucessfully used before an winpcap based application in an itanium machine?
+
+Thanks,
+
+Renato A. Ferreira
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090913/62eb4045/attachment.htm 
+
+From haich.woo at gmail.com  Mon Sep 14 01:21:46 2009
+From: haich.woo at gmail.com (yu-ruei woo)
+Date: Mon, 14 Sep 2009 16:21:46 +0800
+Subject: [Winpcap-users] What does WinPcap do when setting a
+	802.11wireless NIC into promiscuous mode?
+In-Reply-To: <F5301CB7A6B2495BA97B0709ED219CC8@NELSON3>
+References: <eddf8e8f0908311949r42311b7cu515b584c822bf67@mail.gmail.com>
+	<eddf8e8f0908312310v5c26bcf6rfaa18fc9e69bfab7@mail.gmail.com>
+	<F5301CB7A6B2495BA97B0709ED219CC8@NELSON3>
+Message-ID: <eddf8e8f0909140121m2da24d2fyaac8ea457ac7ed79@mail.gmail.com>
+
+Hi,
+I've checked that OID_GEN_CURRENT_PACKET_FILTER is supported in NDIS5
+and NDIS_PACKET_TYPE_PROMISCUOUS an available filter. So it should be OK to
+let WinPcap put my WLAN NIC in promiscuous mode on Windows XP.
+
+But when I configure the WLAN NIC into promiscuous mode (using WireShark)
+and press start, a dialog pops up with error message: The capture session
+could not be initiated (failed to set hardware filter to promiscuous mode).
+
+Would you give me a suggestion?
+
+Thanks.
+Haich
+
+
+On Tue, Sep 1, 2009 at 11:14 PM, Gianluca Varenni <
+gianluca.varenni at cacetech.com> wrote:
+
+>  What you are reading is the documentation for an NDIS 6.0 driver. WinPcap
+> is still an NDIS 5.x one, so the NDIS_PACKET_TYPE_802_11_xxxx filters are
+> not usable from WinPcap. I don't know exactly what the NDIS 5x <--> 6.0
+> thunking layer does when you set the promiscuous mode, however.
+>
+> GV
+>
+> ----- Original Message -----
+> *From:* yu-ruei woo <haich.woo at gmail.com>
+> *To:* winpcap-users at winpcap.org
+> *Sent:* Monday, August 31, 2009 11:10 PM
+> *Subject:* Re: [Winpcap-users] What does WinPcap do when setting a
+> 802.11wireless NIC into promiscuous mode?
+>
+> Hi,
+> After tracing the source code, I found that in PacketSetHwFilter, you set
+> the packet filter NDIS_PACKET_TYPE_PROMISCUOUS is true. Otherwise the packet
+> filter is set to NDIS_PACKET_TYPE_ALL_LOCAL.
+>
+> In the WDK documentation, it says:
+> It is only valid for the miniport driver to enable the
+> NDIS_PACKET_TYPE_PROMISCUOUS, NDIS_PACKET_TYPE_802_11_PROMISCUOUS_MGMT, or
+> NDIS_PACKET_TYPE_802_11_PROMISCUOUS_CTRL packet filters if the driver is
+> operating in Network Monitor (NetMon) mode.
+>
+> But in the source code, I can't find any request to the driver that sets
+> its operation mode to NetMon mode.
+>
+> So I think setting promiscuous mode in WireShard will have to effect on the
+> NIC if the NIC driver follows the WDK documentation.
+>
+> Is that right?
+>
+> Best regards,
+> Haich
+>
+> On Tue, Sep 1, 2009 at 10:49 AM, yu-ruei woo <haich.woo at gmail.com> wrote:
+>
+>> Hi,
+>>
+>> I am recently modifying a WLAN driver such that it can receive 802.11 packets without filtering packets destined to other STA in the same BSS while keep the connection with the BSS.
+>>
+>>
+>> I've tried the promiscuous mode, but I found that no OID is set to the WLAN driver to notify the driver that it should now operate in promiscuous mode.
+>>
+>>
+>> I would like to know what does WinPcap do when setting a WLAN NIC into promiscuous receiving mode. Specifically, how does WinPcap notify the WLAN NIC that it should operate in promiscuous mode.
+>>
+>>
+>> Best regards,
+>>
+>> Haich
+>>
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090914/7fc6940d/attachment.htm 
+
+From joereichman at optonline.net  Mon Sep 14 17:48:59 2009
+From: joereichman at optonline.net (Joe Reichman)
+Date: Mon, 14 Sep 2009 20:48:59 -0400
+Subject: [Winpcap-users] Wirless Adapers in Promoscious mode
+Message-ID: <002201ca359e$4ffb13c0$eff13b40$@net>
+
+Hi,
+
+ 
+
+Does anyone know which wireless adapters wok in promiscuous mode (work/with
+WinPcap) 
+
+ 
+
+The Link on the WinPCap FAQ for that question is not available anymore
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090914/4be9d82d/attachment.htm 
+
+From marina.peixe at terra.com.br  Tue Sep 15 13:46:47 2009
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Tue, 15 Sep 2009 17:46:47 -0300
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home>
+Message-ID: <6219A399A9E4499DAE256D20459312EF@home>
+
+People hate itanium?
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users at winpcap.org 
+  Sent: Sunday, September 13, 2009 9:33 PM
+  Subject: [Winpcap-users] Winpcap in Intanium machine
+
+
+  Hello all!!
+
+  Someone sucessfully used before an winpcap based application in an itanium machine?
+
+  Thanks,
+
+  Renato A. Ferreira
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090915/22231d6c/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep 15 14:32:38 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 15 Sep 2009 14:32:38 -0700
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home>
+	<6219A399A9E4499DAE256D20459312EF@home>
+Message-ID: <6DFC7111E38047498E7CB7772A4340AE@NELSON3>
+
+It's not that people hate itanium, there is just too little request for an Itanium version of WinPcap that we never invested any resource in that (also considering the fact that we do not have any Itanium machine).
+
+So the answer to your question is No, WinPcap does not work on Itanium, and we have no plans to invest in Itanium support.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, September 15, 2009 1:46 PM
+  Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+  People hate itanium?
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users at winpcap.org 
+    Sent: Sunday, September 13, 2009 9:33 PM
+    Subject: [Winpcap-users] Winpcap in Intanium machine
+
+
+    Hello all!!
+
+    Someone sucessfully used before an winpcap based application in an itanium machine?
+
+    Thanks,
+
+    Renato A. Ferreira
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090915/93a529b3/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep 15 14:35:02 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 15 Sep 2009 14:35:02 -0700
+Subject: [Winpcap-users] What does WinPcap do when setting
+	a802.11wireless NIC into promiscuous mode?
+References: <eddf8e8f0908311949r42311b7cu515b584c822bf67@mail.gmail.com><eddf8e8f0908312310v5c26bcf6rfaa18fc9e69bfab7@mail.gmail.com><F5301CB7A6B2495BA97B0709ED219CC8@NELSON3>
+	<eddf8e8f0909140121m2da24d2fyaac8ea457ac7ed79@mail.gmail.com>
+Message-ID: <59B4A38EB6B64F9CA5492616B58D915E@NELSON3>
+
+
+  ----- Original Message ----- 
+  From: yu-ruei woo 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, September 14, 2009 1:21 AM
+  Subject: Re: [Winpcap-users] What does WinPcap do when setting a802.11wireless NIC into promiscuous mode?
+
+
+  Hi,
+
+
+  I've checked that OID_GEN_CURRENT_PACKET_FILTER is supported in NDIS5 and NDIS_PACKET_TYPE_PROMISCUOUS an available filter. So it should be OK to let WinPcap put my WLAN NIC in promiscuous mode on Windows XP.
+  But when I configure the WLAN NIC into promiscuous mode (using WireShark) and press start, a dialog pops up with error message: The capture session could not be initiated (failed to set hardware filter to promiscuous mode).
+This is because WinPcap tries to set the current packet filter to NDIS_PACKET_TYPE_PROMISCUOUS, but the underlying miniport controlling your wireless card fails the request. There is nothing that WinPcap can do for that.
+
+Does it make any sense to you?
+
+Have a nice day
+GV
+
+
+
+
+  Would you give me a suggestion?
+
+
+  Thanks.
+  Haich
+
+
+
+  On Tue, Sep 1, 2009 at 11:14 PM, Gianluca Varenni <gianluca.varenni at cacetech.com> wrote:
+
+    What you are reading is the documentation for an NDIS 6.0 driver. WinPcap is still an NDIS 5.x one, so the NDIS_PACKET_TYPE_802_11_xxxx filters are not usable from WinPcap. I don't know exactly what the NDIS 5x <--> 6.0 thunking layer does when you set the promiscuous mode, however.
+
+    GV
+      ----- Original Message ----- 
+      From: yu-ruei woo 
+      To: winpcap-users at winpcap.org 
+      Sent: Monday, August 31, 2009 11:10 PM
+      Subject: Re: [Winpcap-users] What does WinPcap do when setting a 802.11wireless NIC into promiscuous mode?
+
+
+      Hi, 
+
+
+      After tracing the source code, I found that in PacketSetHwFilter, you set the packet filter NDIS_PACKET_TYPE_PROMISCUOUS is true. Otherwise the packet filter is set to NDIS_PACKET_TYPE_ALL_LOCAL.
+
+
+      In the WDK documentation, it says:
+      It is only valid for the miniport driver to enable the NDIS_PACKET_TYPE_PROMISCUOUS, NDIS_PACKET_TYPE_802_11_PROMISCUOUS_MGMT, or NDIS_PACKET_TYPE_802_11_PROMISCUOUS_CTRL packet filters if the driver is operating in Network Monitor (NetMon) mode.
+
+
+      But in the source code, I can't find any request to the driver that sets its operation mode to NetMon mode.
+
+
+      So I think setting promiscuous mode in WireShard will have to effect on the NIC if the NIC driver follows the WDK documentation.
+
+
+      Is that right?
+
+
+      Best regards, 
+      Haich
+
+
+      On Tue, Sep 1, 2009 at 10:49 AM, yu-ruei woo <haich.woo at gmail.com> wrote:
+
+Hi,I am recently modifying a WLAN driver such that it can receive 802.11 packets without filtering packets destined to other STA in the same BSS while keep the connection with the BSS. I've tried the promiscuous mode, but I found that no OID is set to the WLAN driver to notify the driver that it should now operate in promiscuous mode.I would like to know what does WinPcap do when setting a WLAN NIC into promiscuous receiving mode. Specifically, how does WinPcap notify the WLAN NIC that it should operate in promiscuous mode.Best regards,Haich
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090915/92339242/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep 15 14:35:54 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 15 Sep 2009 14:35:54 -0700
+Subject: [Winpcap-users] Pcap.Net - new .NET wrapper for WinPcap
+References: <3cfb70d30909122356k71537e3exd87f4f3d40c13831@mail.gmail.com>
+Message-ID: <DD8AB1E766014A5DA644D2D1D15FE132@NELSON3>
+
+Do you want me to add it to the the WinPcap links web page?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Boaz Brickner 
+  To: winpcap-users at winpcap.org 
+  Sent: Saturday, September 12, 2009 11:56 PM
+  Subject: [Winpcap-users] Pcap.Net - new .NET wrapper for WinPcap
+
+
+  Hello,
+
+  I would like to inform all the users of WinPcap about a new .NET wrapper for WinPcap that includes a packet interpretation framework.
+
+  Available at: 
+  http://pcapdotnet.codeplex.com/
+
+  Pcap.Net is a .net wrapper for WinPcap written in C++/CLI and C#.
+  It Features almost all WinPcap features and includes a packet interpretation framework.
+  It has different advantages over previously existing WinPcap wrappers and is still in development for new features and bug fixes and is written with pretty high standards of coding.
+
+  Pcap.Net in its current version (0.2.0) has the following features:
+
+  .Net wrap for WinPcap
+
+  Including: 
+    a.. Getting the list of Live Devices on the local host.
+    b.. Reading packets from Live Devices (Network Devices) and Offline Devices (Files) using the different WinPcap methods.
+    c.. Receiving statistics on the entire capture. 
+    d.. Receiving statistics of packets instead of the full packets.
+    e.. Using different sampling methods.
+    f.. Applying Berkley Packet Filters.
+    g.. Sending packets to Live Devices directly or using WinPcap's send queues. 
+    h.. Dumping packets to Pcap files.
+  Not including: 
+    a.. AirPcap features.
+    b.. Remote Pcap features.
+
+  Packet interpretation 
+    a.. Ethernet
+    b.. IPv4
+    c.. UDP
+    d.. TCP
+  You are welcome to send any comments on Pcap.Net directly to me using my email or using the Pcap.Net project site.
+
+  Enjoy.
+
+  Boaz.
+
+  http://pcapdotnet.codeplex.com/
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090915/3473fc49/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep 15 14:36:16 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 15 Sep 2009 14:36:16 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com><328EE1F9A2694199AE404450AC5B0BB3@NELSON3><FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com><1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9C311A4@dbde02.ent.ti.com>
+Message-ID: <7D46943F8D634CF3AA678B9D00125B58@NELSON3>
+
+Does the same issue happen on Vista?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, September 11, 2009 9:55 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  I am using Window XP with SP2.
+
+   
+
+  Regards,
+
+  Mani
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Friday, September 11, 2009 10:19 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+   
+
+  Which version of Windows are you using?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: E, Manivannan 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Friday, September 11, 2009 9:28 AM
+
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+     
+
+    Regards,
+
+    Mani
+
+     
+
+
+----------------------------------------------------------------------------
+
+    From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: Friday, September 11, 2009 9:14 PM
+    To: winpcap-users at winpcap.org
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    Are you using any of the jave wrapper already available for WinPcap?
+
+     
+
+    Have a nice day
+
+    GV
+
+      ----- Original Message ----- 
+
+      From: E, Manivannan 
+
+      To: winpcap-users at winpcap.org 
+
+      Sent: Friday, September 11, 2009 1:06 AM
+
+      Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+       
+
+      Hi,
+
+           I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+       
+
+      Winpcap Version - 4.0.2
+
+       
+
+      Regards,
+
+      Mani
+
+       
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090915/54c691ea/attachment.htm 
+
+From manie at ti.com  Thu Sep 17 03:16:59 2009
+From: manie at ti.com (E, Manivannan)
+Date: Thu, 17 Sep 2009 15:46:59 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <7D46943F8D634CF3AA678B9D00125B58@NELSON3>
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com><328EE1F9A2694199AE404450AC5B0BB3@NELSON3><FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com><1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9C311A4@dbde02.ent.ti.com>
+	<7D46943F8D634CF3AA678B9D00125B58@NELSON3>
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com>
+
+I don't see the "pcap_findalldevs_ex" hang issue on Vista and it work properly. We want this application to run on XP as our machines are predominantly XP.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, September 16, 2009 3:06 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Does the same issue happen on Vista?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 9:55 AM
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+I am using Window XP with SP2.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Friday, September 11, 2009 10:19 PM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Which version of Windows are you using?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 9:28 AM
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+Regards,
+Mani
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Friday, September 11, 2009 9:14 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Are you using any of the jave wrapper already available for WinPcap?
+
+Have a nice day
+GV
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Friday, September 11, 2009 1:06 AM
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Hi,
+     I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+Winpcap Version - 4.0.2
+
+Regards,
+Mani
+
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090917/c410c2c0/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Thu Sep 17 08:49:53 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 17 Sep 2009 08:49:53 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9C30EE7@dbde02.ent.ti.com><328EE1F9A2694199AE404450AC5B0BB3@NELSON3><FCCFB4CDC6E5564B9182F639FC35608702F9C31197@dbde02.ent.ti.com><1AD79F5EFB4343C1A51BE8B1B52038C6@NELSON3><FCCFB4CDC6E5564B9182F639FC35608702F9C311A4@dbde02.ent.ti.com><7D46943F8D634CF3AA678B9D00125B58@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com>
+Message-ID: <5027C45C4C8C40D4A9FA278F817499B4@NELSON3>
+
+Do you have a small sample application (just the binary) that you can send me to test?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, September 17, 2009 3:16 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  I don't see the "pcap_findalldevs_ex" hang issue on Vista and it work properly. We want this application to run on XP as our machines are predominantly XP.
+
+   
+
+  Regards,
+
+  Mani
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Wednesday, September 16, 2009 3:06 AM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+   
+
+  Does the same issue happen on Vista?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: E, Manivannan 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Friday, September 11, 2009 9:55 AM
+
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    I am using Window XP with SP2.
+
+     
+
+    Regards,
+
+    Mani
+
+     
+
+
+----------------------------------------------------------------------------
+
+    From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: Friday, September 11, 2009 10:19 PM
+    To: winpcap-users at winpcap.org
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    Which version of Windows are you using?
+
+     
+
+    Have a nice day
+
+    GV
+
+      ----- Original Message ----- 
+
+      From: E, Manivannan 
+
+      To: winpcap-users at winpcap.org 
+
+      Sent: Friday, September 11, 2009 9:28 AM
+
+      Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+       
+
+      I am not using java wrapper. I am using the winpcap lib inside C++ code which is built as a dll. Eclipse env is used as IDE mainly for user interface. When used in with eclipse GUI, the pcap_findalldevs_ex doesn't hang but hangs when execute on command-line.
+
+       
+
+      Regards,
+
+      Mani
+
+       
+
+
+--------------------------------------------------------------------------
+
+      From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+      Sent: Friday, September 11, 2009 9:14 PM
+      To: winpcap-users at winpcap.org
+      Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+       
+
+      Are you using any of the jave wrapper already available for WinPcap?
+
+       
+
+      Have a nice day
+
+      GV
+
+        ----- Original Message ----- 
+
+        From: E, Manivannan 
+
+        To: winpcap-users at winpcap.org 
+
+        Sent: Friday, September 11, 2009 1:06 AM
+
+        Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+         
+
+        Hi,
+
+             I am using the Winpcap lib in eclipse (Java) environment and "pcap_findalldevs_ex" work fine return all the devices but when I use eclipse directly Java in command line-mode i.e. in command prompt then "pcap_findalldevs_ex" hangs, never return whether it failed or passed. I suspected the "Remote Capture Service" is not getting started, so I tried enabling the service manually & tried but still the "pcap_findalldevs_ex" hangs. Any clues on what's going wrong here?
+
+         
+
+        Winpcap Version - 4.0.2
+
+         
+
+        Regards,
+
+        Mani
+
+         
+
+
+------------------------------------------------------------------------
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users at winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090917/b04f021e/attachment-0001.htm 
+
+From j.snelders at telfort.nl  Sun Sep 20 14:04:16 2009
+From: j.snelders at telfort.nl (j.snelders)
+Date: Sun, 20 Sep 2009 23:04:16 +0200
+Subject: [Winpcap-users] Wirless Adapers in Promoscious mode
+Message-ID: <4A542FFD0003A42E@mail-3-nl.mail.tiscali.sys>
+
+FWIW
+
+You can still find some information in the Internet Archive Wayback Machine:
+
+http://web.archive.org/web/*/http://www.micro-logix.com/WinPcap/supported.asp
+http://web.archive.org/web/20071226232221/http://www.micro-logix.com/WinPcap/supported.asp
+http://web.archive.org/web/20080102184219/http://www.micro-logix.com/WinPcap/Supported.asp
+
+Regards
+Joan
+
+On Mon Sep 14 17:48:59 PDT 2009 Joe Reichman wrote:
+
+>Does anyone know which wireless adapters wok in promiscuous mode (work/with
+WinPcap) 
+>
+>The Link on the WinPCap FAQ for that question is not available anymore
+
+
+       
+
+
+
+From voytechs at yahoo.com  Mon Sep 21 09:51:11 2009
+From: voytechs at yahoo.com (Mark Bednarczyk)
+Date: Mon, 21 Sep 2009 12:51:11 -0400
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com>
+Message-ID: <979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com>
+
+ Mani,
+  we use pcap_findalldevs_ex in our java project and we have no problem
+within java VM. There are thousands of users using our project and it has
+never come up as a problem. Our internal tests with findalldev_ex work as
+well. Its an open source project, so you are welcome to take a look at the
+source and how we use it.
+
+http://jnetpcap.com
+
+here is the link to the relavent C source file that implements the
+<http://jnetpcap.svn.sourceforge.net/viewvc/jnetpcap/jnetpcap/trunk/src/c/wi
+npcap_ext.cpp?view=markup> findalldevs_ex as a java wrapper. The
+findalldevs_ex code starts around line 750.
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of E, Manivannan
+> Sent: Thursday, September 17, 2009 6:17 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+> I don't see the "pcap_findalldevs_ex" hang issue on Vista and
+> it work properly. We want this application to run on XP as
+> our machines are predominantly XP.
+>
+> 
+>
+> Regards,
+>
+> Mani
+>
+> 
+>
+> ________________________________
+>
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+> Sent: Wednesday, September 16, 2009 3:06 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+> 
+>
+> Does the same issue happen on Vista?
+>
+> 
+>
+> Have a nice day
+>
+> GV
+>
+>       ----- Original Message -----
+>
+>       From: E, Manivannan <mailto:manie at ti.com> 
+>
+>       To: winpcap-users at winpcap.org
+>
+>       Sent: Friday, September 11, 2009 9:55 AM
+>
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>       
+>
+>       I am using Window XP with SP2.
+>
+>       
+>
+>       Regards,
+>
+>       Mani
+>
+>       
+>
+>      
+> ________________________________
+>
+>
+>       From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>       Sent: Friday, September 11, 2009 10:19 PM
+>       To: winpcap-users at winpcap.org
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>       
+>
+>       Which version of Windows are you using?
+>
+>       
+>
+>       Have a nice day
+>
+>       GV
+>
+>               ----- Original Message -----
+>
+>               From: E, Manivannan <mailto:manie at ti.com> 
+>
+>               To: winpcap-users at winpcap.org
+>
+>               Sent: Friday, September 11, 2009 9:28 AM
+>
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>               
+>
+>               I am not using java wrapper. I am using the
+> winpcap lib inside C++ code which is built as a dll. Eclipse
+> env is used as IDE mainly for user interface. When used in
+> with eclipse GUI, the pcap_findalldevs_ex doesn't hang but
+> hangs when execute on command-line.
+>
+>               
+>
+>               Regards,
+>
+>               Mani
+>
+>               
+>
+>              
+> ________________________________
+>
+>
+>               From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>               Sent: Friday, September 11, 2009 9:14 PM
+>               To: winpcap-users at winpcap.org
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>               
+>
+>               Are you using any of the jave wrapper already
+> available for WinPcap?
+>
+>               
+>
+>               Have a nice day
+>
+>               GV
+>
+>                       ----- Original Message -----
+>
+>                       From: E, Manivannan <mailto:manie at ti.com> 
+>
+>                       To: winpcap-users at winpcap.org
+>
+>                       Sent: Friday, September 11, 2009 1:06 AM
+>
+>                       Subject: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>                       
+>
+>                       Hi,
+>
+>                            I am using the Winpcap lib in
+> eclipse (Java) environment and "pcap_findalldevs_ex" work
+> fine return all the devices but when I use eclipse directly
+> Java in command line-mode i.e. in command prompt then
+> "pcap_findalldevs_ex" hangs, never return whether it failed
+> or passed. I suspected the "Remote Capture Service" is not
+> getting started, so I tried enabling the service manually &
+> tried but still the "pcap_findalldevs_ex" hangs. Any clues on
+> what's going wrong here?
+>
+>                       
+>
+>                       Winpcap Version - 4.0.2
+>
+>                       
+>
+>                       Regards,
+>
+>                       Mani
+>
+>                       
+>
+>                      
+> ________________________________
+>
+>
+>                       _______________________________________________
+>                       Winpcap-users mailing list
+>                       Winpcap-users at winpcap.org
+>                      
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>              
+> ________________________________
+>
+>
+>               _______________________________________________
+>               Winpcap-users mailing list
+>               Winpcap-users at winpcap.org
+>               https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>      
+> ________________________________
+>
+>
+>       _______________________________________________
+>       Winpcap-users mailing list
+>       Winpcap-users at winpcap.org
+>       https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090921/d2436e64/attachment.htm 
+
+From manie at ti.com  Tue Sep 22 07:16:37 2009
+From: manie at ti.com (E, Manivannan)
+Date: Tue, 22 Sep 2009 19:46:37 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com>
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com>
+	<979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com>
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9DAFB8B@dbde02.ent.ti.com>
+
+Guys,
+      I tried to create a test application to reproduce the issue. I used JNI and called my test bench which intern opened the dll & called pcap_findalldevs_ex. In the test application pcap_findalldevs_ex didn't hang and everything worked fine. Later I spoke to my colleagues and figured out that we use XPCOM to interface between Java API & C++ debugger. I haven't created a test application using XPCOM yet & would take some time for me.
+Meanwhile does anyone aware of pcap_findalldevs_ex hang issue while using XPCOM on command line?
+
+Regards,
+Mani
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Bednarczyk
+Sent: Monday, September 21, 2009 10:21 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+ Mani,
+  we use pcap_findalldevs_ex in our java project and we have no problem within java VM. There are thousands of users using our project and it has never come up as a problem. Our internal tests with findalldev_ex work as well. Its an open source project, so you are welcome to take a look at the source and how we use it.
+
+http://jnetpcap.com
+
+here is the link to the relavent C source file that implements the findalldevs_ex as a java wrapper<http://jnetpcap.svn.sourceforge.net/viewvc/jnetpcap/jnetpcap/trunk/src/c/winpcap_ext.cpp?view=markup>. The findalldevs_ex code starts around line 750.
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of E, Manivannan
+> Sent: Thursday, September 17, 2009 6:17 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+> I don't see the "pcap_findalldevs_ex" hang issue on Vista and
+> it work properly. We want this application to run on XP as
+> our machines are predominantly XP.
+>
+>
+>
+> Regards,
+>
+> Mani
+>
+>
+>
+> ________________________________
+>
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+> Sent: Wednesday, September 16, 2009 3:06 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+>
+>
+> Does the same issue happen on Vista?
+>
+>
+>
+> Have a nice day
+>
+> GV
+>
+>       ----- Original Message -----
+>
+>       From: E, Manivannan <mailto:manie at ti.com>
+>
+>       To: winpcap-users at winpcap.org
+>
+>       Sent: Friday, September 11, 2009 9:55 AM
+>
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>
+>
+>       I am using Window XP with SP2.
+>
+>
+>
+>       Regards,
+>
+>       Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>       From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>       Sent: Friday, September 11, 2009 10:19 PM
+>       To: winpcap-users at winpcap.org
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>
+>
+>       Which version of Windows are you using?
+>
+>
+>
+>       Have a nice day
+>
+>       GV
+>
+>               ----- Original Message -----
+>
+>               From: E, Manivannan <mailto:manie at ti.com>
+>
+>               To: winpcap-users at winpcap.org
+>
+>               Sent: Friday, September 11, 2009 9:28 AM
+>
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>               I am not using java wrapper. I am using the
+> winpcap lib inside C++ code which is built as a dll. Eclipse
+> env is used as IDE mainly for user interface. When used in
+> with eclipse GUI, the pcap_findalldevs_ex doesn't hang but
+> hangs when execute on command-line.
+>
+>
+>
+>               Regards,
+>
+>               Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>               From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>               Sent: Friday, September 11, 2009 9:14 PM
+>               To: winpcap-users at winpcap.org
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>               Are you using any of the jave wrapper already
+> available for WinPcap?
+>
+>
+>
+>               Have a nice day
+>
+>               GV
+>
+>                       ----- Original Message -----
+>
+>                       From: E, Manivannan <mailto:manie at ti.com>
+>
+>                       To: winpcap-users at winpcap.org
+>
+>                       Sent: Friday, September 11, 2009 1:06 AM
+>
+>                       Subject: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>                       Hi,
+>
+>                            I am using the Winpcap lib in
+> eclipse (Java) environment and "pcap_findalldevs_ex" work
+> fine return all the devices but when I use eclipse directly
+> Java in command line-mode i.e. in command prompt then
+> "pcap_findalldevs_ex" hangs, never return whether it failed
+> or passed. I suspected the "Remote Capture Service" is not
+> getting started, so I tried enabling the service manually &
+> tried but still the "pcap_findalldevs_ex" hangs. Any clues on
+> what's going wrong here?
+>
+>
+>
+>                       Winpcap Version - 4.0.2
+>
+>
+>
+>                       Regards,
+>
+>                       Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>                       _______________________________________________
+>                       Winpcap-users mailing list
+>                       Winpcap-users at winpcap.org
+>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ________________________________
+>
+>
+>               _______________________________________________
+>               Winpcap-users mailing list
+>               Winpcap-users at winpcap.org
+>               https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ________________________________
+>
+>
+>       _______________________________________________
+>       Winpcap-users mailing list
+>       Winpcap-users at winpcap.org
+>       https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090922/7f8862e2/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Sep 22 08:30:21 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 22 Sep 2009 08:30:21 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com><979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9DAFB8B@dbde02.ent.ti.com>
+Message-ID: <94DF08F21F2E4F10B56D7E15022554A0@NELSON3>
+
+I'm  not familiar with XPCOM. Does it use COM internally under Windows?
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, September 22, 2009 7:16 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  Guys,
+
+        I tried to create a test application to reproduce the issue. I used JNI and called my test bench which intern opened the dll & called pcap_findalldevs_ex. In the test application pcap_findalldevs_ex didn't hang and everything worked fine. Later I spoke to my colleagues and figured out that we use XPCOM to interface between Java API & C++ debugger. I haven't created a test application using XPCOM yet & would take some time for me. 
+
+  Meanwhile does anyone aware of pcap_findalldevs_ex hang issue while using XPCOM on command line?
+
+   
+
+  Regards,                                                                                                             
+
+  Mani
+
+   
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Bednarczyk
+  Sent: Monday, September 21, 2009 10:21 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+   
+
+   Mani,
+    we use pcap_findalldevs_ex in our java project and we have no problem within java VM. There are thousands of users using our project and it has never come up as a problem. Our internal tests with findalldev_ex work as well. Its an open source project, so you are welcome to take a look at the source and how we use it.
+
+  http://jnetpcap.com
+
+  here is the link to the relavent C source file that implements the findalldevs_ex as a java wrapper. The findalldevs_ex code starts around line 750.
+
+  Cheers,
+  mark...
+
+  > -----Original Message-----
+  > From: winpcap-users-bounces at winpcap.org
+  > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of E, Manivannan
+  > Sent: Thursday, September 17, 2009 6:17 AM
+  > To: winpcap-users at winpcap.org
+  > Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+  > java process
+  >
+  > I don't see the "pcap_findalldevs_ex" hang issue on Vista and
+  > it work properly. We want this application to run on XP as
+  > our machines are predominantly XP.
+  >
+  > 
+  >
+  > Regards,
+  >
+  > Mani
+  >
+  > 
+  >
+  > ________________________________
+  >
+  > From: winpcap-users-bounces at winpcap.org
+  > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+  > Gianluca Varenni
+  > Sent: Wednesday, September 16, 2009 3:06 AM
+  > To: winpcap-users at winpcap.org
+  > Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+  > java process
+  >
+  > 
+  >
+  > Does the same issue happen on Vista?
+  >
+  > 
+  >
+  > Have a nice day
+  >
+  > GV
+  >
+  >       ----- Original Message -----
+  >
+  >       From: E, Manivannan <mailto:manie at ti.com> 
+  >
+  >       To: winpcap-users at winpcap.org
+  >
+  >       Sent: Friday, September 11, 2009 9:55 AM
+  >
+  >       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+  > inside java process
+  >
+  >       
+  >
+  >       I am using Window XP with SP2.
+  >
+  >       
+  >
+  >       Regards,
+  >
+  >       Mani
+  >
+  >       
+  >
+  >      
+  > ________________________________
+  >
+  >
+  >       From: winpcap-users-bounces at winpcap.org
+  > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+  > Gianluca Varenni
+  >       Sent: Friday, September 11, 2009 10:19 PM
+  >       To: winpcap-users at winpcap.org
+  >       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+  > inside java process
+  >
+  >       
+  >
+  >       Which version of Windows are you using?
+  >
+  >       
+  >
+  >       Have a nice day
+  >
+  >       GV
+  >
+  >               ----- Original Message -----
+  >
+  >               From: E, Manivannan <mailto:manie at ti.com> 
+  >
+  >               To: winpcap-users at winpcap.org
+  >
+  >               Sent: Friday, September 11, 2009 9:28 AM
+  >
+  >               Subject: Re: [Winpcap-users]
+  > pcap_findalldevs_ex hangs inside java process
+  >
+  >               
+  >
+  >               I am not using java wrapper. I am using the
+  > winpcap lib inside C++ code which is built as a dll. Eclipse
+  > env is used as IDE mainly for user interface. When used in
+  > with eclipse GUI, the pcap_findalldevs_ex doesn't hang but
+  > hangs when execute on command-line.
+  >
+  >               
+  >
+  >               Regards,
+  >
+  >               Mani
+  >
+  >               
+  >
+  >              
+  > ________________________________
+  >
+  >
+  >               From: winpcap-users-bounces at winpcap.org
+  > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+  > Gianluca Varenni
+  >               Sent: Friday, September 11, 2009 9:14 PM
+  >               To: winpcap-users at winpcap.org
+  >               Subject: Re: [Winpcap-users]
+  > pcap_findalldevs_ex hangs inside java process
+  >
+  >               
+  >
+  >               Are you using any of the jave wrapper already
+  > available for WinPcap?
+  >
+  >               
+  >
+  >               Have a nice day
+  >
+  >               GV
+  >
+  >                       ----- Original Message -----
+  >
+  >                       From: E, Manivannan <mailto:manie at ti.com> 
+  >
+  >                       To: winpcap-users at winpcap.org
+  >
+  >                       Sent: Friday, September 11, 2009 1:06 AM
+  >
+  >                       Subject: [Winpcap-users]
+  > pcap_findalldevs_ex hangs inside java process
+  >
+  >                       
+  >
+  >                       Hi,
+  >
+  >                            I am using the Winpcap lib in
+  > eclipse (Java) environment and "pcap_findalldevs_ex" work
+  > fine return all the devices but when I use eclipse directly
+  > Java in command line-mode i.e. in command prompt then
+  > "pcap_findalldevs_ex" hangs, never return whether it failed
+  > or passed. I suspected the "Remote Capture Service" is not
+  > getting started, so I tried enabling the service manually &
+  > tried but still the "pcap_findalldevs_ex" hangs. Any clues on
+  > what's going wrong here?
+  >
+  >                       
+  >
+  >                       Winpcap Version - 4.0.2
+  >
+  >                       
+  >
+  >                       Regards,
+  >
+  >                       Mani
+  >
+  >                       
+  >
+  >                      
+  > ________________________________
+  >
+  >
+  >                       _______________________________________________
+  >                       Winpcap-users mailing list
+  >                       Winpcap-users at winpcap.org
+  >                      
+  > https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >
+  >              
+  > ________________________________
+  >
+  >
+  >               _______________________________________________
+  >               Winpcap-users mailing list
+  >               Winpcap-users at winpcap.org
+  >               https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >
+  >      
+  > ________________________________
+  >
+  >
+  >       _______________________________________________
+  >       Winpcap-users mailing list
+  >       Winpcap-users at winpcap.org
+  >       https://www.winpcap.org/mailman/listinfo/winpcap-users
+  >
+  > 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090922/1ee50454/attachment-0001.htm 
+
+From manie at ti.com  Wed Sep 23 05:19:08 2009
+From: manie at ti.com (E, Manivannan)
+Date: Wed, 23 Sep 2009 17:49:08 +0530
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+In-Reply-To: <94DF08F21F2E4F10B56D7E15022554A0@NELSON3>
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com><979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9DAFB8B@dbde02.ent.ti.com>
+	<94DF08F21F2E4F10B56D7E15022554A0@NELSON3>
+Message-ID: <FCCFB4CDC6E5564B9182F639FC35608702F9DAFF20@dbde02.ent.ti.com>
+
+XPCOM doesn't use COM internally. Anyway creating a test application to reproduce the hang is getting complicated. So I plan to debug the issue myself; currently I am having some issues in building the Winpcap dlls in VC6 once that done you can expect some result.
+
+Regards,
+Mani
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Tuesday, September 22, 2009 9:00 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+I'm  not familiar with XPCOM. Does it use COM internally under Windows?
+
+Have a nice day
+GV
+
+----- Original Message -----
+From: E, Manivannan<mailto:manie at ti.com>
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Sent: Tuesday, September 22, 2009 7:16 AM
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+Guys,
+      I tried to create a test application to reproduce the issue. I used JNI and called my test bench which intern opened the dll & called pcap_findalldevs_ex. In the test application pcap_findalldevs_ex didn't hang and everything worked fine. Later I spoke to my colleagues and figured out that we use XPCOM to interface between Java API & C++ debugger. I haven't created a test application using XPCOM yet & would take some time for me.
+Meanwhile does anyone aware of pcap_findalldevs_ex hang issue while using XPCOM on command line?
+
+Regards,
+Mani
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Bednarczyk
+Sent: Monday, September 21, 2009 10:21 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+ Mani,
+  we use pcap_findalldevs_ex in our java project and we have no problem within java VM. There are thousands of users using our project and it has never come up as a problem. Our internal tests with findalldev_ex work as well. Its an open source project, so you are welcome to take a look at the source and how we use it.
+
+http://jnetpcap.com
+
+here is the link to the relavent C source file that implements the findalldevs_ex as a java wrapper<http://jnetpcap.svn.sourceforge.net/viewvc/jnetpcap/jnetpcap/trunk/src/c/winpcap_ext.cpp?view=markup>. The findalldevs_ex code starts around line 750.
+
+Cheers,
+mark...
+
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of E, Manivannan
+> Sent: Thursday, September 17, 2009 6:17 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+> I don't see the "pcap_findalldevs_ex" hang issue on Vista and
+> it work properly. We want this application to run on XP as
+> our machines are predominantly XP.
+>
+>
+>
+> Regards,
+>
+> Mani
+>
+>
+>
+> ________________________________
+>
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+> Sent: Wednesday, September 16, 2009 3:06 AM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+> java process
+>
+>
+>
+> Does the same issue happen on Vista?
+>
+>
+>
+> Have a nice day
+>
+> GV
+>
+>       ----- Original Message -----
+>
+>       From: E, Manivannan <mailto:manie at ti.com>
+>
+>       To: winpcap-users at winpcap.org
+>
+>       Sent: Friday, September 11, 2009 9:55 AM
+>
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>
+>
+>       I am using Window XP with SP2.
+>
+>
+>
+>       Regards,
+>
+>       Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>       From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>       Sent: Friday, September 11, 2009 10:19 PM
+>       To: winpcap-users at winpcap.org
+>       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+> inside java process
+>
+>
+>
+>       Which version of Windows are you using?
+>
+>
+>
+>       Have a nice day
+>
+>       GV
+>
+>               ----- Original Message -----
+>
+>               From: E, Manivannan <mailto:manie at ti.com>
+>
+>               To: winpcap-users at winpcap.org
+>
+>               Sent: Friday, September 11, 2009 9:28 AM
+>
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>               I am not using java wrapper. I am using the
+> winpcap lib inside C++ code which is built as a dll. Eclipse
+> env is used as IDE mainly for user interface. When used in
+> with eclipse GUI, the pcap_findalldevs_ex doesn't hang but
+> hangs when execute on command-line.
+>
+>
+>
+>               Regards,
+>
+>               Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>               From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+> Gianluca Varenni
+>               Sent: Friday, September 11, 2009 9:14 PM
+>               To: winpcap-users at winpcap.org
+>               Subject: Re: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>               Are you using any of the jave wrapper already
+> available for WinPcap?
+>
+>
+>
+>               Have a nice day
+>
+>               GV
+>
+>                       ----- Original Message -----
+>
+>                       From: E, Manivannan <mailto:manie at ti.com>
+>
+>                       To: winpcap-users at winpcap.org
+>
+>                       Sent: Friday, September 11, 2009 1:06 AM
+>
+>                       Subject: [Winpcap-users]
+> pcap_findalldevs_ex hangs inside java process
+>
+>
+>
+>                       Hi,
+>
+>                            I am using the Winpcap lib in
+> eclipse (Java) environment and "pcap_findalldevs_ex" work
+> fine return all the devices but when I use eclipse directly
+> Java in command line-mode i.e. in command prompt then
+> "pcap_findalldevs_ex" hangs, never return whether it failed
+> or passed. I suspected the "Remote Capture Service" is not
+> getting started, so I tried enabling the service manually &
+> tried but still the "pcap_findalldevs_ex" hangs. Any clues on
+> what's going wrong here?
+>
+>
+>
+>                       Winpcap Version - 4.0.2
+>
+>
+>
+>                       Regards,
+>
+>                       Mani
+>
+>
+>
+>
+> ________________________________
+>
+>
+>                       _______________________________________________
+>                       Winpcap-users mailing list
+>                       Winpcap-users at winpcap.org
+>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ________________________________
+>
+>
+>               _______________________________________________
+>               Winpcap-users mailing list
+>               Winpcap-users at winpcap.org
+>               https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ________________________________
+>
+>
+>       _______________________________________________
+>       Winpcap-users mailing list
+>       Winpcap-users at winpcap.org
+>       https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+________________________________
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090923/cb499155/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Wed Sep 23 09:37:02 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 23 Sep 2009 09:37:02 -0700
+Subject: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+References: <FCCFB4CDC6E5564B9182F639FC35608702F9D0D0E1@dbde02.ent.ti.com><979029.10885.qm@smtp107.prem.mail.ac4.yahoo.com><FCCFB4CDC6E5564B9182F639FC35608702F9DAFB8B@dbde02.ent.ti.com><94DF08F21F2E4F10B56D7E15022554A0@NELSON3>
+	<FCCFB4CDC6E5564B9182F639FC35608702F9DAFF20@dbde02.ent.ti.com>
+Message-ID: <BDE4A93B5793420A98F4625789C0ADCF@NELSON3>
+
+Before you start debugging, I already know quite precisely where it hangs. It hangs in packet.dll in some COM-related calls related to Wan Adapters. That's why I was asking if XPCOM uses COM on windows. There is not a fix to these issues (the problem is inside some microsoft component), but rather workarounds to the application using WinPcap...
+
+That's why I was asking for an application to reproduce the issue
+
+GV
+  ----- Original Message ----- 
+  From: E, Manivannan 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, September 23, 2009 5:19 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+
+  XPCOM doesn't use COM internally. Anyway creating a test application to reproduce the hang is getting complicated. So I plan to debug the issue myself; currently I am having some issues in building the Winpcap dlls in VC6 once that done you can expect some result. 
+
+   
+
+  Regards,
+
+  Mani
+
+   
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Tuesday, September 22, 2009 9:00 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+   
+
+  I'm  not familiar with XPCOM. Does it use COM internally under Windows?
+
+   
+
+  Have a nice day
+
+  GV
+
+   
+
+    ----- Original Message ----- 
+
+    From: E, Manivannan 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Tuesday, September 22, 2009 7:16 AM
+
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+    Guys,
+
+          I tried to create a test application to reproduce the issue. I used JNI and called my test bench which intern opened the dll & called pcap_findalldevs_ex. In the test application pcap_findalldevs_ex didn't hang and everything worked fine. Later I spoke to my colleagues and figured out that we use XPCOM to interface between Java API & C++ debugger. I haven't created a test application using XPCOM yet & would take some time for me. 
+
+    Meanwhile does anyone aware of pcap_findalldevs_ex hang issue while using XPCOM on command line?
+
+     
+
+    Regards,                                                                                                             
+
+    Mani
+
+     
+
+     
+
+
+----------------------------------------------------------------------------
+
+    From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Bednarczyk
+    Sent: Monday, September 21, 2009 10:21 PM
+    To: winpcap-users at winpcap.org
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside java process
+
+     
+
+     Mani,
+      we use pcap_findalldevs_ex in our java project and we have no problem within java VM. There are thousands of users using our project and it has never come up as a problem. Our internal tests with findalldev_ex work as well. Its an open source project, so you are welcome to take a look at the source and how we use it.
+
+    http://jnetpcap.com
+
+    here is the link to the relavent C source file that implements the findalldevs_ex as a java wrapper. The findalldevs_ex code starts around line 750.
+
+    Cheers,
+    mark...
+
+    > -----Original Message-----
+    > From: winpcap-users-bounces at winpcap.org
+    > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of E, Manivannan
+    > Sent: Thursday, September 17, 2009 6:17 AM
+    > To: winpcap-users at winpcap.org
+    > Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+    > java process
+    >
+    > I don't see the "pcap_findalldevs_ex" hang issue on Vista and
+    > it work properly. We want this application to run on XP as
+    > our machines are predominantly XP.
+    >
+    > 
+    >
+    > Regards,
+    >
+    > Mani
+    >
+    > 
+    >
+    > ________________________________
+    >
+    > From: winpcap-users-bounces at winpcap.org
+    > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+    > Gianluca Varenni
+    > Sent: Wednesday, September 16, 2009 3:06 AM
+    > To: winpcap-users at winpcap.org
+    > Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs inside
+    > java process
+    >
+    > 
+    >
+    > Does the same issue happen on Vista?
+    >
+    > 
+    >
+    > Have a nice day
+    >
+    > GV
+    >
+    >       ----- Original Message -----
+    >
+    >       From: E, Manivannan <mailto:manie at ti.com> 
+    >
+    >       To: winpcap-users at winpcap.org
+    >
+    >       Sent: Friday, September 11, 2009 9:55 AM
+    >
+    >       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+    > inside java process
+    >
+    >       
+    >
+    >       I am using Window XP with SP2.
+    >
+    >       
+    >
+    >       Regards,
+    >
+    >       Mani
+    >
+    >       
+    >
+    >      
+    > ________________________________
+    >
+    >
+    >       From: winpcap-users-bounces at winpcap.org
+    > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+    > Gianluca Varenni
+    >       Sent: Friday, September 11, 2009 10:19 PM
+    >       To: winpcap-users at winpcap.org
+    >       Subject: Re: [Winpcap-users] pcap_findalldevs_ex hangs
+    > inside java process
+    >
+    >       
+    >
+    >       Which version of Windows are you using?
+    >
+    >       
+    >
+    >       Have a nice day
+    >
+    >       GV
+    >
+    >               ----- Original Message -----
+    >
+    >               From: E, Manivannan <mailto:manie at ti.com> 
+    >
+    >               To: winpcap-users at winpcap.org
+    >
+    >               Sent: Friday, September 11, 2009 9:28 AM
+    >
+    >               Subject: Re: [Winpcap-users]
+    > pcap_findalldevs_ex hangs inside java process
+    >
+    >               
+    >
+    >               I am not using java wrapper. I am using the
+    > winpcap lib inside C++ code which is built as a dll. Eclipse
+    > env is used as IDE mainly for user interface. When used in
+    > with eclipse GUI, the pcap_findalldevs_ex doesn't hang but
+    > hangs when execute on command-line.
+    >
+    >               
+    >
+    >               Regards,
+    >
+    >               Mani
+    >
+    >               
+    >
+    >              
+    > ________________________________
+    >
+    >
+    >               From: winpcap-users-bounces at winpcap.org
+    > [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of
+    > Gianluca Varenni
+    >               Sent: Friday, September 11, 2009 9:14 PM
+    >               To: winpcap-users at winpcap.org
+    >               Subject: Re: [Winpcap-users]
+    > pcap_findalldevs_ex hangs inside java process
+    >
+    >               
+    >
+    >               Are you using any of the jave wrapper already
+    > available for WinPcap?
+    >
+    >               
+    >
+    >               Have a nice day
+    >
+    >               GV
+    >
+    >                       ----- Original Message -----
+    >
+    >                       From: E, Manivannan <mailto:manie at ti.com> 
+    >
+    >                       To: winpcap-users at winpcap.org
+    >
+    >                       Sent: Friday, September 11, 2009 1:06 AM
+    >
+    >                       Subject: [Winpcap-users]
+    > pcap_findalldevs_ex hangs inside java process
+    >
+    >                       
+    >
+    >                       Hi,
+    >
+    >                            I am using the Winpcap lib in
+    > eclipse (Java) environment and "pcap_findalldevs_ex" work
+    > fine return all the devices but when I use eclipse directly
+    > Java in command line-mode i.e. in command prompt then
+    > "pcap_findalldevs_ex" hangs, never return whether it failed
+    > or passed. I suspected the "Remote Capture Service" is not
+    > getting started, so I tried enabling the service manually &
+    > tried but still the "pcap_findalldevs_ex" hangs. Any clues on
+    > what's going wrong here?
+    >
+    >                       
+    >
+    >                       Winpcap Version - 4.0.2
+    >
+    >                       
+    >
+    >                       Regards,
+    >
+    >                       Mani
+    >
+    >                       
+    >
+    >                      
+    > ________________________________
+    >
+    >
+    >                       _______________________________________________
+    >                       Winpcap-users mailing list
+    >                       Winpcap-users at winpcap.org
+    >                      
+    > https://www.winpcap.org/mailman/listinfo/winpcap-users
+    >
+    >              
+    > ________________________________
+    >
+    >
+    >               _______________________________________________
+    >               Winpcap-users mailing list
+    >               Winpcap-users at winpcap.org
+    >               https://www.winpcap.org/mailman/listinfo/winpcap-users
+    >
+    >      
+    > ________________________________
+    >
+    >
+    >       _______________________________________________
+    >       Winpcap-users mailing list
+    >       Winpcap-users at winpcap.org
+    >       https://www.winpcap.org/mailman/listinfo/winpcap-users
+    >
+    > 
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090923/76c62a85/attachment-0001.htm 
+
+From bharath at lucidindia.com  Thu Sep 24 05:32:12 2009
+From: bharath at lucidindia.com (Bharath kumar)
+Date: Thu, 24 Sep 2009 18:02:12 +0530
+Subject: [Winpcap-users] TCP_IP Communication using WinPCap
+Message-ID: <59595C1850AE4FDB8C9656895DB668F2@LAP06>
+
+
+Hello Everyone,
+
+        Recently i switched from using UDPClient of .net to SharpPcap to capture udp packets. After this i was not loosing packets anymore. Now i am planning to shift TCP_IP communication also using SharpPcap. When i searched the SharpPcap code, i didnt find any method to establish TCP connection. First of all, i have a doubt, whether its possible with SharpPCap to establish TCP connection? If its possible either with SharpPcap or with any other library, please suggest me .
+
+Thanks and Regards,
+Bharath kumar.K
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090924/5146b298/attachment.htm 
+
+From nyashamadavo at yahoo.co.uk  Mon Sep 28 18:47:47 2009
+From: nyashamadavo at yahoo.co.uk (Nyasha Madavo)
+Date: Tue, 29 Sep 2009 01:47:47 +0000 (GMT)
+Subject: [Winpcap-users] Coder required
+Message-ID: <501520.15918.qm@web27701.mail.ukl.yahoo.com>
+
+We're looking for a proficient, experienced coder who can develop a custom desktop app on our behalf. If anyone has experience of building application and traffic monitoring apps and is available then do send us your resume and rates.
+
+Thanks, 
+Nash
+
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090929/69e79acd/attachment.htm 
+
+From marina.peixe at terra.com.br  Wed Sep 30 11:56:12 2009
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Wed, 30 Sep 2009 15:56:12 -0300
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home><6219A399A9E4499DAE256D20459312EF@home>
+	<6DFC7111E38047498E7CB7772A4340AE@NELSON3>
+Message-ID: <5AAEFE804A674678A0477034E48D583B@home>
+
+I will try to borrow a itanium machine to see if the application will work properly. So can I just try to recompile winpcap from it's source using a cross-compiler or native one? Will it require a large number of source changes to get the basic packet capture operations working? Isn't WOW64 an option?
+
+Thanks,
+
+Renato A. Ferreira
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, September 15, 2009 6:32 PM
+  Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+  It's not that people hate itanium, there is just too little request for an Itanium version of WinPcap that we never invested any resource in that (also considering the fact that we do not have any Itanium machine).
+
+  So the answer to your question is No, WinPcap does not work on Itanium, and we have no plans to invest in Itanium support.
+
+  Have a nice day
+  GV
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users at winpcap.org 
+    Sent: Tuesday, September 15, 2009 1:46 PM
+    Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+    People hate itanium?
+      ----- Original Message ----- 
+      From: Renato Ara?jo Ferreira 
+      To: winpcap-users at winpcap.org 
+      Sent: Sunday, September 13, 2009 9:33 PM
+      Subject: [Winpcap-users] Winpcap in Intanium machine
+
+
+      Hello all!!
+
+      Someone sucessfully used before an winpcap based application in an itanium machine?
+
+      Thanks,
+
+      Renato A. Ferreira
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090930/6979a807/attachment.htm 
+
+From guy at alum.mit.edu  Wed Sep 30 12:03:28 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 30 Sep 2009 12:03:28 -0700
+Subject: [Winpcap-users] Winpcap in Intanium machine
+In-Reply-To: <5AAEFE804A674678A0477034E48D583B@home>
+References: <6B84A9129D034074B8707CC36C084CA2@home>
+	<6219A399A9E4499DAE256D20459312EF@home>
+	<6DFC7111E38047498E7CB7772A4340AE@NELSON3>
+	<5AAEFE804A674678A0477034E48D583B@home>
+Message-ID: <174F2C2E-26CA-40D3-A119-57134BA1D351@alum.mit.edu>
+
+
+On Sep 30, 2009, at 11:56 AM, Renato Ara?jo Ferreira wrote:
+
+> I will try to borrow a itanium machine to see if the application  
+> will work properly. So can I just try to recompile winpcap from it's  
+> source using a cross-compiler or native one? Will it require a large  
+> number of source changes to get the basic packet capture operations  
+> working?
+
+My *guess* would be that it doesn't, as I think current versions of  
+WinPcap support x86-64, so the code is at least 64-bit clean.  I think  
+it has a compiler that translates the BPF filter program to machine  
+code; that compiler supports 32-bit x86 (and there's an x86-64 version  
+originally done for FreeBSD, which WinPcap might have picked up), but  
+there isn't one for Itanium, so, if there's no #ifdef, you might have  
+to disable that.  (BPF still works, it just runs interpretively.)
+
+> Isn't WOW64 an option?
+
+No, because WinPcap includes kernel-mode code (because it requires it,  
+in order to tap into the networking stack).
+
+From gianluca.varenni at cacetech.com  Wed Sep 30 13:22:06 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 30 Sep 2009 13:22:06 -0700
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home><6219A399A9E4499DAE256D20459312EF@home><6DFC7111E38047498E7CB7772A4340AE@NELSON3>
+	<5AAEFE804A674678A0477034E48D583B@home>
+Message-ID: <948FA7A357BC40458A67313F6E694C4F@NELSON3>
+
+You will need to modify the build scripts and probably some #ifdef, we assume that the platform is either x86 or x86_64. To compile everything you will need to WDK, which is basically cross-compilation.
+
+WOW64 is not an option as it's a user mode concept, only.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, September 30, 2009 11:56 AM
+  Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+  I will try to borrow a itanium machine to see if the application will work properly. So can I just try to recompile winpcap from it's source using a cross-compiler or native one? Will it require a large number of source changes to get the basic packet capture operations working? Isn't WOW64 an option?
+
+  Thanks,
+
+  Renato A. Ferreira
+
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users at winpcap.org 
+    Sent: Tuesday, September 15, 2009 6:32 PM
+    Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+    It's not that people hate itanium, there is just too little request for an Itanium version of WinPcap that we never invested any resource in that (also considering the fact that we do not have any Itanium machine).
+
+    So the answer to your question is No, WinPcap does not work on Itanium, and we have no plans to invest in Itanium support.
+
+    Have a nice day
+    GV
+      ----- Original Message ----- 
+      From: Renato Ara?jo Ferreira 
+      To: winpcap-users at winpcap.org 
+      Sent: Tuesday, September 15, 2009 1:46 PM
+      Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+      People hate itanium?
+        ----- Original Message ----- 
+        From: Renato Ara?jo Ferreira 
+        To: winpcap-users at winpcap.org 
+        Sent: Sunday, September 13, 2009 9:33 PM
+        Subject: [Winpcap-users] Winpcap in Intanium machine
+
+
+        Hello all!!
+
+        Someone sucessfully used before an winpcap based application in an itanium machine?
+
+        Thanks,
+
+        Renato A. Ferreira
+
+
+------------------------------------------------------------------------
+
+
+        _______________________________________________
+        Winpcap-users mailing list
+        Winpcap-users at winpcap.org
+        https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090930/0d927090/attachment.htm 
+
+From marina.peixe at terra.com.br  Wed Sep 30 13:23:03 2009
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Wed, 30 Sep 2009 17:23:03 -0300
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home><6219A399A9E4499DAE256D20459312EF@home><6DFC7111E38047498E7CB7772A4340AE@NELSON3><5AAEFE804A674678A0477034E48D583B@home>
+	<174F2C2E-26CA-40D3-A119-57134BA1D351@alum.mit.edu>
+Message-ID: <7EF64CA93B854C2B9BA4E8530DBFA106@home>
+
+But if I'm not getting success on compiling of winpcap in my machine, will 
+be futile to search a itanium one. I tried to use the PRJ dir with visual 
+studio, but didn't work. I saw the makefile that appears to use gcc, but i 
+don't know where to start. There's a lots of .bat files.
+
+The only option that I found that appears to be ready to capture under 
+itanium is the Network Monitor 3.3 from Microsoft with their API. But I'm 
+not sure to consider this option.
+
+----- Original Message ----- 
+From: "Guy Harris" <guy at alum.mit.edu>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, September 30, 2009 4:03 PM
+Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+
+On Sep 30, 2009, at 11:56 AM, Renato Ara?jo Ferreira wrote:
+
+> I will try to borrow a itanium machine to see if the application
+> will work properly. So can I just try to recompile winpcap from it's
+> source using a cross-compiler or native one? Will it require a large
+> number of source changes to get the basic packet capture operations
+> working?
+
+My *guess* would be that it doesn't, as I think current versions of
+WinPcap support x86-64, so the code is at least 64-bit clean.  I think
+it has a compiler that translates the BPF filter program to machine
+code; that compiler supports 32-bit x86 (and there's an x86-64 version
+originally done for FreeBSD, which WinPcap might have picked up), but
+there isn't one for Itanium, so, if there's no #ifdef, you might have
+to disable that.  (BPF still works, it just runs interpretively.)
+
+> Isn't WOW64 an option?
+
+No, because WinPcap includes kernel-mode code (because it requires it,
+in order to tap into the networking stack).
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From gianluca.varenni at cacetech.com  Wed Sep 30 14:03:43 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 30 Sep 2009 14:03:43 -0700
+Subject: [Winpcap-users] Winpcap in Intanium machine
+References: <6B84A9129D034074B8707CC36C084CA2@home><6219A399A9E4499DAE256D20459312EF@home><6DFC7111E38047498E7CB7772A4340AE@NELSON3><5AAEFE804A674678A0477034E48D583B@home><174F2C2E-26CA-40D3-A119-57134BA1D351@alum.mit.edu>
+	<7EF64CA93B854C2B9BA4E8530DBFA106@home>
+Message-ID: <CA43E70ED209448F9EC5312607B65F54@NELSON3>
+
+Porting to itanium is not exactly trivial.
+
+Driver: you must use the WDK to compile the driver, and you will need to 
+follow the directions at
+
+http://www.winpcap.org/docs/docs_41b5/html/group__compilation.html
+
+*and* modify the "CompileDriver.bat" script. You might need to make some 
+mods here and there. There are a number of #ifdef's for x64 (_AMD64_) that 
+should be modified for IA64 too. Finally, if you run on 
+Vista/2008/Win7/2008R2 IA64, I'm pretty sure the driver should be signed in 
+order to even load.
+
+User level components: in this case you should be able to use WOW64 and use 
+the standard 32bit DLLs that are already shipped.
+
+GV
+
+
+----- Original Message ----- 
+From: "Renato Ara?jo Ferreira" <marina.peixe at terra.com.br>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, September 30, 2009 1:23 PM
+Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+But if I'm not getting success on compiling of winpcap in my machine, will
+be futile to search a itanium one. I tried to use the PRJ dir with visual
+studio, but didn't work. I saw the makefile that appears to use gcc, but i
+don't know where to start. There's a lots of .bat files.
+
+The only option that I found that appears to be ready to capture under
+itanium is the Network Monitor 3.3 from Microsoft with their API. But I'm
+not sure to consider this option.
+
+----- Original Message ----- 
+From: "Guy Harris" <guy at alum.mit.edu>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, September 30, 2009 4:03 PM
+Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+
+On Sep 30, 2009, at 11:56 AM, Renato Ara?jo Ferreira wrote:
+
+> I will try to borrow a itanium machine to see if the application
+> will work properly. So can I just try to recompile winpcap from it's
+> source using a cross-compiler or native one? Will it require a large
+> number of source changes to get the basic packet capture operations
+> working?
+
+My *guess* would be that it doesn't, as I think current versions of
+WinPcap support x86-64, so the code is at least 64-bit clean.  I think
+it has a compiler that translates the BPF filter program to machine
+code; that compiler supports 32-bit x86 (and there's an x86-64 version
+originally done for FreeBSD, which WinPcap might have picked up), but
+there isn't one for Itanium, so, if there's no #ifdef, you might have
+to disable that.  (BPF still works, it just runs interpretively.)
+
+> Isn't WOW64 an option?
+
+No, because WinPcap includes kernel-mode code (because it requires it,
+in order to tap into the networking stack).
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+

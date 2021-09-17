@@ -1,0 +1,122 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: generating a tcp packet
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20generating%20a%20tcp%20packet&In-Reply-To=20060525155001.83206.qmail%40web35311.mail.mud.yahoo.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001065.html">
+   <LINK REL="Next"  HREF="001076.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: generating a tcp packet</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20generating%20a%20tcp%20packet&In-Reply-To=20060525155001.83206.qmail%40web35311.mail.mud.yahoo.com"
+       TITLE="[Winpcap-users] Re: generating a tcp packet">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu May 25 20:51:24 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001065.html">[Winpcap-users] Re: generating a tcp packet
+</A></li>
+        <LI>Next message: <A HREF="001076.html">[Winpcap-users] problem compiling winpcap example
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1067">[ date ]</a>
+              <a href="thread.html#1067">[ thread ]</a>
+              <a href="subject.html#1067">[ subject ]</a>
+              <a href="author.html#1067">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On May 25, 2006, at 8:50 AM, joe kibz wrote:
+
+&gt;<i> i have [ethernet , ip , tcp packet header structures and data]  
+</I>&gt;<i> filled .
+</I>&gt;<i> i want to send a tcp packet using pcap_sendpacket .
+</I>&gt;<i> how do i put [ all the above ] packet info in a u_char* ,
+</I>
+You don't.  You put it into a buffer to which the u_char * points.   
+You must make sure the buffer is big enough for your packet.
+
+&gt;<i> especially things like source and destination ip addresses ?
+</I>
+If &quot;[you] have [ethernet , ip , tcp packet header structures and  
+data] filled&quot;, then you've already filled the source and destination  
+IP addresses in somewhere.
+
+I would suggest that, when you fill that stuff up, you:
+
+	arrange to have a buffer big enough for all of them put together  
+(for example, by allocating it);
+
+	fill in the Ethernet header at the beginning of the buffer, i.e. the  
+first 14 bytes of the buffer;
+
+	fill in the IP header right after the Ethernet header;
+
+	fill in the TCP header right after the IP header;
+
+	fill in the data right after the TCP header.
+
+I.e., don't fill them in as separate structures, fill them in as data  
+in the buffer.
+
+NOTE: the headers in the buffer might not be aligned on the right  
+boundaries in memory, so you should either fill them in by copying  
+the data as bytes, or by, for example, making the buffer two bytes  
+bigger than is necessary, and filling in the Ethernet header starting  
+at the *third* byte of the buffer (in C, that'd be starting at &amp;buffer 
+[2]) - the Ethernet header is 14 bytes, so that'll put the IP header  
+on a 4-byte boundary, and, as the IP header length is a multiple of 4  
+bytes, the TCP header will also be on a 4-byte boundary, and, as the  
+TCP header length is also a multiple of 4 bytes, the data will also  
+be on a 4-byte boundary.
+
+Once you've done that, you just construct a pointer to the first byte  
+of the Ethernet header (that'd be &amp;buffer[0] if you put it at the  
+beginning of the buffer, or &amp;buffer[2] if you put it after two  
+padding bytes), and pass that pointer to pcap_sendpacket().
+
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001065.html">[Winpcap-users] Re: generating a tcp packet
+</A></li>
+	<LI>Next message: <A HREF="001076.html">[Winpcap-users] problem compiling winpcap example
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1067">[ date ]</a>
+              <a href="thread.html#1067">[ thread ]</a>
+              <a href="subject.html#1067">[ subject ]</a>
+              <a href="author.html#1067">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,180 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PacketBlock%2C%20PacketsBlock%2C%20GoPBlock&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000059.html">
+   <LINK REL="Next"  HREF="000065.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] PacketBlock, PacketsBlock, GoPBlock</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PacketBlock%2C%20PacketsBlock%2C%20GoPBlock&In-Reply-To="
+       TITLE="[ntar-workers] PacketBlock, PacketsBlock, GoPBlock">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Tue Jul  5 01:54:59 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000059.html">[ntar-workers] Anonymization Support
+</A></li>
+        <LI>Next message: <A HREF="000065.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#63">[ date ]</a>
+              <a href="thread.html#63">[ thread ]</a>
+              <a href="subject.html#63">[ subject ]</a>
+              <a href="author.html#63">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>----- Original Message ----- 
+From: &quot;Jose M. Gonzalez&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">chema at cs.berkeley.edu</A>&gt;
+To: &quot;NTAR workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Thursday, June 30, 2005 12:50 AM
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+
+
+&gt;<i> Hi,
+</I>&gt;<i>
+</I>&gt;<i> Here's my input on the PacketBlock and PacketsBlock issue:
+</I>&gt;<i>
+</I>&gt;<i> - I think the having each packet encapsulated in a block is a good idea,
+</I>&gt;<i> as it permits mixing up packets and information on the capture
+</I>&gt;<i> process. For example, the dumper may realize that it has dropped
+</I>&gt;<i> some packets, or that some network event has happened that changes
+</I>&gt;<i> the meaning of the capture process. We want that information in
+</I>&gt;<i> sequential order with the packet capture process. I'd nevertheless
+</I>&gt;<i> change the name from PacketBlock to something like ExtendedPacketBlock,
+</I>&gt;<i> or FullPacketBlock.
+</I>&gt;<i>
+</I>&gt;<i> - Once this has been said, I understand the 12 byte overhead may be too
+</I>&gt;<i> much in some scenarios. I don't think that's the case when dumping
+</I>&gt;<i> non-compressed packets, though. You must anyway add 5 words (see
+</I>&gt;<i> Figure 5), the packet header, and the packet data. 3 extra bytes
+</I>&gt;<i> shouldn't kill you.
+</I>&gt;<i>
+</I>&gt;<i> IMO, the overhead is important when using compression. To take into
+</I>&gt;<i> consideration this case, I'd use Ronnie's idea of a block of packets.
+</I>&gt;<i> I'd suggest the (MPEG-inspired) terminology GoPBlock, for &quot;Group of
+</I>&gt;<i> Packets,&quot; which somebody could find less confusing than PacketsBlock
+</I>&gt;<i> (I'd avoid using the word &quot;compressed,&quot; as some uses of GoPs w/o
+</I>&gt;<i> compression may also make sense).
+</I>&gt;<i>
+</I>&gt;<i> A GoPBlock body will follow the following structure:
+</I>&gt;<i>
+</I>&gt;<i>       0                   1                   2                   3
+</I>&gt;<i>       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>      |                       GoPBlock type                           /
+</I>&gt;<i>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>      / packet header/packet data/packet header/packet data...        /
+</I>&gt;<i>      /                                                               /
+</I>&gt;<i>      /          /* variable length, aligned to 32 bits */            /
+</I>&gt;<i>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>
+</I>&gt;<i> - The GoPBlock type will determine the packet header/packet data 
+</I>&gt;<i> structure.
+</I>&gt;<i>
+</I>&gt;<i> - I'd make mandatory at least one GoPBlock type, &quot;old-pcap&quot;, that would
+</I>&gt;<i> correspond to the old 4-word pcap header format (ts_sec, ts_usec, len,
+</I>&gt;<i> caplen), followed by the captured data. This will allow fast conversion
+</I>&gt;<i> of old pcap traces to the new format.
+</I>
+Uhm, why adding such backwards compatibility? I don't see a big issue in 
+converting the old pcap format in the new one, converting every single 
+old-pcap header in the pcap-ng blocks (it can be done offline). Instead, 
+having another type of packet block adds unneeded complexity to either to 
+ntar, or to the app sitting on top of it.
+
+In general, as Loris pointed out, the idea of pcap-ng is to not 
+hierarchical, in general (and at the moment I've not seen a clear advantage 
+in these proposal of &quot;groups of packets blocks&quot;). As I already said, I'm ok 
+for the markers and/or indexing blocks, but I think that the sections are 
+maybe enough to group the packets.
+
+
+&gt;<i>
+</I>&gt;<i> - Vern and I added packet compression to pktd, a packet capture and 
+</I>&gt;<i> injection
+</I>&gt;<i> daemon (there's a paper in PAM 2003). The compression was based on
+</I>&gt;<i> Van Jacobson's CSLIP, and it managed to squeeze traces up to less than
+</I>&gt;<i> 10 bytes per packet. I'll try to provide the details tomorrow (I have
+</I>&gt;<i> to take the dust off my notes).
+</I>&gt;<i>
+</I>&gt;<i> - Some notes on this GopBlock idea:
+</I>&gt;<i> - If the trace reader knows about the GoPBlock type, it can easily
+</I>&gt;<i> get the TSofFirstPacket and TSofLastPacket that Ronnie wanted. For
+</I>&gt;<i> the TSofFirstPacket, read the first packet. For the TSofLastPacket,
+</I>&gt;<i> get the next GoPBlock, ExtendedPacketBlock, or SimplePacketBlock,
+</I>&gt;<i> and the (first) packet timestamp shouldn't be that far from
+</I>&gt;<i> TSofLastPacket.
+</I>&gt;<i> - If an ntar trace reader doesn't know about the GoPBlock type, it can
+</I>&gt;<i> only infer that it skipped some packets, not how many, or anything
+</I>&gt;<i> about the packets themselves.
+</I>
+Well, I don't thiink this is a great idea, independently of the fact that I 
+like (or not) the groups of packets concept. The objective of ntar (or 
+better, of the pcap-ng format) is to store packets. If a trace reader is not 
+able to deal with all the possible representation of packets (excluding 
+custom packet blocks created by a third party), it's not a real trace 
+reader....
+
+Have a nice day
+GV
+
+
+&gt;<i> - Packets in a GoPBlock would be browsable only in a sequential
+</I>&gt;<i> fashion (excepting tcpslice-like hacks when possible) . That's a fair
+</I>&gt;<i> cost for the space savings.
+</I>&gt;<i>
+</I>&gt;<i> Regards.
+</I>&gt;<i> -Chema
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000059.html">[ntar-workers] Anonymization Support
+</A></li>
+	<LI>Next message: <A HREF="000065.html">[ntar-workers] Seekable file layouts etc
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#63">[ date ]</a>
+              <a href="thread.html#63">[ thread ]</a>
+              <a href="subject.html#63">[ subject ]</a>
+              <a href="author.html#63">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

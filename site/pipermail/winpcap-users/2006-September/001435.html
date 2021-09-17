@@ -1,0 +1,123 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Capture mode limitations
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Capture%20mode%20limitations&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001434.html">
+   <LINK REL="Next"  HREF="001436.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Capture mode limitations</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Capture%20mode%20limitations&In-Reply-To="
+       TITLE="[Winpcap-users] Capture mode limitations">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Sep 14 06:53:47 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001434.html">[Winpcap-users] Capture mode limitations
+</A></li>
+        <LI>Next message: <A HREF="001436.html">[Winpcap-users] sniff wifi packets, impossible?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1435">[ date ]</a>
+              <a href="thread.html#1435">[ thread ]</a>
+              <a href="subject.html#1435">[ subject ]</a>
+              <a href="author.html#1435">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Ioan Popescu&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ipopescu at dataq.com</A>&gt;
+To: &quot;WinPCap-Users&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, September 13, 2006 12:46 PM
+Subject: [Winpcap-users] Capture mode limitations
+
+
+&gt;<i> -----BEGIN PGP SIGNED MESSAGE-----
+</I>&gt;<i> Hash: SHA512
+</I>&gt;<i>
+</I>&gt;<i> Is it documented anywhere what is/isn't possible during packet
+</I>&gt;<i> capture/statistics? For example, is it possible to set a new filter (from 
+</I>&gt;<i> a
+</I>&gt;<i> different thread) after the pcap_loop() is entered? Or should everything
+</I>&gt;<i> occur between when the adapter is opened and the pcap_loop is entered?
+</I>
+The problem is not chaning a setting while pcap_loop is running. The problem 
+is doing that from a thread which is not the one running pcap_loop. Like 
+many other libraries, libpcap/WinPcap is not thread safe from this point of 
+view, i.e. you cannot call two pcap functions **on the same pcap_t handle** 
+from two different threads. Instead, you can use two different pcap_t 
+handles from different threads without problems.
+
+Regarding your issue, I suggest you to use pcap_next_ex to receive packets, 
+and then set a new filter (or similar operations) between two calls of 
+pcap_next_ex, in the same thread. If you want to set a new filter from a 
+different thread, you need to put some sort of synchronization so that only 
+one thread at a time accesses the pcap_t structure (by passing it to a pcap 
+function).
+
+I hope I was clear enough...
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----BEGIN PGP SIGNATURE-----
+</I>&gt;<i> Version: GnuPG v1.4.2.2 (MingW32)
+</I>&gt;<i>
+</I>&gt;<i> iQIVAwUBRQhgJ3GK1KGABytRAQpjXA//TFbKzXsjrOsOxeVPAibgrk2YfhXVzvPS
+</I>&gt;<i> DiOLxCdhL0Gfygy0PSHEx+H5Gx3tnXDMu5ql4Wg8SnknDHcR81aw6uSN3vXSVfO3
+</I>&gt;<i> e6J7SAfr0W2IUgO3YI0iyvQ/p11wfTtsUqKcO9M2yKItbFVukxf56QxtTqByQbWG
+</I>&gt;<i> 5FOXvEVnlOuZI6LZTPId5WrAt8UOVVchFHnkIhKt7JyeDxnZTzbQb82rigztsSmD
+</I>&gt;<i> 8/iy4AJJgiOLqYYC6O3FA+qj39Uf/b60OgL03QfZ3erW2y0Ft+eKdzjhBy9Sb3kw
+</I>&gt;<i> LEt8b3GtRVtjcDEs6uKQNvCBOtPHDu4WxUpln8wFglplkNsBwsHf3MK5f3DQSHRm
+</I>&gt;<i> ZFH9Msw4MpCLEa4mEihpiJt7s/hUQeYWrP/tgHqJRK41UcTYlffd/yMS4svqCo/5
+</I>&gt;<i> QIs8FVq9FCsJ/4z3rTzHYDCYSLcydiPqZ7kxmjjSQSAwt5aRAeuhCyP/aJAAMO2x
+</I>&gt;<i> TV6rc9T8xrzRdRI+cLifbz9BPxH9tbVaxdIBNz62t/3WGFEDspBxFVxvwpqB3/Zk
+</I>&gt;<i> sbrxEYClCCW3x4l04PFLSKYQprbvXvv/Aol7stk2i9urTeOkaLQKUt4b+X+tgs93
+</I>&gt;<i> M68bNkYoWzgakMQgYFZtmPFSIHcADES0xu4Ooj/AgQf797DuYgWDHTqrWgxD8C25
+</I>&gt;<i> 0mH0RdYNrNo=
+</I>&gt;<i> =v5Em
+</I>&gt;<i> -----END PGP SIGNATURE-----
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001434.html">[Winpcap-users] Capture mode limitations
+</A></li>
+	<LI>Next message: <A HREF="001436.html">[Winpcap-users] sniff wifi packets, impossible?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1435">[ date ]</a>
+              <a href="thread.html#1435">[ thread ]</a>
+              <a href="subject.html#1435">[ subject ]</a>
+              <a href="author.html#1435">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

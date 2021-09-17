@@ -1,0 +1,264 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Entry Point in a DLL
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Entry%20Point%20in%20a%20DLL&In-Reply-To=44D6AEE4.3010603%40RedTile.Com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001302.html">
+   <LINK REL="Next"  HREF="001317.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Entry Point in a DLL</H1>
+    <B>George S. Lockwood</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Entry%20Point%20in%20a%20DLL&In-Reply-To=44D6AEE4.3010603%40RedTile.Com"
+       TITLE="[Winpcap-users] Entry Point in a DLL">gslockwood at gmail.com
+       </A><BR>
+    <I>Mon Aug  7 04:02:31 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001302.html">[Winpcap-users] Entry Point in a DLL
+</A></li>
+        <LI>Next message: <A HREF="001317.html">[Winpcap-users] TCP/IP stack reassembly
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1303">[ date ]</a>
+              <a href="thread.html#1303">[ thread ]</a>
+              <a href="subject.html#1303">[ subject ]</a>
+              <a href="author.html#1303">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello Tom,
+
+So far I have simply put the class definition within a cpp file I created by
+first copying wpa_cli.c to cwpa.cpp, then putting the following code in near
+the top.  The action_file = NULL; line below is the last line of the
+original wpa_cli code.  This does the same thing as putting the prototypes
+in the .h file I created to declare the cwpa class (yes I could and will
+when this issue is resolved, put them in the .h file).
+
+You can see that I have prototyped the functions I call in the destructor
+(that's as far as I went before doing an initial build attempt!!).  The
+wpa_cli_cleanup function is defined in this cpp file, but the other 2 are in
+os_win32.c which is included in the project.
+
+The errors:
+CWPA.obj : error LNK2001: unresolved external symbol &quot;void __cdecl
+os_program_deinit(void)&quot; (?os_program_deinit@@YAXXZ)
+CWPA.obj : error LNK2001: unresolved external symbol &quot;void __cdecl
+os_daemonize_terminate(char const *)&quot; (?os_daemonize_terminate@@<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">YAXPBD at Z</A>)
+
+I believe the problem that the VS compiler compiles functions in .c files
+differenctly than .cpp files (is this mangling?), so I believe there is a
+function declaration keyword I need to use in conjunction with &quot;extern&quot; in
+order to tell the C++ compiler that these are c-style functions.
+
+If this is true, Yes you might be right about VS having too many ways of
+doing things...I've forgotten more than I remember!! Throw C# in the mix and
+things really get foggy.
+
+Here's the code:
+
+static const char *action_file = NULL;
+
+// gsl added
+void wpa_cli_cleanup(void);
+
+extern void os_program_deinit(void);
+extern void os_daemonize_terminate(const char *pid_file);
+
+CWPA::CWPA()
+{
+    wpa_cli_quit = 0;
+    wpa_cli_attached = 0;
+
+    //gsl implement this later
+    wpa_cli_monitor_attached = 0;
+
+    wpa_cli_connected = 0;
+    wpa_cli_last_id = 0;
+    //strcpy_s( ctrl_iface_dir, _countof( ctrl_iface_dir ),
+&quot;/var/run/wpa_supplicant&quot; );    // does this change in windows run
+    ctrl_ifname = NULL;
+    pid_file = NULL;
+    action_file = NULL;
+}
+CWPA::~CWPA()
+{
+    free(ctrl_ifname);
+    wpa_cli_cleanup();
+}
+
+.
+.
+.
+
+
+On 8/6/06, Thomas O'Hare &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at redtile.com</A>&gt; wrote:
+&gt;<i>
+</I>&gt;<i> FWIW, put it in your own &quot;h&quot; file for that part of your project.  That
+</I>&gt;<i> should declare it or prototype it for use.
+</I>&gt;<i>
+</I>&gt;<i> Thanks,
+</I>&gt;<i> ~ Thomas O'Hare ~
+</I>&gt;<i> President, RedTile, Inc. - DBA: RedTile Software
+</I>&gt;<i> Web, Wireless, Network, Database &amp; Systems Software
+</I>&gt;<i> +1.407.295.9148 ; +49.8651.717950 ; <A HREF="http://www.RedTile.Com/">http://www.RedTile.Com/</A>
+</I>&gt;<i> Operations Manager; Virtual FoxPro User Group
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at VFUG.Org</A> ; <A HREF="http://www.VFUG.Org/">http://www.VFUG.Org/</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> George S. Lockwood wrote:
+</I>&gt;<i> &gt; Here's an example:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; CWPA.obj : error LNK2001: unresolved external symbol &quot;void __cdecl
+</I>&gt;<i> &gt; wpa_cli_cleanup(void)&quot; (?wpa_cli_cleanup@@YAXXZ).
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; this comes from putting a call to wpa_cli_cleanup() in the destructor of
+</I>&gt;<i> &gt; the
+</I>&gt;<i> &gt; class I'm trying to make.  It is not a call to winpcap's dlls but to
+</I>&gt;<i> &gt; wpa_cli
+</I>&gt;<i> &gt; code C code (actually to its .objs).
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; george
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; On 8/6/06, Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;  WinPcap can be used within a C++ application without any problem, you
+</I>&gt;<i> &gt;&gt; don't need extern &quot;C&quot; or similar stuff.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; What is the exact linking error you are encountering?
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; Have a nice day
+</I>&gt;<i> &gt;&gt; GV
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; ----- Original Message -----
+</I>&gt;<i> &gt;&gt; *From:* George S. Lockwood &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gslockwood at gmail.com</A>&gt;
+</I>&gt;<i> &gt;&gt; *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at redtile.com</A> ; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt; *Sent:* Saturday, August 05, 2006 11:28 AM
+</I>&gt;<i> &gt;&gt; *Subject:* Re: [Winpcap-users] Entry Point in a DLL
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; Hello Thomas,
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; I think I'm trying to do something similar but with a standard library
+</I>&gt;<i> I
+</I>&gt;<i> &gt;&gt; (think) am statically linking.  I'm getting link errors about
+</I>&gt;<i> unresolved
+</I>&gt;<i> &gt;&gt; externals.  I am try to build the wpa_cli into a class.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; I think my problem is about a class (cpp) file not understanding a lib
+</I>&gt;<i> &gt;&gt; build from straight &quot;C&quot; and thereby not finding a c style functions.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; Either I'm getting forgetful (very possible), or involved with .net too
+</I>&gt;<i> &gt;&gt; much too recently to remember (also possible) that I'm forgeting the
+</I>&gt;<i> &gt;&gt; way to
+</I>&gt;<i> &gt;&gt; link C-style functions into a cpp module and call those external
+</I>&gt;<i> &gt;&gt; functions.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; What am I forgetting?? Or am I forgetting that it is impossible.  I
+</I>&gt;<i> &gt;&gt; thought I needed to declare the externals with something like __decl
+</I>&gt;<i> &gt;&gt; or with
+</I>&gt;<i> &gt;&gt; &quot;C&quot;    inside the cpp file???????
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; thanks for any of your ideas,
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; george
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; On 8/3/06, Thomas O'Hare &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at redtile.com</A>&gt; wrote:
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; Hello All!
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; I am using Dev-C++ in C++ mode to try and create an entry point into
+</I>&gt;<i> my
+</I>&gt;<i> &gt;&gt; &gt; own DLL's based on the WinPCap Libraries.  I need to export several
+</I>&gt;<i> of
+</I>&gt;<i> &gt;&gt; &gt; my own functions to languages that do not inherently support C typed
+</I>&gt;<i> &gt;&gt; &gt; structures.
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; I am looking for the cleanest, fasted way to create an entry point
+</I>&gt;<i> for
+</I>&gt;<i> &gt;&gt; &gt; my functions so I can use the DLL as a true library for the
+</I>&gt;<i> programming
+</I>&gt;<i> &gt;&gt; &gt; languages lacking native structure support.
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; I can open DLL's in these languages and call functions, but
+</I>&gt;<i> especially
+</I>&gt;<i> &gt;&gt; &gt; &quot;chained&quot; (Next) structures are very very tricky to work with in any
+</I>&gt;<i> &gt;&gt; &gt; language that does not have native support for C typed structures.
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; Any docs, resources, suggestions, etc, are welcome.
+</I>&gt;<i> &gt;&gt; &gt; --
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt; &gt; Thanks,
+</I>&gt;<i> &gt;&gt; &gt; ~ Thomas O'Hare ~
+</I>&gt;<i> &gt;&gt; &gt; President, RedTile, Inc. - DBA: RedTile Software
+</I>&gt;<i> &gt;&gt; &gt; Web, Wireless, Network, Database &amp; Systems Software
+</I>&gt;<i> &gt;&gt; &gt; +1.407.295.9148 ; +49.8651.717950 ; <A HREF="http://www.RedTile.Com/">http://www.RedTile.Com/</A>
+</I>&gt;<i> &gt;&gt; &gt; Operations Manager; Virtual FoxPro User Group
+</I>&gt;<i> &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at VFUG.Org</A> ; <A HREF="http://www.VFUG.Org/">http://www.VFUG.Org/</A>
+</I>&gt;<i> &gt;&gt; &gt; _______________________________________________
+</I>&gt;<i> &gt;&gt; &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;  ------------------------------
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; ------------------------------------------------------------------------
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060807/78655537/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060807/78655537/attachment.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001302.html">[Winpcap-users] Entry Point in a DLL
+</A></li>
+	<LI>Next message: <A HREF="001317.html">[Winpcap-users] TCP/IP stack reassembly
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1303">[ date ]</a>
+              <a href="thread.html#1303">[ thread ]</a>
+              <a href="subject.html#1303">[ subject ]</a>
+              <a href="author.html#1303">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

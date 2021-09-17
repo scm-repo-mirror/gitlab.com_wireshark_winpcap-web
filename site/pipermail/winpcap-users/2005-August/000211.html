@@ -1,0 +1,161 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] While testing Gianlucas winpcap 3.1
+	[prerelease]...
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20While%20testing%20Gianlucas%20winpcap%203.1%0A%09%5Bprerelease%5D...&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000208.html">
+   <LINK REL="Next"  HREF="000214.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] While testing Gianlucas winpcap 3.1
+	[prerelease]...</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20While%20testing%20Gianlucas%20winpcap%203.1%0A%09%5Bprerelease%5D...&In-Reply-To="
+       TITLE="[Winpcap-users] While testing Gianlucas winpcap 3.1
+	[prerelease]...">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Aug  1 19:01:46 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000208.html">[Winpcap-users] While testing Gianlucas winpcap 3.1 [prerelease]...
+</A></li>
+        <LI>Next message: <A HREF="000214.html">[Winpcap-users] While testing Gianlucas winpcap
+	3.1	[prerelease]...
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#211">[ date ]</a>
+              <a href="thread.html#211">[ thread ]</a>
+              <a href="subject.html#211">[ subject ]</a>
+              <a href="author.html#211">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Marc Wetzel&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mwse at gmx.de</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Monday, August 01, 2005 5:05 AM
+Subject: [Winpcap-users] While testing Gianlucas winpcap 3.1 [prerelease]...
+
+
+&gt;<i>I won't call this a bugreport, because I tried out
+</I>&gt;<i> Gianlucas private build as you could download it from 
+</I>&gt;<i> (<A HREF="http://www.winpcap.org/gianluca/...">http://www.winpcap.org/gianluca/...</A>)
+</I>&gt;<i>
+</I>&gt;<i> But maybe you are interested in my findings...
+</I>&gt;<i>
+</I>&gt;<i> #1:
+</I>&gt;<i> First of all I'm mainly interested in sniffing on WAN devices, as they 
+</I>&gt;<i> where previously
+</I>&gt;<i> exported by the Devicename \Device\NPF_GenericNdisWanAdapter
+</I>&gt;<i> Now the devicename changed to \Device\NPF_GenericDialupAdapter.
+</I>&gt;<i>
+</I>&gt;<i> Ok this was the easy one...
+</I>
+That is correct. We basically renamed the adapter (and its description) 
+because &quot;ndiswan&quot; was obscure and confusing.
+
+&gt;<i>
+</I>&gt;<i> But you might remember, that I had trouble using winpcap3.1.b4/WAN devices 
+</I>&gt;<i> with Delphi,
+</I>&gt;<i> because of some kind of COM initialization problems.
+</I>&gt;<i> It only worked if I do a CoInitializeEx(NIL, COINIT_MULTITHREADED) at the 
+</I>&gt;<i> very start of the code.
+</I>
+I know. This is one of the biggest headaches I had with WinPcap and NdisWan.
+
+&gt;<i>
+</I>&gt;<i> #2:
+</I>&gt;<i> With the prerelease I have now other problems...
+</I>&gt;<i> If I use CoInitializeEx(NIL, COINIT_MULTITHREADED) I only see my 
+</I>&gt;<i> Ethernet-Device (using pcap_findalldevs).
+</I>
+This is correct. Basically, the NetMon COM component used by WinPcap to 
+capture from PPP does NOT work in the MULTITHREADED threading model on 
+Windows XP. As a consequence, that device is not listed *if* COM has already 
+been initialized with that threading model.
+
+
+
+&gt;<i> And if I comment the CoInitializeEx call out, I see all devices as 
+</I>&gt;<i> expected, but then it fails
+</I>&gt;<i> in the call to  pcap_open() with the error message &quot;The system cannot find 
+</I>&gt;<i> the device&quot; (just as before).
+</I>
+Uhm, are you sure? I've thoroughly tested it without any problem on my 
+machine. Have you tried building a small C app (or one in the devpack) and 
+see if it works?
+
+If you don't initialize COM, winpcap initializes it with CoInitialize(NULL) 
+before opening the GenericDialupAdapter.
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Just an addendum:
+</I>&gt;<i> #3:
+</I>&gt;<i> Using CoInitializeEx(NIL, COINIT_MULTITHREADED) in a Com-Application is 
+</I>&gt;<i> not possible,
+</I>&gt;<i> e.g. embedding the IE-ActiveX object will always fail. This means that 
+</I>&gt;<i> having an application which uses
+</I>&gt;<i> both the IE-ActiveX and winpcap (sniffing on WAN devices) is not possible.
+</I>&gt;<i>
+</I>&gt;<i> Sniffing ethernet devices is not touched by this problem.
+</I>&gt;<i>
+</I>&gt;<i> Maybe I am completely wrong?
+</I>&gt;<i> Does anybody have a clue, or is this a bug?
+</I>
+I think that's what I explained before. On Windows XP the MS NetMon COM 
+component does NOT support the MULTITHREADED threading model. At the moment 
+I haven't found an easy solution to this issue.
+
+Have  a nice day
+GV
+
+
+
+&gt;<i>
+</I>&gt;<i> Regards
+</I>&gt;<i> /Marc
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000208.html">[Winpcap-users] While testing Gianlucas winpcap 3.1 [prerelease]...
+</A></li>
+	<LI>Next message: <A HREF="000214.html">[Winpcap-users] While testing Gianlucas winpcap
+	3.1	[prerelease]...
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#211">[ date ]</a>
+              <a href="thread.html#211">[ thread ]</a>
+              <a href="subject.html#211">[ subject ]</a>
+              <a href="author.html#211">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

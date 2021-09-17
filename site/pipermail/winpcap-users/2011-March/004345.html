@@ -1,0 +1,609 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] receiving packets with delay
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20receiving%20packets%20with%20delay&In-Reply-To=%3C4D8CCE4E.10808%40ssl.berkeley.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004344.html">
+   <LINK REL="Next"  HREF="004334.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] receiving packets with delay</H1>
+    <B>Anton Tremsin</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20receiving%20packets%20with%20delay&In-Reply-To=%3C4D8CCE4E.10808%40ssl.berkeley.edu%3E"
+       TITLE="[Winpcap-users] receiving packets with delay">ast at ssl.berkeley.edu
+       </A><BR>
+    <I>Fri Mar 25 10:18:06 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004344.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+        <LI>Next message: <A HREF="004334.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 10
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4345">[ date ]</a>
+              <a href="thread.html#4345">[ thread ]</a>
+              <a href="subject.html#4345">[ subject ]</a>
+              <a href="author.html#4345">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca,
+
+That delay is important to me because I am sending data from my 
+detector, so one image is 64 packets, all need to be received to get a 
+single image. My detector works in different modes, sometimes gets one 
+image and stops, sometimes sends 1000/s, all of which should be 
+received. I wanted to use the timeout in WinPCAP to control the 
+situations when I am waiting for the image in the computer, and it is 
+not sent from the hardware. Then on a timeout I can tell that there is 
+no image received and continue operation of my code. Otherwise it keeps 
+waiting for the image forever, and I have no control to stop that 
+waiting cycle. Obviously I can put time calls in my receiving procedure 
+(what I am doing now), but that takes time and slows down me receiving 
+capabilities in the case of 1000 frames/s, which is very important to 
+me. The speed of my data acquisition code is very critical and every 
+extra time check in between calls to image packets slows it down.
+
+*I am very impressed by WinPCAP in general as it allowed me to get data 
+so fast! No Windows winsock functions come even close to the performance 
+of WinPCAP. Very glad someone recommended it to me!
+
+*All the best,
+
+Anton
+&gt;<i>
+</I>&gt;<i> Anton,
+</I>&gt;<i>
+</I>&gt;<i> I believe it could be actually some corner case in the logic (inside 
+</I>&gt;<i> WinPcap) that decides when the event needs to be signaled and when it 
+</I>&gt;<i> needs to be reset. If it's an issue like this, it probably shows up 
+</I>&gt;<i> only in a scenario when the traffic is extremely slow or when you 
+</I>&gt;<i> transmit a fixed amount of packets and then nothing else on the wire. 
+</I>&gt;<i> Out of curiosity, why is this delay so critical to you? This delay 
+</I>&gt;<i> usually causes issues only when you try to retransmit the received 
+</I>&gt;<i> packets on a different interface (like a bridge).
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i>
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> *From:* Anton Tremsin [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>]
+</I>&gt;<i> *Sent:* Wednesday, March 23, 2011 7:43 PM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> *Cc:* Gianluca Varenni
+</I>&gt;<i> *Subject:* Re: [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</I>&gt;<i>
+</I>&gt;<i> Hi Gianluca,
+</I>&gt;<i>
+</I>&gt;<i> You are right again, my comment was not correct. I looked at the 
+</I>&gt;<i> timestamps of all 64 packets in Wireshark to answer your question. 
+</I>&gt;<i> What have looked reliable to me first, now shows that there was some 
+</I>&gt;<i> delay in the data receiving sequence, but I cannot tell precisely 
+</I>&gt;<i> where that delay happens (at which packet number) and how long it is 
+</I>&gt;<i> (changes from one data set to another and it is hard to find where the 
+</I>&gt;<i> gap is).  Wireshark shows all 64 packets at once, which looked fine as 
+</I>&gt;<i> if there was no delays.
+</I>&gt;<i>
+</I>&gt;<i> What is strange in my receiving code now is the following: data comes 
+</I>&gt;<i> with something like 57 - 62 packets, then there is delay equal to the 
+</I>&gt;<i> timeout parameter which I set in the open function. Then the rest of 
+</I>&gt;<i> the data comes. No timeout error shows up in that case. It is only 
+</I>&gt;<i> after the last packet was received the timeout events show up in the   
+</I>&gt;<i> pcap_next_ex() return parameter.
+</I>&gt;<i>
+</I>&gt;<i> May be it is all in the card driver and I cannot get any help from 
+</I>&gt;<i> Chelsio support, after describing the situation to them. For now I set 
+</I>&gt;<i> the timeout to 1 ms, and handle many timeout events when I do not have 
+</I>&gt;<i> data coming in. That seems to be not an elegant solution, but somewhat 
+</I>&gt;<i> sufficient for the alpha version of our data acquisition. I am trying 
+</I>&gt;<i> to borrow another card (from different manufacturer) to test whether 
+</I>&gt;<i> it is indeed in the card driver. What puzzles me is why setmintocopy() 
+</I>&gt;<i> does not any effect in my code?
+</I>&gt;<i>
+</I>&gt;<i> Thanks,
+</I>&gt;<i>
+</I>&gt;<i> Anton
+</I>&gt;<i>
+</I>&gt;<i> Anton,
+</I>&gt;<i>
+</I>&gt;<i> You say that &quot;Wireshark grabs data fast and reliably&quot;. What do you 
+</I>&gt;<i> mean by that? Do you look at the timestamps in wireshark to say that 
+</I>&gt;<i> it's reliable?
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i>
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>&gt; 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] *On Behalf Of *Anton Tremsin
+</I>&gt;<i> *Sent:* Wednesday, March 16, 2011 9:24 AM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> *Subject:* Re: [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</I>&gt;<i>
+</I>&gt;<i> Hi Akif,
+</I>&gt;<i>
+</I>&gt;<i> I have not tried packet.h,  but I see the same behavior: Wireshark 
+</I>&gt;<i> grabs data fast and reliably, while my code using C library has those 
+</I>&gt;<i> delays, which I cannot get rid of. I can receive ~55 packets (8K each) 
+</I>&gt;<i> reliably, with no any delays, but for 64 of them I always have a 
+</I>&gt;<i> delay. setmintocopy does not change anything, as in your case. I also 
+</I>&gt;<i> changed the buffer size , that does not change the delay either, once 
+</I>&gt;<i> it is large enough.
+</I>&gt;<i>
+</I>&gt;<i> I am stack and really do not know what I can do. I talked to the 
+</I>&gt;<i> manufacturer of my card (Chesio), but they have no idea why that 
+</I>&gt;<i> happens either.
+</I>&gt;<i>
+</I>&gt;<i> Anton
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Hi,
+</I>&gt;<i>
+</I>&gt;<i> The only thing that amazes me is Wireshark. Why is wireshark able to 
+</I>&gt;<i> capture with such accuracy even if it uses winpcap.
+</I>&gt;<i>
+</I>&gt;<i> Is it possible to achieve accuracy if i used packet.h functions to 
+</I>&gt;<i> receive and then pcap to send the packets. Anton have you tried that?
+</I>&gt;<i>
+</I>&gt;<i> BR
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> &gt; From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Subject: Winpcap-users Digest, Vol 72, Issue 8
+</I>&gt;<i> &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Date: Wed, 16 Mar 2011 02:08:28 -0700
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Send Winpcap-users mailing list submissions to
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; To subscribe or unsubscribe via the World Wide Web, visit
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt; or, via email, send a message with subject or body 'help' to
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; You can reach the person managing the list at
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-owner at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-owner at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; When replying, please edit your Subject line so it is more specific
+</I>&gt;<i> &gt; than &quot;Re: Contents of Winpcap-users digest...&quot;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Today's Topics:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; 1. Re: PPP capture (Gianluca Varenni)
+</I>&gt;<i> &gt; 2. Re: Winpcap-users Digest, Vol 72, Issue 7 (Akif Usman)
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; ----------------------------------------------------------------------
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Message: 1
+</I>&gt;<i> &gt; Date: Tue, 15 Mar 2011 13:59:25 -0700
+</I>&gt;<i> &gt; From: Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt;
+</I>&gt;<i> &gt; To: Anton Tremsin &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>&gt;, &quot;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&quot; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Subject: Re: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt; Message-ID:
+</I>&gt;<i> &gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">6A8F2E88CFF83C43A6AFF7FAC775B9FC07151743D9 at MAILBOXES2.nbttech.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">6A8F2E88CFF83C43A6AFF7FAC775B9FC07151743D9 at MAILBOXES2.nbttech.com</A>&gt;
+</I>&gt;<i> &gt; Content-Type: text/plain; charset=&quot;us-ascii&quot;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Anton,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; If I remember well, you are capturing from Ethernet, Akif is 
+</I>&gt;<i> capturing from PPP. The code paths for the two types of devices are 
+</I>&gt;<i> completely different (Ethernet goes through the WinPcap kernel driver, 
+</I>&gt;<i> PPP gets captured through Netmon).
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Have a nice day
+</I>&gt;<i> &gt; GV
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; From: Anton Tremsin [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>]
+</I>&gt;<i> &gt; Sent: Monday, March 14, 2011 11:43 PM
+</I>&gt;<i> &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Cc: Gianluca Varenni
+</I>&gt;<i> &gt; Subject: Re: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Akif, Gianluca,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; As I mentioned in my previous messages, I have exactly the same 
+</I>&gt;<i> problem of delayed packages, with mintocopy set even to 0 (tried other 
+</I>&gt;<i> values as well). I am always sending a set of 64 packets of 8Kbytes 
+</I>&gt;<i> each (that is one image data). The packets are not lost, they always 
+</I>&gt;<i> arrive. However, some of them come with no delay (varied number of 
+</I>&gt;<i> them, sometimes 62, sometimes 57, etc), while the rest of them come 
+</I>&gt;<i> exactly after the delay equal to the setting of the timeout, which I 
+</I>&gt;<i> varied between 1 and 10000 milliseconds. There is no timeout reported 
+</I>&gt;<i> for the packets to arrive with the delay.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; I will be very glad if that issue can be solved, which has probably 
+</I>&gt;<i> the same cause as in Akif's application.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Thanks a lot,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Anton
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Akif,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; This is probably due to the mintocopy and timeout of WinPcap. 
+</I>&gt;<i> WinPcap does not deliver you the packets immediately after they are 
+</I>&gt;<i> received by the driver. Packets are batched in kernel mode and 
+</I>&gt;<i> delivered to the receiving application when
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; There are at least mintocopy bytes in the kernel buffer
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; After a certain timeout
+</I>&gt;<i> &gt; (whatever happens first).
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; In order to reduce the delay, you will need to either reduce the 
+</I>&gt;<i> timeout or the mintocopy.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Have a nice day
+</I>&gt;<i> &gt; GV
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>&gt;&lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>&gt; 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Akif Usman
+</I>&gt;<i> &gt; Sent: Thursday, March 10, 2011 11:20 AM
+</I>&gt;<i> &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;&lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Subject: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; HI,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; I have installed the winpcap version 3.1 beta and i am capturing 
+</I>&gt;<i> from a PPP interface and it captures perfectly. Now i am trying to 
+</I>&gt;<i> capture from the same PPP interface using my LIBPCAP program and 
+</I>&gt;<i> forward it to another Ethernet interface that connects further to a 
+</I>&gt;<i> second computer (Ethernet NIC) which also has wireshark running on it. 
+</I>&gt;<i> When i capture from the second computer i get a strange offset of 0.5 
+</I>&gt;<i> seconds after every x packets. This is very strange. I dont know why 
+</I>&gt;<i> wireshark is able to capture from PPP interface on the first computer 
+</I>&gt;<i> with proper accuracy and why my LIBPCAP program, which is just 
+</I>&gt;<i> forwarding the packets, is introducing a 0.5s [:-O] delay. Please help 
+</I>&gt;<i> me out as soon as somebody can.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Best Regards
+</I>&gt;<i> &gt; Fika
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;&lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; -------------- next part --------------
+</I>&gt;<i> &gt; An HTML attachment was scrubbed...
+</I>&gt;<i> &gt; URL: 
+</I>&gt;<i> &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20110315/7cb51127/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20110315/7cb51127/attachment-0001.html</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; ------------------------------
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Message: 2
+</I>&gt;<i> &gt; Date: Wed, 16 Mar 2011 10:08:25 +0100
+</I>&gt;<i> &gt; From: Akif Usman &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">akif.usman at hotmail.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">akif.usman at hotmail.com</A>&gt;
+</I>&gt;<i> &gt; To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; Subject: Re: [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 7
+</I>&gt;<i> &gt; Message-ID: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">SNT143-w3812119493BFBBEDF1C2EC80CE0 at phx.gbl</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">SNT143-w3812119493BFBBEDF1C2EC80CE0 at phx.gbl</A>&gt;
+</I>&gt;<i> &gt; Content-Type: text/plain; charset=&quot;iso-8859-1&quot;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; HI,
+</I>&gt;<i> &gt; There are some questiosn i need to ask. Why does wireshark give no 
+</I>&gt;<i> delay upon capture even though it uses Winpcap?
+</I>&gt;<i> &gt; I am using windows xp for capture and i have checked the capture on 
+</I>&gt;<i> ethernet and there seems to be no problems at all from the capture on 
+</I>&gt;<i> ethernet. I have tried changing mintocopy and the timeout but it gives 
+</I>&gt;<i> me no changes in the performance? Any ideas why?
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; BR
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; &gt; From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; Subject: Winpcap-users Digest, Vol 72, Issue 7
+</I>&gt;<i> &gt; &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; Date: Tue, 15 Mar 2011 12:00:02 -0700
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Send Winpcap-users mailing list submissions to
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; To subscribe or unsubscribe via the World Wide Web, visit
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt; &gt; or, via email, send a message with subject or body 'help' to
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; You can reach the person managing the list at
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-owner at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-owner at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; When replying, please edit your Subject line so it is more specific
+</I>&gt;<i> &gt; &gt; than &quot;Re: Contents of Winpcap-users digest...&quot;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Today's Topics:
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; 1. Re: PPP capture (Gianluca Varenni)
+</I>&gt;<i> &gt; &gt; 2. Re: PPP capture (Anton Tremsin)
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; ----------------------------------------------------------------------
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Message: 1
+</I>&gt;<i> &gt; &gt; Date: Mon, 14 Mar 2011 18:44:54 -0700
+</I>&gt;<i> &gt; &gt; From: Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt;
+</I>&gt;<i> &gt; &gt; To: &quot;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&quot; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt; 
+</I>&gt;<i> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt; &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; Subject: Re: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt; &gt; Message-ID:
+</I>&gt;<i> &gt; &gt; 
+</I>&gt;<i> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">6A8F2E88CFF83C43A6AFF7FAC775B9FC07151739AA at MAILBOXES2.nbttech.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">6A8F2E88CFF83C43A6AFF7FAC775B9FC07151739AA at MAILBOXES2.nbttech.com</A>&gt;
+</I>&gt;<i> &gt; &gt; Content-Type: text/plain; charset=&quot;us-ascii&quot;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Akif,
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; This is probably due to the mintocopy and timeout of WinPcap. 
+</I>&gt;<i> WinPcap does not deliver you the packets immediately after they are 
+</I>&gt;<i> received by the driver. Packets are batched in kernel mode and 
+</I>&gt;<i> delivered to the receiving application when
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; - There are at least mintocopy bytes in the kernel buffer
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; - After a certain timeout
+</I>&gt;<i> &gt; &gt; (whatever happens first).
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; In order to reduce the delay, you will need to either reduce the 
+</I>&gt;<i> timeout or the mintocopy.
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Have a nice day
+</I>&gt;<i> &gt; &gt; GV
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>&gt; 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Akif Usman
+</I>&gt;<i> &gt; &gt; Sent: Thursday, March 10, 2011 11:20 AM
+</I>&gt;<i> &gt; &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; Subject: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; HI,
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; I have installed the winpcap version 3.1 beta and i am capturing 
+</I>&gt;<i> from a PPP interface and it captures perfectly. Now i am trying to 
+</I>&gt;<i> capture from the same PPP interface using my LIBPCAP program and 
+</I>&gt;<i> forward it to another Ethernet interface that connects further to a 
+</I>&gt;<i> second computer (Ethernet NIC) which also has wireshark running on it. 
+</I>&gt;<i> When i capture from the second computer i get a strange offset of 0.5 
+</I>&gt;<i> seconds after every x packets. This is very strange. I dont know why 
+</I>&gt;<i> wireshark is able to capture from PPP interface on the first computer 
+</I>&gt;<i> with proper accuracy and why my LIBPCAP program, which is just 
+</I>&gt;<i> forwarding the packets, is introducing a 0.5s [:-O] delay. Please help 
+</I>&gt;<i> me out as soon as somebody can.
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Best Regards
+</I>&gt;<i> &gt; &gt; Fika
+</I>&gt;<i> &gt; &gt; -------------- next part --------------
+</I>&gt;<i> &gt; &gt; An HTML attachment was scrubbed...
+</I>&gt;<i> &gt; &gt; URL: 
+</I>&gt;<i> &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20110314/fcd4e478/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20110314/fcd4e478/attachment-0001.html</A>&gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; ------------------------------
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Message: 2
+</I>&gt;<i> &gt; &gt; Date: Mon, 14 Mar 2011 23:42:30 -0700
+</I>&gt;<i> &gt; &gt; From: Anton Tremsin &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ast at ssl.berkeley.edu</A>&gt;
+</I>&gt;<i> &gt; &gt; To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; Cc: Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Gianluca.Varenni at riverbed.com</A>&gt;
+</I>&gt;<i> &gt; &gt; Subject: Re: [Winpcap-users] PPP capture
+</I>&gt;<i> &gt; &gt; Message-ID: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">4D7F0A56.1070207 at ssl.berkeley.edu</A>&gt; 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">4D7F0A56.1070207 at ssl.berkeley.edu</A>&gt;
+</I>&gt;<i> &gt; &gt; Content-Type: text/plain; charset=&quot;iso-8859-1&quot;; Format=&quot;flowed&quot;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Akif, Gianluca,
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; As I mentioned in my previous messages, I have exactly the same 
+</I>&gt;<i> problem
+</I>&gt;<i> &gt; &gt; of delayed packages, with mintocopy set even to 0 (tried other 
+</I>&gt;<i> values as
+</I>&gt;<i> &gt; &gt; well). I am always sending a set of 64 packets of 8Kbytes each 
+</I>&gt;<i> (that is
+</I>&gt;<i> &gt; &gt; one image data). The packets are not lost, they always arrive. 
+</I>&gt;<i> However,
+</I>&gt;<i> &gt; &gt; some of them come with no delay (varied number of them, sometimes 62,
+</I>&gt;<i> &gt; &gt; sometimes 57, etc), while the rest of them come exactly after the 
+</I>&gt;<i> delay
+</I>&gt;<i> &gt; &gt; equal to the setting of the timeout, which I varied between 1 and 
+</I>&gt;<i> 10000
+</I>&gt;<i> &gt; &gt; milliseconds. There is no timeout reported for the packets to arrive
+</I>&gt;<i> &gt; &gt; with the delay.
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; I will be very glad if that issue can be solved, which has 
+</I>&gt;<i> probably the
+</I>&gt;<i> &gt; &gt; same cause as in Akif's application.
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Thanks a lot,
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; Anton
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; Akif,
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; This is probably due to the mintocopy and timeout of WinPcap. 
+</I>&gt;<i> WinPcap
+</I>&gt;<i> &gt; &gt; &gt; does not deliver you the packets immediately after they are 
+</I>&gt;<i> received
+</I>&gt;<i> &gt; &gt; &gt; by the driver. Packets are batched in kernel mode and delivered 
+</I>&gt;<i> to the
+</I>&gt;<i> &gt; &gt; &gt; receiving application when
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; - There are at least mintocopy bytes in the kernel buffer
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; - After a certain timeout
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; (whatever happens first).
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; In order to reduce the delay, you will need to either reduce the
+</I>&gt;<i> &gt; &gt; &gt; timeout or the mintocopy.
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; Have a nice day
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; GV
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> 
+</I>&gt;<i> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; &gt; [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] *On Behalf Of *Akif Usman
+</I>&gt;<i> &gt; &gt; &gt; *Sent:* Thursday, March 10, 2011 11:20 AM
+</I>&gt;<i> &gt; &gt; &gt; *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; &gt; *Subject:* [Winpcap-users] PPP capture
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; HI,
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; I have installed the winpcap version 3.1 beta and i am capturing 
+</I>&gt;<i> from
+</I>&gt;<i> &gt; &gt; &gt; a PPP interface and it captures perfectly. Now i am trying to 
+</I>&gt;<i> capture
+</I>&gt;<i> &gt; &gt; &gt; from the same PPP interface using my LIBPCAP program and forward 
+</I>&gt;<i> it to
+</I>&gt;<i> &gt; &gt; &gt; another Ethernet interface that connects further to a second 
+</I>&gt;<i> computer
+</I>&gt;<i> &gt; &gt; &gt; (Ethernet NIC) which also has wireshark running on it. When i 
+</I>&gt;<i> capture
+</I>&gt;<i> &gt; &gt; &gt; from the second computer i get a strange offset of 0.5 seconds 
+</I>&gt;<i> after
+</I>&gt;<i> &gt; &gt; &gt; every x packets. This is very strange. I dont know why wireshark is
+</I>&gt;<i> &gt; &gt; &gt; able to capture from PPP interface on the first computer with 
+</I>&gt;<i> proper
+</I>&gt;<i> &gt; &gt; &gt; accuracy and why my LIBPCAP program, which is just forwarding the
+</I>&gt;<i> &gt; &gt; &gt; packets, is introducing a 0.5s [:-O] delay. Please help me out 
+</I>&gt;<i> as soon
+</I>&gt;<i> &gt; &gt; &gt; as somebody can.
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; Best Regards
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; Fika
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt; &gt; _______________________________________________
+</I>&gt;<i> &gt; &gt; &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt; &gt; &gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; -------------- next part --------------
+</I>&gt;<i> &gt; &gt; An HTML attachment was scrubbed...
+</I>&gt;<i> &gt; &gt; URL: 
+</I>&gt;<i> &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20110314/fde1d594/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20110314/fde1d594/attachment-0001.html</A>&gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; ------------------------------
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; _______________________________________________
+</I>&gt;<i> &gt; &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt;
+</I>&gt;<i> &gt; &gt; End of Winpcap-users Digest, Vol 72, Issue 7
+</I>&gt;<i> &gt; &gt; ********************************************
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; -------------- next part --------------
+</I>&gt;<i> &gt; An HTML attachment was scrubbed...
+</I>&gt;<i> &gt; URL: 
+</I>&gt;<i> &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20110316/cd1b5258/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20110316/cd1b5258/attachment.html</A>&gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; ------------------------------
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; End of Winpcap-users Digest, Vol 72, Issue 8
+</I>&gt;<i> &gt; ********************************************
+</I>&gt;<i>
+</I>&gt;<i>   
+</I>&gt;<i>   
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>  &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>    
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -- 
+</I>&gt;<i>   
+</I>&gt;<i> Anton S. Tremsin, Ph.D.
+</I>&gt;<i> Space Sciences Laboratory
+</I>&gt;<i> University of California at Berkeley
+</I>&gt;<i> Berkeley, CA 94720
+</I>&gt;<i> Tel: (510) 642 4554
+</I>&gt;<i>   
+</I>&gt;<i>   
+</I>&gt;<i>   
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>  &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>    
+</I>&gt;<i>
+</I>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20110325/d34f100d/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20110325/d34f100d/attachment-0001.html</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004344.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+	<LI>Next message: <A HREF="004334.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 10
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4345">[ date ]</a>
+              <a href="thread.html#4345">[ thread ]</a>
+              <a href="subject.html#4345">[ subject ]</a>
+              <a href="author.html#4345">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

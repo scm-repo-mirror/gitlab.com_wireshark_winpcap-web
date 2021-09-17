@@ -1,0 +1,99 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Is there a way to get the 'adapter' field in	winpcap 4.1.2?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20there%20a%20way%20to%20get%20the%20%27adapter%27%20field%20in%0A%09winpcap%204.1.2%3F&In-Reply-To=%3C9A2781B4-D27D-400E-AEF7-7ACB3953EADC%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004792.html">
+   <LINK REL="Next"  HREF="004794.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Is there a way to get the 'adapter' field in	winpcap 4.1.2?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20there%20a%20way%20to%20get%20the%20%27adapter%27%20field%20in%0A%09winpcap%204.1.2%3F&In-Reply-To=%3C9A2781B4-D27D-400E-AEF7-7ACB3953EADC%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] Is there a way to get the 'adapter' field in	winpcap 4.1.2?">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Jun 20 13:21:22 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004792.html">[Winpcap-users] Is there a way to get the 'adapter' field in	winpcap 4.1.2?
+</A></li>
+        <LI>Next message: <A HREF="004794.html">[Winpcap-users] Is there a way to get the 'adapter' field in winpcap 4.1.2?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4793">[ date ]</a>
+              <a href="thread.html#4793">[ thread ]</a>
+              <a href="subject.html#4793">[ subject ]</a>
+              <a href="author.html#4793">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jun 20, 2013, at 12:52 PM, Ben Greear &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">greearb at candelatech.com</A>&gt; wrote:
+
+&gt;<i> I'm trying to upgrade from an older (OEM) winpcap to winpcap OME 4.1.2.
+</I>&gt;<i> 
+</I>&gt;<i> I have been using code like this:
+</I>&gt;<i> 
+</I>&gt;<i>      oid-&gt;Oid = OID_GEN_MEDIA_CONNECT_STATUS;
+</I>&gt;<i>      oid-&gt;Length = 1024 - (sizeof(oid-&gt;Oid) - sizeof(oid-&gt;Length));
+</I>&gt;<i>      if (PacketRequest(np-&gt;adapter, false, oid)) {
+</I>&gt;<i> 
+</I>&gt;<i> But, it seems that the 'struct pcap' is no longer defined anywhere,
+</I>&gt;<i> and I cannot find anything equivalent to get the adapter.
+</I>&gt;<i> 
+</I>&gt;<i> Anyone have any ideas?
+</I>
+I would suggest writing a pcap_get_adapter() routine:
+
+	/*
+	 * XXX - &quot;struct pcap&quot; is not guaranteed to look the same from
+	 * release to release, so use this only with current releases;
+	 * if it changes, the future release should include a pcap_get_adapter()
+	 * routine that will return the ADAPTER regardless of the layout of
+	 * the structure.
+	 */
+	struct pcap_internal {
+		ADAPTER *adapter;
+	};
+
+	ADAPTER *
+	pcap_get_adapter(pcap_t *p)
+	{
+		struct pcap_internal *p_int = (struct pcap_internal *)(void *)p;
+
+		return (p-&gt;adapter);
+	}
+
+and be prepared for a future release perhaps 1) having the &quot;adapter&quot; member at a different offset in the pcap_t structure (which is opaque outside libpcap/WinPcap, and subject to change from release to release) and 2) providing a pcap_get_adapter() routine.  (See libpcap checkins e9e96bbc3efd45ba6d1dbb097bc09845ba54c5d6 and 2933fb0ae763f9463eb904ed6ddf0a033b6ba635; some future WinPcap release might pick up a newer libpcap version, but there's a fair bit of libpcap work needed to make that happen, so that remote capture is still available.)
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004792.html">[Winpcap-users] Is there a way to get the 'adapter' field in	winpcap 4.1.2?
+</A></li>
+	<LI>Next message: <A HREF="004794.html">[Winpcap-users] Is there a way to get the 'adapter' field in winpcap 4.1.2?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4793">[ date ]</a>
+              <a href="thread.html#4793">[ thread ]</a>
+              <a href="subject.html#4793">[ subject ]</a>
+              <a href="author.html#4793">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

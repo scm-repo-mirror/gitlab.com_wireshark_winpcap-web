@@ -1,0 +1,218 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] pcap-ng-format Digest, Vol 16,	Issue 1 (UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20pcap-ng-format%20Digest%2C%20Vol%2016%2C%0A%09Issue%201%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CC742%40ucolhpkp.easf.csd.disa.mil%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000166.html">
+   <LINK REL="Next"  HREF="000169.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] pcap-ng-format Digest, Vol 16,	Issue 1 (UNCLASSIFIED)</H1>
+    <B>Renard, Kenneth D CIV USARMY ARL (US)</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20pcap-ng-format%20Digest%2C%20Vol%2016%2C%0A%09Issue%201%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CC742%40ucolhpkp.easf.csd.disa.mil%3E"
+       TITLE="[pcap-ng-format] pcap-ng-format Digest, Vol 16,	Issue 1 (UNCLASSIFIED)">kenneth.d.renard.civ at mail.mil
+       </A><BR>
+    <I>Mon Mar 30 13:32:55 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000166.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+        <LI>Next message: <A HREF="000169.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#168">[ date ]</a>
+              <a href="thread.html#168">[ thread ]</a>
+              <a href="subject.html#168">[ subject ]</a>
+              <a href="author.html#168">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Classification: UNCLASSIFIED
+Caveats: NONE
+
+Thanks for the feedback!  I look forward to contributing where I can to
+pcap-ng.
+
+Comments and thoughts below.
+
+-Ken Renard
+
+
+
+&gt;&gt;<i>    Name:         shb_host
+</I>&gt;&gt;<i>    Code:         5?
+</I>&gt;&gt;<i>    Length:       Variable
+</I>&gt;&gt;<i>    Description:  An UTF-8 string containing the name of the host
+</I>&gt;&gt;<i>                  used to create this section.
+</I>&gt;&gt;<i>    Example:      &quot;foo.bar.com&quot;, &quot;Sensor XYZ&quot;, &quot;Router X, Span port 4&quot;
+</I>&gt;<i>
+</I>&gt;<i>&quot;Router X, Span port 4&quot; sounds more like a comment for an Interface
+</I>&gt;<i>Description Block than a description of the host on which the data was
+</I>&gt;<i>collected.
+</I>
+Good point.  Agreed, that example is much better in the IDB.
+
+
+
+&gt;&gt;<i> so there is a need
+</I>&gt;&gt;<i> to put a timestamp on each position record, and we should tie this to 
+</I>&gt;&gt;<i> a specific interface mostly so that we can use its timestamp precision.
+</I>&gt;&gt;<i> This would also allow you to have multiple interfaces at different 
+</I>&gt;&gt;<i> locations.
+</I>&gt;<i>
+</I>&gt;<i>Sounds good.  Presumably if there's no LIB for a particular interface, the
+</I>&gt;<i>location of that interface would be unknown.
+</I>&gt;<i>
+</I>&gt;<i>Presumably if you have a mobile machine with multiple interfaces (two
+</I>Wi-Fi,
+&gt;<i>or Wi-Fi + mobile phone modem, for example), multiple LIBs will be produced
+</I>&gt;<i>when the machine moves sufficiently to deserve that.
+</I>
+I think this is worthy of discussion.  It would be a waste to require (or
+infer
+that it is required) to generate a position block for each interface at each
+chosen interval.  If I had N interfaces and chose to report positions every
+second, that could get wasteful.  What do you think of a position report
+that
+references interface -1 (0xffffffff) which specifies &quot;all interfaces&quot; but
+would
+still need some timestamp resolution reference (default to microseconds?).
+Our specific use case does not need interface-specific locations.  What do
+others in the community think?  I prefer to keep it simple, but want to
+catch
+as many use cases as practical.
+
+
+
+&gt;<i>If somebody's capturing while in motion, and we're not interested in
+</I>position
+&gt;<i>or orientation information when packets aren't arriving, we could have
+</I>those
+&gt;<i>options available for both LIBs and packet blocks, and say that the
+</I>position/
+&gt;<i>orientation information for a packet is unchanged from whatever the last
+</I>&gt;<i>values were for that interface if the options aren't present.  That might
+</I>&gt;<i>allow less stuff to be written if we're only interested in the position and
+</I>&gt;<i>orientation at the time packets are captured.
+</I>
+Agreed.  Frequency of location information is defined by the
+application/user.
+Example use cases might be:
+
+  1.  Set location description each time I wake up my laptop
+  2.  Synchronous stream from GPS:  Once per second, per interface.
+  3.  Every N seconds or change in position more than M meters.
+
+Location information per-packet seems extreme, but certainly valid.
+
+
+
+&gt;<i>Is there a standard origin (say, the North Pole) from which those are
+</I>&gt;<i>measured, is the origin provided out of band to the program interpreting
+</I>the
+&gt;<i>capture, or should there be a block that supplies the origin?
+</I>&gt;<i>
+</I>&gt;<i>This also may not work well for space travel outside Earth orbit - it's
+</I>about
+&gt;<i>54 billion meters from Earth to Mars:
+</I>
+My thoughts are that the origin would be externally-defined.  For example,
+in
+a network simulation, only XYZ coordinates might be used without an origin
+reference.  I am certainly open to a origin reference description
+(preferably
+once per SHB or IDB, versus per location block).
+
+
+
+&gt;<i>This also may not work well for space travel outside Earth orbit - it's
+</I>&gt;<i>about 54 billion meters from Earth to Mars:
+</I>&gt;<i>
+</I>&gt;<i>	<A HREF="http://www.space.com/14729-spacekids-distance-earth-mars.html">http://www.space.com/14729-spacekids-distance-earth-mars.html</A>
+</I>&gt;<i>
+</I>&gt;<i> If that becomes an issue, we could add a new option with 64-bit offsets.
+</I>
+Maybe an option for Astronomical Units instead of meters :-)  Good point,
+see
+below.
+
+
+
+&gt;<i> I presume less-than-meter resolution isn't required; if that becomes an
+</I>&gt;<i> issue, the 64-bit-offset could be in less-than-meter units.
+</I>
+I defer to the community on the need for less-than-meter or more-than-meter
+resolution.  Maybe a 64-bit version of the XYZ option where the resolution
+is defined as well?  Such as:
+
+  Option:       High-Precision-XYZ (28 bytes)
+  Resolution:   32-bit signed int representing meter resolution
+                (example:  value -6 is micrometer resolution, value 3 for
+km)
+  X location:   64-bit signed int
+  Y location:   64-bit signed int
+  Z location:   64-bit signed int
+
+
+
+&gt;&gt;<i>    Option 5:  Description (Variable)
+</I>&gt;&gt;<i>               UTF-8 string containing some textual description of
+</I>&gt;&gt;<i>               location.  (e.g. &quot;DMZ&quot;, &quot;Server Room&quot;, or &quot;Starbucks&quot;)
+</I>&gt;<i>
+</I>&gt;<i>Presumably we could, for example, have most LIBs, and those packet blocks
+</I>&gt;<i>that need to update location information if we go that way, not provide
+</I>that
+&gt;<i>option, and only provide that option if the textual description needs to be
+</I>&gt;<i>updated, so you don't, for example, repeatedly say &quot;Starbucks&quot; while you're
+</I>&gt;<i>walking around the coffee shop.
+</I>
+Agreed.  If location is specified every N seconds/packets/whatever, it would
+be up the application to determine exact positions per-packet (if required).
+An application could use most recently reported position or try to
+interpolate
+positions for each packet in between location blocks.
+
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 5573 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150330/2a547231/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150330/2a547231/attachment.bin</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000166.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+	<LI>Next message: <A HREF="000169.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#168">[ date ]</a>
+              <a href="thread.html#168">[ thread ]</a>
+              <a href="subject.html#168">[ subject ]</a>
+              <a href="author.html#168">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

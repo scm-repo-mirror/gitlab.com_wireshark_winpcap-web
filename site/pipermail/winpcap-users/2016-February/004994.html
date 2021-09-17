@@ -1,0 +1,238 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Windows 10 support for WinPcap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Windows%2010%20support%20for%20WinPcap&In-Reply-To=%3CCAHGzw110DTzsFvZcF6n%3DremaWfq7BFU1fJVV7oghnKvWfT2Juw%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004993.html">
+   <LINK REL="Next"  HREF="004995.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Windows 10 support for WinPcap</H1>
+    <B>&#39135;&#32905;&#22823;&#28784;&#20820;V5</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Windows%2010%20support%20for%20WinPcap&In-Reply-To=%3CCAHGzw110DTzsFvZcF6n%3DremaWfq7BFU1fJVV7oghnKvWfT2Juw%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Windows 10 support for WinPcap">hsluoyz at gmail.com
+       </A><BR>
+    <I>Thu Feb  4 12:04:53 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004993.html">[Winpcap-users] Windows 10 support for WinPcap
+</A></li>
+        <LI>Next message: <A HREF="004995.html">[Winpcap-users] Windows 10 support for WinPcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4994">[ date ]</a>
+              <a href="thread.html#4994">[ thread ]</a>
+              <a href="subject.html#4994">[ subject ]</a>
+              <a href="author.html#4994">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi Sven,
+
+Npcap (<A HREF="https://github.com/nmap/npcap">https://github.com/nmap/npcap</A>) has better performance because of
+NDIS 6. It also has several new features:
+
+
+   1. *NDIS 6 Support*: Npcap makes use of new LWF driver in Windows Vista
+   and later (the legacy driver is used on XP). It's faster than the
+legacy *NDIS
+   5 Intermediate*
+   &lt;<A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff557012(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff557012(v=vs.85</A>).aspx&gt;
+technique.
+   One reason is that packet data stucture has changed (fromNDIS_PACKET to
+   NET_BUFFER_LIST) since Vista and NDIS 5 needs to handle extra packet
+   structure conversion.
+   2. *&quot;Admin-only Mode&quot; Support*: Npcap supports to restrict its use to
+   Administrators for safety purpose. If Npcap is installed with the
+option *Restrict
+   Npcap driver's access to Administrators only* checked, when a non-Admin
+   user tries to start a user software (Nmap, Wireshark, etc), the *User
+   Account Control (UAC)*
+   &lt;<A HREF="http://windows.microsoft.com/en-us/windows/what-is-user-account-control#1TC=windows-7">http://windows.microsoft.com/en-us/windows/what-is-user-account-control#1TC=windows-7</A>&gt;
+dialog
+   will prompt asking for Administrator privilege. Only when the end user
+   chooses Yes, the driver can be accessed. This is similar to UNIX where
+   you need root access to capture packets.
+   3. *&quot;WinPcap Compatible Mode&quot; Support*: &quot;WinPcap Compatible Mode&quot; is
+   used to decide whether Npcap should coexist With WinPcap or be compatible
+   with WinPcap. With &quot;WinPcap Compatible Mode&quot; OFF, Npcap can coexist with
+   WinPcap and share the DLL binary interface with WinPcap. So the
+   applications unaware of Npcap *SHOULD* be able to use Npcap
+   automatically if WinPcap is unavailable. The applications who knows Npcap's
+   existence can choose to use Npcap or WinPcap first. The key about which is
+   loaded first is *DLL Search Path*
+   &lt;<A HREF="https://msdn.microsoft.com/en-us/library/windows/desktop/ms682586(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/desktop/ms682586(v=vs.85</A>).aspx&gt;.
+   With &quot;WinPcap Compatible Mode&quot; OFF, Npcap installs its DLLs into
+   C:\Windows\System32\Npcap\ instead of WinPcap's C:\Windows\System32\. So
+   applications who want to load Npcap first must make
+   C:\Windows\System32\Npcap\ precedent to other paths in ways such as
+   calling*SetDllDirectory*
+   &lt;<A HREF="https://msdn.microsoft.com/en-us/library/ms686203.aspx">https://msdn.microsoft.com/en-us/library/ms686203.aspx</A>&gt;, etc. Another
+   point is Npcap uses service name npcap instead of WinPcap's npf with
+   &quot;WinPcap Compatible Mode&quot; OFF. So applications using net start npf for
+   starting service must use net start npcap instead. If you want 100%
+   compatibility with WinPcap, you should install Npcap choosing &quot;WinPcap
+   Compatible Mode&quot; (Install Npcap in WinPcap API-compatible Mode). In this
+   mode, Npcap will install its Dlls in WinPcap's C:\Windows\System32\and
+   use the npf service name. It's notable that before installing in this
+   mode, you must uninstall WinPcap first (the installer wizard will prompt
+   you that).
+   4. *Loopback Packets Capture Support*: Now Npcap is able to see Windows
+   loopback packets using *Windows Filtering Platform (WFP)*
+   &lt;<A HREF="https://msdn.microsoft.com/en-us/library/windows/desktop/aa366510(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/desktop/aa366510(v=vs.85</A>).aspx&gt;
+technique.
+   After installation, Npcap will create an adapter named Npcap Loopback
+   Adapter for you. If you are a Wireshark user, choose this adapter to
+   capture, you will see all loopback traffic the same way as other
+   non-loopback adapters. Try it by typing in commands like ping
+127.0.0.1 (IPv4)
+   or ping ::1 (IPv6).
+   5. *Loopback Packets Send Support*: Besides loopback packets capturing,
+   Npcap can also send out loopback packets based on *Winsock Kernel (WSK)*
+   &lt;<A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff556958(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff556958(v=vs.85</A>).aspx&gt;
+technique.
+   A user software (e.g. Nmap) can just send packets out using Npcap
+   Loopback Adapter like other adapters. Npcap Loopback Adapter will
+   automatically remove the packet's Ethernet header and inject the payload
+   into Windows TCP/IP stack, so this kind of loopback packet never go out of
+   the machine.
+
+
+I actually didn't add a function about making user software getting
+notified about media state changes. From my knowledge I don't know there's
+any support of such a function in libpcap. libpcap is an interface standard
+followed by WinPcap/Npcap. However, I think you can do it using native
+Windows APIs (like Receiving Notification of Network Events in
+<A HREF="https://msdn.microsoft.com/en-us/library/windows/desktop/aa366334(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/desktop/aa366334(v=vs.85</A>).aspx
+). And if you have any improvement advice about Npcap, I will consider it:)
+
+
+Cheers,
+Yang
+
+
+On Thu, Feb 4, 2016 at 7:18 PM, Sven Kerschbaum &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">svkers at gmail.com</A>&gt; wrote:
+
+&gt;<i> Oh, I have to admit that I did not try it on an update to date Windows 10
+</I>&gt;<i> system... Thanks for the hint that this was only an issue in early Windows
+</I>&gt;<i> 10 versions.
+</I>&gt;<i>
+</I>&gt;<i> I was also not aware of the Npcap. Thanks for pointing me to this fork!
+</I>&gt;<i> How does Npcap differ from WinPcap with respect to performance, feature? At
+</I>&gt;<i> least I am missing the possibility to get notified about media state
+</I>&gt;<i> changes (connected, disconnected) in WinPcap. Does Npcap offer such a
+</I>&gt;<i> functionality?
+</I>&gt;<i>
+</I>&gt;<i> Furthermore: Is WinPcap still under active development? Its last release
+</I>&gt;<i> was in 2013. Or I am better advised to rely on Npcap?
+</I>&gt;<i>
+</I>&gt;<i> Thank you!
+</I>&gt;<i> Best regards,
+</I>&gt;<i> SK
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> 2016-02-04 11:08 GMT+01:00 Gisle Vanem &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gvanem at yahoo.no</A>&gt;:
+</I>&gt;<i>
+</I>&gt;&gt;<i> Sven Kerschbaum wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &gt; is there already effort for getting WinPcap ready for Windows 10? As
+</I>&gt;&gt;<i> Pascal Quantin already pointed out WinPcap does not
+</I>&gt;&gt;<i> &gt; run on Windows 10 due to the fact that the WinPcap driver is not an
+</I>&gt;&gt;<i> NDIS 6 driver. Please find more information here:
+</I>&gt;&gt;<i> &gt; <A HREF="http://www.winpcap.org/pipermail/winpcap-users/2015-March/004936.html">http://www.winpcap.org/pipermail/winpcap-users/2015-March/004936.html</A>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Really? All my WinPcap-based programs works fine here.
+</I>&gt;&gt;<i> From 'sigcheck c:\WINDOWS\sysnative\drivers\npf.sys':
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>         Verified:       Signed
+</I>&gt;&gt;<i>         Signing date:   02.49 01.03.2013
+</I>&gt;&gt;<i>         Publisher:      Riverbed Technology
+</I>&gt;&gt;<i>         Company:        Riverbed Technology, Inc.
+</I>&gt;&gt;<i>         Description:    npf.sys (NT5/6 AMD64) Kernel Driver
+</I>&gt;&gt;<i>         Product:        WinPcap
+</I>&gt;&gt;<i>         Prod version:   4.1.0.2980
+</I>&gt;&gt;<i>         File version:   4.1.0.2980
+</I>&gt;&gt;<i>         MachineType:    64-bit
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> The version and 'Signing date' is in accordance with what's on
+</I>&gt;&gt;<i> winpcap.org.
+</I>&gt;&gt;<i> An also:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> F:\&gt; windump -Dv
+</I>&gt;&gt;<i> 1. \Device\NPF_{E069AC87-4219-4F7E-9CA5-DE3FBA031CEF}    Descr: Microsoft
+</I>&gt;&gt;<i>     Addr 0: 10.0.0.11 (mask 255.255.255.0)
+</I>&gt;&gt;<i>     MAC-addr: 00:18:4D:00:DE:17, MTU 1514, link-type 802.3 over
+</I>&gt;&gt;<i> Native802_11, DOWN, 54Mb/s (NDIS)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 2. \Device\NPF_{990D25A5-6071-4C67-AC14-A5380B0FFDEC}    Descr: Microsoft
+</I>&gt;&gt;<i>     Addr 0: fe80::8089:b86f:1ef6:347e (mask ::)
+</I>&gt;&gt;<i>     Addr 1: fe80::8089:b86f:1ef6:347e (mask ::)
+</I>&gt;&gt;<i>     MAC-addr: 00:15:83:12:37:2F, MTU 1514, link-type 802.3 over
+</I>&gt;&gt;<i> Bluetooth, DOWN, 3Mb/s (NDIS)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 3. \Device\NPF_{7BA27187-146B-4FB6-B4BA-DC5D218FB607}    Descr: Realtek
+</I>&gt;&gt;<i> Ethernet Controller
+</I>&gt;&gt;<i>     Addr 0: 10.0.0.10 (mask 255.255.255.0)
+</I>&gt;&gt;<i>     MAC-addr: E0:3F:49:81:2E:EA, MTU 1514, link-type 802.3, UP, 100Mb/s
+</I>&gt;&gt;<i> (NDIS)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> --------------
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I'm on Win 10. Version 1511 (OS-Build 10586.71).
+</I>&gt;&gt;<i> Windows 10 build 10041 (as mention in that mail) is pretty old.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> --
+</I>&gt;&gt;<i> --gv
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20160204/81f69e4e/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20160204/81f69e4e/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004993.html">[Winpcap-users] Windows 10 support for WinPcap
+</A></li>
+	<LI>Next message: <A HREF="004995.html">[Winpcap-users] Windows 10 support for WinPcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4994">[ date ]</a>
+              <a href="thread.html#4994">[ thread ]</a>
+              <a href="subject.html#4994">[ subject ]</a>
+              <a href="author.html#4994">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

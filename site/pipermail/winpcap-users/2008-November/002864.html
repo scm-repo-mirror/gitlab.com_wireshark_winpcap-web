@@ -1,0 +1,129 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Query Regarding WinPcap 4.0.2.
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Query%20Regarding%20WinPcap%204.0.2.&In-Reply-To=9278BAE2EC614EAAA839C826A8DE0D5F%40nelson2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002862.html">
+   <LINK REL="Next"  HREF="002866.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Query Regarding WinPcap 4.0.2.</H1>
+    <B>Naveen Kumar R</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Query%20Regarding%20WinPcap%204.0.2.&In-Reply-To=9278BAE2EC614EAAA839C826A8DE0D5F%40nelson2"
+       TITLE="[Winpcap-users] Query Regarding WinPcap 4.0.2.">naveen20_r at hotmail.com
+       </A><BR>
+    <I>Wed Nov 12 12:26:06 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002862.html">[Winpcap-users] Query Regarding WinPcap 4.0.2.
+</A></li>
+        <LI>Next message: <A HREF="002866.html">[Winpcap-users] Query Regarding WinPcap 4.0.2.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2864">[ date ]</a>
+              <a href="thread.html#2864">[ thread ]</a>
+              <a href="subject.html#2864">[ subject ]</a>
+              <a href="author.html#2864">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Hi GV,
+ 
+Thanks for your detail Information.
+ 
+I want to copy wpcap.dll other than sysWOW64 because i dont want to copy the dll to the system directories.i want to retain the 3rdparty dll in my application directory.
+ 
+previous version of Wpcap.dll (3.0.0.18) is alaways available in my Application directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the loadlibrary(&quot;C:\MyAPP\APPDLL\wpcap.dll)&quot;) API. if i replace the newer dll (wpcap.dll of version 4.0.2), my application dll wont load this version of DLL. that's the reason i asked the newer version is having any new caveats that it should always available in the syswow64 Directory. 
+ 
+Regarding npf.sys you had suggested that it should always present in the c:\windows\system32\drivers, so i will use the same location to copy the npf.sys driver.
+ 
+with your inputs, i will drop the use of silent installation. IF you have any concern please let me know.
+ 
+Thanks,
+Naveen 
+
+
+
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.comTo</A>: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.orgSubject</A>: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+First of all, a bit of clarification on how the &quot;system32&quot; folder works on 64bit systems.
+ 
+Physically, on a 64bit system, the core dlls are stored into two folders:
+- c:\windows\system32 contains the 64bit version of the core DLLs.
+- c:\windows\sysWOW64 contains the 32bit version of the same core DLLs.
+ 
+The drivers always reside under c:\windows\system32\drivers, because on a 64bit machine all the kernel mode drivers should be 64bit.
+ 
+When a 32bit application runs on a 64bit system, the OS uses a file system redirector, so that all the requests (done by the 32bit application) to a file in c:\windows\system32 get redirected to c:\windows\sysWOW64
+ 
+Going back to WinPcap (4.0.2), on a 64 bit system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they are 32bit DLLs). 
+ 
+I don't know exactly why you want to move wpcap.dll to another folder, but it should definitely work with these caveats:
+- you CANNOT copy wpcap.dll into c:\windows\system32, where the 64bit OS DLLs are located. Your application will never be able to access that folder because it's hidden by the FS redirector (this is not 100% true, as there is a way to disable the FS redirector)
+- if you try to load wpcap.dll located in c:\windows\sysWOW64 (i.e. the default install location), you need to do LoadLibrary(&quot;C:\\windows\\system32\\wpcap.dll&quot;, 0). 
+ 
+Regarding npf.sys, that file should always reside in c:\windows\system32\drivers
+ 
+Regarding a silent version of the installer, for a number of reasons this option is not available.
+ 
+Have a nice day
+GV
+ 
+ 
+ 
+ 
+ 
+----- Original Message ----- 
+
+From: naveen kumar 
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+Sent: Tuesday, November 11, 2008 6:45 AM
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+Hi All,I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?One more Query is it possible to run the Winpcap installation as a silent installation? If you have any concerns please let me know. Thanks in advance.Regards,Naveen
+
+Give the world a slice of your life. Get a Live.in id Check it out! 
+
+
+
+_______________________________________________Winpcap-users mailing <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">listWinpcap-users at winpcap.orghttps</A>://www.winpcap.org/mailman/listinfo/winpcap-users
+_________________________________________________________________
+Movies, sports &amp; news! Get your daily entertainment fix, only on live.com
+<A HREF="http://www.live.com/?scope=video&amp;form=MICOAL">http://www.live.com/?scope=video&amp;form=MICOAL</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20081112/8293aa29/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20081112/8293aa29/attachment.htm</A>
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002862.html">[Winpcap-users] Query Regarding WinPcap 4.0.2.
+</A></li>
+	<LI>Next message: <A HREF="002866.html">[Winpcap-users] Query Regarding WinPcap 4.0.2.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2864">[ date ]</a>
+              <a href="thread.html#2864">[ thread ]</a>
+              <a href="subject.html#2864">[ subject ]</a>
+              <a href="author.html#2864">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

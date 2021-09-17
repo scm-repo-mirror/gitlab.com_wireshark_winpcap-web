@@ -1,0 +1,169 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Dumpcap timestampdiscrepancy after extended period of time
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Dumpcap%20timestampdiscrepancy%20after%20extended%20period%0A%20of%20time&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003619.html">
+   <LINK REL="Next"  HREF="003621.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Dumpcap timestampdiscrepancy after extended period of time</H1>
+    <B>nico de moor</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Dumpcap%20timestampdiscrepancy%20after%20extended%20period%0A%20of%20time&In-Reply-To="
+       TITLE="[Winpcap-users] Dumpcap timestampdiscrepancy after extended period of time">nico_de_moor at hotmail.com
+       </A><BR>
+    <I>Fri Dec 18 07:21:48 PST 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003619.html">[Winpcap-users] WiFi monitoring on win7
+</A></li>
+        <LI>Next message: <A HREF="003621.html">[Winpcap-users] Dumpcap timestampdiscrepancy after extended	period of time
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3620">[ date ]</a>
+              <a href="thread.html#3620">[ thread ]</a>
+              <a href="subject.html#3620">[ subject ]</a>
+              <a href="author.html#3620">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Hi,
+
+We have several trace PC's (synchronized with NTP server) which are continuously capturing packets in our VOIP network, when we need to analyze a call we filter out these calls and want to merged them chronologically but the timestamps in the files do not match when the traces are running for an extended period of time due to the timestamp mode set to 'generated through KeQueryPerformanceCounter' - when we change the timestamp mode setting to 'generated through KeQuerySystemTime' the time is correct but due to the high amount of traffic in our network we have lots of packets with the same time stamp which is also not workable.
+
+Is it possible to have the timestamp generated through PerformanceCounter but periodically updated (e.g. with creation of new file or once every hour) with the system time?
+
+Br. Nico    
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+&gt;<i>From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni [gianluca.varenni at cacetech.com]
+</I>&gt;<i>Sent: Thursday, April 16, 2009 15:03
+</I>&gt;<i>To: winpcap-users at winpcap.org
+</I>&gt;<i>Subject: Re: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcap  timestampdiscrepancy
+</I>&gt;<i>
+</I>&gt;<i>What happens is that the WinPcap driver synchronizes with the system clock
+</I>&gt;<i>when you start the capture, and then uses the timestamps returned by
+</I>&gt;<i>KeQueryPerformanceCounter, which represent the number of 100ns ticks since
+</I>&gt;<i>boot time. Such clock doesn't get resynchronized when your machine
+</I>&gt;<i>synchronizes its clock on the network with NTP or similar systems.
+</I>&gt;<i>
+</I>&gt;<i>If you accept a timestamp precision in the order of some milliseconds, the
+</I>&gt;<i>workaround is to switch the timestamping mode to the system time, which has
+</I>&gt;<i>a granularity in the order of 10-15milliseconds.
+</I>&gt;<i>
+</I>&gt;<i>This can be done by modifying a registry key:
+</I>&gt;<i>       HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+</I>&gt;<i>  Possible values are
+</I>&gt;<i>   * 0 (default) -&gt; Timestamps generated through KeQueryPerformanceCounter,
+</I>&gt;<i>          less reliable on SMP/HyperThreading machines,
+</I>&gt;<i>          precision = some microseconds
+</I>&gt;<i>   * 2 -&gt; Timestamps generated through KeQuerySystemTime,
+</I>&gt;<i>   more reliable on SMP/HyperThreading machines,
+</I>&gt;<i>          precision = scheduling quantum (10/15 ms)
+</I>&gt;<i>   * 3 -&gt; Timestamps generated through the i386 instruction RDTSC,
+</I>&gt;<i>          less reliable on SMP/HyperThreading/SpeedStep machines,
+</I>&gt;<i>          precision = some microseconds
+</I>&gt;<i>
+</I>&gt;<i>After that you need to restart the npf service (or reboot your machine).
+</I>&gt;<i>
+</I>&gt;<i>Have a nice day
+</I>&gt;<i>GV
+</I>
+
+----- Original Message -----
+From: &quot;Phil Paradis&quot; &lt;Phil.Paradis at unitedtote.com&gt;
+To: &lt;winpcap-users at winpcap.org&gt;
+Sent: Wednesday, April 15, 2009 11:58 PM
+Subject: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcap
+timestampdiscrepancy
+
+
+&gt;<i>I was referred here from the wireshark-users list; here's the original
+</I>&gt;<i>post:
+</I>&gt;<i>
+</I>&gt;<i> Phil Paradis wrote:
+</I>&gt;&gt;<i> We have a sniffer running continuously in one of our facilities,
+</I>&gt;&gt;<i> capturing
+</I>&gt;&gt;<i> data to/from a specific system. The box is running Windows XP Pro (SP-3)
+</I>&gt;&gt;<i> and
+</I>&gt;&gt;<i> dumpcap is running as a service using srvany.exe. The clock on this
+</I>&gt;&gt;<i> system is
+</I>&gt;&gt;<i> synchronized with the rest of the hosts on this network.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> When left running for an extended period of time (weeks/months) it seems
+</I>&gt;&gt;<i> the
+</I>&gt;&gt;<i> timestamps recorded in our captures slowly drift backwards. The timestamp
+</I>&gt;&gt;<i> recorded in the filename as each new file is created matches the system
+</I>&gt;&gt;<i> time
+</I>&gt;&gt;<i> relatively well (from observation; i.e. when BAT_99717_20090415222212.cap
+</I>&gt;&gt;<i> was
+</I>&gt;&gt;<i> created, the system clock showed 10:22 PM.) however the packet timestamps
+</I>&gt;&gt;<i> within the file are off by a significant amount. (In this particular
+</I>&gt;&gt;<i> example,
+</I>&gt;&gt;<i> the first packet in the file has a timestamp of 22:16:18, nearly 6
+</I>&gt;&gt;<i> minutes
+</I>&gt;&gt;<i> earlier than when the file was opened.)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Stopping and restarting the service seems to correct this; after a
+</I>&gt;&gt;<i> restart,
+</I>&gt;&gt;<i> the first packet in the new file had a timestamp closely matching the
+</I>&gt;&gt;<i> timestamp in the filename (and the system time.)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> What documentation I can find seems to indicate that WinPCap obtains the
+</I>&gt;&gt;<i> timestamp from the system as packets are received; since the system
+</I>&gt;&gt;<i> itself
+</I>&gt;&gt;<i> reflects the correct time, the discrepancy we are seeing strikes me as
+</I>&gt;&gt;<i> rather
+</I>&gt;&gt;<i> odd. Has anyone else seen this or know what could cause it?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> The command line used to start Dumpcap from SrvAny is:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> -i \Device\NPF_{ABF2B612-CEAA-46CE-BEEB-D401F37BAEFF} -B 8 -b
+</I>&gt;&gt;<i> filesize:5000
+</I>&gt;&gt;<i> -b files:5000 -w c:\sniff\BAT.cap
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> The version of Wireshark we are using is 1.0.0, with WinPcap 4.0.2. (Yes,
+</I>&gt;&gt;<i> I
+</I>&gt;&gt;<i> know it's old. We can easily update to the latest version, but I figured
+</I>&gt;&gt;<i> I'd
+</I>&gt;&gt;<i> ask anyway in case anyone knows of a different cause for this issue.)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Thanks,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> -- Phil
+</I> 		 	   		  
+_________________________________________________________________
+Express yourself instantly with MSN Messenger! Download today it's FREE!
+<A HREF="http://messenger.msn.click-url.com/go/onm00200471ave/direct/01/">http://messenger.msn.click-url.com/go/onm00200471ave/direct/01/</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20091218/fed42df5/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20091218/fed42df5/attachment.htm</A> 
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003619.html">[Winpcap-users] WiFi monitoring on win7
+</A></li>
+	<LI>Next message: <A HREF="003621.html">[Winpcap-users] Dumpcap timestampdiscrepancy after extended	period of time
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3620">[ date ]</a>
+              <a href="thread.html#3620">[ thread ]</a>
+              <a href="subject.html#3620">[ subject ]</a>
+              <a href="author.html#3620">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,115 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] capture filter complexity trade-off question
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20capture%20filter%20complexity%20trade-off%20question&In-Reply-To=6F32CFAA-9D92-4F6F-8888-10AA56897054%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004011.html">
+   <LINK REL="Next"  HREF="004013.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] capture filter complexity trade-off question</H1>
+    <B>Greg Hauptmann</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20capture%20filter%20complexity%20trade-off%20question&In-Reply-To=6F32CFAA-9D92-4F6F-8888-10AA56897054%40alum.mit.edu"
+       TITLE="[Winpcap-users] capture filter complexity trade-off question">greg.hauptmann.ruby at gmail.com
+       </A><BR>
+    <I>Tue Aug 17 23:52:25 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004011.html">[Winpcap-users] capture filter complexity trade-off question
+</A></li>
+        <LI>Next message: <A HREF="004013.html">[Winpcap-users] Trying to handle a huge sniffed RTP packets traffic	with winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4012">[ date ]</a>
+              <a href="thread.html#4012">[ thread ]</a>
+              <a href="subject.html#4012">[ subject ]</a>
+              <a href="author.html#4012">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>ok Guy - thanks for clarifying this for me
+
+On 18 August 2010 12:12, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt; wrote:
+&gt;<i>
+</I>&gt;<i> On Aug 17, 2010, at 7:00 PM, Greg Hauptmann wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> Any advice/guidance regarding pro's/con's for the following options:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> a) minimise amount of packet matches by having a capture filter which
+</I>&gt;&gt;<i> has several &quot;or&quot; in it. Let say a filter that is something like
+</I>&gt;&gt;<i> &quot;LocalHost and (ip 1 or ip 2 or ip3...ip10)&quot;, so say one &quot;or&quot; and 9
+</I>&gt;&gt;<i> &quot;and&quot;s.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> b) simple capture filter, and then programmatically filter in code for
+</I>&gt;&gt;<i> all the matches (e.g. packet filter might include the localhost only
+</I>&gt;&gt;<i> filter, but not then try to filter out the 10 ip's)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I'm guess that option (a) should be the more optimal way to go,
+</I>&gt;<i>
+</I>&gt;<i> That is almost certainly the case.
+</I>&gt;<i>
+</I>&gt;<i> In both cases, you'll be filtering for all the IP addresses. &#160;The filtering in the capture filter will be done by executing BPF pseudo-machine code or on-the-fly compiled code that compares IP addresses in the packet against the specified IP addresses. &#160;If you're doing this on a platform where the BPF pseudo-machine code is interpreted, that will be less efficient than doing it in compiled machine code in the program, but probably not by a lot; if you're doing this on a platform where the BPF pseudo-machine code is translated into real machine code and executed, it will probably be about as efficient.
+</I>&gt;<i>
+</I>&gt;<i> At least for 32-bit x86, sufficiently recent versions of WinPcap will, I think, translate it into real machine code and execute it (as will sufficiently-recent versions of FreeBSD, which picked up the translator from WinPcap); FreeBSD also wrote a 64-bit x86 (amd64/x86-64/x64/whatever you want to call it) version of the translator - I don't know offhand whether WinPcap picked that up or not.
+</I>&gt;<i>
+</I>&gt;<i> A packet that doesn't match the WinPcap filter will be discarded by WinPcap before it's copied into WinPcap's kernel buffer, and thus also won't be copied into the userland buffer when the WinPcap library reads from that buffer; all other packets will be copied into WinPcap's kernel buffer, and then into the userland buffer. &#160;The more packets that are copied into WinPcap's buffers, the more CPU time is spent copying those packets, *and* the faster WinPcap's kernel buffer fills up, and hence the faster it has to be emptied by the application calling the WinPcap library routines to read packets in order not to have the buffer get completely full before the next packet arrives - if the buffer is full when a packet arrives, the packet that arrives is discarded.
+</I>&gt;<i>
+</I>&gt;<i> That means that a filter that discards more packets
+</I>&gt;<i>
+</I>&gt;<i> &#160; &#160; &#160; &#160;1) reduces the CPU requirement overall, even though it might take more CPU to execute the additional filter instructions
+</I>&gt;<i>
+</I>&gt;<i> and
+</I>&gt;<i>
+</I>&gt;<i> &#160; &#160; &#160; &#160;2) reduces the chances that you'll drop packets.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>
+
+
+-- 
+Greg
+<A HREF="http://blog.gregnet.org/">http://blog.gregnet.org/</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004011.html">[Winpcap-users] capture filter complexity trade-off question
+</A></li>
+	<LI>Next message: <A HREF="004013.html">[Winpcap-users] Trying to handle a huge sniffed RTP packets traffic	with winpcap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4012">[ date ]</a>
+              <a href="thread.html#4012">[ thread ]</a>
+              <a href="subject.html#4012">[ subject ]</a>
+              <a href="author.html#4012">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

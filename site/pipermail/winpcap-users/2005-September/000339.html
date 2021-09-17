@@ -1,0 +1,156 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] packet redirection
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20packet%20redirection&In-Reply-To=43278CCE.60101%40candelatech.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000337.html">
+   <LINK REL="Next"  HREF="000333.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] packet redirection</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20packet%20redirection&In-Reply-To=43278CCE.60101%40candelatech.com"
+       TITLE="[Winpcap-users] packet redirection">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Sep 14 03:29:50 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000337.html">[Winpcap-users] packet redirection
+</A></li>
+        <LI>Next message: <A HREF="000333.html">[Winpcap-users] packet redirection
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#339">[ date ]</a>
+              <a href="thread.html#339">[ thread ]</a>
+              <a href="subject.html#339">[ subject ]</a>
+              <a href="author.html#339">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 13, 2005, at 7:37 PM, Ben Greear wrote:
+
+&gt;<i> Guy Harris wrote:
+</I>&gt;&gt;<i> On Sep 13, 2005, at 4:55 PM, Ben Greear wrote:
+</I>&gt;&gt;&gt;<i> With a slightly modified driver, you can become a transparent  
+</I>&gt;&gt;&gt;<i> bridge,
+</I>&gt;&gt;<i> Do the modifications include inserting the driver into the  
+</I>&gt;&gt;<i> networking  stack in such a way that intercepted packets *have* to  
+</I>&gt;&gt;<i> get passed on  by the driver in order to be transmitted?
+</I>&gt;<i>
+</I>&gt;<i> The modification is about 2 lines that just make transmitted packets
+</I>&gt;<i> NOT received by the tap sniffing on that interface.  With this patch,
+</I>&gt;<i> you can make a bridge, without it, you basically get into an endless
+</I>&gt;<i> loop or have to do horrible things to try to figure out if a packet
+</I>&gt;<i> you sniffed is tx or rx.
+</I>
+That doesn't help you *intercept* packets, in the sense I mentioned,  
+i.e., it doesn't mean that, for example, you can, using WinPcap,  
+arrange either that
+
+	1) incoming packets get handed to your code before *any* other part  
+of the networking stack sees them, and that the only packets the rest  
+of the networking stack sees are those packets that your code passes  
+on to the stack
+
+or
+
+	2) outgoing packets get handed to your code before the driver sees  
+them, and that the only packets that get put onto the wire are those  
+packets that your code passes on to the driver
+
+where &quot;passes on&quot; can mean &quot;passes on after modification&quot;.  I think  
+that's what Mohammad Ali Agheli needs for his application.
+
+&gt;&gt;&gt;<i> The standard winpcap does not support sending packets  
+</I>&gt;&gt;&gt;<i> (correctly),  however.
+</I>&gt;&gt;<i> It doesn't?  &quot;pcap_sendpacket()&quot; (and, in 3.1, &quot;pcap_inject()&quot;)  
+</I>&gt;&gt;<i> don't  correctly send a packet that an application has constructed?
+</I>&gt;<i>
+</I>&gt;<i> It correctly sends, it's just that it also 'sniffs' the sent packet,
+</I>&gt;<i> just as it would a packet from the external network.
+</I>
+OK, so what you meant is &quot;the standard WinPcap doesn't support the  
+libpcap 0.9[.x] pcap_setdirection() API with an argument of  
+PCAP_D_IN&quot;, that being the API that on *some* platforms libpcap  
+supports to say &quot;don't show me the packets transmitted by this host&quot;.
+
+Or do you mean &quot;the standard WinPcap doesn't have an API to specify  
+that it shouldn't see packets that *it* sent, even if it should see  
+other packets sent by the host&quot;?
+
+BTW, I'm not convinced that libpcap/WinPcap is the right library to  
+use to write transparent bridges, just as I'm not convinced that it's  
+the right library to use to implement protocols in userland (e.g.,  
+wpa_supplicant).  The only reason I can think of using it rather than  
+a more appropriate library is that it exists and the more appropriate  
+library currently doesn't. :-)
+
+A library for doing userland protocol support would:
+
+	if possible, request that the low-level mechanism it uses *not* show  
+it transmitted packets;
+
+	if possible and appropriate, request that the low-level mechanism it  
+use show it only packets of a particular type (at a layer below the  
+packet filtering layer, if possible) - doing so might, with some  
+drivers (e.g., the Br**dc*m driver on Solaris) also keep it from  
+screwing up the link-layer header on *outgoing* packets);
+
+	if possible, request that packets be delivered as soon as they  
+arrive, rather than doing buffering;
+
+and it might have an API more convenient for that sort of application.
+
+&gt;<i> It's relatively trivial to capture GigE at line speed (with MTU  
+</I>&gt;<i> sized packets,
+</I>&gt;<i> at least), but to bridge requires 4Gbps across the PCI bus, not  
+</I>&gt;<i> counting
+</I>&gt;<i> overhead.  I can *almost* do this with Linux..can get about 920Mbps  
+</I>&gt;<i> bi-directional,
+</I>&gt;<i> but this is with a kernel module.
+</I>
+...and to save it to disk requires that much bandwidth to the disk,  
+if you're not filtering and not using a snapshot length to cut the  
+traffic short.
+
+&gt;<i> The really sad thing is that so much would be easier if winders just
+</I>&gt;<i> had a packet-socket api :P
+</I>
+Most OSes supported by {libp,WinP}cap don't have such an API, but at  
+least some of them have APIs and mechanisms that do at least some of  
+the same things, and, just as libpcap doesn't use *all* the  
+capabilities of the packet-socket API (only those appropriate to  
+packet capture and, in 0.9.[.x], transmission), so {libp,WinP}cap  
+don't use all the capabilities of the other underlying mechanisms.   
+It could, in theory, have APIs added to do that, but perhaps those  
+APIs belong in a different library.
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000337.html">[Winpcap-users] packet redirection
+</A></li>
+	<LI>Next message: <A HREF="000333.html">[Winpcap-users] packet redirection
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#339">[ date ]</a>
+              <a href="thread.html#339">[ thread ]</a>
+              <a href="subject.html#339">[ subject ]</a>
+              <a href="author.html#339">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

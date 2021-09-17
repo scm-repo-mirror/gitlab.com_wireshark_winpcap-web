@@ -1,0 +1,3199 @@
+From mqx at low-axs.net  Thu Mar  1 16:58:50 2007
+From: mqx at low-axs.net (Troy Pierce)
+Date: Thu Mar  1 16:56:40 2007
+Subject: [Winpcap-users] 1Gbit/s point-to-point Ethernet
+In-Reply-To: <2295.140.181.70.46.1172144182.squirrel@webmail.jinr.ru>
+References: <2295.140.181.70.46.1172144182.squirrel@webmail.jinr.ru>
+Message-ID: <45E7064A.1080003@low-axs.net>
+
+Hi thorin,
+
+(If you have not already...)
+Try using the window function pcap_sendqueue_xxx().
+They should speed up things alot.
+
+- allocate as much memory as you need for you queue with 
+pcap_sendqueue_alloc( bytes )
+- fill the allocated memory with your packet-data using 
+pcap_sendqueue_queue(...)
+- send the queue using pcap_sendqueue_transmit(pcap_t,queue,0)
+
+If i remember right there are some memory allocation limits..
+
+
+Greetz
+troy
+
+
+
+thorin@jinr.ru schrieb:
+> Hello there,
+> 
+> It?s my first experience with WinPCap. I?m working with some data
+> acquisition tool now. It means that I need a high speed connection
+> in one direction (from DAQ board to my PC) at least 100MB/sec to
+> receive data. Point-to-point interface, that using only Ethernet
+> frames data (without TCP/IP etc).
+> 
+> With using WinPCap (WinXP) examples and two PC?s with 1Gbit network
+> cards I tried to emulate this process. So I modify ?sendpack? to send
+> several Ethernet frames of 9 Kbytes long (D-Link 530T driver allow this)
+> from one PC to another. The second PC is used to receive data (as I need).
+> So, all looks fine, I successfully send and receive 9K frames, but I reach
+> only 43-46 MB/s instead of expected 1Gbit-s (?!!).
+> 
+> Now I am working without data dumping. I only got statistics at this
+> moment. In the further I should only receive data from DAQ board and
+> write it to RAM.
+> 
+> May be I should set my network adapter in half-duplex. Does WinPCap to
+> provide this mode?
+> Could I reach 1Gbit/s using Ethernet frames with WinPCap in principle?
+> 
+> Thanks
+> Ilya
+> 
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+> 
+
+From noamdev at gmail.com  Thu Mar  1 17:46:20 2007
+From: noamdev at gmail.com (Noam Dev)
+Date: Thu Mar  1 17:46:27 2007
+Subject: [Winpcap-users] Re: SMP support not working?
+Message-ID: <3db48f390703010946p4e4a0246v674928e0af073098@mail.gmail.com>
+
+>From process explorer, the CPU Usage stats look like this :
+10-13% Interrupts
+10-13% DPCs (Deferred procedure calls i believe)
+
+The windump processes themselves take close to no cpu...
+
+
+ ----- Original Message -----
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Subject: Re: [Winpcap-users] SMP support not working?
+To: <winpcap-users@winpcap.org>
+Message-ID: <0d1401c75ae6$29f50590$1a4da8c0@NELSON2>
+Content-Type: text/plain; charset="iso-8859-1"
+
+
+ ----- Original Message -----
+ From: Noam Dev
+ To: winpcap-users
+ Sent: Tuesday, February 27, 2007 1:55 PM
+ Subject: [Winpcap-users] SMP support not working?
+
+
+ Hi,
+
+ I am running winpcap 3.1 (haven't moved to 4.0 yet) on a windows 2003
+server.
+ The server has 4 processors. When i run multiple instances of windump (just
+one network card),
+ they all run on the first processor. I can see that because when i load
+test
+ and run many instances of windump, the cpu usage stats of the computer rise
+to
+ 25%, with the first cpu being almost fully-used all of the time and the
+rest being idle.
+
+ I see that winpcap should have SMP support. Am I doing anything wrong?
+
+Uhm, I think there is a bit of confusion here as to what SMP support means.
+If you have 4 CPUs and 4 instances of windump, it's up to the OS scheduler
+to decide where each process will run, and this changes from time to time.
+Moreover WinPcap is a user level library (some DLLs) and a driver (npf.sys).
+The user level libraries "run" on the CPU the process calling them is
+running on. For the driver it's a bit more complicated, but the idea is
+somewhat similar. At the end of the story the driver is a set of functions
+that the OS calls to delivers packets to user level. Again it's the OS that
+usually decides which CPU the various driver functions will run on (this is
+an OVERSIMPLIFICATION, driver devs please don't yell at me).
+
+You are saying that one CPU is almost 100% loaded and the other ones idle.
+What is the CPU load of each of the instances of windump.exe that are
+running?
+
+Hope it helps
+GV
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070301/0bd5bf51/attachment.htm
+From dfc19542004 at yahoo.com  Thu Mar  1 20:13:14 2007
+From: dfc19542004 at yahoo.com (Dennis Colligan)
+Date: Thu Mar  1 20:13:25 2007
+Subject: [Winpcap-users] Application Performance Analysis
+Message-ID: <549781.73508.qm@web34112.mail.mud.yahoo.com>
+
+All,
+  We need to evaluate the quality of a VOIP call for testing purposes. Does anyone have a suggestion for the best PC model, OS, NIC  card,  or  WinPcap  tweaks, to get the most reliable timestamps using WinPcap & Wireshark.  
+  Thanks,
+  DFC
+   
+
+ 
+---------------------------------
+It's here! Your new message!
+Get new email alerts with the free Yahoo! Toolbar.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070301/abda9a93/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Mar  1 20:15:23 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Mar  1 20:15:43 2007
+Subject: [Winpcap-users] Re: SMP support not working?
+References: <3db48f390703010946p4e4a0246v674928e0af073098@mail.gmail.com>
+Message-ID: <141e01c75c3e$5b3b9e30$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: Noam Dev 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, March 01, 2007 9:46 AM
+  Subject: [Winpcap-users] Re: SMP support not working?
+
+
+  From process explorer, the CPU Usage stats look like this :
+  10-13% Interrupts
+  10-13% DPCs (Deferred procedure calls i believe)
+
+
+  The windump processes themselves take close to no cpu...
+
+This is what I was expecting. The network card receives the interrupts on a single CPU, hence the DPC scheduled by the ISR (interrupt service routine) that basically calls the WinPcap driver runs on the same CPU.
+
+Which network card are you using?
+
+Have a nice day
+GV
+
+
+   ----- Original Message -----
+  From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+  Subject: Re: [Winpcap-users] SMP support not working? 
+  To: <winpcap-users@winpcap.org>
+  Message-ID: <0d1401c75ae6$29f50590$1a4da8c0@NELSON2>
+  Content-Type: text/plain; charset="iso-8859-1" 
+
+
+   ----- Original Message -----
+   From: Noam Dev
+   To: winpcap-users
+   Sent: Tuesday, February 27, 2007 1:55 PM
+   Subject: [Winpcap-users] SMP support not working?
+
+
+   Hi,
+
+   I am running winpcap 3.1 (haven't moved to 4.0 yet) on a windows 2003 server.
+   The server has 4 processors. When i run multiple instances of windump (just one network card),
+   they all run on the first processor. I can see that because when i load test 
+   and run many instances of windump, the cpu usage stats of the computer rise to
+   25%, with the first cpu being almost fully-used all of the time and the rest being idle.
+
+   I see that winpcap should have SMP support. Am I doing anything wrong? 
+
+  Uhm, I think there is a bit of confusion here as to what SMP support means. If you have 4 CPUs and 4 instances of windump, it's up to the OS scheduler to decide where each process will run, and this changes from time to time. Moreover WinPcap is a user level library (some DLLs) and a driver ( npf.sys). The user level libraries "run" on the CPU the process calling them is running on. For the driver it's a bit more complicated, but the idea is somewhat similar. At the end of the story the driver is a set of functions that the OS calls to delivers packets to user level. Again it's the OS that usually decides which CPU the various driver functions will run on (this is an OVERSIMPLIFICATION, driver devs please don't yell at me). 
+
+  You are saying that one CPU is almost 100% loaded and the other ones idle. What is the CPU load of each of the instances of windump.exe that are running?
+
+  Hope it helps
+  GV
+   
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070301/5883a75e/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Mar  1 21:17:26 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Mar  1 21:17:45 2007
+Subject: [Winpcap-users] Application Performance Analysis
+References: <549781.73508.qm@web34112.mail.mud.yahoo.com>
+Message-ID: <14d901c75c47$0601c080$1a4da8c0@NELSON2>
+
+What is the timestamp precision you are trying to achieve?
+
+GV
+
+
+  ----- Original Message ----- 
+  From: Dennis Colligan 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, March 01, 2007 12:13 PM
+  Subject: [Winpcap-users] Application Performance Analysis
+
+
+  All,
+  We need to evaluate the quality of a VOIP call for testing purposes. Does anyone have a suggestion for the best PC model, OS, NIC  card,  or  WinPcap  tweaks, to get the most reliable timestamps using WinPcap & Wireshark.  
+  Thanks,
+  DFC
+
+
+
+------------------------------------------------------------------------------
+  It's here! Your new message!
+  Get new email alerts with the free Yahoo! Toolbar.
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070301/def9ad95/attachment-0001.htm
+From norman.peng2 at gmail.com  Fri Mar  2 03:42:43 2007
+From: norman.peng2 at gmail.com (=?BIG5?B?qvy5dA==?=)
+Date: Fri Mar  2 03:42:52 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible BUG!!
+In-Reply-To: <77069d700703011903y518b7810iba87a9da5816873b@mail.gmail.com>
+References: <77069d700703011903y518b7810iba87a9da5816873b@mail.gmail.com>
+Message-ID: <77069d700703011942r4e818256o13746110f7266d60@mail.gmail.com>
+
+ Dear development team:
+
+I am a user of winpcap, now I install winpcap4.0 in Vista Ultimate.
+
+I use wireless adapter:  DWA-110 USB Adapter.
+
+the wireless adapter driver version: NDIS6.0
+
+I download winpcap4.0 Developer's pack and I rebuild the iflist project with
+VC++ 6.0.(No error, No warnning).
+
+I use NDIS6.0 driver for this wireless adapter.
+
+I exeute iflist.exe. It's appear a error -->  the description of this
+adapter is catch Error, but the instanceID is OK.
+
+The Adapter's description will show "microsoft".(It's wrong)
+
+When I use NDIS5.x Driver for this adapter, the iflist.exe work properly.
+
+Is the packet.dll not for NDIS6.0 driver??
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/5e859f95/attachment.htm
+From marina.peixe at terra.com.br  Fri Mar  2 01:00:37 2007
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Fri Mar  2 04:01:52 2007
+Subject: [Winpcap-users] Problem in pcap_findalldevs
+References: <018901c75823$0a1d71f0$01fea8c0@home>
+	<0d0501c75ae5$1c0a82d0$1a4da8c0@NELSON2>
+Message-ID: <006a01c75c66$30d2f620$01fea8c0@home>
+
+Gianluca,
+
+I found the real problem. It was happening because I'm using COINIT_MULTITHREADED in my OLEDB implementation class that I?m using to access MSSQL using it's native client (CLSID_SQLNCLI), and because I prefer to build my own concurrency model. When I change this parameter of CoInitializeEx all the interfaces are shown. And wasnt happening before because I tested the winpcap functions before to build the MSSQL access. 
+
+The objects hidden by this problem is basicaly dialup and vpn interfaces. Which is the real problem to get dialup interfaces when COM is initialized with COINIT_MULTITHREADED???
+
+I'm a bit unhappy because I read in MSND that COINIT_MULTITHREADED is the faster in a multithreaded implementation.
+
+thanks,
+
+Renato
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, February 28, 2007 3:04 AM
+  Subject: Re: [Winpcap-users] Problem in pcap_findalldevs
+
+
+  So you are saying that if you run ethereal/wireshark side by side with your app, wireshark shows all the adapters, while your app doesnt. Right?
+
+  Which version of WinPcap are you using? Please make sure that your app folder does not contain any local copy of the winpcap dlls, in particular packet.dll. If that doesn't work, try to put the debug version of packet.dll (available at http://www.winpcap.org/bugs.htm) in your application running folder, and send the generated winpcap_debug.txt logfile to the winpcap-bugs mailing list. Please be careful to choose the right version of packet.dll for your platform and WinPcap version.
+
+  Have a nice day
+  GV
+
+
+
+    ----- Original Message ----- 
+    From: Renato Ara?jo Ferreira 
+    To: winpcap-users@winpcap.org 
+    Sent: Saturday, February 24, 2007 6:49 AM
+    Subject: [Winpcap-users] Problem in pcap_findalldevs
+
+
+    Hello,
+
+    I have a problem with pcap_findalldevs because it's not returning all interfaces anymore, it shows only the first one, but it worked before in the same source code and i never changed  my user privileges in this computer. I read in docs that says something about privileges to open the interface, but it does not work when running as administrator too, while ethereal open all interfaces being or not administrator.
+
+    Could someone help me?
+
+    thanks,
+
+    Renato....
+
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/48381d3f/attachment.htm
+From omar_baki at hotmail.com  Fri Mar  2 15:21:53 2007
+From: omar_baki at hotmail.com (Omar Abdul-Baki)
+Date: Fri Mar  2 15:22:06 2007
+Subject: [Winpcap-users] PPP transmission problem
+Message-ID: <BAY124-W4929AE276CD8FE4DAB9F1180870@phx.gbl>
+
+Hello,
+         I've currently run into a problem related to transmitting packets over a PPP connection. From what I've read about the capabilities of Winpcap, only receiving is supported for PPP
+connections.  Now I've downloaded the WinPcap source but I haven't looked into it. Is adding this functionality an easy fix that perhaps I can add myself? It so, where and how in the WinPcap source do I go about doing it.
+ 
+On the other hand, if adding this functionality will be a long and difficult task, what other alternatives/fixes do I have to transmit my own custom crafted TCP packets over a PPP connection?
+ 
+Regards,
+Omar
+_________________________________________________________________
+News, entertainment and everything you care about at Live.com. Get it now!
+http://www.live.com/getstarted.aspx
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/fb65158e/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Mar  2 16:12:39 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Mar  2 16:12:56 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible
+	BUG!!
+References: <77069d700703011903y518b7810iba87a9da5816873b@mail.gmail.com>
+	<77069d700703011942r4e818256o13746110f7266d60@mail.gmail.com>
+Message-ID: <15a901c75ce5$9fe88370$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: ?? 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, March 01, 2007 7:42 PM
+  Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible BUG!!
+
+
+  Dear development team:
+
+  I am a user of winpcap, now I install winpcap4.0 in Vista Ultimate.
+
+  I use wireless adapter:  DWA-110 USB Adapter.
+
+  the wireless adapter driver version: NDIS6.0
+
+  I download winpcap4.0 Developer's pack and I rebuild the iflist project with VC++ 6.0.(No error, No warnning).
+
+  I use NDIS6.0 driver for this wireless adapter.
+
+  I exeute iflist.exe. It's appear a error -->  the description of this adapter is catch Error, but the instanceID is OK.
+
+  The Adapter's description will show "microsoft".(It's wrong)
+
+  When I use NDIS5.x Driver for this adapter, the iflist.exe work properly.
+
+  Is the packet.dll not for NDIS6.0 driver??
+
+Packet.dll is not involved in the NDIS stuff, it's just a user level DLL that communicates with npf.sys, which is an NDIS 5.x protocol driver. There shouldn't be any problem with an NDIS 5.x protocol driver on top of a NDIS 6.0 miniport (NDIS should provide the proper thunking to convert between 5.x and 6.0) but it doesn't seem so. 
+
+I have a wireless card that should have an NDIS 6.0 miniport (not the dlink usb one, it's a dlink cardbus one with atheros chipset), i'll try to see if I can replicate a similar problem with what I have. In the meantime, can you try using the tracing version of packet.dll available at http://www.winpcap.org/bugs.htm and send me the generated winpcap_debug.txt file? Thanks!
+
+Have a nice day
+GV
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/94f0cc4e/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Mar  2 16:15:40 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Mar  2 16:15:52 2007
+Subject: [Winpcap-users] Problem in pcap_findalldevs
+References: <018901c75823$0a1d71f0$01fea8c0@home><0d0501c75ae5$1c0a82d0$1a4da8c0@NELSON2>
+	<006a01c75c66$30d2f620$01fea8c0@home>
+Message-ID: <15b201c75ce6$090ba4e0$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: Renato Ara?jo Ferreira 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, March 01, 2007 5:00 PM
+  Subject: Re: [Winpcap-users] Problem in pcap_findalldevs
+
+
+  Gianluca,
+
+  I found the real problem. It was happening because I'm using COINIT_MULTITHREADED in my OLEDB implementation class that I?m using to access MSSQL using it's native client (CLSID_SQLNCLI), and because I prefer to build my own concurrency model. When I change this parameter of CoInitializeEx all the interfaces are shown. And wasnt happening before because I tested the winpcap functions before to build the MSSQL access. 
+
+  The objects hidden by this problem is basicaly dialup and vpn interfaces. Which is the real problem to get dialup interfaces when COM is initialized with COINIT_MULTITHREADED???
+
+In order to capture from dialup/vpn adapters, we use the Microsoft NetMon component, which happens to be a COM component which does not support the MULTITHREADED threading model under XP/2003. 
+
+Have a nice day
+GV
+
+  I'm a bit unhappy because I read in MSND that COINIT_MULTITHREADED is the faster in a multithreaded implementation.
+
+  thanks,
+
+  Renato
+
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users@winpcap.org 
+    Sent: Wednesday, February 28, 2007 3:04 AM
+    Subject: Re: [Winpcap-users] Problem in pcap_findalldevs
+
+
+    So you are saying that if you run ethereal/wireshark side by side with your app, wireshark shows all the adapters, while your app doesnt. Right?
+
+    Which version of WinPcap are you using? Please make sure that your app folder does not contain any local copy of the winpcap dlls, in particular packet.dll. If that doesn't work, try to put the debug version of packet.dll (available at http://www.winpcap.org/bugs.htm) in your application running folder, and send the generated winpcap_debug.txt logfile to the winpcap-bugs mailing list. Please be careful to choose the right version of packet.dll for your platform and WinPcap version.
+
+    Have a nice day
+    GV
+
+
+
+      ----- Original Message ----- 
+      From: Renato Ara?jo Ferreira 
+      To: winpcap-users@winpcap.org 
+      Sent: Saturday, February 24, 2007 6:49 AM
+      Subject: [Winpcap-users] Problem in pcap_findalldevs
+
+
+      Hello,
+
+      I have a problem with pcap_findalldevs because it's not returning all interfaces anymore, it shows only the first one, but it worked before in the same source code and i never changed  my user privileges in this computer. I read in docs that says something about privileges to open the interface, but it does not work when running as administrator too, while ethereal open all interfaces being or not administrator.
+
+      Could someone help me?
+
+      thanks,
+
+      Renato....
+
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/957c14e3/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Mar  2 16:21:03 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Mar  2 16:21:12 2007
+Subject: [Winpcap-users] PPP transmission problem
+References: <BAY124-W4929AE276CD8FE4DAB9F1180870@phx.gbl>
+Message-ID: <15c301c75ce6$c90c04b0$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: Omar Abdul-Baki 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, March 02, 2007 7:21 AM
+  Subject: [Winpcap-users] PPP transmission problem
+
+
+  Hello,
+           I've currently run into a problem related to transmitting packets over a PPP connection. From what I've read about the capabilities of Winpcap, only receiving is supported for PPP
+  connections.  Now I've downloaded the WinPcap source but I haven't looked into it. Is adding this functionality an easy fix that perhaps I can add myself? It so, where and how in the WinPcap source do I go about doing it.
+
+PPP capture uses a completely different approach than normal adapters. We use the Microsoft Network Monitor (NetMon) component to capture from PPP, and such component does not support transmission. 
+
+  On the other hand, if adding this functionality will be a long and difficult task, what other alternatives/fixes do I have to transmit my own custom crafted TCP packets over a PPP connection?
+
+A protocol driver, similar to the WinPcap one but with some modifications specific to PPP, should do the trick (I'm not actually 100%). Consider that that managing PPP connections in a protocol driver is a bit tricky as all the connections are aggregated into a single adapter instance, and you need to take care of multiplexing/demultiplexing the packets.
+Hope it helps
+GV
+
+
+  Regards,
+  Omar
+
+
+
+------------------------------------------------------------------------------
+
+  Invite your mail contacts to join your friends list with Windows Live Spaces. It's easy! Try it! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/35132e97/attachment-0001.htm
+From dfc19542004 at yahoo.com  Fri Mar  2 18:38:55 2007
+From: dfc19542004 at yahoo.com (Dennis Colligan)
+Date: Fri Mar  2 18:39:08 2007
+Subject: [Winpcap-users] (no subject)
+Message-ID: <20070302183855.90828.qmail@web34115.mail.mud.yahoo.com>
+
+I don't think a high timestamp precision is that important to us. I am trying to clear out any extra packet processing time in the machine caused by polling on interface, application processing, CPU timestamp efficiencies, etc. I am trying to isolate the jitter calculation in wireshark to be as clean as possible w/o effect by these extraneous processes. If I am sure that we have the most efficient platform possible, minimize other processes, and cosnsistemtly use this machine for the evaluation, then we can apply our quality rating based on this. If we drop packets or display jitter on the statistics/rtp window then we can pass/fail based on these observations.  Thanks,
+  Dennis
+
+ 
+---------------------------------
+It's here! Your new message!
+Get new email alerts with the free Yahoo! Toolbar.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070302/21f82761/attachment.htm
+From nightskywriter at gmail.com  Sat Mar  3 14:38:06 2007
+From: nightskywriter at gmail.com (nightskywriter@gmail.com)
+Date: Sat Mar  3 14:38:20 2007
+Subject: [Winpcap-users] boogara wants to share sites with you...
+Message-ID: <269e806090caa53787df8c75945920d8@www.stumbleupon.com>
+
+
+boogara (nightskywriter@gmail.com) has invited you
+to StumbleUpon!
+
+You can see my other favorites here:
+http://boogara.stumbleupon.com
+
+Thanks,
+boogara
+
+---
+StumbleUpon lets  you discover great sites with a
+single click. Give it a try at:
+http://www.stumbleupon.com/join.php?friend=2364668&emailcode=bz552q91azsrfrhh
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070303/7ea0f42b/attachment.htm
+From norman.peng2 at gmail.com  Mon Mar  5 08:55:12 2007
+From: norman.peng2 at gmail.com (=?BIG5?B?qvy5dA==?=)
+Date: Mon Mar  5 08:55:15 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible
+In-Reply-To: <77069d700703050043j769e958ese69546f03ffac6bf@mail.gmail.com>
+References: <77069d700703050043j769e958ese69546f03ffac6bf@mail.gmail.com>
+Message-ID: <77069d700703050055g7e469c5eq94a116618f64f291@mail.gmail.com>
+
+ Dear development team:
+>
+> If the npf.sys did not support NDIS6.0, Why it can set OID to driver??
+>
+> I'm sure the method of set OID is different between NDIS5.x and NDIS6
+>
+> So how the npf.sys can commucation with the ndis6.0 driver
+>
+> because if you can not set OID, how to control the wireless adapter??
+>
+> I also attament the winpcap_debug.txt in attament file.
+>
+> the packet.dll version is 4.0.0.755 for vista.
+>
+>
+> Thank you very much.
+>
+>
+> Best Regards.
+>
+> norman
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070305/3c47e2d7/attachment.htm
+From norman.peng2 at gmail.com  Mon Mar  5 09:29:42 2007
+From: norman.peng2 at gmail.com (=?BIG5?B?qvy5dA==?=)
+Date: Mon Mar  5 09:32:44 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible
+Message-ID: <77069d700703050129h5939f973hbd44a094062c1f26@mail.gmail.com>
+
+Dear development team:
+
+If the npf.sys did not support NDIS6.0, Why it can set OID to driver??
+
+I'm sure the method of set OID is different between NDIS5.x and NDIS6
+
+So how the npf.sys can commucation with the ndis6.0 driver
+
+because if you can not set OID, how to control the wireless adapter??
+
+I also attament the winpcap_debug.txt in attament file.
+
+the packet.dll version is 4.0.0.755 for vista.
+
+
+Thank you very much.
+
+
+Best Regards.
+
+norman
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070305/e7ac76f9/attachment.htm
+From jgwehunt at gmail.com  Mon Mar  5 11:57:40 2007
+From: jgwehunt at gmail.com (Jonathan Hunt)
+Date: Mon Mar  5 11:57:54 2007
+Subject: [Winpcap-users] TCP Checksum Calculator
+Message-ID: <6B5BB200-7777-49D2-87F3-70A33744D8AE@gmail.com>
+
+I was just wondering whether anyone had implemented a simple TCP  
+checksum-verifying function for a packet captured through WinPcap. I  
+need to include one in a simple C-program which I'm writing, but I'd  
+imagine that it's something which has been coded about 1000 times  
+before, so I thought I'd see if anyone could kindly help me out -  
+there's no point in reinventing the wheel!
+
+Many thanks
+
+Jonathan
+From Mark.Buchanan at giffels.com  Mon Mar  5 12:49:31 2007
+From: Mark.Buchanan at giffels.com (Mark Buchanan)
+Date: Mon Mar  5 12:49:55 2007
+Subject: [Winpcap-users] RE: TCP Checksum Calculator
+In-Reply-To: <200703051214.l25CEXuf027080@staphna2.securesites.net>
+References: <200703051214.l25CEXuf027080@staphna2.securesites.net>
+Message-ID: <FC15EABE93BA2F498AC67CE8321A417004913A@REXEX1.giffels.com>
+
+> I was just wondering whether anyone had implemented a simple TCP
+checksum-verifying function for a packet captured through WinPcap. I
+need to include one in a simple C-program which I'm writing, but I'd
+imagine that it's something which has been coded about 1000 times
+before, so I thought I'd see if anyone could kindly help me out -
+there's no point in reinventing the wheel!
+
+> Many thanks
+
+> Jonathan
+
+The code below is in VB.NET. For this to work properly as a verification
+you need to do the following:
+
+1. Create the TCP pseudo header: see
+http://www.tcpipguide.com/free/t_TCPChecksumCalculationandtheTCPPseudoHe
+ader.htm
+2. Add the TCP pseudo header to the front of the TCP data byte array.
+3. Store the checksum that was sent then clear the checksum bytes in the
+array.
+4. Pass the array to the subroutine then check the checksum bytes after
+calculation.
+
+I copied this code from: http://www.developerfusion.co.uk/show/2857/2/
+and used it to create the a checksum. In 4 years of working with WinPCAP
+I have yet to to see an incorrectly transmitted packet - only working on
+LANs however.
+
+    ' ICMP requires a checksum that is the one's
+    ' complement of the one's complement sum of
+    ' all the 16-bit values in the data in the
+    ' buffer.
+    ' Use this procedure to load the Checksum
+    ' field of the buffer.
+    ' The Checksum Field (hi and lo bytes) must be
+    ' zero before calling this procedure.
+    Private Sub CreateChecksum(ByRef data() AsByte, ByVal Size
+AsInteger, ByRef HiByte AsByte, 	ByRef LoByte AsByte)
+        Dim i AsInteger
+        Dim chk As Integer = 0
+ 
+        For i = 0 To Size - 1 Step 2
+            chk += Convert.ToInt32(data(i) * &H100 + data(i + 1))
+        Next
+ 
+        chk = Convert.ToInt32((chk And &HFFFF&) + Fix(chk / &H10000&))
+        chk += Convert.ToInt32(Fix(chk / &H10000&))
+        chk = Not (chk)
+ 
+        HiByte = Convert.ToByte((chk And &HFF00) / &H100)
+        LoByte = Convert.ToByte(chk And &HFF)
+    End Sub
+--------------------------------------------------------
+
+ 
+Mark Buchanan
+
+
+Senior Engineer, Controls Systems
+Giffels Associates Limited
+
+
+ 
+Mark.Buchanan@giffels.com |  T 416 675 9750 Ext. 5253  |  F 416 798 5559  |  giffels.com
+ 
+
+    This communication is intended solely for the addressee(s) and contains information that is privileged, confidential
+    and subject to copyright. Any unauthorized use, copying, review or disclosure is prohibited. If received in error,
+    please notify us immediately by return e-mail.
+ 
+
+--------------------------------------------------------
+
+From guy at alum.mit.edu  Tue Mar  6 05:38:27 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Mar  6 05:38:40 2007
+Subject: [Winpcap-users] TCP Checksum Calculator
+In-Reply-To: <6B5BB200-7777-49D2-87F3-70A33744D8AE@gmail.com>
+References: <6B5BB200-7777-49D2-87F3-70A33744D8AE@gmail.com>
+Message-ID: <C74E4C93-596C-48BB-814E-766FB1488D9F@alum.mit.edu>
+
+
+On Mar 5, 2007, at 3:57 AM, Jonathan Hunt wrote:
+
+> I was just wondering whether anyone had implemented a simple TCP  
+> checksum-verifying function for a packet captured through WinPcap. I  
+> need to include one in a simple C-program which I'm writing, but I'd  
+> imagine that it's something which has been coded about 1000 times  
+> before, so I thought I'd see if anyone could kindly help me out -  
+> there's no point in reinventing the wheel!
+
+There's C code for that in the Wireshark source:
+
+	http://www.wireshark.org/
+
+It's the BSD checksum code.
+From gaming_mouse at yahoo.com  Wed Mar  7 06:15:26 2007
+From: gaming_mouse at yahoo.com (Gaming Mouse)
+Date: Wed Mar  7 06:15:38 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+Message-ID: <430552.60026.qm@web32402.mail.mud.yahoo.com>
+
+Hi,
+
+I am using winpcap (via jpcap) to try to sniff packets being sent over a 
+VPN.  I have a simple test program that works fine and captures all 
+traffic when I am using my wireless connection with no VPN.  In this 
+case, I choose the device id corresponding to my wireless card.  
+However, if I run the VPN and choose the device id for the dialup 
+adapter, I get a message saying that the device cannot be opened.
+
+How can I make this work?
+
+Thanks,
+gm
+
+
+ 
+____________________________________________________________________________________
+Expecting? Get great news right away with email Auto-Check. 
+Try the Yahoo! Mail Beta.
+http://advision.webevents.yahoo.com/mailbeta/newmail_tools.html 
+From norman.peng2 at gmail.com  Wed Mar  7 17:38:53 2007
+From: norman.peng2 at gmail.com (=?BIG5?B?qvy5dA==?=)
+Date: Wed Mar  7 17:39:14 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible bug
+Message-ID: <77069d700703070938j72822d25hb575e7b540418f2e@mail.gmail.com>
+
+Dear Development Team:
+
+I think the npf.sys can not communicant to NDIS 6.0, so it will make some
+bug.
+
+If I use the PacketOpenAdapter, I also get a wrong description Name.
+
+Is the npy.sys can not set(communication) the OID in to NDIS 6.0 driver?
+
+
+thanks very much.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070307/b8b35641/attachment.htm
+From sjthomas2 at gmail.com  Wed Mar  7 21:32:35 2007
+From: sjthomas2 at gmail.com (DSP)
+Date: Wed Mar  7 21:32:46 2007
+Subject: [Winpcap-users] Winpcap on Broadcom NetXtreme Gigabit Ethernet
+Message-ID: <bc1288a80703071332q6705b9d8r9ee267ba214aa9ef@mail.gmail.com>
+
+Hello,
+I have a program that uses Winpcap (wpcap.dll) for downloading the
+image onto a custom board.
+
+This program works great with the 10/100 Ethernet modules.
+
+When I try to run on a laptop that has the Broadcom NetXtreme Gigabit
+Ethernet card, the program doesn't run at all.
+
+I got a 10/100 Ethernet Cardbus adapter and plugged into the same
+laptop. The program works fine in this setup.
+
+This obviously looks like it didn't like the Gigabit ethernet module.
+
+Can anyone shed some light if you had similar problem? Any workarounds, if any?
+
+Thanks for your response.
+From samuelvoiron at gmail.com  Fri Mar  9 12:42:11 2007
+From: samuelvoiron at gmail.com (Samuel Voiron)
+Date: Fri Mar  9 12:42:23 2007
+Subject: [Winpcap-users] "unresolved external symbol"
+Message-ID: <3b38cd4f0703090442o4fe736c8sf52a5b3cb9bc12a9@mail.gmail.com>
+
+Hello,
+
+I'm trying to use the Winpcap library to develop a sniffer
+application. I am at the step of getting familiar with the basic
+functions of the API.
+I got successful running the few first examples given in the tutorial
+on LINUX (actually using libcap so, out of topic, sorry) but I am
+really struggling to have it work on WINDOWS.
+I red pretty much all I found about my problem and still can't find a
+way to sort it out.
+
+I'm using VisualC++2005Express and try to run this example :
+http://www.winpcap.org/docs/docs_40/html/group__wpcap__tut1.html>
+It compiles but I have this errors at the execution :
+
+main.obj : error LNK2019: unresolved external symbol _pcap_freealldevs
+referenced in the function _main
+main.obj : error LNK2019: unresolved external symbol
+_pcap_findalldevs_ex referenced in the function _main
+
+I have seen that several people from the mailing list had similar
+problems and they seem to have been able to solve it by including lib,
+dll, etc.. files. I included all I could, even downloading wpcap.dll,
+which was not included in the winpcap development kit and putting it
+in the Wpcap directory, trying with a coppy in c:/windows/system32,
+...
+
+I read about including WPCAP and HAVE_REMOTE in the preprocessor
+definitions and did it.
+
+The error mentioned above still comes up.
+
+I thought about actually compiling the entire winpcap driver but found
+that I should use a windows driver development kit, which is a 2.4GB
+iso to download... (sic)
+I don't think I have to do this and should be able to get my programs
+work with just the winpcap API.
+
+I may have omitted one very simple trick... in that case, I'm sorry
+about it but please, help me out.
+
+Thanks a lot,
+Samuel
+From ffalca at coord3.com  Fri Mar  9 17:02:05 2007
+From: ffalca at coord3.com (ffalca@coord3.com)
+Date: Fri Mar  9 17:02:27 2007
+Subject: [Winpcap-users] Winpcap on Broadcom NetXtreme Gigabit Ethernet
+In-Reply-To: <bc1288a80703071332q6705b9d8r9ee267ba214aa9ef@mail.gmail.com>
+References: <bc1288a80703071332q6705b9d8r9ee267ba214aa9ef@mail.gmail.com>
+Message-ID: <2080.84.222.83.38.1173459725.squirrel@mail.coord3.com>
+
+Hello,
+
+we have similar problems from the beginning we started to use Winpcap
+(2001...)
+
+Some of these problems have been fixed after version 3.1 (that permits
+Unicode standard for the adapter's name format, before that no chance to
+see just the adapter's name on the list...)
+
+By the way: the Broadcom NetXtreme Gigabit, Winpcap 4.0, (adapter opened
+directly by Winpcap or by packet.dll) doesn't works. We checked the tx'd
+packets with Ethereal, using 2 PC's connected together with a LAN cable:
+no chance to go over the device-driver. The packets sent by PC n.1 were
+not received from the PC n.2
+
+Also for us is a big issue...
+
+Regards,
+
+Fabrizio (IT)
+
+
+
+
+> Hello,
+> I have a program that uses Winpcap (wpcap.dll) for downloading the
+> image onto a custom board.
+>
+> This program works great with the 10/100 Ethernet modules.
+>
+> When I try to run on a laptop that has the Broadcom NetXtreme Gigabit
+> Ethernet card, the program doesn't run at all.
+>
+> I got a 10/100 Ethernet Cardbus adapter and plugged into the same
+> laptop. The program works fine in this setup.
+>
+> This obviously looks like it didn't like the Gigabit ethernet module.
+>
+> Can anyone shed some light if you had similar problem? Any workarounds, if
+> any?
+>
+> Thanks for your response.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+
+
+
+From gianluca.varenni at cacetech.com  Tue Mar 13 01:46:14 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Mar 13 01:46:27 2007
+Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible bug
+References: <77069d700703070938j72822d25hb575e7b540418f2e@mail.gmail.com>
+Message-ID: <10c001c76511$662ca600$1a4da8c0@NELSON2>
+
+
+  ----- Original Message ----- 
+  From: ?? 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, March 07, 2007 10:38 AM
+  Subject: [Winpcap-users] I use the winpcap 4.0 in vista has a terrible bug
+
+
+  Dear Development Team:
+
+  I think the npf.sys can not communicant to NDIS 6.0, so it will make some bug.
+
+NDIS.sys should actually provide the necessary thunking to convert OID request operations from NDIS5.x to NDIS6.0. But it's possible that not all the OIDs are converted. In particular NDIS6 defines a whole new set of OIDs for 802.11.
+
+I cannot find any whatsoever driver for the DWA-110 adapter on the D-link US-based web site. Can you provide me more details on the specific driver that you are using (or a link where I can download it). I have a similar USB adapter from d-link, but i don't know if it uses the same chipset (atheros, in my case) or another one.
+
+Have a nice day
+GV
+
+  If I use the PacketOpenAdapter, I also get a wrong description Name.
+
+  Is the npy.sys can not set(communication) the OID in to NDIS 6.0 driver?
+
+
+  thanks very much.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070313/6c020d50/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Mar 13 02:02:54 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Mar 13 02:03:04 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+References: <430552.60026.qm@web32402.mail.mud.yahoo.com>
+Message-ID: <111701c76513$b9c88a20$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Gaming Mouse" <gaming_mouse@yahoo.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, March 06, 2007 11:15 PM
+Subject: [Winpcap-users] Using winpcap on a VPN
+
+
+> Hi,
+>
+> I am using winpcap (via jpcap) to try to sniff packets being sent over a
+> VPN.  I have a simple test program that works fine and captures all
+> traffic when I am using my wireless connection with no VPN.  In this
+> case, I choose the device id corresponding to my wireless card.
+> However, if I run the VPN and choose the device id for the dialup
+> adapter, I get a message saying that the device cannot be opened.
+>
+> How can I make this work?
+
+I need some more details: which kind of VPN are you using? Which VPN client 
+in particular?
+
+Can you please file a bug report as explained here:
+
+http://www.winpcap.org/bugs.htm
+
+Have a nice day
+GV
+
+>
+> Thanks,
+> gm
+>
+>
+>
+> ____________________________________________________________________________________
+> Expecting? Get great news right away with email Auto-Check.
+> Try the Yahoo! Mail Beta.
+> http://advision.webevents.yahoo.com/mailbeta/newmail_tools.html
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Mar 13 02:05:44 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Mar 13 02:05:54 2007
+Subject: [Winpcap-users] Winpcap on Broadcom NetXtreme Gigabit Ethernet
+References: <bc1288a80703071332q6705b9d8r9ee267ba214aa9ef@mail.gmail.com>
+Message-ID: <111e01c76514$1ef65580$1a4da8c0@NELSON2>
+
+I need some more information to better understand the issue:
+- what's the size of the packets you are trying to send?
+- Which version of WinPcap are you using?
+- Which version of Windows are you running?
+- What is the version of the broadcom driver? I have a similar (same?) 
+adapter on my laptop, I can probably try to replicate the issue.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "DSP" <sjthomas2@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, March 07, 2007 2:32 PM
+Subject: [Winpcap-users] Winpcap on Broadcom NetXtreme Gigabit Ethernet
+
+
+> Hello,
+> I have a program that uses Winpcap (wpcap.dll) for downloading the
+> image onto a custom board.
+>
+> This program works great with the 10/100 Ethernet modules.
+>
+> When I try to run on a laptop that has the Broadcom NetXtreme Gigabit
+> Ethernet card, the program doesn't run at all.
+>
+> I got a 10/100 Ethernet Cardbus adapter and plugged into the same
+> laptop. The program works fine in this setup.
+>
+> This obviously looks like it didn't like the Gigabit ethernet module.
+>
+> Can anyone shed some light if you had similar problem? Any workarounds, if 
+> any?
+>
+> Thanks for your response.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Mar 13 02:12:20 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Mar 13 02:12:30 2007
+Subject: [Winpcap-users] "unresolved external symbol"
+References: <3b38cd4f0703090442o4fe736c8sf52a5b3cb9bc12a9@mail.gmail.com>
+Message-ID: <112601c76515$0b0fc550$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Samuel Voiron" <samuelvoiron@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, March 09, 2007 5:42 AM
+Subject: [Winpcap-users] "unresolved external symbol"
+
+
+> Hello,
+>
+> I'm trying to use the Winpcap library to develop a sniffer
+> application. I am at the step of getting familiar with the basic
+> functions of the API.
+> I got successful running the few first examples given in the tutorial
+> on LINUX (actually using libcap so, out of topic, sorry) but I am
+> really struggling to have it work on WINDOWS.
+> I red pretty much all I found about my problem and still can't find a
+> way to sort it out.
+>
+> I'm using VisualC++2005Express and try to run this example :
+> http://www.winpcap.org/docs/docs_40/html/group__wpcap__tut1.html>
+> It compiles but I have this errors at the execution :
+>
+> main.obj : error LNK2019: unresolved external symbol _pcap_freealldevs
+> referenced in the function _main
+> main.obj : error LNK2019: unresolved external symbol
+> _pcap_findalldevs_ex referenced in the function _main
+
+You need to add wpcap.lib in the additional lib dependencies of your project 
+(it's one of the linker properties). wpcap.lib is available in the lib 
+folder of the developer's pack.
+
+>
+> I have seen that several people from the mailing list had similar
+> problems and they seem to have been able to solve it by including lib,
+> dll, etc.. files. I included all I could, even downloading wpcap.dll,
+> which was not included in the winpcap development kit and putting it
+> in the Wpcap directory, trying with a coppy in c:/windows/system32,
+
+wpcap.dll is installed by the WinPcap installer. You always need to install 
+WinPcap, the devpack doesn't include it.
+
+> ...
+>
+> I read about including WPCAP and HAVE_REMOTE in the preprocessor
+> definitions and did it.
+>
+> The error mentioned above still comes up.
+>
+> I thought about actually compiling the entire winpcap driver but found
+
+You do not need to compile the driver to develop a WinPcap based 
+application. You need
+
+- WinPcap installed on your machine
+- the developer's pack
+- either Microsoft Visual Studio or cygwin
+
+Hope it helps
+GV
+
+
+> that I should use a windows driver development kit, which is a 2.4GB
+> iso to download... (sic)
+> I don't think I have to do this and should be able to get my programs
+> work with just the winpcap API.
+>
+> I may have omitted one very simple trick... in that case, I'm sorry
+> about it but please, help me out.
+>
+> Thanks a lot,
+> Samuel
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gaming_mouse at yahoo.com  Tue Mar 13 03:20:53 2007
+From: gaming_mouse at yahoo.com (Gaming Mouse)
+Date: Tue Mar 13 03:21:04 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+Message-ID: <138578.95458.qm@web32402.mail.mud.yahoo.com>
+
+
+>>
+>>
+>> I am using winpcap (via jpcap) to try to sniff packets being sent over a
+>> VPN.  I have a simple test program that works fine and captures all
+>> traffic when I am using my wireless connection with no VPN.  In this
+>> case, I choose the device id corresponding to my wireless card.
+>> However, if I run the VPN and choose the device id for the dialup
+>> adapter, I get a message saying that the device cannot be opened.
+>>
+>> How can I make this work?
+>
+> I need some more details: which kind of VPN are you using? Which VPN 
+> client in particular?
+Hi Gianluca, thanks for the reply.
+
+I am simply using the windows VPN, the kind that you create in Network 
+connections.  The server that I VPN into is just a Windows 2003 Standard 
+Server with RRAS setup on it.  So everything is built-in windows 
+stuff... no 3rd party software.
+
+> Can you please file a bug report as explained here:
+>
+> http://www.winpcap.org/bugs.htm
+I will do this, but I just want to make sure before I do that I am not 
+making some simple mistake.  If you could give me any further info I'd 
+appreciate.  If you need it, also, I'd be happy to post my test code.  
+Please let me know.
+
+Thanks,
+gm
+
+
+ 
+____________________________________________________________________________________
+Finding fabulous fares is fun.  
+Let Yahoo! FareChase search your favorite travel sites to find flight and hotel bargains.
+http://farechase.yahoo.com/promo-generic-14795097
+From samuelvoiron at gmail.com  Tue Mar 13 09:06:46 2007
+From: samuelvoiron at gmail.com (Samuel Voiron)
+Date: Tue Mar 13 09:06:54 2007
+Subject: [Winpcap-users] "unresolved external symbol"
+In-Reply-To: <112601c76515$0b0fc550$1a4da8c0@NELSON2>
+References: <3b38cd4f0703090442o4fe736c8sf52a5b3cb9bc12a9@mail.gmail.com>
+	<112601c76515$0b0fc550$1a4da8c0@NELSON2>
+Message-ID: <3b38cd4f0703130206m53553e7eo3d1b95dac05fe545@mail.gmail.com>
+
+Hello, thank you for your help !!... but :
+
+2007/3/13, Gianluca Varenni <gianluca.varenni@cacetech.com>:
+>
+>
+> ----- Original Message -----
+> From: "Samuel Voiron" <samuelvoiron@gmail.com>
+>
+> > Hello,
+> >
+> > I'm trying to use the Winpcap library to develop a sniffer
+> > application. I am at the step of getting familiar with the basic
+> > functions of the API.
+> > I got successful running the few first examples given in the tutorial
+> > on LINUX (actually using libcap so, out of topic, sorry) but I am
+> > really struggling to have it work on WINDOWS.
+> > I red pretty much all I found about my problem and still can't find a
+> > way to sort it out.
+> >
+> > I'm using VisualC++2005Express and try to run this example :
+> > http://www.winpcap.org/docs/docs_40/html/group__wpcap__tut1.html>
+> > It compiles but I have this errors at the execution :
+> >
+> > main.obj : error LNK2019: unresolved external symbol _pcap_freealldevs
+> > referenced in the function _main
+> > main.obj : error LNK2019: unresolved external symbol
+> > _pcap_findalldevs_ex referenced in the function _main
+>
+> You need to add wpcap.lib in the additional lib dependencies of your
+> project
+> (it's one of the linker properties). wpcap.lib is available in the lib
+> folder of the developer's pack.
+
+
+I have of course already done that ... as soon as I read about it on this
+mailing list.
+Here's exactly what I did :
+In the Tools/Option menu, on the left, I chosse "Projects and Solutions"
+(sorry my Visual is in french so I merely translate) and "VC++ Directories".
+In the "Display Directories for" menu on the upper-right, I choose "Include
+Files" and add a new line by selecting the Include directory of the WinPcap
+Pack directory. I then do the same for "Librairy files" in the upper-right
+menu, selecting the WinPcap/Lib directory and adding it in a new line.
+
+All this is a configuration that will affect all the projects I'll work on
+with VC++. I also change just one thing in the "Project/Properties" menu
+about the preprocessing values. On the the left of this box, I go in
+"Configuration Properties -> C/C++ -> Preprocessor" and on the right, in
+"Preprocessor Definition", where there already is "WIN32;_DEBUG;_CONSOLE" I
+add ";WPCAP;HAVE_REMOTE".
+
+Done !! At least that's what I thought...
+
+>
+> > I have seen that several people from the mailing list had similar
+> > problems and they seem to have been able to solve it by including lib,
+> > dll, etc.. files. I included all I could, even downloading wpcap.dll,
+> > which was not included in the winpcap development kit and putting it
+> > in the Wpcap directory, trying with a coppy in c:/windows/system32,
+>
+> wpcap.dll is installed by the WinPcap installer. You always need to
+> install
+> WinPcap, the devpack doesn't include it.
+
+
+Actually, I found the dll's (packet.dll and wpcap.dll) on my hard
+drive.Ithink they come from the installation of wireshark, which
+includes these.
+
+> ...
+> >
+> > I read about including WPCAP and HAVE_REMOTE in the preprocessor
+> > definitions and did it.
+> >
+> > The error mentioned above still comes up.
+> >
+> > I thought about actually compiling the entire winpcap driver but found
+>
+> You do not need to compile the driver to develop a WinPcap based
+> application. You need
+>
+> - WinPcap installed on your machine
+> - the developer's pack
+> - either Microsoft Visual Studio or cygwin
+
+
+That's what I thought =)
+
+Hope it helps
+> GV
+
+
+Not quite yet ... but many thanks !!          =)
+
+> that I should use a windows driver development kit, which is a 2.4GB
+> > iso to download... (sic)
+> > I don't think I have to do this and should be able to get my programs
+> > work with just the winpcap API.
+> >
+> > I may have omitted one very simple trick... in that case, I'm sorry
+> > about it but please, help me out.
+> >
+> > Thanks a lot,
+> > Samuel
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070313/e76b684d/attachment-0001.htm
+From bryan at kadzban.is-a-geek.net  Tue Mar 13 11:02:15 2007
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Tue Mar 13 11:02:37 2007
+Subject: [Winpcap-users] "unresolved external symbol"
+In-Reply-To: <3b38cd4f0703130206m53553e7eo3d1b95dac05fe545@mail.gmail.com>
+References: <3b38cd4f0703090442o4fe736c8sf52a5b3cb9bc12a9@mail.gmail.com>	<112601c76515$0b0fc550$1a4da8c0@NELSON2>
+	<3b38cd4f0703130206m53553e7eo3d1b95dac05fe545@mail.gmail.com>
+Message-ID: <45F684B7.4090707@kadzban.is-a-geek.net>
+
+Samuel Voiron wrote:
+> Here's exactly what I did : In the Tools/Option menu, on the left, I
+> chosse "Projects and Solutions" (sorry my Visual is in french so I 
+> merely translate) and "VC++ Directories".
+
+Directories isn't what you want.  (Don't get me wrong: it is needed.
+It's just not sufficient.)  You want to add a specific .lib *file* to
+the link as well (wpcap.lib).
+
+Try something named "Libraries" or "Files to link" or something like
+that (I've only rarely used VC++, and I don't remember how its UI is set
+up).  It'll probably show e.g. comctl32.lib, advapi32.lib, kernel32.lib,
+etc. already; add wpcap.lib to the list.
+
+> In the "Display Directories for" menu on the upper-right, I choose 
+> "Include Files" and add a new line by selecting the Include directory
+> of the WinPcap Pack directory. I then do the same for "Librairy 
+> files" in the upper-right menu, selecting the WinPcap/Lib directory 
+> and adding it in a new line.
+
+Yes, this just added the directory to the linker search path.  It did
+*not* specifically ask the linker to link against wpcap.lib, which is
+what you need to do.
+
+I don't know where in the UI that's set, but if you know gcc, what
+you've done is the equivalent of gcc's -L option.  You need to use the
+equivalent of gcc's -l option also.
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 252 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20070313/c91f5118/signature.pgp
+From jgwehunt at gmail.com  Tue Mar 13 11:03:49 2007
+From: jgwehunt at gmail.com (Jonathan Hunt)
+Date: Tue Mar 13 11:04:00 2007
+Subject: [Winpcap-users] accept() returns 0
+Message-ID: <3985886F-AE8E-4B0F-BF1A-8B1959D678BC@gmail.com>
+
+Hi everyone
+
+I apologise for asking a non-WinPcap question, but I've got what  
+looks like a really odd bug in a  Windows XP TCP server which I'm  
+currently writing (don't worry, the client uses WinPcap!).
+
+Basically, I'm calling accept() on a listening socket, it appears to  
+be working but it's returning 0...i.e. a socket descriptor equal to  
+0, which recv() doesn't like at all - it gives me a 10038 error,  
+meaning invalid socket!
+
+https://jonnyh.ath.cx/tapserver/TAPserver.cpp (about line 185 is  
+where it goes wrong, please ignore the rest as 98% of the file is not  
+relevant).
+
+If anyone has any advice on the matter, I'd really appreciate it, as  
+I'm quite stuck!
+
+Thanks
+
+Jonathan
+From Don.Winans at ngc.com  Tue Mar 13 13:56:33 2007
+From: Don.Winans at ngc.com (Winans, Don (Mission Systems))
+Date: Tue Mar 13 13:56:48 2007
+Subject: [Winpcap-users] WinPcap compatibility with other applications
+In-Reply-To: <200703131200.l2DC0Zub081350@staphna2.securesites.net>
+References: <200703131200.l2DC0Zub081350@staphna2.securesites.net>
+Message-ID: <B8A961547B0E2E42B3269AE42DC3FC116683DF@xmbca801.northgrum.com>
+
+We're incorporating WinPcap into our communications software.  We're
+running on a Windows system with WinPcap 4.0.  We want to use WinPcap to
+receive and transmit low level Ethernet frames on a network.  Can you
+please answer these questions.
+
+1. Does WinPcap receive and transmit on a network adapter without
+interfering with other applications using the same adapter.  
+
+2. We will use WinPcap to both receive and transmit on a single network
+adapter.  Do the receive and transmit functions operate together without
+conflict?  We do not want to 'lose' any frames.  Are there any special
+programming considerations we should be aware of?
+
+Thanks much!
+
+
+From jgwehunt at gmail.com  Tue Mar 13 14:40:26 2007
+From: jgwehunt at gmail.com (Jonathan Hunt)
+Date: Tue Mar 13 14:40:45 2007
+Subject: [Winpcap-users] Re: accept() returns 0
+In-Reply-To: <3985886F-AE8E-4B0F-BF1A-8B1959D678BC@gmail.com>
+References: <3985886F-AE8E-4B0F-BF1A-8B1959D678BC@gmail.com>
+Message-ID: <EFB2588A-EE58-49A4-9E4E-DDAFBEF63AE3@gmail.com>
+
+Ok, I take it back, I was being stupid. I needed to bracket around  
+the accept() line as shown below:
+
+if((connected_sock = accept(drip_sock,(struct sockaddr *) 
+&client_addr, &client_length)) < 0)
+
+My stupid mistake! :)
+
+On 13 Mar 2007, at 11:03, Jonathan Hunt wrote:
+
+> Hi everyone
+>
+> I apologise for asking a non-WinPcap question, but I've got what  
+> looks like a really odd bug in a  Windows XP TCP server which I'm  
+> currently writing (don't worry, the client uses WinPcap!).
+>
+> Basically, I'm calling accept() on a listening socket, it appears  
+> to be working but it's returning 0...i.e. a socket descriptor equal  
+> to 0, which recv() doesn't like at all - it gives me a 10038 error,  
+> meaning invalid socket!
+>
+> https://jonnyh.ath.cx/tapserver/TAPserver.cpp (about line 185 is  
+> where it goes wrong, please ignore the rest as 98% of the file is  
+> not relevant).
+>
+> If anyone has any advice on the matter, I'd really appreciate it,  
+> as I'm quite stuck!
+>
+> Thanks
+>
+> Jonathan
+
+From samuelvoiron at gmail.com  Tue Mar 13 15:10:09 2007
+From: samuelvoiron at gmail.com (Samuel Voiron)
+Date: Tue Mar 13 15:10:19 2007
+Subject: [Winpcap-users] "unresolved external symbol"
+In-Reply-To: <45F684B7.4090707@kadzban.is-a-geek.net>
+References: <3b38cd4f0703090442o4fe736c8sf52a5b3cb9bc12a9@mail.gmail.com>
+	<112601c76515$0b0fc550$1a4da8c0@NELSON2>
+	<3b38cd4f0703130206m53553e7eo3d1b95dac05fe545@mail.gmail.com>
+	<45F684B7.4090707@kadzban.is-a-geek.net>
+Message-ID: <3b38cd4f0703130810q2f0bf503wde1e17fe73159861@mail.gmail.com>
+
+Ok, I finally achived my goal: execute the first exemple of the tutorial !!
+It was of course the inclusion of the Packet.lib and wpcap.lib in the
+Link/Entries/Additional Librairies menu of the Project Propeties. I finally
+found the menu in my french environement...
+
+Ouahou !!
+
+Thank you all
+
+2007/3/13, Bryan Kadzban <bryan@kadzban.is-a-geek.net>:
+>
+> Samuel Voiron wrote:
+> > Here's exactly what I did : In the Tools/Option menu, on the left, I
+> > chosse "Projects and Solutions" (sorry my Visual is in french so I
+> > merely translate) and "VC++ Directories".
+>
+> Directories isn't what you want.  (Don't get me wrong: it is needed.
+> It's just not sufficient.)  You want to add a specific .lib *file* to
+> the link as well (wpcap.lib).
+>
+> Try something named "Libraries" or "Files to link" or something like
+> that (I've only rarely used VC++, and I don't remember how its UI is set
+> up).  It'll probably show e.g. comctl32.lib, advapi32.lib, kernel32.lib,
+> etc. already; add wpcap.lib to the list.
+>
+> > In the "Display Directories for" menu on the upper-right, I choose
+> > "Include Files" and add a new line by selecting the Include directory
+> > of the WinPcap Pack directory. I then do the same for "Librairy
+> > files" in the upper-right menu, selecting the WinPcap/Lib directory
+> > and adding it in a new line.
+>
+> Yes, this just added the directory to the linker search path.  It did
+> *not* specifically ask the linker to link against wpcap.lib, which is
+> what you need to do.
+>
+> I don't know where in the UI that's set, but if you know gcc, what
+> you've done is the equivalent of gcc's -L option.  You need to use the
+> equivalent of gcc's -l option also.
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+
+
+-- 
+-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~
+Samuel Voiron
+Ing?nieur informatique du domaine spatial
+M2 CCI d'Orsay - stagiaire ? Astrium Toulouse
+
+28 Bd de la Marne
+31400 Toulouse
+t?l : 06 76 73 11 10
+-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~-~
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070313/da8aa63c/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Mar 14 00:26:35 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Mar 14 00:26:48 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+References: <138578.95458.qm@web32402.mail.mud.yahoo.com>
+Message-ID: <140601c765cf$700686a0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Gaming Mouse" <gaming_mouse@yahoo.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, March 12, 2007 8:20 PM
+Subject: Re: [Winpcap-users] Using winpcap on a VPN
+
+
+>
+>>>
+>>>
+>>> I am using winpcap (via jpcap) to try to sniff packets being sent over a
+>>> VPN.  I have a simple test program that works fine and captures all
+>>> traffic when I am using my wireless connection with no VPN.  In this
+>>> case, I choose the device id corresponding to my wireless card.
+>>> However, if I run the VPN and choose the device id for the dialup
+>>> adapter, I get a message saying that the device cannot be opened.
+>>>
+>>> How can I make this work?
+>>
+>> I need some more details: which kind of VPN are you using? Which VPN
+>> client in particular?
+> Hi Gianluca, thanks for the reply.
+>
+> I am simply using the windows VPN, the kind that you create in Network
+> connections.  The server that I VPN into is just a Windows 2003 Standard
+> Server with RRAS setup on it.  So everything is built-in windows
+> stuff... no 3rd party software.
+>
+>> Can you please file a bug report as explained here:
+>>
+>> http://www.winpcap.org/bugs.htm
+> I will do this, but I just want to make sure before I do that I am not
+> making some simple mistake.  If you could give me any further info I'd
+> appreciate.  If you need it, also, I'd be happy to post my test code.
+> Please let me know.
+
+If you are using the vanilla VPN stuff from microsoft, it's most probably 
+PPTP. In that case WinPcap should work without any problem.
+
+Before the connection is established, at all times, you can see a fake 
+adapter called "generic dialup adapter". You can use that adapter to capture 
+all the management frames used to establish the connection. After the 
+connection is established, a new adapter appears, as well, usually called 
+PPP/SLIP connection or similar. You can basically capture the same identical 
+packets on the two adapters. All the frames will be encapsulated into a 
+(fake) ethernet packet. The first thing i would try to do to check that 
+everything works is trying windump (or wireshark) and see if wireshark 
+captures on those adapters. If it works, I kinda have a suspect as to the 
+source of the issue with jpcap (and it's related to COM). Which OS are you 
+using?
+
+Have a nice day
+GV
+
+
+>
+> Thanks,
+> gm
+>
+>
+>
+> ____________________________________________________________________________________
+> Finding fabulous fares is fun.
+> Let Yahoo! FareChase search your favorite travel sites to find flight and 
+> hotel bargains.
+> http://farechase.yahoo.com/promo-generic-14795097
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gaming_mouse at yahoo.com  Wed Mar 14 14:53:45 2007
+From: gaming_mouse at yahoo.com (Gaming Mouse)
+Date: Wed Mar 14 14:53:59 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+Message-ID: <236083.13579.qm@web32404.mail.mud.yahoo.com>
+
+
+>
+> If you are using the vanilla VPN stuff from microsoft, it's most 
+> probably PPTP. In that case WinPcap should work without any problem.
+>
+> Before the connection is established, at all times, you can see a fake 
+> adapter called "generic dialup adapter". You can use that adapter to 
+> capture all the management frames used to establish the connection. 
+> After the connection is established, a new adapter appears, as well, 
+> usually called PPP/SLIP connection or similar. You can basically 
+> capture the same identical packets on the two adapters. All the frames 
+> will be encapsulated into a (fake) ethernet packet. The first thing i 
+> would try to do to check that everything works is trying windump (or 
+> wireshark) and see if wireshark captures on those adapters. If it 
+> works, I kinda have a suspect as to the source of the issue with jpcap 
+> (and it's related to COM). Which OS are you using?
+>
+> Have a nice day
+> GV
+>
+Gianluca,
+
+Again, thanks very much for your help.  I installed wireshark and was 
+able to capture packets both on my wirless card (without the VPN), and 
+using the WAN (PPP/SLIP) adapter after my VPN was connected.  In both 
+cases, however, it was raw packet information, rather than the plaintext 
+html (or other plaintext traffic) that I am able to output with my 
+sample program.  However, I assume this is just default behavior and is 
+to be expected. 
+
+To answer your other question, I am using WinXP Pro, though I've also 
+tested on  WinXP Home and had the same issue.
+
+What exactly is the problem with jpcap?  Is there a way to fix it?
+
+Thanks again,
+gm
+
+
+ 
+____________________________________________________________________________________
+Get your own web address.  
+Have a HUGE year through Yahoo! Small Business.
+http://smallbusiness.yahoo.com/domains/?p=BESTDEAL
+From guy at alum.mit.edu  Wed Mar 14 17:31:01 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Mar 14 17:31:10 2007
+Subject: [Winpcap-users] Using winpcap on a VPN
+In-Reply-To: <236083.13579.qm@web32404.mail.mud.yahoo.com>
+References: <236083.13579.qm@web32404.mail.mud.yahoo.com>
+Message-ID: <45F83155.4090504@alum.mit.edu>
+
+Gaming Mouse wrote:
+
+> Again, thanks very much for your help.  I installed wireshark and was 
+> able to capture packets both on my wirless card (without the VPN), and 
+> using the WAN (PPP/SLIP) adapter after my VPN was connected.  In both 
+> cases, however, it was raw packet information, rather than the plaintext 
+> html (or other plaintext traffic) that I am able to output with my 
+> sample program.  However, I assume this is just default behavior and is 
+> to be expected.
+
+Replace "default" by "only", and that correctly describes Wireshark.
+
+libpcap/WinPcap supplies raw packet data to the application; Wireshark 
+is a network analyzer, so it analyzes all the data in the packet that it 
+can.
+From all_is_free at hotmail.com  Mon Mar 19 08:43:23 2007
+From: all_is_free at hotmail.com (=?gb2312?B?xbe4o8jw?=)
+Date: Mon Mar 19 08:43:39 2007
+Subject: [Winpcap-users] I can't compiled the example come with the
+	WpdPack_4_0.zip
+Message-ID: <BAY117-W8B9BA0A0D7597C138F513A0760@phx.gbl>
+
+I use Dev-C++ try to compile the example pcap_filter as a C projec and got failed:
+ 
+make.exe -f "D:\FJK\pcap_filter\Makefile.win" allgcc.exe -c pcap_filter.c -o pcap_filter.o -I"D:/FJK/Dev-Cpp/include"  -I"D:/FJK/Dev-Cpp/include/winpcap"   
+In file included from D:/FJK/Dev-Cpp/include/winpcap/pcap-stdinc.h:52,                 from D:/FJK/Dev-Cpp/include/winpcap/pcap.h:41,                 from pcap_filter.c:38:D:/FJK/Dev-Cpp/include/winpcap/bittypes.h:36: error: redefinition of typedef 'int8_t'D:/FJK/Dev-Cpp/include/stdint.h:27: error: previous declaration of 'int8_t' was hereD:/FJK/Dev-Cpp/include/winpcap/bittypes.h:52: error: redefinition of typedef 'int16_t'D:/FJK/Dev-Cpp/include/stdint.h:29: error: previous declaration of 'int16_t' was hereD:/FJK/Dev-Cpp/include/winpcap/bittypes.h:71: error: redefinition of typedef 'int32_t'D:/FJK/Dev-Cpp/include/stdint.h:31: error: previous declaration of 'int32_t' was here
+make.exe: *** [pcap_filter.o] Error 1
+ 
+If I compiled it as a C++ project, the error info is:
+ 
+make.exe -f "D:\FJK\pcap_filter\Makefile.win" allg++.exe -c pcap_filter.c -o pcap_filter.o -I"D:/FJK/Dev-Cpp/lib/gcc/mingw32/3.4.2/include"  -I"D:/FJK/Dev-Cpp/include/c++/3.4.2/backward"  -I"D:/FJK/Dev-Cpp/include/c++/3.4.2/mingw32"  -I"D:/FJK/Dev-Cpp/include/c++/3.4.2"  -I"D:/FJK/Dev-Cpp/include"  -I"D:/FJK/Dev-Cpp/include/winpcap"   
+g++.exe pcap_filter.o  -o "Pcap_filter.exe" -L"D:/FJK/Dev-Cpp/lib" -L"D:/FJK/Dev-Cpp/lib/winpcap"  
+pcap_filter.o(.text+0x155):pcap_filter.c: undefined reference to `pcap_open_live'pcap_filter.o(.text+0x1d2):pcap_filter.c: undefined reference to `pcap_compile'pcap_filter.o(.text+0x1f9):pcap_filter.c: undefined reference to `pcap_close'pcap_filter.o(.text+0x21d):pcap_filter.c: undefined reference to `pcap_setfilter'pcap_filter.o(.text+0x244):pcap_filter.c: undefined reference to `pcap_close'pcap_filter.o(.text+0x271):pcap_filter.c: undefined reference to `pcap_dump_open'pcap_filter.o(.text+0x2a3):pcap_filter.c: undefined reference to `pcap_close'pcap_filter.o(.text+0x2d6):pcap_filter.c: undefined reference to `pcap_next_ex'pcap_filter.o(.text+0x312):pcap_filter.c: undefined reference to `pcap_dump'pcap_filter.o(.text+0x31f):pcap_filter.c: undefined reference to `pcap_close'pcap_filter.o(.text+0x32d):pcap_filter.c: undefined reference to `pcap_dump_close'collect2: ld returned 1 exit status
+make.exe: *** [Pcap_filter.exe] Error 1
+ 
+sorry for the  stupid questions: is it a C or C++ project? howto resolve the problems?
+_________________________________________________________________
+?? Live.com ???????????????????
+http://www.live.com/getstarted.aspx
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070319/4ad173f7/attachment.htm
+From ianb at proconex.com  Mon Mar 19 19:31:03 2007
+From: ianb at proconex.com (Ian Basham)
+Date: Mon Mar 19 19:31:03 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+Message-ID: <45FEE4F7.4050807@proconex.com>
+
+Hi,
+
+We are having a problem with Winpcap and Sockets.  I found a post from 
+Aug 28 2006 that implies there should be no problem with sockets and 
+Winpcap, and yet....
+
+
+In one part of our program, we are setting up a socket as follows (some 
+details omitted):
+  - call WSAStartup
+  - call socket
+  - call bind
+  - call listen
+  - call accept
+
+Now another computer communicates with our program over that socket.  
+When it finishes, the connection is closed down.  Our program  then does 
+the following:
+
+  - call shutdown
+  - call closesocket
+  - call WSACleanup
+
+This tears down the socket connection.  Then we start another socket all 
+over again with:
+  - call WSAStartup
+  - call socket
+  - call bind
+  - call listen
+  - call accept
+ 
+So far so good.  This has been working for many years.  The other 
+computer has no problem communicating with our program. 
+
+Now the problem.  If we call pcap_open, then pcap_close,  the socket 
+portion of our program fails.  Specifically, the call to bind fails with 
+WSAEADDRINUSE.
+
+This occurs on WinXP, with Winpcap 3.1 and 4, using MS Visual C++ 6.0.
+
+Does anyone have any idea what is going on here?
+
+Thanks,
+
+Ian B.
+From gianluca.varenni at cacetech.com  Mon Mar 19 19:56:43 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Mar 19 19:57:00 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+References: <45FEE4F7.4050807@proconex.com>
+Message-ID: <098001c76a60$badd2bd0$1a4da8c0@NELSON2>
+
+Ian,
+
+can you please send a very tiny C app showing the issue?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Ian Basham" <ianb@proconex.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, March 19, 2007 12:31 PM
+Subject: [Winpcap-users] Winpcap and Sockets
+
+
+> Hi,
+> 
+> We are having a problem with Winpcap and Sockets.  I found a post from 
+> Aug 28 2006 that implies there should be no problem with sockets and 
+> Winpcap, and yet....
+> 
+> 
+> In one part of our program, we are setting up a socket as follows (some 
+> details omitted):
+>  - call WSAStartup
+>  - call socket
+>  - call bind
+>  - call listen
+>  - call accept
+> 
+> Now another computer communicates with our program over that socket.  
+> When it finishes, the connection is closed down.  Our program  then does 
+> the following:
+> 
+>  - call shutdown
+>  - call closesocket
+>  - call WSACleanup
+> 
+> This tears down the socket connection.  Then we start another socket all 
+> over again with:
+>  - call WSAStartup
+>  - call socket
+>  - call bind
+>  - call listen
+>  - call accept
+> 
+> So far so good.  This has been working for many years.  The other 
+> computer has no problem communicating with our program. 
+> 
+> Now the problem.  If we call pcap_open, then pcap_close,  the socket 
+> portion of our program fails.  Specifically, the call to bind fails with 
+> WSAEADDRINUSE.
+> 
+> This occurs on WinXP, with Winpcap 3.1 and 4, using MS Visual C++ 6.0.
+> 
+> Does anyone have any idea what is going on here?
+> 
+> Thanks,
+> 
+> Ian B.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+From ianb at proconex.com  Wed Mar 21 14:28:07 2007
+From: ianb at proconex.com (Ian Basham)
+Date: Wed Mar 21 14:28:06 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+Message-ID: <460140F7.50200@proconex.com>
+
+Here are 2 programs that demonstrate a problem I am having.
+
+In a nutshell, normally the program on Machine B can be run over and 
+over without any problems.  However, if the program on Machine A calls 
+pcap_open and pcap_close, then the program on Machine B can never 
+re-establish the socket, because the program on Machine A fails on the 
+call to bind.
+
+
+On Machine A, run this program.
+
+
+
+#include "pcap.h"
+#include <winsock2.h>
+
+/*************************************************************
+
+    Name:      hst3002
+
+    Desc:      This routine shutdowns and closes the socket.
+
+    Returns:   nothing
+
+
+**************************************************************/
+
+void hst3002 ( SOCKET Socket ) {
+
+    int status;
+
+    status = shutdown (Socket, 2);
+    if (status == SOCKET_ERROR)    printf("shutdown failed\n");
+
+    status = closesocket (Socket);   
+    if (status == SOCKET_ERROR) printf("closesocket failed\n");
+
+    status = WSACleanup();
+    if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+
+}
+
+/*************************************************************
+
+    Name:      hst3001
+
+    Desc:      This routine:
+                   creates a socket
+                   sets up a socket name / address
+                   associates the address with the socket
+
+    Returns:   0 if successful.
+               1 if fails
+
+**************************************************************/
+
+SOCKET hst3001 (unsigned short port) {
+
+    WSADATA     Data;
+    SOCKADDR_IN SockAddr;
+    SOCKET      Socket;
+    SOCKADDR_IN hostSockAddr;
+    SOCKET      hostSocket;
+    int addrLen = sizeof (SOCKADDR_IN);
+
+    int status;
+
+    /* start Windows Socket dll */
+    status= WSAStartup (MAKEWORD(1,1), &Data);
+    if (status != 0) {
+        return (SOCKET_ERROR);
+    }
+
+    /* zero the socket address */
+    memset (&SockAddr, 0, sizeof (SockAddr));
+
+    /* set the socket name */
+    SockAddr.sin_port = htons(port);
+    SockAddr.sin_family = AF_INET;
+    SockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    /* create the socket */
+    Socket = socket(AF_INET, SOCK_STREAM, 0);
+    if (Socket == INVALID_SOCKET) {
+        printf("socket failed\n");
+        status = WSACleanup();
+        return (SOCKET_ERROR);
+    }
+
+    /* associate the socket with the address */
+    status = bind(Socket, (LPSOCKADDR) &SockAddr, sizeof(SockAddr));
+    if (status == SOCKET_ERROR) {
+        printf("bind failed\n");
+        return (SOCKET_ERROR);
+    }
+
+    /* allow the socket to take a connection */
+    status = listen (Socket, 1);
+    if (status == SOCKET_ERROR) {
+        printf("listen failed\n");
+        return (SOCKET_ERROR);
+    }
+
+
+    /* accept a connectio request */
+    hostSocket= accept(Socket, (LPSOCKADDR) &hostSockAddr, &addrLen);
+    if (hostSocket == INVALID_SOCKET) {
+        return (SOCKET_ERROR);
+    }
+
+    return (hostSocket);
+
+}
+
+
+void main(void)
+{
+
+    int     ei_mlen;                 /* message length (input)       */
+    int     numsnt;
+    unsigned short port = 44965;
+
+    unsigned char ei_imsg[200];
+
+    char errbuf[PCAP_ERRBUF_SIZE];
+
+    // you will need to put your own source here
+    char *src = "\\Device\\NPF_{1A61C83D-0286-4DFF-BEC5-BFC85EBBC765}";
+
+    SOCKET      hostSocket;
+
+    pcap_t *hnd_pcap = NULL;
+
+
+  
+// if these next 2 lines are commented out,
+// program works as expected
+    hnd_pcap = pcap_open_live(src, 1514, 0, 10, errbuf);
+    pcap_close(hnd_pcap);
+
+
+
+    hostSocket = hst3001 (port);
+
+    while (1) {
+
+        ei_mlen = recv (hostSocket, ei_imsg, 200, 0);
+        if ((ei_mlen == 0) || (ei_mlen == SOCKET_ERROR)) {
+            hst3002 ( hostSocket );
+            hostSocket = hst3001 (port);
+        }
+
+                Sleep(100);
+
+        // just echoing message back
+        numsnt= send(hostSocket, ei_imsg, ei_mlen, 0);
+        if (numsnt != ei_mlen) {
+            hst3002 ( hostSocket );
+            hostSocket = hst3001 ( port );
+        }
+    }
+}
+
+
+On Machine B, run this program.
+
+#include <stdio.h>
+#include <windows.h>
+#include <winsock.h>
+
+#define MAXBUFLEN 2048
+
+void main(void)
+{
+    unsigned short port = 44965;
+    unsigned long qtr;
+    int lenrcv;
+    int status;
+
+    unsigned char tbuffer [MAXBUFLEN];
+
+    struct hostent *serverHostent;
+   
+    SOCKADDR_IN destSockAddr;
+   
+    SOCKET destSocket;
+   
+    WSADATA Data;
+
+    status = WSAStartup (MAKEWORD(1, 1), &Data);
+    if (status != 0)    printf("WSAStartup unsuccessful\n");
+
+
+        // you will have to put the name of your host here
+    serverHostent = gethostbyname ("LCNSIM");
+    if  (serverHostent == 0) printf("error in finding host\n");
+
+    memcpy(&destSockAddr.sin_addr, serverHostent->h_addr, 
+serverHostent->h_length);
+    destSockAddr.sin_port = htons(port);
+    destSockAddr.sin_family = AF_INET;
+
+    destSocket = socket(AF_INET, SOCK_STREAM, 0);
+    if (destSocket == INVALID_SOCKET) {
+        printf("socket unsuccessful\n");
+        status = WSACleanup();
+        if (status == SOCKET_ERROR) printf("WSACleanup unsuccessful\n");
+    }
+
+    status = connect (destSocket, (LPSOCKADDR) &destSockAddr, 
+sizeof(destSockAddr));
+
+    if (status == SOCKET_ERROR) {
+        printf ("connect failed\n");
+
+        status = closesocket(destSocket);
+        if (status == SOCKET_ERROR) printf("closesocket failed\n");
+
+        status = WSACleanup();
+        if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+
+    }
+
+    Sleep(1000);
+
+    ioctlsocket (destSocket, FIONREAD, &qtr);
+
+    if (qtr > 0) {
+        lenrcv = recv (destSocket, tbuffer, MAXBUFLEN, 0);
+    }
+
+
+        // normally all the messages would go here, but not needed for 
+this demo
+    Sleep(5000);
+
+
+    status = closesocket(destSocket);
+    if (status == SOCKET_ERROR) printf("closesocket failed\n");
+
+    status = WSACleanup();
+    if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+       
+       
+}
+
+From oscaleff at gmail.com  Wed Mar 21 15:42:41 2007
+From: oscaleff at gmail.com (Oscar CALEFFI)
+Date: Wed Mar 21 15:42:53 2007
+Subject: [Winpcap-users] Playback cap file...
+Message-ID: <3f7c406c0703210842m7e4497d6lfc8565eae6290310@mail.gmail.com>
+
+I would like to replay a cap file using pcap_sendqueue_transmit, the
+problem is that I would like to pause the sending and be able to
+continue, have you any idea to do this?
+A good trick could be something like a waitforsingleobject... in the
+function PacketSendPackets, and an instance of semaphore to pause the
+sending.
+What do you think about it????
+Thanks in advantage
+Oscar CALEFFI
+From mesut_timur at hotmail.com  Thu Mar 22 13:04:04 2007
+From: mesut_timur at hotmail.com (Mesut Timur)
+Date: Thu Mar 22 13:04:18 2007
+Subject: [Winpcap-users] Capturing SIP Packets
+Message-ID: <BAY141-F2797804A45834BE0E60BAA9D6B0@phx.gbl>
+
+How can I capture sip(session initiation protocol)  packets with winpcap?
+Are there any usable keyword writing it to filter (char packet_filter[] = 
+"xxx";) to capture sip packets?
+Thanks for all answers.
+
+_________________________________________________________________
+Exercise your brain! Try Flexicon. 
+http://games.msn.com/en/flexicon/default.htm?icid=flexicon_hmemailtaglinemarch07
+
+From cedric.canitrot at gmail.com  Thu Mar 22 21:37:07 2007
+From: cedric.canitrot at gmail.com (=?windows-1252?Q?C=E9dric_Canitrot?=)
+Date: Thu Mar 22 21:37:41 2007
+Subject: [Winpcap-users] Nmap & Windows Vista : crash
+Message-ID: <4602F703.8040102@gmail.com>
+
+Hi everyone,
+
+I'm trying to use the latest nmap version (4.21 alpha 4) on Windows 
+Vista Business. I have the latest Winpcap version (4.0) installed.
+When I try to start nmap, for example nmap scanme.nmap.org, Nmap shows 
+this line "Starting Nmap 4.21ALPHA4 ( http://insecure.org ) at 
+2007-03-22 22:09 Paris, Madrid" and then crash with the Windows message 
+"nmap.exe a cess? de fonctionner" (in french sorry).
+
+Here are the details from the event viewer :
+
+Application d?faillante nmap.exe, version 4.2.0.7, horodatage 
+0x4600c077, module d?faillant nmap.exe, version 4.2.0.7, horodatage 
+0x4600c077, code d?exception 0xc0000005, d?calage d?erreur 0x000a0287, 
+ID du processus 0x12b8, heure de d?but de l?application 0x01c76cc7557c84f4.
+
+I think it comes from Winpcap. While Winpcap is installed a command such 
+as nmap scanme.nmap.org make nmap.exe crash whereas when Winpcap is not 
+installed this command works. It's very simple command, more advanced 
+commands needs Winpcap to work, that's why I need it to work.
+
+I've verified if the NPF service is started and it is. I've installed 
+Winpcap as an administrator, I have UAC disabled, I've tried to run nmap 
+as an admin... I don't know what else to do !
+
+In advance thanks for your help.
+
+C?dric
+
+
+
+From all_is_free at hotmail.com  Fri Mar 23 06:29:19 2007
+From: all_is_free at hotmail.com (=?gb2312?B?xbe4o8jw?=)
+Date: Fri Mar 23 06:29:27 2007
+Subject: [Winpcap-users] ask for a arp filter
+Message-ID: <BAY117-W300A52186AE48DC9D9722A06A0@phx.gbl>
+
+I want capture all the arp packets send from local, some virus build arp packets with wrong info.
+ 
+how to write the filter?
+ 
+_________________________________________________________________
+?? Windows Vista ???
+http://search.live.com/results.aspx?q=windows+vista&mkt=zh-cn&FORM=LIVSOP
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070323/bceb0eee/attachment.htm
+From omar_baki at hotmail.com  Fri Mar 23 14:56:17 2007
+From: omar_baki at hotmail.com (Omar Abdul-Baki)
+Date: Fri Mar 23 14:56:34 2007
+Subject: [Winpcap-users] Unexpected Receive Rate Behavior in WinPcap
+Message-ID: <BAY124-W4066041C8FAD55CFDEDAC2806A0@phx.gbl>
+
+Hello Everyone,
+                   I'm having a small issue with a small application I wrote which uses jpcap; a java wrapper for Winpcap. I have written a client-server app in java. I'm using jpcap to listen and send packets from client to the server. My problem is that when I send a large burst of packets, 99% or so of the packets arrive at the rate they where sent, then there is a stall for a few seconds before the final ~1% packets are received. When I used Wreshark to monitor, I saw the same behavior. Has someone come across this problem before? Is this a known issue winpcap? 
+ 
+Thanks for your help,
+Omar
+_________________________________________________________________
+Invite your mail contacts to join your friends list with Windows Live Spaces. It's easy! 
+http://spaces.live.com/spacesapi.aspx?wx_action=create&wx_url=/friends.aspx&mkt=en-us
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070323/1d87af25/attachment.htm
+From guy at alum.mit.edu  Sat Mar 24 00:06:49 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat Mar 24 00:06:52 2007
+Subject: [Winpcap-users] ask for a arp filter
+In-Reply-To: <BAY117-W300A52186AE48DC9D9722A06A0@phx.gbl>
+References: <BAY117-W300A52186AE48DC9D9722A06A0@phx.gbl>
+Message-ID: <F2EC1943-AE9F-4D41-9C8B-BED4D13B757A@alum.mit.edu>
+
+
+On Mar 22, 2007, at 11:29 PM, ??? wrote:
+
+> I want capture all the arp packets send from local, some virus build  
+> arp packets with wrong info.
+>
+> how to write the filter?
+
+	src ether host <MAC address of your machine's network card> and arp
+
+For example, if the MAC address of the machine's Ethernet card is  
+00:11:22:33:44:55, try
+
+	src ether host 00:11:22:33:44:55 and arp
+From david.barnish at spanlink.com  Wed Mar 28 16:55:33 2007
+From: david.barnish at spanlink.com (David Barnish)
+Date: Wed Mar 28 16:55:55 2007
+Subject: [Winpcap-users] Capturing SIP Packets
+In-Reply-To: <BAY141-F2797804A45834BE0E60BAA9D6B0@phx.gbl>
+References: <BAY141-F2797804A45834BE0E60BAA9D6B0@phx.gbl>
+Message-ID: <BA8FAEE7D9320B43A595A0B6B27EC1A4067DE604@splkexch.spanlink.com>
+
+We had the same issue and found no filter string to pass to the driver.
+Instead, our filter looked for Ethernet packets that were either TCP or
+UDP. We then needed to look at the data encapsulated in the TCP or UDP
+packet and parse it to determine whether it was a SIP packet.
+
+Our general logic for this data was this:
+1. The data must be at least 9 bytes long.
+2. The first line of data would contain 3 substrings delimited by a
+single space character. Data lines were terminated by CR/LF characters.
+3. The first substring would be a SIP command word such as "REGISTER".
+(We were only looking for REGISTER messages).
+4. The third substring would start with the characters "SIP/"
+
+As an example, the first line of SIP data in a packet may look like
+this: "REGISTER sip:192.168.252.138 SIP/2.0/r/n".
+It is a very simple algorithm for looking for a specific type of SIP
+packet. It would need to be expanded to capture all SIP packets.
+If you know the IP address, port, or MAC of the device receiving the SIP
+packet, you could put those into a filter to help with accuracy of your
+algorithm.
+
+Hope that helps.
+
+
+Thank you,
+David Barnish
+ 
+Senior Software Engineer R&D
+Spanlink Communications
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Mesut Timur
+Sent: Thursday, March 22, 2007 8:04 AM
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] Capturing SIP Packets
+
+How can I capture sip(session initiation protocol)  packets with
+winpcap?
+Are there any usable keyword writing it to filter (char packet_filter[]
+=
+"xxx";) to capture sip packets?
+Thanks for all answers.
+
+_________________________________________________________________
+Exercise your brain! Try Flexicon. 
+http://games.msn.com/en/flexicon/default.htm?icid=flexicon_hmemailtaglin
+emarch07
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gianluca.varenni at cacetech.com  Wed Mar 28 17:15:28 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Mar 28 17:15:47 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+References: <460140F7.50200@proconex.com>
+Message-ID: <055401c7715c$b1fb39f0$1a4da8c0@NELSON2>
+
+Ian,
+
+I briefly tried your application (machine A) on my machine, and it worked 
+without any problem. The call to bind didn't fail. Attached you can find the 
+Visual Studio project I used (i just modified one of the samples of the 
+WpdPack). I used VC 2003 to compile it.
+
+Can you please try the attached project and see if it works?
+
+GV
+
+
+
+----- Original Message ----- 
+From: "Ian Basham" <ianb@proconex.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, March 21, 2007 7:28 AM
+Subject: [Winpcap-users] Winpcap and Sockets
+
+
+> Here are 2 programs that demonstrate a problem I am having.
+>
+> In a nutshell, normally the program on Machine B can be run over and over 
+> without any problems.  However, if the program on Machine A calls 
+> pcap_open and pcap_close, then the program on Machine B can never 
+> re-establish the socket, because the program on Machine A fails on the 
+> call to bind.
+>
+>
+> On Machine A, run this program.
+>
+>
+>
+> #include "pcap.h"
+> #include <winsock2.h>
+>
+> /*************************************************************
+>
+>    Name:      hst3002
+>
+>    Desc:      This routine shutdowns and closes the socket.
+>
+>    Returns:   nothing
+>
+>
+> **************************************************************/
+>
+> void hst3002 ( SOCKET Socket ) {
+>
+>    int status;
+>
+>    status = shutdown (Socket, 2);
+>    if (status == SOCKET_ERROR)    printf("shutdown failed\n");
+>
+>    status = closesocket (Socket);   if (status == SOCKET_ERROR) 
+> printf("closesocket failed\n");
+>
+>    status = WSACleanup();
+>    if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+>
+> }
+>
+> /*************************************************************
+>
+>    Name:      hst3001
+>
+>    Desc:      This routine:
+>                   creates a socket
+>                   sets up a socket name / address
+>                   associates the address with the socket
+>
+>    Returns:   0 if successful.
+>               1 if fails
+>
+> **************************************************************/
+>
+> SOCKET hst3001 (unsigned short port) {
+>
+>    WSADATA     Data;
+>    SOCKADDR_IN SockAddr;
+>    SOCKET      Socket;
+>    SOCKADDR_IN hostSockAddr;
+>    SOCKET      hostSocket;
+>    int addrLen = sizeof (SOCKADDR_IN);
+>
+>    int status;
+>
+>    /* start Windows Socket dll */
+>    status= WSAStartup (MAKEWORD(1,1), &Data);
+>    if (status != 0) {
+>        return (SOCKET_ERROR);
+>    }
+>
+>    /* zero the socket address */
+>    memset (&SockAddr, 0, sizeof (SockAddr));
+>
+>    /* set the socket name */
+>    SockAddr.sin_port = htons(port);
+>    SockAddr.sin_family = AF_INET;
+>    SockAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+>
+>    /* create the socket */
+>    Socket = socket(AF_INET, SOCK_STREAM, 0);
+>    if (Socket == INVALID_SOCKET) {
+>        printf("socket failed\n");
+>        status = WSACleanup();
+>        return (SOCKET_ERROR);
+>    }
+>
+>    /* associate the socket with the address */
+>    status = bind(Socket, (LPSOCKADDR) &SockAddr, sizeof(SockAddr));
+>    if (status == SOCKET_ERROR) {
+>        printf("bind failed\n");
+>        return (SOCKET_ERROR);
+>    }
+>
+>    /* allow the socket to take a connection */
+>    status = listen (Socket, 1);
+>    if (status == SOCKET_ERROR) {
+>        printf("listen failed\n");
+>        return (SOCKET_ERROR);
+>    }
+>
+>
+>    /* accept a connectio request */
+>    hostSocket= accept(Socket, (LPSOCKADDR) &hostSockAddr, &addrLen);
+>    if (hostSocket == INVALID_SOCKET) {
+>        return (SOCKET_ERROR);
+>    }
+>
+>    return (hostSocket);
+>
+> }
+>
+>
+> void main(void)
+> {
+>
+>    int     ei_mlen;                 /* message length (input)       */
+>    int     numsnt;
+>    unsigned short port = 44965;
+>
+>    unsigned char ei_imsg[200];
+>
+>    char errbuf[PCAP_ERRBUF_SIZE];
+>
+>    // you will need to put your own source here
+>    char *src = "\\Device\\NPF_{1A61C83D-0286-4DFF-BEC5-BFC85EBBC765}";
+>
+>    SOCKET      hostSocket;
+>
+>    pcap_t *hnd_pcap = NULL;
+>
+>
+>  // if these next 2 lines are commented out,
+> // program works as expected
+>    hnd_pcap = pcap_open_live(src, 1514, 0, 10, errbuf);
+>    pcap_close(hnd_pcap);
+>
+>
+>
+>    hostSocket = hst3001 (port);
+>
+>    while (1) {
+>
+>        ei_mlen = recv (hostSocket, ei_imsg, 200, 0);
+>        if ((ei_mlen == 0) || (ei_mlen == SOCKET_ERROR)) {
+>            hst3002 ( hostSocket );
+>            hostSocket = hst3001 (port);
+>        }
+>
+>                Sleep(100);
+>
+>        // just echoing message back
+>        numsnt= send(hostSocket, ei_imsg, ei_mlen, 0);
+>        if (numsnt != ei_mlen) {
+>            hst3002 ( hostSocket );
+>            hostSocket = hst3001 ( port );
+>        }
+>    }
+> }
+>
+>
+> On Machine B, run this program.
+>
+> #include <stdio.h>
+> #include <windows.h>
+> #include <winsock.h>
+>
+> #define MAXBUFLEN 2048
+>
+> void main(void)
+> {
+>    unsigned short port = 44965;
+>    unsigned long qtr;
+>    int lenrcv;
+>    int status;
+>
+>    unsigned char tbuffer [MAXBUFLEN];
+>
+>    struct hostent *serverHostent;
+>   SOCKADDR_IN destSockAddr;
+>   SOCKET destSocket;
+>   WSADATA Data;
+>
+>    status = WSAStartup (MAKEWORD(1, 1), &Data);
+>    if (status != 0)    printf("WSAStartup unsuccessful\n");
+>
+>
+>        // you will have to put the name of your host here
+>    serverHostent = gethostbyname ("LCNSIM");
+>    if  (serverHostent == 0) printf("error in finding host\n");
+>
+>    memcpy(&destSockAddr.sin_addr, serverHostent->h_addr, 
+> serverHostent->h_length);
+>    destSockAddr.sin_port = htons(port);
+>    destSockAddr.sin_family = AF_INET;
+>
+>    destSocket = socket(AF_INET, SOCK_STREAM, 0);
+>    if (destSocket == INVALID_SOCKET) {
+>        printf("socket unsuccessful\n");
+>        status = WSACleanup();
+>        if (status == SOCKET_ERROR) printf("WSACleanup unsuccessful\n");
+>    }
+>
+>    status = connect (destSocket, (LPSOCKADDR) &destSockAddr, 
+> sizeof(destSockAddr));
+>
+>    if (status == SOCKET_ERROR) {
+>        printf ("connect failed\n");
+>
+>        status = closesocket(destSocket);
+>        if (status == SOCKET_ERROR) printf("closesocket failed\n");
+>
+>        status = WSACleanup();
+>        if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+>
+>    }
+>
+>    Sleep(1000);
+>
+>    ioctlsocket (destSocket, FIONREAD, &qtr);
+>
+>    if (qtr > 0) {
+>        lenrcv = recv (destSocket, tbuffer, MAXBUFLEN, 0);
+>    }
+>
+>
+>        // normally all the messages would go here, but not needed for this 
+> demo
+>    Sleep(5000);
+>
+>
+>    status = closesocket(destSocket);
+>    if (status == SOCKET_ERROR) printf("closesocket failed\n");
+>
+>    status = WSACleanup();
+>    if (status == SOCKET_ERROR) printf("WSACleanup failed\n");
+>       }
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: iflist.zip
+Type: application/octet-stream
+Size: 5630 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20070328/6321a5f4/iflist.obj
+From ianb at proconex.com  Thu Mar 29 19:26:37 2007
+From: ianb at proconex.com (Ian Basham)
+Date: Thu Mar 29 19:26:42 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+In-Reply-To: <055401c7715c$b1fb39f0$1a4da8c0@NELSON2>
+References: <460140F7.50200@proconex.com>
+	<055401c7715c$b1fb39f0$1a4da8c0@NELSON2>
+Message-ID: <460C12ED.8050106@proconex.com>
+
+Gianluca,
+
+Thanks for your help.
+
+I took a while to respond because I had to install and figure out MS 
+Visual Studio .NET 2003 (I assume that is what you meant by VC 2003).  I 
+unzipped your files into "C:\Program 
+Files\WpdPack\Examples-pcap\iflist", after renaming the existing iflist 
+folder.  I got a clean compile right away.  BTW, I am using WinPcap 4.0.
+
+Unfortunately, I am still getting the exact same problem, that is the 
+bind is failing.   
+
+A couple of questions for you please,
+
+1) Am I using the right compiler, and
+2) did you use my sample 'Machine B' code as well?
+
+Sincerely,
+
+Ian Basham
+
+Gianluca Varenni wrote:
+> Ian,
+>
+> I briefly tried your application (machine A) on my machine, and it 
+> worked without any problem. The call to bind didn't fail. Attached you 
+> can find the Visual Studio project I used (i just modified one of the 
+> samples of the WpdPack). I used VC 2003 to compile it.
+>
+> Can you please try the attached project and see if it works?
+>
+> GV
+>
+>
+>
+> ----- Original Message ----- From: "Ian Basham" <ianb@proconex.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Wednesday, March 21, 2007 7:28 AM
+> Subject: [Winpcap-users] Winpcap and Sockets
+>
+>
+>> Here are 2 programs that demonstrate a problem I am having.
+>>
+>> In a nutshell, normally the program on Machine B can be run over and 
+>> over without any problems.  However, if the program on Machine A 
+>> calls pcap_open and pcap_close, then the program on Machine B can 
+>> never re-establish the socket, because the program on Machine A fails 
+>> on the call to bind.
+
+>> snip...
+
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> ------------------------------------------------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>   
+
+From gianluca.varenni at cacetech.com  Thu Mar 29 20:32:37 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Mar 29 20:32:54 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+References: <460140F7.50200@proconex.com><055401c7715c$b1fb39f0$1a4da8c0@NELSON2>
+	<460C12ED.8050106@proconex.com>
+Message-ID: <0a0501c77241$6873d1d0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ian Basham" <ianb@proconex.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, March 29, 2007 12:26 PM
+Subject: Re: [Winpcap-users] Winpcap and Sockets
+
+
+> Gianluca,
+>
+> Thanks for your help.
+>
+> I took a while to respond because I had to install and figure out MS 
+> Visual Studio .NET 2003 (I assume that is what you meant by VC 2003).  I 
+> unzipped your files into "C:\Program Files\WpdPack\Examples-pcap\iflist", 
+> after renaming the existing iflist folder.  I got a clean compile right 
+> away.  BTW, I am using WinPcap 4.0.
+>
+> Unfortunately, I am still getting the exact same problem, that is the bind 
+> is failing.
+> A couple of questions for you please,
+>
+> 1) Am I using the right compiler, and
+
+Yes.
+
+> 2) did you use my sample 'Machine B' code as well?
+>
+
+No. From what you said the sample Machine B runs on another machine, so it 
+should not have anything to do with the problems you have on machine A. Does 
+sample Machine A run ok if sample B is not used at all?
+
+Have a nice day
+GV
+
+
+> Sincerely,
+>
+> Ian Basham
+>
+> Gianluca Varenni wrote:
+>> Ian,
+>>
+>> I briefly tried your application (machine A) on my machine, and it worked 
+>> without any problem. The call to bind didn't fail. Attached you can find 
+>> the Visual Studio project I used (i just modified one of the samples of 
+>> the WpdPack). I used VC 2003 to compile it.
+>>
+>> Can you please try the attached project and see if it works?
+>>
+>> GV
+>>
+>>
+>>
+>> ----- Original Message ----- From: "Ian Basham" <ianb@proconex.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Wednesday, March 21, 2007 7:28 AM
+>> Subject: [Winpcap-users] Winpcap and Sockets
+>>
+>>
+>>> Here are 2 programs that demonstrate a problem I am having.
+>>>
+>>> In a nutshell, normally the program on Machine B can be run over and 
+>>> over without any problems.  However, if the program on Machine A calls 
+>>> pcap_open and pcap_close, then the program on Machine B can never 
+>>> re-establish the socket, because the program on Machine A fails on the 
+>>> call to bind.
+>
+>>> snip...
+>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> ------------------------------------------------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From ianb at proconex.com  Thu Mar 29 20:59:22 2007
+From: ianb at proconex.com (Ian Basham)
+Date: Thu Mar 29 20:59:29 2007
+Subject: [Winpcap-users] Winpcap and Sockets
+In-Reply-To: <0a0501c77241$6873d1d0$1a4da8c0@NELSON2>
+References: <460140F7.50200@proconex.com>
+	<055401c7715c$b1fb39f0$1a4da8c0@NELSON2>
+	<460C12ED.8050106@proconex.com>
+	<0a0501c77241$6873d1d0$1a4da8c0@NELSON2>
+Message-ID: <460C28AA.5000203@proconex.com>
+
+Gianluca Varenni wrote:
+>
+> ----- Original Message ----- From: "Ian Basham" <ianb@proconex.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Thursday, March 29, 2007 12:26 PM
+> Subject: Re: [Winpcap-users] Winpcap and Sockets
+>
+>
+>> Gianluca,
+>>
+>> Thanks for your help.
+>>
+>> I took a while to respond because I had to install and figure out MS 
+>> Visual Studio .NET 2003 (I assume that is what you meant by VC 
+>> 2003).  I unzipped your files into "C:\Program 
+>> Files\WpdPack\Examples-pcap\iflist", after renaming the existing 
+>> iflist folder.  I got a clean compile right away.  BTW, I am using 
+>> WinPcap 4.0.
+>>
+>> Unfortunately, I am still getting the exact same problem, that is the 
+>> bind is failing.
+>> A couple of questions for you please,
+>>
+>> 1) Am I using the right compiler, and
+>
+> Yes.
+>
+>> 2) did you use my sample 'Machine B' code as well?
+>>
+>
+> No. From what you said the sample Machine B runs on another machine, 
+> so it should not have anything to do with the problems you have on 
+> machine A. Does sample Machine A run ok if sample B is not used at all?
+>
+
+Forgive me for not being clear.  Machine A does run OK if sample B is 
+not used at all.  The problem only shows up when the program on Machine 
+B is run for the second time.  Then, the program on Machine A fails on 
+the call to bind (which would be the 2nd time bind gets called).  In 
+other words, you need to run the 2nd program (the Machine B program) to 
+see the problem.  In fact, you can run both programs on the same machine 
+and it should fail.
+
+Sincerely,
+
+Ian Basham
+> Have a nice day
+> GV
+>
+>
+>> Sincerely,
+>>
+>> Ian Basham
+>>
+>> Gianluca Varenni wrote:
+>>> Ian,
+>>>
+>>> I briefly tried your application (machine A) on my machine, and it 
+>>> worked without any problem. The call to bind didn't fail. Attached 
+>>> you can find the Visual Studio project I used (i just modified one 
+>>> of the samples of the WpdPack). I used VC 2003 to compile it.
+>>>
+>>> Can you please try the attached project and see if it works?
+>>>
+>>> GV
+>>>
+>>>
+>>>
+>>> ----- Original Message ----- From: "Ian Basham" <ianb@proconex.com>
+>>> To: <winpcap-users@winpcap.org>
+>>> Sent: Wednesday, March 21, 2007 7:28 AM
+>>> Subject: [Winpcap-users] Winpcap and Sockets
+>>>
+>>>
+>>>> Here are 2 programs that demonstrate a problem I am having.
+>>>>
+>>>> In a nutshell, normally the program on Machine B can be run over 
+>>>> and over without any problems.  However, if the program on Machine 
+>>>> A calls pcap_open and pcap_close, then the program on Machine B can 
+>>>> never re-establish the socket, because the program on Machine A 
+>>>> fails on the call to bind.
+>>
+>>>> snip...
+>>
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users@winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>> ------------------------------------------------------------------------ 
+>>>
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From nameless_leung at hotmail.com  Thu Mar 29 21:54:37 2007
+From: nameless_leung at hotmail.com (Leung Louis)
+Date: Thu Mar 29 21:54:47 2007
+Subject: [Winpcap-users] Problem with configuring Visual Studio 2005 for
+	WinPcap
+Message-ID: <BAY117-F192FE43F765F12B49FB15AEB6C0@phx.gbl>
+
+I am having problem configuring Visual Studio 2005 for Winpcap
+
+I tried to compile the Examples-pcap/basic_dump in the WpdPack I download 
+from URL http://www.winpcap.org/install/bin/WpdPack_4_0.zip
+
+It convert VC++6 project and compile without error, but if I try to create 
+a new project in visual studio 2--5 and using winpcap, it shows an error 
+C4430: missing type specifier - int assumed. Note: C++ does not support 
+default-int when I build it.
+
+1. I create new project(Win32 Project)  name it "test"
+> Application Settings 
+Application type: Console application 
+Additional options : Empty project 
+
+2. Header Files > Add Existing item > browse for pcap.h
+
+3. right click test > Add Existing item > browse for wpcap.lib
+
+4. Source Files > Add new item > C++ file I name it device_list.cpp
+then I copy and paste the example to the file
+http://winpcap.mirror.ethereal.com/301a/docs/group__wpcap__tut1.html
+
+5. right click test > properties
+   Configuration Properties | C/C++ | General | Additional Include 
+Directories
+      browse to the Include files directory
+   Configuration Properties | C/C++ | Preprocessor | Preprocessor 
+Definitions
+      add WPCAP , HAVE_REMOTE
+   Configuration Properties | Linker | Input | Additional Dependencies
+      add odbc32.lib , odbccp32.lib , wsock32.lib , ws2_32.lib , 
+Iphlpapi.lib
+
+6. Then I build the project
+
+1>------ Build started: Project: test, Configuration: Debug Win32 ------
+1>Compiling...
+1>device_list.cpp
+1>c:\vc\winpcap projects\test\test\device_list.cpp(4) : error C4430: 
+missing type specifier - int assumed. Note: C++ does not support 
+default-int
+1>Build log was saved at "file://c:\vc\winpcap 
+projects\test\test\Debug\BuildLog.htm"
+1>test - 1 error(s), 0 warning(s)
+========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped ==========
+
+is anything else should also be need to be done..
+plz help.
+
+_________________________________________________________________
+MSN ????????????? http://www.msn.com.hk/hothits/default.asp 
+
+From gianluca.varenni at cacetech.com  Thu Mar 29 23:38:01 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Mar 29 23:38:14 2007
+Subject: [Winpcap-users] Problem with configuring Visual Studio 2005
+	forWinPcap
+References: <BAY117-F192FE43F765F12B49FB15AEB6C0@phx.gbl>
+Message-ID: <0b1201c7725b$4da751f0$1a4da8c0@NELSON2>
+
+I would just modify the definition of the main() from
+
+...
+main()
+...
+
+to
+
+...
+int main()
+...
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Leung Louis" <nameless_leung@hotmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, March 29, 2007 2:54 PM
+Subject: [Winpcap-users] Problem with configuring Visual Studio 2005 
+forWinPcap
+
+
+>I am having problem configuring Visual Studio 2005 for Winpcap
+>
+> I tried to compile the Examples-pcap/basic_dump in the WpdPack I download 
+> from URL http://www.winpcap.org/install/bin/WpdPack_4_0.zip
+>
+> It convert VC++6 project and compile without error, but if I try to create 
+> a new project in visual studio 2--5 and using winpcap, it shows an error 
+> C4430: missing type specifier - int assumed. Note: C++ does not support 
+> default-int when I build it.
+>
+> 1. I create new project(Win32 Project)  name it "test"
+>> Application Settings
+> Application type: Console application Additional options : Empty project
+> 2. Header Files > Add Existing item > browse for pcap.h
+>
+> 3. right click test > Add Existing item > browse for wpcap.lib
+>
+> 4. Source Files > Add new item > C++ file I name it device_list.cpp
+> then I copy and paste the example to the file
+> http://winpcap.mirror.ethereal.com/301a/docs/group__wpcap__tut1.html
+>
+> 5. right click test > properties
+>   Configuration Properties | C/C++ | General | Additional Include 
+> Directories
+>      browse to the Include files directory
+>   Configuration Properties | C/C++ | Preprocessor | Preprocessor 
+> Definitions
+>      add WPCAP , HAVE_REMOTE
+>   Configuration Properties | Linker | Input | Additional Dependencies
+>      add odbc32.lib , odbccp32.lib , wsock32.lib , ws2_32.lib , 
+> Iphlpapi.lib
+>
+> 6. Then I build the project
+>
+> 1>------ Build started: Project: test, Configuration: Debug Win32 ------
+> 1>Compiling...
+> 1>device_list.cpp
+> 1>c:\vc\winpcap projects\test\test\device_list.cpp(4) : error C4430: 
+> missing type specifier - int assumed. Note: C++ does not support 
+> default-int
+> 1>Build log was saved at "file://c:\vc\winpcap 
+> projects\test\test\Debug\BuildLog.htm"
+> 1>test - 1 error(s), 0 warning(s)
+> ========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped 
+> ==========
+>
+> is anything else should also be need to be done..
+> plz help.
+>
+> _________________________________________________________________
+> MSN ????????????? http://www.msn.com.hk/hothits/default.asp
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From all_is_free at hotmail.com  Fri Mar 30 00:46:46 2007
+From: all_is_free at hotmail.com (=?gb2312?B?xbe4o8jw?=)
+Date: Fri Mar 30 00:46:59 2007
+Subject: [Winpcap-users] howto compare the ip and mac
+Message-ID: <BAY117-W4B8D7A1C6A9DBDC21D8B7A0630@phx.gbl>
+
+how to compare the ip(mac) string (192.168.0.2 or 00-11-22-33-44-55) with ip(mac) info in the captured packets (binary format)? 
+ 
+convert the string to binary? convert the binary to string?
+ 
+ 
+_________________________________________________________________
+?? Live.com ???????????????????
+http://www.live.com/getstarted.aspx
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070330/e17e45ae/attachment.htm
+From gianluca.varenni at cacetech.com  Sat Mar 31 00:42:41 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Mar 31 00:43:00 2007
+Subject: [Winpcap-users] Playback cap file...
+References: <3f7c406c0703210842m7e4497d6lfc8565eae6290310@mail.gmail.com>
+Message-ID: <007d01c7732d$80cab7c0$674da8c0@NELSON2>
+
+Oscar,
+
+sorry for the late answer.
+
+Why don't you split the transmission into multiple chunks (of let's say 1000 
+packets, or 1 seconds), performing a check after each send if you need to 
+pause?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Oscar CALEFFI" <oscaleff@gmail.com>
+To: "WinPCap Support" <winpcap-users@winpcap.org>
+Sent: Wednesday, March 21, 2007 8:42 AM
+Subject: [Winpcap-users] Playback cap file...
+
+
+>I would like to replay a cap file using pcap_sendqueue_transmit, the
+> problem is that I would like to pause the sending and be able to
+> continue, have you any idea to do this?
+> A good trick could be something like a waitforsingleobject... in the
+> function PacketSendPackets, and an instance of semaphore to pause the
+> sending.
+> What do you think about it????
+> Thanks in advantage
+> Oscar CALEFFI
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Sat Mar 31 00:45:43 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Mar 31 00:46:01 2007
+Subject: [Winpcap-users] Unexpected Receive Rate Behavior in WinPcap
+References: <BAY124-W4066041C8FAD55CFDEDAC2806A0@phx.gbl>
+Message-ID: <009201c7732d$ed540ea0$674da8c0@NELSON2>
+
+What is the rate of the transmission? Are you using pcap_send (or similar under jpcap) to send the packets? 
+
+If so, you are probably controlling the rate by doing something like
+
+for()
+{
+    pcap_send();
+    sleep(interarrival);
+}
+
+Can you tell me if the delay of few seconds is for the call to pcap_send?
+
+Have a  nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Omar Abdul-Baki 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, March 23, 2007 7:56 AM
+  Subject: [Winpcap-users] Unexpected Receive Rate Behavior in WinPcap
+
+
+  Hello Everyone,
+                     I'm having a small issue with a small application I wrote which uses jpcap; a java wrapper for Winpcap. I have written a client-server app in java. I'm using jpcap to listen and send packets from client to the server. My problem is that when I send a large burst of packets, 99% or so of the packets arrive at the rate they where sent, then there is a stall for a few seconds before the final ~1% packets are received. When I used Wreshark to monitor, I saw the same behavior. Has someone come across this problem before? Is this a known issue winpcap? 
+   
+  Thanks for your help,
+  Omar
+
+
+------------------------------------------------------------------------------
+  Get news, entertainment and everything you care about at Live.com. Check it out! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070331/e0d74b0e/attachment.htm
+From gianluca.varenni at cacetech.com  Sat Mar 31 00:50:47 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Mar 31 00:51:05 2007
+Subject: [Winpcap-users] howto compare the ip and mac
+References: <BAY117-W4B8D7A1C6A9DBDC21D8B7A0630@phx.gbl>
+Message-ID: <00a101c7732e$a27142d0$674da8c0@NELSON2>
+
+If you just want to filter the packets, i.e. capture only the packets with a specific mac address or ip address, you need to use pcap_compile/pcap_setfilter and a filter string like "ether host 11:22:33:44:55:66" or "ip host 1.2.3.4".
+
+If you want to compare the mac of a packet with another mac, you need to dissect the bytes of the received packet. For example, if the packet is coming from an ethernet interface, the mac destination is stored in the first 6 bytes of the packet, and the mac source is the next 6 bytes. In this case I suggest you to have a look at protocols.com for a reference to the most commonly used protocols like ethernet, ip, tcp.
+
+Hope it helps
+GV
+
+  ----- Original Message ----- 
+  From: ??? 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, March 29, 2007 5:46 PM
+  Subject: [Winpcap-users] howto compare the ip and mac
+
+
+  how to compare the ip(mac) string (192.168.0.2 or 00-11-22-33-44-55) with ip(mac) info in the captured packets (binary format)? 
+   
+  convert the string to binary? convert the binary to string?
+   
+   
+
+
+------------------------------------------------------------------------------
+  ?? Windows Live Spaces ???????????? ????? 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20070331/7b3bc194/attachment.htm

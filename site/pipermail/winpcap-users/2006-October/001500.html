@@ -1,0 +1,105 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] About the value returned by pcap_pkthdr...
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20value%20returned%20by%20pcap_pkthdr...&In-Reply-To=1CEAE802B5C27D40A52A2C15E6317BF9A6B95E%40tmav501a.ww011.siemens.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001499.html">
+   <LINK REL="Next"  HREF="001504.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] About the value returned by pcap_pkthdr...</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20value%20returned%20by%20pcap_pkthdr...&In-Reply-To=1CEAE802B5C27D40A52A2C15E6317BF9A6B95E%40tmav501a.ww011.siemens.net"
+       TITLE="[Winpcap-users] About the value returned by pcap_pkthdr...">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Oct 11 16:48:49 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001499.html">[Winpcap-users] About the value returned by pcap_pkthdr...
+</A></li>
+        <LI>Next message: <A HREF="001504.html">[Winpcap-users] Problem sniffing packets generated and received on
+	local machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1500">[ date ]</a>
+              <a href="thread.html#1500">[ thread ]</a>
+              <a href="subject.html#1500">[ subject ]</a>
+              <a href="author.html#1500">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Balazs, Monika wrote:
+&gt;<i> I've descovered during testing that the structure *pcap_pkthdr* in it's 
+</I>&gt;<i> field *len* retains the value of the data received in a call *pcap_next_ex*.
+</I>&gt;<i> My problem is that for packages with size lower then 60 *len* retains 
+</I>&gt;<i> the value 60, no matter the exact size of the packet that it has been 
+</I>&gt;<i> received. Only packets with yotal size grater than 60 have the *len* 
+</I>&gt;<i> field valid.
+</I>
+If you're capturing from Ethernet, this is expected behavior for packets 
+you receive; packets you receive shouldn't ever *have* a size lower than 60!
+
+The minimum size of an Ethernet packet is 64 bytes, including the 4-byte 
+CRC at the end, so the minimum size of a packet without the CRC is 60 
+bytes; most Ethernet adapters either don't return the CRC or can be 
+configured to return or not return the CRC, and most drivers for the 
+latter type of adapter configure them not to return the CRC.
+
+This means that if some packet were to be handed to the Ethernet driver 
+to send, and the packet, with the MAC header added (but without the CRC 
+added), would be shorter than 60 bytes long, the driver would pad the 
+packet to 60 bytes before transmitting it.
+
+&gt;<i> Is there any posibility to find out from where this defaul value 60 is 
+</I>&gt;<i> set and could be modified, becouse I have to build an application 
+</I>&gt;<i> capable of handling messeges with total size much smaller then 60...
+</I>
+You either need to
+
+	1) use the type/length field of the Ethernet packet as a length field, 
+which would require you to use an IEEE 802.2 header after the Ethernet 
+MAC header, and probably also use a SNAP header
+
+or
+
+	2) have whatever protocol you're creating for this application include 
+a length field
+
+or
+
+	3) otherwise arrange that you can tell how long the packet really is 
+(e.g., have other length fields, as the ARP packet format does)
+
+so that you can indicate how long the packet *really* is, without the 
+extra padding.
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001499.html">[Winpcap-users] About the value returned by pcap_pkthdr...
+</A></li>
+	<LI>Next message: <A HREF="001504.html">[Winpcap-users] Problem sniffing packets generated and received on
+	local machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1500">[ date ]</a>
+              <a href="thread.html#1500">[ thread ]</a>
+              <a href="subject.html#1500">[ subject ]</a>
+              <a href="author.html#1500">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

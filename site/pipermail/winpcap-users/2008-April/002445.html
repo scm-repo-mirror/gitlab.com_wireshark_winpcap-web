@@ -1,0 +1,124 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Timestamp accuracy question
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Timestamp%20accuracy%20question&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002440.html">
+   <LINK REL="Next"  HREF="002447.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Timestamp accuracy question</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Timestamp%20accuracy%20question&In-Reply-To="
+       TITLE="[Winpcap-users] Timestamp accuracy question">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Apr 22 00:55:59 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002440.html">[Winpcap-users] Timestamp accuracy question
+</A></li>
+        <LI>Next message: <A HREF="002447.html">[Winpcap-users] Timestamp accuracy question
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2445">[ date ]</a>
+              <a href="thread.html#2445">[ thread ]</a>
+              <a href="subject.html#2445">[ subject ]</a>
+              <a href="author.html#2445">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+  ----- Original Message ----- 
+  From: Alex Foygel (TT) 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Monday, April 21, 2008 8:02 AM
+  Subject: [Winpcap-users] Timestamp accuracy question
+
+
+  What is the absolute accuracy of the individual packets' timestamps? As far as I understand, the relative accuracy (one packet relative to another packet captured within the same capture session) is 1 microsecond (aside from the issues with SMP, etc.).
+
+   
+
+  But the absolute accuracy, if I understand the code correctly, seems to be in the order of milliseconds. The code (time_calls.h) uses KeQuerySystemTime() to get the system time and to calculate the offset between the system time and the high-resolution values returned by KeQueryPerformanceCounter().
+
+
+
+  According to the documentation, even though KeQuerySystemTime() returns the timestamps in 100 nanoseconds units, it's being updated once every 10 milliseconds. Thus, depending on when during the 10 ms cycle the Synchronize code ran, the offset calculated by the above mentioned code can be up to 10 ms off.
+
+   
+
+  Is my interpretation of the code correct?
+
+
+
+Yes.
+
+   
+
+  A simple way of fixing this problem (if it's a problem at all) seems to be to run KeQuerySystemTime() in a tight loop until the value returned changes (this should take at most 10 ms because that's how often the system time is updated) and then use the new value to calculate the offset. Am I oversimplifying the problem?
+
+
+
+It could work. Please consider that this is just the top of an iceberg. This would fix the 10ms issue, but there are other factors that influence the absolute accuracy of timestamps. In particular, KeQueryPerformanceTimer is not influenced by any time adjustment made on the system clock (e.g. from an NTP server), it's a sort of free running counter.
+
+   
+
+  The reason I'm asking the question is because I'm trying to understand whether I can compare the timestamps imbedded by my application in my messages  with the timestamps captured by winpcap, to check the time it takes for my packets to get from the application code (through all the layers, including the network stack) to the NDIS layer when it gets captured by winpcap.
+
+
+
+That can be a tough problem. What is the exact scenario you are using? Are the transmitter and the receiver on the same machine?
+
+
+
+Have a nice day
+
+GV
+
+   
+
+  Thank you for your help,
+
+  Alex Foygel
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20080422/4ef817c3/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20080422/4ef817c3/attachment.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002440.html">[Winpcap-users] Timestamp accuracy question
+</A></li>
+	<LI>Next message: <A HREF="002447.html">[Winpcap-users] Timestamp accuracy question
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2445">[ date ]</a>
+              <a href="thread.html#2445">[ thread ]</a>
+              <a href="subject.html#2445">[ subject ]</a>
+              <a href="author.html#2445">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

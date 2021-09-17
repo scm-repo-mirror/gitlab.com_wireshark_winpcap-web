@@ -1,0 +1,225 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Windows 7 Pro x64 RE Install Fails
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Windows%207%20Pro%20x64%20RE%20Install%20Fails&In-Reply-To=%3C001701ccce88%2480ecd2e0%2482c678a0%24%40org%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004591.html">
+   <LINK REL="Next"  HREF="004565.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Windows 7 Pro x64 RE Install Fails</H1>
+    <B>Fish&quot; (David B. Trout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Windows%207%20Pro%20x64%20RE%20Install%20Fails&In-Reply-To=%3C001701ccce88%2480ecd2e0%2482c678a0%24%40org%3E"
+       TITLE="[Winpcap-users] Windows 7 Pro x64 RE Install Fails">fish at infidels.org
+       </A><BR>
+    <I>Sun Jan  8 20:38:10 PST 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004591.html">[Winpcap-users] Windows 7 Pro x64 RE Install Fails
+</A></li>
+        <LI>Next message: <A HREF="004565.html">[Winpcap-users] Windows 7 Pro x64 RE Install Fails
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4561">[ date ]</a>
+              <a href="thread.html#4561">[ thread ]</a>
+              <a href="subject.html#4561">[ subject ]</a>
+              <a href="author.html#4561">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Fred Marshall wrote:
+
+[...]
+&gt;<i> If I run
+</I>&gt;<i> net start npf
+</I>&gt;<i> I get Syhstem error 2 has occurred
+</I>&gt;<i> The system cannot find the file specified. !!!!!!
+</I>
+Well THAT'S not good.
+
+
+&gt;<i> So, it appears there is a difference between
+</I>&gt;<i> sc qc npf
+</I>&gt;<i> and
+</I>&gt;<i> net start npf
+</I>
+&quot;sc qc npf&quot; simply queries the Service Control Manager's database and
+displays the entry for that service name. It does not otherwise do anything.
+It is a query function. It is not an action function. It does not stop or
+start a service. It simply DISPLAYS it.
+
+The &quot;net start&quot; command actually starts the service, and does so according
+to the information as registered in the Service Control Manager's database
+(which is really just a few keys and values in the
+HKLM\System\CurrentControlSet\Services branch of the registry).
+
+
+&gt;<i> I've also looked at the ... well I can't find the full steps
+</I>&gt;<i> but it's like in the not plugnplay, hidden, etc.
+</I>&gt;<i> and it's not showing there.......
+</I>&gt;<i> 
+</I>&gt;<i> Everything has been run as Administrator, etc.
+</I>
+Perhaps you're thinking of the &quot;msinfo32&quot; command?
+
+Start -&gt; Run: msinfo32.
+
+Expand the &quot;Software Environment&quot; branch, and select the first entry called
+&quot;System Drivers&quot;.
+
+In the list of drivers, locate the one for Name = &quot;NPF&quot;, Description =
+&quot;NetGroup Packet Filter Driver&quot;.
+
+The &quot;Type&quot; should be &quot;Kernel Driver&quot;, the Start Mode should be &quot;Auto&quot;
+(possibly; depends on user preference). The &quot;Started&quot; will be &quot;Yes&quot; if the
+driver has been started, but on your troublesome system it's more than
+likely &quot;No&quot;.
+
+Now, go back to your Administrator Command Prompt (where you originally
+entered your &quot;sc qc npf&quot; command from) and notice the path that's displayed:
+
+C:\Windows\system32&gt;sc qc npf
+[SC] QueryServiceConfig SUCCESS
+
+SERVICE_NAME: npf
+        TYPE               : 1  KERNEL_DRIVER
+        START_TYPE         : 2   AUTO_START
+        ERROR_CONTROL      : 1   NORMAL
+        BINARY_PATH_NAME   : system32\drivers\npf.sys
+        LOAD_ORDER_GROUP   :
+        TAG                : 0
+        DISPLAY_NAME       : NetGroup Packet Filter Driver
+        DEPENDENCIES       :
+        SERVICE_START_NAME :
+
+This means the driver called &quot;npf.sys&quot; SHOULD be in your
+%SystemRoot%\system32\drivers directory. Change to that directory and do a
+'dir' (or 'dir /b | find /i &quot;npf&quot;). You SHOULD see two drivers listed:
+
+  npf.sys
+  npfs.sys
+
+The second one listed (npfs.sys) is NOT the one we're interested in.
+
+It is the FIRST one that we are interested in: the &quot;npf.sys&quot; driver.
+
+If it is not listed in your dir display (if it does not exist in your
+system32\drivers directory), then THAT is your problem. (and from the sounds
+of everything you've told us so far that *IS* indeed your problem).
+
+Now, the question then becomes, *WHY* isn't it there?!  :)
+
+The installation of WinPCap *should* have placed it there.
+
+If, after installing WinPCap , it is still not there, then either:
+
+  a) something is broken with the WinPCap installer (unlikely)
+
+or:
+
+  b) something on your system is preventing the WinPCap installer from being
+able to write to that directory (much more likely)
+
+Check you driver and/or directory permissions to make sure they're correct.
+Maybe you changed them a long time ago and forgot you did so.
+
+Or perhaps you changed some system policy (Group Policy) related to
+installing device drivers a long time ago and forgot you did so.
+
+It could be anything.
+
+You need to dig through your memory and try to remember what it was you did
+(or what some other piece of software that you installed may have done).
+
+
+AS A QUICK TEST, you might consider *manually* copying the npf.sys driver to
+there from a known working system. (Just make sure it's for the same
+architecture: x64). The try starting the npf service again: &quot;net start npf&quot;.
+It SHOULD work.
+
+
+Then all we would need to do is determine WHY the WinPCap installation is
+unable to accomplish the same thing. THAT'S the mystery it seems.
+
+
+I also STRONGLY suggest (and this is good advice not just for you but for
+EVERYONE who manages a computer system, which includes your personal
+computer) that you begin keeping a LOG of everything you do from now on.
+
+I've been doing it for years now and it has saved my butt on more than one
+occasion!
+
+Just create a &quot;_Windows Changes.txt&quot; file somewhere (e.g. in your Documents
+folder) and keep a shortcut to it on your desktop. Then whenever you change
+ANYTHING on your system, be it a simple tweaking of a system service, the
+installation of a program (or even Microsoft Updates) or the changing a
+registry entry, etc... just type a new entry.
+
+It doesn't have to be much.
+
+Just a few lines.
+
+Date, time, and what you did, etc.
+
+Sort of like a &quot;diary&quot; of daily events in the life of your system. :)
+
+But just get in the habit of doing it!
+
+Don't think you can get away with NOT doing it, because it's easy to forget
+days or weeks later when you're having trouble that several days/weeks ago
+you changed something on your system and it's only NOW coming back to bite
+you.
+
+Trust me. You'll thank me for it later. :)
+
+Good luck.
+
+Let us know how it goes!
+
+-- 
+&quot;Fish&quot;&#160;(David B. Trout) 
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004591.html">[Winpcap-users] Windows 7 Pro x64 RE Install Fails
+</A></li>
+	<LI>Next message: <A HREF="004565.html">[Winpcap-users] Windows 7 Pro x64 RE Install Fails
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4561">[ date ]</a>
+              <a href="thread.html#4561">[ thread ]</a>
+              <a href="subject.html#4561">[ subject ]</a>
+              <a href="author.html#4561">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

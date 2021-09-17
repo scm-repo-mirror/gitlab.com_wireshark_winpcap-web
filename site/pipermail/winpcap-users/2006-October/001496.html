@@ -1,0 +1,149 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Different Adaptor list when using initilize
+	COMusing Mulitithreads....
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Different%20Adaptor%20list%20when%20using%20initilize%0A%09COMusing%20Mulitithreads....&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001495.html">
+   <LINK REL="Next"  HREF="001497.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Different Adaptor list when using initilize
+	COMusing Mulitithreads....</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Different%20Adaptor%20list%20when%20using%20initilize%0A%09COMusing%20Mulitithreads....&In-Reply-To="
+       TITLE="[Winpcap-users] Different Adaptor list when using initilize
+	COMusing Mulitithreads....">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Oct 10 14:36:50 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001495.html">[Winpcap-users] Different Adaptor list when using initilize COM
+	using Mulitithreads....
+</A></li>
+        <LI>Next message: <A HREF="001497.html">[Winpcap-users] Error while compiling Winpcap Source Code
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1496">[ date ]</a>
+              <a href="thread.html#1496">[ thread ]</a>
+              <a href="subject.html#1496">[ subject ]</a>
+              <a href="author.html#1496">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+  ----- Original Message ----- 
+  From: Ravi Sankar 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Tuesday, October 10, 2006 4:44 AM
+  Subject: [Winpcap-users] Different Adaptor list when using initilize COMusing Mulitithreads....
+
+
+  Hello All
+
+  I am comming accross a strange behaviour in getting list of adaptors.
+
+  My code 
+
+  // Function to get list of adaptors
+  pcap_if_t* GetAllDevices () {
+  pcap_if_t *l_pAllDevs;
+  char errbuf[PCAP_ERRBUF_SIZE];
+  if (pcap_findalldevs_ex (PCAP_SRC_IF_STRING, NULL, &amp;l_pAllDevs, errbuf) == -1) {
+  return NULL;
+  } 
+  return l_pAllDevs;
+  }
+
+  // code which uses the above function to get list
+
+  pcap_if_t *l_Devices = NULL, *d = NULL;
+  CString l_strTemp;
+  int l_iCount = 1;
+  l_Devices = GetAllDevices ();
+  for(d=l_Devices; d; d=d-&gt;next)
+  {
+  l_strTemp.Format (&quot;%d - %s&quot;, l_iCount++, d-&gt;description);
+  ((CComboBox*)GetDlgItem (IDC_COMBO1))-&gt;AddString (l_strTemp);
+  }
+
+
+
+  If I use the above code BEFORE calling 
+  HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+
+  I am getting 2 adaptors 
+  1 - &quot;Network adapter 'Generic dialup adapter' on local host&quot;
+  2 - &quot;Network adapter 'Broadcom NetXtreme Gigabit Ethernet Driver (Microsoft's Packet Scheduler) ' on local host&quot;
+
+  same code if i call AFTER calling 
+  HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+
+  I am getting 1 adaptor 
+  1 - &quot;Network adapter 'Broadcom NetXtreme Gigabit Ethernet Driver (Microsoft's Packet Scheduler) ' on local host&quot;
+
+  Rest of packet capturing is working fine, I am facing issue in getting number of adaptors only. In My application I have to Initilize COM with MULTITHREAD. i can not avoid that. 
+
+  My clarrifications
+  1) Can I use pcap_findalldevs_ex in MULTTHREADED environment?
+
+Yes, but if you initialize COM with the COINIT_MULTITHREADED threading model you won't be able to capture from dialup/VPN adapters (&quot;generic  dialup adapter&quot;). The reason is that in order to capture from such adapters we make use of a Microsoft COM component (NetMon) that is not compatible with the MULTITHREADED threading model.
+
+  2) what is this &quot;Generic Dialup Adaptor&quot;?
+
+It's a generic adapter to capture from dialup/VPN. It's the only one that allows you to capture the initial PPP handshake packets at the beginning of a dialup connection.
+
+  3) It is good that I get only Ethernet adaptors in list. End user will not get confused with other adaptors. It raises another doubt, whether it can detect multiple Ethernet cards if present in a PC? (I don't have a PC where 2 Ethenet adaptors are used, so i could not test)
+
+pcap_findalldevs(ex) will detect all the adapters in the system supported by WinPcap. Remember that Ethernet is not the only supported type of adapters (although it's the most common).
+
+Have a nice day
+GV
+
+
+  Thanks for your time,
+  Ravi 
+
+
+------------------------------------------------------------------------------
+  Stay in the know. Pulse on the new Yahoo.com. Check it out. 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20061010/44a11f5b/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20061010/44a11f5b/attachment.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001495.html">[Winpcap-users] Different Adaptor list when using initilize COM
+	using Mulitithreads....
+</A></li>
+	<LI>Next message: <A HREF="001497.html">[Winpcap-users] Error while compiling Winpcap Source Code
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1496">[ date ]</a>
+              <a href="thread.html#1496">[ thread ]</a>
+              <a href="subject.html#1496">[ subject ]</a>
+              <a href="author.html#1496">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

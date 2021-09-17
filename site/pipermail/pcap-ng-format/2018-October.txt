@@ -1,0 +1,892 @@
+From realrichardsharpe at gmail.com  Mon Oct  1 00:05:30 2018
+From: realrichardsharpe at gmail.com (Richard Sharpe)
+Date: Sun, 30 Sep 2018 17:05:30 -0700
+Subject: [pcap-ng-format] returning to IETF with pcap-ng
+In-Reply-To: <1872.1538351098@localhost>
+References: <20180930174707.GA3306@al> <1872.1538351098@localhost>
+Message-ID: <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+
+On Sun, Sep 30, 2018 at 4:45 PM Michael Richardson <mcr at sandelman.ca> wrote:
+>
+> I think it was IETF 88 or so, in Toronto in 2014 when we last tried to do the
+> standardization dance for pcap-ng.
+>
+> Is there any energy to continue?
+
+Well, I guess the real question is: Should it be an IETF standard?
+
+It's a file format, after all.
+
+What benefit is there to pcap-ng being an IETF standard?
+
+-- 
+Regards,
+Richard Sharpe
+(何以解憂？唯有杜康。--曹操)(传说杜康是酒的发明者)
+
+From peter at lekensteyn.nl  Mon Oct  1 10:18:21 2018
+From: peter at lekensteyn.nl (Peter Wu)
+Date: Mon, 1 Oct 2018 12:18:21 +0200
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <1496.1538350984@localhost>
+References: <20180930174707.GA3306@al>
+ <1496.1538350984@localhost>
+Message-ID: <20181001101821.GB3306@al>
+
+On Sun, Sep 30, 2018 at 07:43:04PM -0400, Michael Richardson wrote:
+> Peter Wu <peter at lekensteyn.nl> wrote:
+>     > Requirements for block placement:
+>     > - No requirement. Producers are allowed to write the block anywhere.
+>     > Disadvantages for consumers: requires a two-pass scan to collect
+>     > secrets before they are used.
+> 
+> I prefer this, but I would support having a flag in the block that
+> says that no other blocks exist in the file until at least X-bytes.
+> 
+> So, a producer (or something downstream of it), could scan for the
+> blocks, move them to the front, and indicate how far into the file it cover.
+> Naturally, if X >= file size, then the work is done.
+
+This could potentially break if a tool supports filtering and merging
+capture files, but without special handling of secret blocks. Block
+count or elapsed time might also be a better metric than byte size.
+
+In order to optimize scanning through a file, I think that a separate
+mechanism would be better suited. Some kind of index block, or the
+experimental "Fixed Length Block".
+
+>     > - Place secrets before the packet blocks that require them. Consumers
+>     > can read and decrypt in one pass. Disadvantage: producers cannot
+>     > always guarantee availability of secrets while writing the capture.
+> 
+>     > - Place a single secret block before the first packet block. Consumers
+>     > can read and decrypt in one pass. Disadvantage: requires producers to
+>     > post-process (rewrite) the capture file to insert secrets.
+
+
+At https://code.wireshark.org/review/29901, James Ko asked:
+
+> If multiple SDBs are supported would any known key be able to decrypt
+> any future EPB?  The scenario is for key rotations where a new key may
+> be distributed before (but not necessarily immediately before) any
+> encrypted packet using that key.  Packets may arrive using a previous
+> key before actively switching to the new key.
+
+Handling of multiple blocks is not precisely specified, but one possible
+strategy (implemented in the above patch) is just to concatenate all
+identifiers + secrets as they are encountered. Any subsequent EPB can
+then indeed use any of the previously known secrets.
+
+The intended use case was to replace an out-of-band supplier of secrets.
+If instead you want to attach secrets to an individual EPB (and all
+subsequent packets), then an option might be a better idea.
+
+The secrets format is expected to include sufficient information to map
+to a secret. In the TLS case, the 256-bit ClientHello.Random field acts
+as such identifier and maps to session secrets. In the WireGuard
+protocol, the secrets block could contain Curve25519 private keys from
+which public keys can be computed (these public keys act as identifier).
+
+> In a Time Slotted radio the Absolute Slot Number (ASN) may be used as
+> part of the nonce in the encryption/decryption.  Does the SDB allow
+> for this?
+
+Does the ASN act as identifier that can be found in a packet as well? If
+so, then the secrets format could define it as such.
+-- 
+Kind regards,
+Peter Wu
+https://lekensteyn.nl
+
+From jasper at packet-foo.com  Mon Oct  1 11:28:52 2018
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Mon, 1 Oct 2018 13:28:52 +0200
+Subject: [pcap-ng-format] returning to IETF with pcap-ng
+In-Reply-To: <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+References: <20180930174707.GA3306@al> <1872.1538351098@localhost> 
+ <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+Message-ID: <1269181773.20181001132852@packet-foo.com>
+
+Monday, October 1, 2018, 2:05:30 AM, Richard Sharpe wrote:
+
+> On Sun, Sep 30, 2018 at 4:45 PM Michael Richardson <mcr at sandelman.ca> wrote:
+>>
+>> I think it was IETF 88 or so, in Toronto in 2014 when we last tried to do the
+>> standardization dance for pcap-ng.
+>>
+>> Is there any energy to continue?
+
+> Well, I guess the real question is: Should it be an IETF standard?
+
+> It's a file format, after all.
+
+> What benefit is there to pcap-ng being an IETF standard?
+
+The main benefit would probably be that eventually more tools and vendors
+support it. The most common argument against pcap-ng is that it's much more
+complex to implement than pcap - and that won't change. As an IETF standard
+pcap-ng will at least gain some reputation. If that's important enough to go
+through with the standardization dance I don't know.
+
+From my point of view the energy is not that high - for some reason the work on
+the specs stalls all the time, which is a problem. I think it's because there is
+no defined decision process, meaning that there are many ideas floating around
+but nobody dares to make final decisions about what (and what not) to do.
+
+
+
+From anders.broman at ericsson.com  Mon Oct  1 11:46:24 2018
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Mon, 1 Oct 2018 11:46:24 +0000
+Subject: [pcap-ng-format] returning to IETF with pcap-ng
+In-Reply-To: <1269181773.20181001132852@packet-foo.com>
+References: <20180930174707.GA3306@al> <1872.1538351098@localhost>
+ <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+ <1269181773.20181001132852@packet-foo.com>
+Message-ID: <AM5PR0701MB259488D713BD623AD73E0A8795EF0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+
+
+
+-----Original Message-----
+From: pcap-ng-format <pcap-ng-format-bounces at winpcap.org> On Behalf Of Jasper Bongertz
+Sent: den 1 oktober 2018 13:29
+To: Pcap-ng file format <pcap-ng-format at winpcap.org>
+Subject: Re: [pcap-ng-format] returning to IETF with pcap-ng
+
+Monday, October 1, 2018, 2:05:30 AM, Richard Sharpe wrote:
+
+> On Sun, Sep 30, 2018 at 4:45 PM Michael Richardson <mcr at sandelman.ca> wrote:
+>>
+>> I think it was IETF 88 or so, in Toronto in 2014 when we last tried 
+>> to do the standardization dance for pcap-ng.
+>>
+>> Is there any energy to continue?
+
+> Well, I guess the real question is: Should it be an IETF standard?
+
+> It's a file format, after all.
+
+> What benefit is there to pcap-ng being an IETF standard?
+
+>The main benefit would probably be that eventually more tools and vendors support it. The most common argument against pcap-ng is that it's much more complex to implement than pcap - and that won't change. As >an IETF standard pcap-ng will at least gain some reputation. If that's important enough to go through with the standardization dance I don't know.
+>
+>From my point of view the energy is not that high - for some reason the work on the specs stalls all the time, which is a problem. I think it's because there is no defined decision process, meaning that there are many >ideas floating around but nobody dares to make final decisions about what (and what not) to do.
+
+For me the important point here is that we have one new block supported by Wireshark which is not included in the specification yet (that I know of)(pull request exists)
+#define BLOCK_TYPE_SYSTEMD_JOURNAL  0x00000009 /* systemd journal entry */
+
+And to me it is important to have the description in the document/standard and to have the block type "officially" reserved/documented even if we can't get it to a perfect state.
+
+The same is true for the upcoming
+#define BLOCK_TYPE_SDB              0x0000000a /* Secrets Description Block */
+Where the specification perhaps is more up for discussion but I guess the block WILL be supported in some form by Wireshark soon and thus a de facto standard anyway..
+Regards
+Anders
+
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From jasper at packet-foo.com  Mon Oct  1 11:57:40 2018
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Mon, 1 Oct 2018 13:57:40 +0200
+Subject: [pcap-ng-format] returning to IETF with pcap-ng
+In-Reply-To: <AM5PR0701MB259488D713BD623AD73E0A8795EF0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+References: <20180930174707.GA3306@al> <1872.1538351098@localhost> 
+ <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+ <1269181773.20181001132852@packet-foo.com>
+ <AM5PR0701MB259488D713BD623AD73E0A8795EF0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+Message-ID: <95264895.20181001135740@packet-foo.com>
+
+> Monday, October 1, 2018, 2:05:30 AM, Richard Sharpe wrote:
+
+>> On Sun, Sep 30, 2018 at 4:45 PM Michael Richardson <mcr at sandelman.ca> wrote:
+>>>
+>>> I think it was IETF 88 or so, in Toronto in 2014 when we last tried 
+>>> to do the standardization dance for pcap-ng.
+>>>
+>>> Is there any energy to continue?
+
+>> Well, I guess the real question is: Should it be an IETF standard?
+
+>> It's a file format, after all.
+
+>> What benefit is there to pcap-ng being an IETF standard?
+
+>>The main benefit would probably be that eventually more tools and vendors support it. The most common argument against pcap-ng is that it's much more complex to implement than pcap - and that won't change. As >an IETF standard pcap-ng will at least gain some reputation. If that's important enough to go through with the standardization dance I don't know.
+>>
+>>From my point of view the energy is not that high - for some reason the work on the specs stalls all the time, which is a problem. I think it's because there is no defined decision process, meaning that there are many >ideas floating around but nobody dares to make final decisions about what (and what not) to do.
+
+> For me the important point here is that we have one new block supported by
+> Wireshark which is not included in the specification yet (that I know of)(pull request exists)
+> #define BLOCK_TYPE_SYSTEMD_JOURNAL  0x00000009 /* systemd journal entry */
+
+> And to me it is important to have the description in the document/standard
+> and to have the block type "officially" reserved/documented even if we can't get it to a perfect state.
+
+> The same is true for the upcoming
+> #define BLOCK_TYPE_SDB              0x0000000a /* Secrets Description Block */
+> Where the specification perhaps is more up for discussion but I guess the
+> block WILL be supported in some form by Wireshark soon and thus a de facto standard anyway..
+
+Yes, absolutely - for me, Wireshark is the defining factor for anything that
+happens with pcap-ng. Simply because if Wireshark supports something it's
+"real", if Wireshark doesn't support something it doesn't really matter if it's
+in the spec or not.
+
+So I think it's critical to come to an understanding about the relationship
+between Wireshark development and the pcap-ng specs. I think we will need to
+agree on a process that defines what needs to be implemented in Wireshark.
+Otherwise people will continue to throw in ideas for pcap-ng but they're never
+picked up because it's unclear if Wireshark will be supporting them or not.
+
+Right now the real pcap-ng file format standard is what Wireshark reads and
+writes. Not what's in the specs - and we need to find a way to align both.
+
+
+
+From jasper at packet-foo.com  Mon Oct  1 15:37:24 2018
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Mon, 1 Oct 2018 17:37:24 +0200
+Subject: [pcap-ng-format] [Wireshark-dev] Proposal for storing
+	decryption secrets in a pcapng block
+In-Reply-To: <1496.1538350984@localhost>
+References: <20180930174707.GA3306@al> <1496.1538350984@localhost>
+Message-ID: <08021615.20181001173724@packet-foo.com>
+
+Michael Richardson wrote:
+> Peter Wu <peter at lekensteyn.nl> wrote:
+>     > Requirements for block placement:
+>     > - No requirement. Producers are allowed to write the block anywhere.
+>     > Disadvantages for consumers: requires a two-pass scan to collect
+>     > secrets before they are used.
+
+> I prefer this, but I would support having a flag in the block that says that no other blocks exist in the file until at least X-bytes.
+> So, a producer (or something downstream of it), could scan for the blocks, move them to the front, and indicate how far into the file it cover. Naturally, if X >= file size, then the work is done.
+
+I agree that this would be nice but I see technical difficulties with this. When
+writing a block you have to assume that you don't know what's going to be
+written next, so you don't know how far it is to the next block. pcap-ng files
+are usually written by the producer as a stream of blocks, so you can't go back
+to update a previous block when you write the next one.
+
+Also, moving blocks around while writing a live capture is not an option when
+it comes to heavy loads. Or did I misunderstand your idea?
+
+
+
+
+
+From mcr at sandelman.ca  Mon Oct  1 23:09:14 2018
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Mon, 01 Oct 2018 19:09:14 -0400
+Subject: [pcap-ng-format] returning to IETF with pcap-ng
+In-Reply-To: <AM5PR0701MB259488D713BD623AD73E0A8795EF0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+References: <20180930174707.GA3306@al> <1872.1538351098@localhost>
+ <CACyXjPzBs0HABfzahdj_L3qWCwpCx-xu_2aVWwatwnOHQRUcrA@mail.gmail.com>
+ <1269181773.20181001132852@packet-foo.com>
+ <AM5PR0701MB259488D713BD623AD73E0A8795EF0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+Message-ID: <8896.1538435354@localhost>
+
+
+There was significant interest in the ops area WG (a kind of catch-all WG for
+operational issues) in having pcap-ng as a reliable format.
+PCAP files are used operationally by root operators, network simulators,
+honeypots and efforts like CAIDA's network-telescope.  Being able to point
+to a clear specification and say, "Please present the file in format FOO"
+would be greatly enhanced.  In particular, the current state of the
+specification does not meet NAFTA (and TPP and CETA, etc..) Article 10
+text for a "performance specification", which means that a government
+entity (or any entity constrained by procurement rules) can not ask for
+it on an RFP.
+
+I would say that the main benefit to PCAP-NG in having the IETF involved
+is that it provides a decision making process that outlives a single group
+of people.  It will be very clear how to get a new block type, and how
+it will be easy to find the place where things go.
+
+As for it being a file format, the IETF has done audio codecs, and is
+presently documenting the FFV1/Matroska formats in the CELLAR WG.
+
+It seems that the rpcapd mechanism will become a standard part of libpcap,
+although it might not be enabled by default compile.  libpcap will
+need to do a 2.0 where pcap-ng becomes to the default.
+
+As for PCAPNG vs PCAP, that's not in my opinion, much of an argument.
+PCAP-NG is a clear win for flexibility, and not significantly more
+complex to emit.  We clearly need to have a bigger and longer discussion
+about semantics of how to read the files, what expectations we can or
+want to make.  That's a place where the IETF (rough) consensus process can
+likely help us along.
+
+Here are some links to threads:
+   https://mailarchive.ietf.org/arch/msg/opsawg/yNOPXGto0kvgjmRc1HMX1JuVTWs
+   https://mailarchive.ietf.org/arch/msg/opsawg/yJ7LczDObabWAH4SrmJ886bqMVg
+
+(some of which is cross-posted)
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20181001/b158a74a/attachment.sig>
+
+From ben at extrahop.com  Thu Oct  4 22:12:19 2018
+From: ben at extrahop.com (Ben Higgins)
+Date: Thu, 4 Oct 2018 15:12:19 -0700
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <20180930174707.GA3306@al>
+References: <20180930174707.GA3306@al>
+Message-ID: <CAPvA75b2TGYBP7kE2mP2ECcfv8_9srxOvmmzGsXHF94yNnWTjw@mail.gmail.com>
+
+On Sun, Sep 30, 2018 at 10:47 AM Peter Wu <peter at lekensteyn.nl> wrote:
+
+> Hi all,
+>
+> Earlier this year, Ben Higgins proposed a new pcapng block to store
+> SSL/TLS session secrets that would allow users to enable decryption of
+> packet traces without further configuration. I would like to solicit for
+> some feedback on this proposed specification update:
+> https://github.com/pcapng/pcapng/pull/54
+>
+> Among the open spec issues:
+> - Are you happy with the chosen identifiers (10 for block type and
+>   0x544c534b ("TLSK") for the TLS key log secret type).
+> - Rename the block from the original proposal (it seems based on "IDB",
+>   but "Decryption Secrets Block (DSB)" sounds better to me).
+>
+
+Both these sound good to me.
+
+- Is there a use case for multiple secret blocks?
+>
+
+Certainly if you have different secret block types (so you might need one
+of each). Even for the same type it'd make it easier on producers that
+might not know the length of all secrets up front (i.e. it's filling up a
+buffer as it goes and spitting out a secret block once the buffer's full).
+
+- For multiple secret blocks, is concatenation a good merge strategy?
+>
+
+Concatenation should work fine among TLSK blocks assuming all blocks have a
+final newline (or one is inserted if missing during concat; perhaps that
+needs to be specified).
+
+- Is this format future-proof and usable for other formats like ZigBee?
+>
+
+Not sure if the merge strategy could be uniform among other secret formats,
+but otherwise this spec seems future-proof since a new secret type can
+entail a new secret format.
+
+
+> Advantages of allowing multiple blocks:
+> - Producers can write secrets directly while writing packets.
+> - Merging multiple capture files is simpler.
+>
+> Requirements for block placement:
+> - No requirement. Producers are allowed to write the block anywhere.
+>   Disadvantages for consumers: requires a two-pass scan to collect
+>   secrets before they are used.
+> - Place secrets before the packet blocks that require them. Consumers
+>   can read and decrypt in one pass. Disadvantage: producers cannot
+>   always guarantee availability of secrets while writing the capture.
+>
+- Place a single secret block before the first packet block. Consumers
+>   can read and decrypt in one pass. Disadvantage: requires producers to
+>   post-process (rewrite) the capture file to insert secrets.
+>
+
+I'm fine with the second option given that, as you note, "No requirement"
+is more challenging on consumers.
+
+As these blocks contain sensitive (session) secrets, they should be
+> carefully handled, but that's probably a different discussion. The
+> current Wireshark patches that implement *read-only* support is at
+> https://code.wireshark.org/review/29901
+>
+> Your feedback is welcome.
+> --
+> Kind regards,
+> Peter Wu
+> https://lekensteyn.nl
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20181004/30bf3c60/attachment.html>
+
+From guy at alum.mit.edu  Fri Oct  5 06:10:44 2018
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 4 Oct 2018 23:10:44 -0700
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <20180930174707.GA3306@al>
+References: <20180930174707.GA3306@al>
+Message-ID: <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+
+On Sep 30, 2018, at 10:47 AM, Peter Wu <peter at lekensteyn.nl> wrote:
+
+> Requirements for block placement:
+> - No requirement. Producers are allowed to write the block anywhere.
+>  Disadvantages for consumers: requires a two-pass scan to collect
+>  secrets before they are used.
+> - Place secrets before the packet blocks that require them. Consumers
+>  can read and decrypt in one pass. Disadvantage: producers cannot
+>  always guarantee availability of secrets while writing the capture.
+> - Place a single secret block before the first packet block. Consumers
+>  can read and decrypt in one pass. Disadvantage: requires producers to
+>  post-process (rewrite) the capture file to insert secrets.
+
+The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably "before the packet blocks that require them" just means "*somewhere* before the packet blocks that require them", which is *allowed* to be "before all packet blocks in the file" but not *required* to be "before all packet blocks in the file".
+
+If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+
+The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two-pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+
+The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file ("before all the packet blocks" is probably the simplest implementation).
+
+A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+
+From anders.broman at ericsson.com  Fri Oct  5 09:01:58 2018
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Fri, 5 Oct 2018 09:01:58 +0000
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+Message-ID: <AM5PR0701MB2594CF725145F32E0CE17F4495EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+
+
+
+-----Original Message-----
+From: pcap-ng-format <pcap-ng-format-bounces at winpcap.org> On Behalf Of Guy Harris
+Sent: den 5 oktober 2018 08:11
+To: Pcap-ng file format <pcap-ng-format at winpcap.org>
+Cc: Developer support list for Wireshark <wireshark-dev at wireshark.org>
+Subject: Re: [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+
+On Sep 30, 2018, at 10:47 AM, Peter Wu <peter at lekensteyn.nl> wrote:
+
+> Requirements for block placement:
+> - No requirement. Producers are allowed to write the block anywhere.
+>  Disadvantages for consumers: requires a two-pass scan to collect  
+> secrets before they are used.
+> - Place secrets before the packet blocks that require them. Consumers  
+> can read and decrypt in one pass. Disadvantage: producers cannot  
+> always guarantee availability of secrets while writing the capture.
+> - Place a single secret block before the first packet block. Consumers  
+> can read and decrypt in one pass. Disadvantage: requires producers to  
+> post-process (rewrite) the capture file to insert secrets.
+
+>The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably >"before the packet blocks that require them" just means "*somewhere* before the packet blocks that require them", which is *allowed* to be "before all packet blocks in the file" but not *required* to be "before all >packet blocks in the file".
+>
+>If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+>
+>The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two->pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+
+>The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible >for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after >having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file ("before all the packet blocks" is probably the simplest implementation).
+>
+>A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+
+For the sake of the file format as such would it make sense to say that the decryption block can occur at any place in the file but if that's the case all file readers may not be able to do decryption without first
+Rearranging the file.
+
+Regards
+Anders
+
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From jasper at packet-foo.com  Fri Oct  5 10:25:15 2018
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Fri, 5 Oct 2018 12:25:15 +0200
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+	pcapng block
+In-Reply-To: <AM5PR0701MB2594CF725145F32E0CE17F4495EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu> 
+ <AM5PR0701MB2594CF725145F32E0CE17F4495EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+Message-ID: <1219851523.20181005122515@packet-foo.com>
+
+Friday, October 5, 2018, 11:01:58 AM, Anders Broman wrote:
+> -----Original Message-----
+> From: pcap-ng-format <pcap-ng-format-bounces at winpcap.org> On Behalf Of Guy Harris
+> Sent: den 5 oktober 2018 08:11
+> To: Pcap-ng file format <pcap-ng-format at winpcap.org>
+> Cc: Developer support list for Wireshark <wireshark-dev at wireshark.org>
+> Subject: Re: [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+
+> On Sep 30, 2018, at 10:47 AM, Peter Wu <peter at lekensteyn.nl> wrote:
+
+>> Requirements for block placement:
+>> - No requirement. Producers are allowed to write the block anywhere.
+>>  Disadvantages for consumers: requires a two-pass scan to collect  
+>> secrets before they are used.
+>> - Place secrets before the packet blocks that require them. Consumers  
+>> can read and decrypt in one pass. Disadvantage: producers cannot  
+>> always guarantee availability of secrets while writing the capture.
+>> - Place a single secret block before the first packet block. Consumers  
+>> can read and decrypt in one pass. Disadvantage: requires producers to  
+>> post-process (rewrite) the capture file to insert secrets.
+
+>>The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably >"before the packet blocks that require them" just means "*somewhere* before the packet blocks that require them", which is *allowed* to be "before all packet blocks in the file" but not *required* to be "before all >packet blocks in the file".
+>>
+>>If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+>>
+>>The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two->pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+
+>>The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible >for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after >having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file ("before all the packet blocks" is probably the simplest implementation).
+>>
+>>A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+
+> For the sake of the file format as such would it make sense to say that the
+> decryption block can occur at any place in the file but if that's the case all
+> file readers may not be able to do decryption without first
+> Rearranging the file.
+
+I concur. My strategy would be like this:
+- try to write the decryption block right before the first packet block so that
+it's easily found when scanning the header blocks (SDB, IDB, etc.)
+- if that's not possible, try to write it before any packet block that requires it
+- if that's still not possible, write it whenever you have the information, even
+if it's the last block of the file
+
+Thinking of that - since pcap-ng offers the wonderful option of reading blocks
+backwards we could put them all at the end. That way any tool could read them
+easily and has the information ready when starting to read packet blocks from
+the beginning. The downside is that if the capture crashes the blocks are never
+written, so maybe it's not that cool...
+
+
+
+From anders.broman at ericsson.com  Fri Oct  5 10:38:34 2018
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Fri, 5 Oct 2018 10:38:34 +0000
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in
+	a	pcapng block
+In-Reply-To: <1219851523.20181005122515@packet-foo.com>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+ <AM5PR0701MB2594CF725145F32E0CE17F4495EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+ <1219851523.20181005122515@packet-foo.com>
+Message-ID: <AM5PR0701MB259434E07303AFE70DE3BE4E95EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+
+
+
+-----Original Message-----
+From: pcap-ng-format <pcap-ng-format-bounces at winpcap.org> On Behalf Of Jasper Bongertz
+Sent: den 5 oktober 2018 12:25
+To: Pcap-ng file format <pcap-ng-format at winpcap.org>
+Subject: Re: [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+
+Friday, October 5, 2018, 11:01:58 AM, Anders Broman wrote:
+> -----Original Message-----
+> From: pcap-ng-format <pcap-ng-format-bounces at winpcap.org> On Behalf Of 
+> Guy Harris
+> Sent: den 5 oktober 2018 08:11
+> To: Pcap-ng file format <pcap-ng-format at winpcap.org>
+> Cc: Developer support list for Wireshark <wireshark-dev at wireshark.org>
+> Subject: Re: [pcap-ng-format] Proposal for storing decryption secrets 
+> in a pcapng block
+
+> On Sep 30, 2018, at 10:47 AM, Peter Wu <peter at lekensteyn.nl> wrote:
+
+>> Requirements for block placement:
+>> - No requirement. Producers are allowed to write the block anywhere.
+>>  Disadvantages for consumers: requires a two-pass scan to collect 
+>> secrets before they are used.
+>> - Place secrets before the packet blocks that require them. Consumers 
+>> can read and decrypt in one pass. Disadvantage: producers cannot 
+>> always guarantee availability of secrets while writing the capture.
+>> - Place a single secret block before the first packet block. 
+>> Consumers can read and decrypt in one pass. Disadvantage: requires 
+>> producers to post-process (rewrite) the capture file to insert secrets.
+
+>>The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably >"before the packet blocks that require them" just means "*somewhere* before the packet blocks that require them", which is *allowed* to be "before all packet blocks in the file" but not *required* to be "before all >packet blocks in the file".
+>>
+>>If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+>>
+>>The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two->pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+
+>>The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible >for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after >having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file ("before all the packet blocks" is probably the simplest implementation).
+>>
+>>A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+
+> For the sake of the file format as such would it make sense to say 
+> that the decryption block can occur at any place in the file but if 
+> that's the case all file readers may not be able to do decryption 
+> without first Rearranging the file.
+
+>I concur. My strategy would be like this:
+>- try to write the decryption block right before the first packet block so that it's easily found when scanning the header blocks (SDB, IDB, etc.)
+>- if that's not possible, try to write it before any packet block that requires it
+>- if that's still not possible, write it whenever you have the information, even if it's the last block of the file
+
+>Thinking of that - since pcap-ng offers the wonderful option of reading blocks backwards we could put them all at the end. That way any tool could read them easily and has the information ready when starting to read >packet blocks from the beginning. The downside is that if the capture crashes the blocks are never written, so maybe it's not that cool...
+
+"... since pcap-ng offers the wonderful option of reading blocks backwards we could put them all at the end."
+Perhaps not such a good idea in this case as stated above, but interesting. I noted that a capture I have, has the address resolution block at the end which makes it unusable as the resolved
+Addresses are written on the first pass(?), perhaps we should peek at the end of the file to see if there's something there...
+
+In addition to be able to write the decryption block at any place in the file I think it should contain a TLV type structure
+
+Tag = Type of "secret" 32 bits. A number allocated by the pcap-ng format responsible on a first come first served basis
+Value = "The secret formatted as specified by tag"
+Length = The length of the secret data
+Pad to 32 bit boundary.
+
+In this way we can calculate if options are present or not.
+
+Regards
+Anders
+
+Regards
+Anders
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From mcr at sandelman.ca  Fri Oct  5 13:47:43 2018
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Fri, 05 Oct 2018 09:47:43 -0400
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+	pcapng block
+In-Reply-To: <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+Message-ID: <28056.1538747263@localhost>
+
+Guy Harris <guy at alum.mit.edu> wrote:
+    > The second and third option require either the producer, or some
+    > post-processor, to write a new version of the file putting the secrets
+    > before the packets that require them.  The producer isn't necessarily
+    > responsible for doing so; one might have tcpdump, or dumpcap (or some
+    > program using dumpcap, such as TShark or Wireshark) write out a capture
+    > with no secrets, and then have another program (a utility, or Wireshark
+    > after having read in the file and then given the secret in question)
+    > write out a new file with the secrets early enough in the file ("before
+    > all the packet blocks" is probably the simplest implementation).
+
+I'm in favour of this option, and providing a signal early in the file that
+the indicates if that process has occured yet.
+
+    > A producer that *does* happen to have the secret available before
+    > seeing any packets that require the secret *could* write it directly.
+
+Agreed.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+From peter at lekensteyn.nl  Sat Oct  6 08:51:13 2018
+From: peter at lekensteyn.nl (Peter Wu)
+Date: Sat, 6 Oct 2018 10:51:13 +0200
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <CAPvA75b2TGYBP7kE2mP2ECcfv8_9srxOvmmzGsXHF94yNnWTjw@mail.gmail.com>
+References: <20180930174707.GA3306@al>
+ <CAPvA75b2TGYBP7kE2mP2ECcfv8_9srxOvmmzGsXHF94yNnWTjw@mail.gmail.com>
+Message-ID: <20181006085113.GA31567@al>
+
+On Thu, Oct 04, 2018 at 03:12:19PM -0700, Ben Higgins wrote:
+> On Sun, Sep 30, 2018 at 10:47 AM Peter Wu <peter at lekensteyn.nl> wrote:
+> 
+> > Hi all,
+> >
+> > Earlier this year, Ben Higgins proposed a new pcapng block to store
+> > SSL/TLS session secrets that would allow users to enable decryption of
+> > packet traces without further configuration. I would like to solicit for
+> > some feedback on this proposed specification update:
+> > https://github.com/pcapng/pcapng/pull/54
+> >
+> > Among the open spec issues:
+> > - Are you happy with the chosen identifiers (10 for block type and
+> >   0x544c534b ("TLSK") for the TLS key log secret type).
+> > - Rename the block from the original proposal (it seems based on "IDB",
+> >   but "Decryption Secrets Block (DSB)" sounds better to me).
+> >
+> 
+> Both these sound good to me.
+> 
+> - Is there a use case for multiple secret blocks?
+> >
+> 
+> Certainly if you have different secret block types (so you might need one
+> of each).
+
+Anders suggested having a TLV (which is present in the current
+proposal). If that was hypothetically extended with support for multiple
+TLVs, then multiple secrets could be stored in a single DSB. Though that
+brings more complexity for the consumer and might not be worth it.
+
+> Even for the same type it'd make it easier on producers that
+> might not know the length of all secrets up front (i.e. it's filling up a
+> buffer as it goes and spitting out a secret block once the buffer's full).
+
+This is indeed a valid concern, and is a reason why the current spec
+text allows multiple blocks.
+
+> - For multiple secret blocks, is concatenation a good merge strategy?
+> >
+> 
+> Concatenation should work fine among TLSK blocks assuming all blocks have a
+> final newline (or one is inserted if missing during concat; perhaps that
+> needs to be specified).
+
+The newline requirement is specified in the current proposal
+https://github.com/pcapng/pcapng/pull/54/files#diff-83e833afc268a7be6b36d2b897656e28R1912
+
+There is no explicit text on concatenation though.
+-- 
+Kind regards,
+Peter Wu
+https://lekensteyn.nl
+
+From peter at lekensteyn.nl  Sat Oct  6 09:13:55 2018
+From: peter at lekensteyn.nl (Peter Wu)
+Date: Sat, 6 Oct 2018 11:13:55 +0200
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <AM5PR0701MB259434E07303AFE70DE3BE4E95EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+ <AM5PR0701MB2594CF725145F32E0CE17F4495EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+ <1219851523.20181005122515@packet-foo.com>
+ <AM5PR0701MB259434E07303AFE70DE3BE4E95EB0@AM5PR0701MB2594.eurprd07.prod.outlook.com>
+Message-ID: <20181006091355.GB31567@al>
+
+On Fri, Oct 05, 2018 at 10:38:34AM +0000, Anders Broman wrote:
+> "... since pcap-ng offers the wonderful option of reading blocks backwards we could put them all at the end."
+> Perhaps not such a good idea in this case as stated above, but interesting. I noted that a capture I have, has the address resolution block at the end which makes it unusable as the resolved
+> Addresses are written on the first pass(?), perhaps we should peek at the end of the file to see if there's something there...
+
+If the file is not truncated, that might work. The pcapng spec however
+does not put any requirement on the position of NRBs though, so it might
+not be at the end of a file.
+
+For Wireshark (which support async name resolution) perhaps it is not a
+problem either (except when actually filtering based on resolved names).
+
+> In addition to be able to write the decryption block at any place in the file I think it should contain a TLV type structure
+> 
+> Tag = Type of "secret" 32 bits. A number allocated by the pcap-ng format responsible on a first come first served basis
+> Value = "The secret formatted as specified by tag"
+> Length = The length of the secret data
+> Pad to 32 bit boundary.
+> 
+> In this way we can calculate if options are present or not.
+
+Very good point, this additional length field is now incorporated in the
+proposal. There is no extra text about padding, I hope it should be
+clear from "3.1. General Block Structure" which says that the Block Body
+is variable length, padded to 32 bits.
+
+Anders (in private) also discussed the idea of potentially allowing
+multiple TLVs, but the idea is not applied because:
+- Multiple TLVs requires slightly more work from the consumer.
+- The expected number of different secret types are small. The overhead
+  of the block (12 bytes) should be negligible compared to the secrets.
+- If a protocol has multiple session secrets, it is currently expected
+  that the secrets format itself provides a means to identify the type
+  of such a secret. This is for example done in the TLS 1.3 key log
+  format which typically has at least four different secrets per
+  identifier.
+-- 
+Kind regards,
+Peter Wu
+https://lekensteyn.nl
+
+From ronniesahlberg at gmail.com  Sat Oct  6 09:37:43 2018
+From: ronniesahlberg at gmail.com (ronnie sahlberg)
+Date: Sat, 6 Oct 2018 19:37:43 +1000
+Subject: [pcap-ng-format] [Wireshark-dev] Proposal for storing
+ decryption secrets in a pcapng block
+In-Reply-To: <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+Message-ID: <CAN05THQ8OZwDC1jtUrm7v+mrJjT6hF_es6jopWCPPz_-S_QkZA@mail.gmail.com>
+
+What Guy said.
+On Fri, Oct 5, 2018 at 4:11 PM Guy Harris <guy at alum.mit.edu> wrote:
+>
+> On Sep 30, 2018, at 10:47 AM, Peter Wu <peter at lekensteyn.nl> wrote:
+>
+> > Requirements for block placement:
+> > - No requirement. Producers are allowed to write the block anywhere.
+> >  Disadvantages for consumers: requires a two-pass scan to collect
+> >  secrets before they are used.
+> > - Place secrets before the packet blocks that require them. Consumers
+> >  can read and decrypt in one pass. Disadvantage: producers cannot
+> >  always guarantee availability of secrets while writing the capture.
+> > - Place a single secret block before the first packet block. Consumers
+> >  can read and decrypt in one pass. Disadvantage: requires producers to
+> >  post-process (rewrite) the capture file to insert secrets.
+>
+> The third of those appears to be a special case of the second of those.  I don't see any need to require the secrets to be before the *first* packet block if the first packet block doesn't require the secret; presumably "before the packet blocks that require them" just means "*somewhere* before the packet blocks that require them", which is *allowed* to be "before all packet blocks in the file" but not *required* to be "before all packet blocks in the file".
+>
+> If the secret isn't available by the time the first packet requiring the secret for decryption is ready to be written to the capture, *somebody* will have to do some form of two-pass processing.
+>
+> The first option says the consumer must do so; that's inconvenient for a consumer doing one-pass processing (tcpdump, TShark without the -2 option), and isn't even really good for at least some consumers doing two-pass processing (Wireshark, TShark with the -2 option), because dissection is done on the first pass.
+>
+> The second and third option require either the producer, or some post-processor, to write a new version of the file putting the secrets before the packets that require them.  The producer isn't necessarily responsible for doing so; one might have tcpdump, or dumpcap (or some program using dumpcap, such as TShark or Wireshark) write out a capture with no secrets, and then have another program (a utility, or Wireshark after having read in the file and then given the secret in question) write out a new file with the secrets early enough in the file ("before all the packet blocks" is probably the simplest implementation).
+>
+> A producer that *does* happen to have the secret available before seeing any packets that require the secret *could* write it directly.
+> ___________________________________________________________________________
+> Sent via:    Wireshark-dev mailing list <wireshark-dev at wireshark.org>
+> Archives:    https://www.wireshark.org/lists/wireshark-dev
+> Unsubscribe: https://www.wireshark.org/mailman/options/wireshark-dev
+>              mailto:wireshark-dev-request at wireshark.org?subject=unsubscribe
+
+From guy at alum.mit.edu  Sat Oct  6 18:37:16 2018
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 6 Oct 2018 11:37:16 -0700
+Subject: [pcap-ng-format] Proposal for storing decryption secrets in a
+ pcapng block
+In-Reply-To: <28056.1538747263@localhost>
+References: <20180930174707.GA3306@al>
+ <612557DE-084D-4C3A-BDCB-738DA0E78A73@alum.mit.edu>
+ <28056.1538747263@localhost>
+Message-ID: <E72CC054-61E3-46F8-960E-F9334008D460@alum.mit.edu>
+
+On Oct 5, 2018, at 6:47 AM, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> Guy Harris <guy at alum.mit.edu> wrote:
+>> The second and third option require either the producer, or some
+>> post-processor, to write a new version of the file putting the secrets
+>> before the packets that require them.  The producer isn't necessarily
+>> responsible for doing so; one might have tcpdump, or dumpcap (or some
+>> program using dumpcap, such as TShark or Wireshark) write out a capture
+>> with no secrets, and then have another program (a utility, or Wireshark
+>> after having read in the file and then given the secret in question)
+>> write out a new file with the secrets early enough in the file ("before
+>> all the packet blocks" is probably the simplest implementation).
+> 
+> I'm in favour of this option, and providing a signal early in the file that
+> the indicates if that process has occured yet.
+
+"That process" being the process of adding all relevant secrets to the file?
+
+For what would that indication be used?
+

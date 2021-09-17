@@ -1,0 +1,397 @@
+diff -Nur winpcap.orig//wpcap/libpcap/rpcapd/daemon.c winpcap/wpcap/libpcap/rpcapd/daemon.c
+--- winpcap.orig//wpcap/libpcap/rpcapd/daemon.c	2010-04-28 08:58:54.433962027 +0200
++++ winpcap/wpcap/libpcap/rpcapd/daemon.c	2010-04-28 11:13:39.726789241 +0200
+@@ -31,7 +31,6 @@
+  */
+ 
+ #include <pcap.h>		// for libpcap/WinPcap calls
+-#include <pcap-int.h>	// for the pcap_t definition
+ #include <errno.h>		// for the errno variable
+ #include <stdlib.h>		// for malloc(), free(), ...
+ #include <string.h>		// for strlen(), ...
+@@ -52,6 +51,14 @@
+ #endif
+ 
+ 
++typedef struct{
++	pcap_t *pcap;
++	SOCKET rmt_sockdata;
++	SOCKET rmt_sockctrl;
++	struct rpcap_sampling rmt_samp;
++	uint32_t total_captured;
++}rpcapd_t;
++
+ 
+ // Locally defined functions
+ int daemon_checkauth(SOCKET sockctrl, int nullAuthAllowed, char *errbuf);
+@@ -60,14 +67,14 @@
+ int daemon_findalldevs(SOCKET sockctrl, char *errbuf);
+ 
+ int daemon_opensource(SOCKET sockctrl, char *source, int srclen, uint32 plen, char *errbuf);
+-pcap_t *daemon_startcapture(SOCKET sockctrl, pthread_t *threaddata, char *source, int active, 
++rpcapd_t *daemon_startcapture(SOCKET sockctrl, pthread_t *threaddata, char *source, int active, 
+ 							struct rpcap_sampling *samp_param, uint32 plen, char *errbuf);
+-int daemon_endcapture(pcap_t *fp, pthread_t *threaddata, char *errbuf);
++int daemon_endcapture(rpcapd_t *fp, pthread_t *threaddata, char *errbuf);
+ 
+-int daemon_updatefilter(pcap_t *fp, uint32 plen);
+-int daemon_unpackapplyfilter(pcap_t *fp, unsigned int *nread, int *plen, char *errbuf);
++int daemon_updatefilter(rpcapd_t *fp, uint32 plen);
++int daemon_unpackapplyfilter(rpcapd_t *fp, unsigned int *nread, int *plen, char *errbuf);
+ 
+-int daemon_getstats(pcap_t *fp);
++int daemon_getstats(rpcapd_t *fp);
+ int daemon_getstatsnopcap(SOCKET sockctrl, unsigned int ifdrops, unsigned int ifrecv, 
+ 						  unsigned int krnldrop, unsigned int svrcapt, char *errbuf);
+ 
+@@ -99,7 +106,7 @@
+ char errbuf[PCAP_ERRBUF_SIZE + 1];		// keeps the error string, prior to be printed
+ char source[PCAP_BUF_SIZE];				// keeps the string that contains the interface to open
+ struct rpcap_header header;				// RPCAP message general header
+-pcap_t *fp= NULL;						// pcap_t main variable
++rpcapd_t *fp= NULL;						// rpcapd_t main variable
+ struct daemon_slpars *pars;				// parameters related to the present daemon loop
+ 
+ pthread_t threaddata= 0;				// handle to the 'read from daemon and send to client' thread
+@@ -307,7 +314,7 @@
+ 				if (fp)
+ 				{
+ 					if (daemon_updatefilter(fp, ntohl(header.plen)) )
+-						SOCK_ASSERT(fp->errbuf, 1);
++						SOCK_ASSERT(pcap_geterr(fp->pcap), 1);
+ 				}
+ 				else
+ 				{
+@@ -326,7 +333,7 @@
+ 				if (fp)
+ 				{
+ 					if (daemon_getstats(fp) )
+-						SOCK_ASSERT(fp->errbuf, 1);
++						SOCK_ASSERT(pcap_geterr(fp->pcap), 1);
+ 				}
+ 				else
+ 				{
+@@ -350,12 +357,12 @@
+ 				struct pcap_stat stats;
+ 
+ 					// Save statistics (we can need them in the future)
+-					if (pcap_stats(fp, &stats) )
++					if (pcap_stats(fp->pcap, &stats) )
+ 					{
+ 						ifdrops= stats.ps_ifdrop;
+ 						ifrecv= stats.ps_recv;
+ 						krnldrop= stats.ps_drop;
+-						svrcapt= fp->md.TotCapt;
++						svrcapt = fp->total_captured;
+ 					}
+ 					else
+ 						ifdrops= ifrecv= krnldrop= svrcapt= 0;
+@@ -412,7 +419,8 @@
+ 			sock_close(fp->rmt_sockdata, NULL, 0);
+ 			fp->rmt_sockdata= 0;
+ 		}
+-		pcap_close(fp);
++		pcap_close(fp->pcap);
++		free(fp);
+ 		fp= NULL;
+ 	}
+ 
+@@ -856,7 +864,7 @@
+ */
+ int daemon_opensource(SOCKET sockctrl, char *source, int srclen, uint32 plen, char *errbuf)
+ {
+-pcap_t *fp= NULL;					// pcap_t main variable
++rpcapd_t *fp= NULL;					// rpcapd_t main variable
+ unsigned int nread;					// number of bytes of the payload read from the socket
+ char sendbuf[RPCAP_NETBUF_SIZE];	// temporary buffer in which data to be sent is buffered
+ int sendbufidx= 0;					// index which keeps the number of bytes currently buffered
+@@ -881,9 +889,15 @@
+ 	// Puts a '0' to terminate the source string
+ 	source[strlen(PCAP_SRC_IF_STRING) + plen]= 0;
+ 
++	if((fp = (rpcapd_t*)malloc(sizeof(rpcapd_t))) == NULL)
++	{
++		rpcap_senderror(sockctrl, errbuf, PCAP_ERR_OPEN, NULL);
++                return -1;
++	}
++
+ 	// Open the selected device
+ 	// This is a fake open, since we do that only to get the needed parameters, then we close the device again
+-	if ( (fp= pcap_open(source, 
++	if ( (fp->pcap = pcap_open(source, 
+ 			1500 /* fake snaplen */,
+ 			0 /* no promis */, 
+ 			1000 /* fake timeout */,
+@@ -909,14 +923,15 @@
+ 		goto error;
+ 
+ 	memset(openreply, 0, sizeof(struct rpcap_openreply) );
+-	openreply->linktype= htonl(fp->linktype);
+-	openreply->tzoff= htonl(fp->tzoff);
++	openreply->linktype= htonl(pcap_datalink(fp->pcap));
++	openreply->tzoff= htonl(0);//TODO need to be converted to get real timezone offset
+ 
+ 	if ( sock_send(sockctrl, sendbuf, sendbufidx, errbuf, PCAP_ERRBUF_SIZE) == -1)
+ 		goto error;
+ 
+ 	// I have to close the device again, since it has been opened with wrong parameters
+-	pcap_close(fp);
++	pcap_close(fp->pcap);
++	free(fp);
+ 	fp= NULL;
+ 
+ 	return 0;
+@@ -924,7 +939,8 @@
+ error:
+ 	if (fp)
+ 	{
+-		pcap_close(fp);
++		pcap_close(fp->pcap);
++		free(fp);
+ 		fp= NULL;
+ 	}
+ 
+@@ -939,11 +955,11 @@
+ 	\param plen: the length of the current message (needed in order to be able
+ 	to discard excess data in the message, if present)
+ */
+-pcap_t *daemon_startcapture(SOCKET sockctrl, pthread_t *threaddata, char *source, int active, struct rpcap_sampling *samp_param, uint32 plen, char *errbuf)
++rpcapd_t *daemon_startcapture(SOCKET sockctrl, pthread_t *threaddata, char *source, int active, struct rpcap_sampling *samp_param, uint32 plen, char *errbuf)
+ {
+ char portdata[PCAP_BUF_SIZE];		// temp variable needed to derive the data port
+ char peerhost[PCAP_BUF_SIZE];		// temp variable needed to derive the host name of our peer
+-pcap_t *fp= NULL;					// pcap_t main variable
++rpcapd_t *fp= NULL;					// rpcapd_t main variable
+ unsigned int nread;					// number of bytes of the payload read from the socket
+ char sendbuf[RPCAP_NETBUF_SIZE];	// temporary buffer in which data to be sent is buffered
+ int sendbufidx= 0;					// index which keeps the number of bytes currently buffered
+@@ -969,8 +985,15 @@
+ 
+ 	startcapreq.flags= ntohs(startcapreq.flags);
+ 
++	// alloc rpcapd_t structure
++	if ( ( fp = (rpcapd_t*)malloc(sizeof(rpcapd_t))) == NULL)
++	{
++		rpcap_senderror(sockctrl, errbuf, PCAP_ERR_OPEN, NULL);
++                return NULL;
++	}
++	
+ 	// Open the selected device
+-	if ( (fp= pcap_open(source, 
++	if ( (fp->pcap = pcap_open(source, 
+ 			ntohl(startcapreq.snaplen),
+ 			(startcapreq.flags & RPCAP_STARTCAPREQ_FLAG_PROMISC) ? PCAP_OPENFLAG_PROMISCUOUS : 0 /* local device, other flags not needed */, 
+ 			ntohl(startcapreq.read_timeout),
+@@ -1085,7 +1108,8 @@
+ 		goto error;
+ 
+ 	memset(startcapreply, 0, sizeof(struct rpcap_startcapreply) );
+-	startcapreply->bufsize= htonl(fp->bufsize);
++	//startcapreply->bufsize= htonl(fp->bufsize);
++	startcapreply->bufsize= startcapreq.snaplen;
+ 
+ 	if (!serveropen_dp)
+ 	{
+@@ -1156,7 +1180,11 @@
+ 
+ 	if (fp)
+ 	{
+-		pcap_close(fp);
++		if(fp->pcap)
++		{
++			pcap_close(fp->pcap);
++		}
++		free(fp);
+ 		fp= NULL;
+ 	}
+ 
+@@ -1165,7 +1193,7 @@
+ 
+ 
+ 
+-int daemon_endcapture(pcap_t *fp, pthread_t *threaddata, char *errbuf)
++int daemon_endcapture(rpcapd_t *fp, pthread_t *threaddata, char *errbuf)
+ {
+ struct rpcap_header header;
+ SOCKET sockctrl;
+@@ -1183,7 +1211,8 @@
+ 
+ 	sockctrl= fp->rmt_sockctrl;
+ 
+-	pcap_close(fp);
++	pcap_close(fp->pcap);
++	free(fp);
+ 	fp= NULL;
+ 
+ 	rpcap_createhdr( &header, RPCAP_MSG_ENDCAP_REPLY, 0, 0);
+@@ -1196,7 +1225,7 @@
+ 
+ 
+ 
+-int daemon_unpackapplyfilter(pcap_t *fp, unsigned int *nread, int *plen, char *errbuf)
++int daemon_unpackapplyfilter(rpcapd_t *fp, unsigned int *nread, int *plen, char *errbuf)
+ {
+ struct rpcap_filter filter;
+ struct rpcap_filterbpf_insn insn;
+@@ -1249,9 +1278,9 @@
+ 		return -1;
+ 	}
+ 
+-	if (pcap_setfilter(fp, &bf_prog) )
++	if (pcap_setfilter(fp->pcap, &bf_prog) )
+ 	{
+-		snprintf(errbuf, PCAP_ERRBUF_SIZE, "RPCAP error: %s", fp->errbuf);
++		snprintf(errbuf, PCAP_ERRBUF_SIZE, "RPCAP error: %s", pcap_geterr(fp->pcap));
+ 		return -1;
+     }
+ 
+@@ -1260,14 +1289,14 @@
+ 
+ 
+ 
+-int daemon_updatefilter(pcap_t *fp, uint32 plen)
++int daemon_updatefilter(rpcapd_t *fp, uint32 plen)
+ {
+ struct rpcap_header header;			// keeps the answer to the updatefilter command
+ unsigned int nread;
+ 
+ 	nread= 0;
+ 
+-	if ( daemon_unpackapplyfilter(fp, &nread, &plen, fp->errbuf) )
++	if ( daemon_unpackapplyfilter(fp, &nread, &plen, pcap_geterr(fp->pcap)) )
+ 		goto error;
+ 
+ 	// Check if all the data has been read; if not, discard the data in excess
+@@ -1283,7 +1312,7 @@
+ 	// A response is needed, otherwise the other host does not know that everything went well
+ 	rpcap_createhdr( &header, RPCAP_MSG_UPDATEFILTER_REPLY, 0, 0);
+ 
+-	if ( sock_send(fp->rmt_sockctrl, (char *) &header, sizeof (struct rpcap_header), fp->errbuf, PCAP_ERRBUF_SIZE) )
++	if ( sock_send(fp->rmt_sockctrl, (char *) &header, sizeof (struct rpcap_header), pcap_geterr(fp->pcap), PCAP_ERRBUF_SIZE) )
+ 		goto error;
+ 
+ 	return 0;
+@@ -1293,7 +1322,7 @@
+ 	if (nread != plen)
+ 		sock_discard(fp->rmt_sockctrl, plen - nread, NULL, 0);
+ 
+-	rpcap_senderror(fp->rmt_sockctrl, fp->errbuf, PCAP_ERR_UPDATEFILTER, NULL);
++	rpcap_senderror(fp->rmt_sockctrl, pcap_geterr(fp->pcap), PCAP_ERR_UPDATEFILTER, NULL);
+ 
+ 	return -1;
+ }
+@@ -1301,7 +1330,7 @@
+ 
+ 
+ /*!
+-	\brief Received the sampling parameters from remote host and it stores in the pcap_t structure.
++	\brief Received the sampling parameters from remote host and it stores in the rpcapd_t structure.
+ */
+ int daemon_setsampling(SOCKET sockctrl, struct rpcap_sampling *samp_param, int plen, char *errbuf)
+ {
+@@ -1315,7 +1344,7 @@
+ 		goto error;
+ 
+ 
+-	// Save these settings in the pcap_t 
++	// Save these settings in the rpcapd_t 
+ 	samp_param->method= rpcap_samp.method;
+ 	samp_param->value= ntohl(rpcap_samp.value);
+ 
+@@ -1342,7 +1371,7 @@
+ 
+ 
+ 
+-int daemon_getstats(pcap_t *fp)
++int daemon_getstats(rpcapd_t *fp)
+ {
+ char sendbuf[RPCAP_NETBUF_SIZE];	// temporary buffer in which data to be sent is buffered
+ int sendbufidx= 0;					// index which keeps the number of bytes currently buffered
+@@ -1350,7 +1379,7 @@
+ struct rpcap_stats *netstats;		// statistics sent on the network
+ 
+ 	if ( sock_bufferize(NULL, sizeof(struct rpcap_header), NULL, 
+-		&sendbufidx, RPCAP_NETBUF_SIZE, SOCKBUF_CHECKONLY, fp->errbuf, PCAP_ERRBUF_SIZE) == -1)
++		&sendbufidx, RPCAP_NETBUF_SIZE, SOCKBUF_CHECKONLY, pcap_geterr(fp->pcap), PCAP_ERRBUF_SIZE) == -1)
+ 		goto error;
+ 
+ 	rpcap_createhdr( (struct rpcap_header *) sendbuf, RPCAP_MSG_STATS_REPLY, 0, (uint16) sizeof(struct rpcap_stats));
+@@ -1358,25 +1387,25 @@
+ 	netstats= (struct rpcap_stats *) &sendbuf[sendbufidx];
+ 
+ 	if ( sock_bufferize(NULL, sizeof(struct rpcap_stats), NULL,
+-		&sendbufidx, RPCAP_NETBUF_SIZE, SOCKBUF_CHECKONLY, fp->errbuf, PCAP_ERRBUF_SIZE) == -1)
++		&sendbufidx, RPCAP_NETBUF_SIZE, SOCKBUF_CHECKONLY, pcap_geterr(fp->pcap), PCAP_ERRBUF_SIZE) == -1)
+ 		goto error;
+ 
+-	if (pcap_stats(fp, &stats) )
++	if (pcap_stats(fp->pcap, &stats) )
+ 		goto error;
+ 
+ 	netstats->ifdrop= htonl(stats.ps_ifdrop);
+ 	netstats->ifrecv= htonl(stats.ps_recv);
+ 	netstats->krnldrop= htonl(stats.ps_drop);
+-	netstats->svrcapt= htonl(fp->md.TotCapt);
++	netstats->svrcapt= htonl(fp->total_captured);
+ 
+ 	// Send the packet
+-	if ( sock_send(fp->rmt_sockctrl, sendbuf, sendbufidx, fp->errbuf, PCAP_ERRBUF_SIZE) == -1)
++	if ( sock_send(fp->rmt_sockctrl, sendbuf, sendbufidx, pcap_geterr(fp->pcap), PCAP_ERRBUF_SIZE) == -1)
+ 		goto error;
+ 
+ 	return 0;
+ 
+ error:
+-	rpcap_senderror(fp->rmt_sockctrl, fp->errbuf, PCAP_ERR_GETSTATS, NULL);
++	rpcap_senderror(fp->rmt_sockctrl, pcap_geterr(fp->pcap), PCAP_ERR_GETSTATS, NULL);
+ 	return -1;
+ }
+ 
+@@ -1424,7 +1453,7 @@
+ void *daemon_thrdatamain(void *ptr)
+ {
+ char errbuf[PCAP_ERRBUF_SIZE + 1];	// error buffer
+-pcap_t *fp;							// pointer to a 'pcap' structure
++rpcapd_t *fp;							// pointer to a 'pcap' structure
+ int retval;							// general variable used to keep the return value of other functions
+ struct rpcap_pkthdr *net_pkt_header;// header of the packet
+ struct pcap_pkthdr *pkt_header;		// pointer to the buffer that contains the header of the current packet
+@@ -1432,9 +1461,9 @@
+ char *sendbuf;						// temporary buffer in which data to be sent is buffered
+ int sendbufidx;						// index which keeps the number of bytes currently buffered
+ 
+-	fp= (pcap_t *) ptr;
++	fp= (rpcapd_t *) ptr;
+ 
+-	fp->md.TotCapt= 0;			// counter which is incremented each time a packet is received
++	fp->total_captured = 0;			// counter which is incremented each time a packet is received
+ 
+ 	// Initialize errbuf
+ 	memset(errbuf, 0, sizeof(errbuf) );
+@@ -1455,7 +1484,7 @@
+ 		goto error;
+ 
+ 	// Retrieve the packets
+-	while ((retval = pcap_next_ex(fp, &pkt_header, (const u_char **) &pkt_data)) >= 0)	// cast to avoid a compiler warning
++	while ((retval = pcap_next_ex(fp->pcap, &pkt_header, (const u_char **) &pkt_data)) >= 0)	// cast to avoid a compiler warning
+ 	{
+ 		if (retval == 0)	// Read timeout elapsed
+ 			continue;
+@@ -1479,7 +1508,7 @@
+ 
+ 		net_pkt_header->caplen= htonl(pkt_header->caplen);
+ 		net_pkt_header->len= htonl(pkt_header->len);
+-		net_pkt_header->npkt= htonl( ++(fp->md.TotCapt) );
++		net_pkt_header->npkt= htonl( ++(fp->total_captured) );
+ 		net_pkt_header->timestamp_sec= htonl(pkt_header->ts.tv_sec);
+ 		net_pkt_header->timestamp_usec= htonl(pkt_header->ts.tv_usec);
+ 
+@@ -1496,7 +1525,7 @@
+ 
+ 	if (retval == -1)
+ 	{
+-		snprintf(errbuf, PCAP_ERRBUF_SIZE, "Error reading the packets: %s", pcap_geterr(fp) );
++		snprintf(errbuf, PCAP_ERRBUF_SIZE, "Error reading the packets: %s", pcap_geterr(fp->pcap) );
+ 		rpcap_senderror(fp->rmt_sockctrl, errbuf, PCAP_ERR_READEX, NULL);
+ 		goto error;
+ 	}

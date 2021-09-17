@@ -1,0 +1,2616 @@
+From ceo at triplebit.com  Sat Nov  1 06:53:17 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Sat Nov  1 06:55:25 2008
+Subject: [Winpcap-users] UserBridge sample
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>
+	<003301c91289$22966170$0b00000a@IVORYNEW>
+Message-ID: <0d1201c93bee$876ef1a0$0b00000a@IVORYNEW>
+
+I'm trying to use pcap_sendpacket but encounter problems.
+Following the sample UserBridge, I see that the received packets are sent as 
+is, in the second adapter.
+My questions , regarding the IP address-
+Since the same packet is sent from another adapter why dosn't the code 
+modify the IP source address?
+Regards
+I. lesher 
+
+
+From bryan at kadzban.is-a-geek.net  Sat Nov  1 16:43:48 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Sat Nov  1 16:44:13 2008
+Subject: [Winpcap-users] UserBridge sample
+In-Reply-To: <0d1201c93bee$876ef1a0$0b00000a@IVORYNEW>
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>	<003301c91289$22966170$0b00000a@IVORYNEW>
+	<0d1201c93bee$876ef1a0$0b00000a@IVORYNEW>
+Message-ID: <490C8744.6080406@kadzban.is-a-geek.net>
+
+ceo@triplebit.com wrote:
+> Following the sample UserBridge, I see that the received packets are 
+> sent as is, in the second adapter.
+> 
+> Since the same packet is sent from another adapter why dosn't the
+> code modify the IP source address?
+
+Um, because it's a bridge?  The whole point is to pass the frame along
+-- intact! -- to the next device in the chain of bridges between the
+source MAC and destination MAC address.  ;-)
+
+(Do your switches modify the IP source addresses of frames that they
+forward?  I certainly hope not, or replies would likely go back to the
+wrong place.  Switches are, in essence, a bunch of bridges.)
+
+In fact, the *routers* that most traffic passes through on the public
+Internet don't even modify the source IP address in the packets that
+they see.  They simply decide which interface to send the packet back
+out on -- just like a bridge does.
+
+(Bridges operate on layer 2 addresses, and don't even touch layer 3.  In
+fact, layer 3 may not even be IP: it may be ARP, or IPX, or PPPoE, or
+any one of tons of other protocols.  Also, note that bridges don't
+change the L2 addresses either, unless you're doing very strange things
+with ARP proxying. They're a lot like routers, just at a different
+layer.)
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081101/9ac5c323/signature.pgp
+From bryan at kadzban.is-a-geek.net  Sat Nov  1 18:50:26 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Sat Nov  1 18:50:50 2008
+Subject: [Winpcap-users] UserBridge sample
+In-Reply-To: <0da101c93c4a$6dc4cbb0$0b00000a@IVORYNEW>
+References: <MJELJICLKBFDKCDHPJGFMEFJEMAA.maxreason@maxreason.com>	<003301c91289$22966170$0b00000a@IVORYNEW>
+	<0d1201c93bee$876ef1a0$0b00000a@IVORYNEW>
+	<490C8744.6080406@kadzban.is-a-geek.net>
+	<0da101c93c4a$6dc4cbb0$0b00000a@IVORYNEW>
+Message-ID: <490CA4F2.1060202@kadzban.is-a-geek.net>
+
+ceo@triplebit.com wrote:
+> Since I saw that you responded to me personally I follow your way in
+> my reply...
+
+Actually, I sent to both you and the list (standard reply-all).  Adding
+them back in.  ;-)
+
+> What I need in my project, is to capture a certain packets and 
+> retransmit them while modifying the relevant data like source address
+> and destination address and of course checksums and probably the upper
+> protocols data.
+
+It sounds like you want NAT then?  There are a few programs for Windows
+that claim to be able to do such a thing, but I've never used them.
+(Plus you don't get the source.)  There's also the option of replacing
+the whole thing with a system that was actually designed to be good at
+networking (i.e. not Windows).  Of course that answer probably isn't
+very helpful.
+
+> Can you refer to a c++ code that does something similar?
+
+Nope.  Never saw the point of looking for code, when iptables works, and
+covers so many corner cases of TCP and UDP that I'd otherwise have to
+figure out.  (I've also heard good things about BSD's packet mangling.)
+
+But maybe others on the list have tried this.
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081101/7cf7c862/signature.pgp
+From gianluca.varenni at cacetech.com  Tue Nov  4 16:24:15 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov  4 16:24:27 2008
+Subject: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+References: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com>
+Message-ID: <54A305A9F9E144DDA8B624966667A92D@nelson2>
+
+what I would probably do is use a hub between the two machines, and try to capture the packets from a 3rd machine. I would then look at the delay of all the packets, and try to understand where you lose packets.
+
+Also, what is the frame rate?
+I would also decrease the mintocopy value (pcap_setmintocopy) to a couple of kB and see if that helps.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Benoit 
+  To: winpcap-users@winpcap.org 
+  Sent: Sunday, October 19, 2008 5:43 AM
+  Subject: [Winpcap-users] Slow receiving speed (40Mbps), and packet loss.
+
+
+  Hello,
+
+  I'm actually experimenting speed problem with the winpcap 4.0.1
+  library. I'm doing a software to control a Camera IP and to receive
+  frames from this one.
+  The transmission protocol is done at the MAC layer for the moment and
+  is the following one:
+
+  1. PC_MAC    -> CAM_MAC: Ask for a frame.
+  2. CAM_MAC -> PC_MAC   : Send a frame header packet (64 bytes).
+  3. CAM_MAC -> PC_MAC   : Send a frame block packet (~1500 bytes).
+     Repeat this operation 150 times until the whole image is
+  transmitted, no ACK packet is used.
+  4. CAM_MAC -> PC_MAC    : Send a "frame has been sent " packet (32 bytes)
+  5. PC_MAC    -> CAM_MAC : Send a ACK packet ("frame has been
+  received") packet (32 bytes), and go back to step 1.
+
+  Doing this transmission protocol the speed is limited at 40Mbps which
+  is very slow for real time video stream.
+  I've tried to play with the timeout (pcap_open(...)) and with the size
+  of the buffer (pcap_setbuff(...)) but the results are quite similar.
+  To capture the packet I'm using the pcap_next_ex().
+
+  Finally If i do the same thing with two cameras: The rate is still
+  40Mbps but I'm loosing half of the packet. This mean for me that the
+  bottleneck is my program in C++, but I don't know how to solve it...
+  Maybe if someone has a good sample code with high speed transmission
+  (~Gbps) it could be helpful to understand where my application failed.
+
+  Thanks for your help
+
+  --
+  Benoit RAT
+  www.neub.co.nr
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081104/b1c28da2/attachment.htm
+From essence_z at hotmail.com  Wed Nov  5 09:59:46 2008
+From: essence_z at hotmail.com (Ziara .)
+Date: Wed Nov  5 09:59:55 2008
+Subject: [Winpcap-users] More about filtering expression syntax
+Message-ID: <BLU120-W444BCBE801E6AA3DA6AD13821F0@phx.gbl>
+
+
+Hello. 
+About filtering expression syntax in:
+ 
+pcap_compile(adhandle, &fcode, "syntax", 1, netmask) 
+ 
+where "syntax" = "src host zzz.zzz.zzz.zzz and dst host yyy.yyy.yyy.yyy" and it works.
+ 
+but I've tried with = "src host zzz.zzz.zzz.zzz and src host yyy.yyy.yyy.yyy" and is a invalid expression. 
+ 
+Are there some way to filter multiple source ip or destination ip or both?
+ 
+Thanks in advanced.
+_________________________________________________________________
+Divi?rtete y aprende con el juego de palabras del Abecedario
+http://www.vivelive.com/abecedario/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081105/43b1ce18/attachment.htm
+From guy at alum.mit.edu  Thu Nov  6 01:30:56 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Nov  6 01:31:09 2008
+Subject: [Winpcap-users] More about filtering expression syntax
+In-Reply-To: <BLU120-W444BCBE801E6AA3DA6AD13821F0@phx.gbl>
+References: <BLU120-W444BCBE801E6AA3DA6AD13821F0@phx.gbl>
+Message-ID: <03EF7865-B497-4223-B4CA-3FB8446299D6@alum.mit.edu>
+
+
+On Nov 5, 2008, at 1:59 AM, Ziara . wrote:
+
+> but I've tried with = "src host zzz.zzz.zzz.zzz and src host  
+> yyy.yyy.yyy.yyy" and is a invalid expression.
+
+To be precise, the error is "expression rejects all packets", i.e.  
+that expression cannot ever match any packet, as it checks whether the  
+IPv4 source address of the packet is zzz.zzz.zzz.zzz *and* is, at the  
+same time, yyy.yyy.yyy.yyy, which is impossible if zzz.zzz.zzz.zzz and  
+yyy.yyy.yyy.yyy aren't the same.
+
+A libpcap/WinPcap filter expression "A and B" matches the packet only  
+if A and B are simultaneously true.
+
+> Are there some way to filter multiple source ip or destination ip or  
+> both?
+
+The magic word here is "or", i.e.
+
+	src host zzz.zzz.zzz.zzz or src host yyy.yyy.yyy.yyy
+
+matches any packet where the IPv4 source address is zzz.zzz.zzz.zzz  
+*or* is yyy.yyy.yyy.yyy.
+From essence_z at hotmail.com  Thu Nov  6 11:39:22 2008
+From: essence_z at hotmail.com (Ziara .)
+Date: Thu Nov  6 11:39:32 2008
+Subject: [Winpcap-users] More about filtering expression syntax
+In-Reply-To: <03EF7865-B497-4223-B4CA-3FB8446299D6@alum.mit.edu>
+References: <BLU120-W444BCBE801E6AA3DA6AD13821F0@phx.gbl>
+	<03EF7865-B497-4223-B4CA-3FB8446299D6@alum.mit.edu>
+Message-ID: <BLU120-W250A50F764368B67E551BA821E0@phx.gbl>
+
+
+Oh! you're right. I've not noticed it. 
+ 
+Thanks.> From: guy@alum.mit.edu> To: winpcap-users@winpcap.org> Subject: Re: [Winpcap-users] More about filtering expression syntax> Date: Wed, 5 Nov 2008 17:30:56 -0800> > > On Nov 5, 2008, at 1:59 AM, Ziara . wrote:> > > but I've tried with = "src host zzz.zzz.zzz.zzz and src host > > yyy.yyy.yyy.yyy" and is a invalid expression.> > To be precise, the error is "expression rejects all packets", i.e. > that expression cannot ever match any packet, as it checks whether the > IPv4 source address of the packet is zzz.zzz.zzz.zzz *and* is, at the > same time, yyy.yyy.yyy.yyy, which is impossible if zzz.zzz.zzz.zzz and > yyy.yyy.yyy.yyy aren't the same.> > A libpcap/WinPcap filter expression "A and B" matches the packet only > if A and B are simultaneously true.> > > Are there some way to filter multiple source ip or destination ip or > > both?> > The magic word here is "or", i.e.> > src host zzz.zzz.zzz.zzz or src host yyy.yyy.yyy.yyy> > matches any packet where the IPv4 source address is zzz.zzz.zzz.zzz > *or* is yyy.yyy.yyy.yyy.> _______________________________________________> Winpcap-users mailing list> Winpcap-users@winpcap.org> https://www.winpcap.org/mailman/listinfo/winpcap-users
+_________________________________________________________________
+ Ahora con Internet Explorer 7, ll?vate gratis un gui?o personalizado
+http://www.vivelive.com/ieak7/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081106/b5b521f3/attachment.htm
+From ceo at triplebit.com  Sat Nov  8 15:17:57 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Sat Nov  8 15:20:09 2008
+Subject: [Winpcap-users] Captured  packets loss.
+References: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com>
+	<54A305A9F9E144DDA8B624966667A92D@nelson2>
+Message-ID: <04e101c941b5$3113b170$0b00000a@IVORYNEW>
+
+When I filter with the following  string "udp and dst 209.200.229.4" and then capture the filtered packets, I see that only around 1/20 of the packets are actually being captured. How can I verify that all are captured?
+Regards
+I. lesher
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081108/9bae6ec7/attachment.htm
+From knightrid at gmail.com  Sun Nov  9 22:13:33 2008
+From: knightrid at gmail.com (Matt Richards)
+Date: Sun Nov  9 22:13:38 2008
+Subject: [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help! Error
+	installing the MS Network Monitor Driver [Resolution to
+	Winpcap installation error]
+Message-ID: <5ea719510811091413m2940d5d8g2a5887746fc23c3c@mail.gmail.com>
+
+Error: "An error occurred while installing the Microsoft Network Monitor
+Driver (NetMon) (0x800F0203). You will be able to use WinPcap on
+standard network
+adapters, but not on Dialup connections and VPNs. Please contact the WinPcap
+team."
+
+I've been struggling with this error for the past 2 hours and I finally
+found a solution. Now I'm finally able to run GNS (Cisco emulator). I
+believe the problem stems from using a heavily customized version (i.e.
+stripped) of Windows XP SP2. First I tried uninstall Winpcap and installing
+the latest beta release which didn't help. Then I tried installing Windows
+XP Support Tool and running "c:\Program Files\Support Tools\netcap.exe",
+which failed to work. So that led me down a different route which was to
+install Microsoft Network Monitor 3.2 from:
+
+http://www.microsoft.com/downloads/details.aspx?FamilyID=f4db40af-1e08-4a21-a26b-ec2f4dc4190d&displaylang=en#filelist
+
+After installing Netmon 3.2, I ran the program and everything launched
+without a problem. So I ran the Winpcap beta again. Note that I still got
+the error during installation, but I was able to run Dynamips. This finally
+allowed me to launch GNS and start using it. I know other people have run
+into this problem and I hope this information will help avoid
+reinstallations of Windows.
+
+Thanks,
+Matt
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081109/74c8b54a/attachment.htm
+From naveen20_r at hotmail.com  Tue Nov 11 14:45:07 2008
+From: naveen20_r at hotmail.com (naveen kumar)
+Date: Tue Nov 11 14:45:19 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+Message-ID: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl>
+
+
+
+Hi All,
+
+I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. 
+
+I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.
+
+My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. 
+
+if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. 
+
+My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?
+
+
+One more Query 
+is it possible to run the Winpcap installation as a silent installation? 
+
+If you have any concerns please let me know. Thanks in advance.
+
+Regards,
+Naveen
+
+_________________________________________________________________
+Movies, sports & news! Get your daily entertainment fix, only on live.com
+http://www.live.com/?scope=video&form=MICOAL
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081111/691d9b65/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Nov 11 15:41:09 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov 11 15:41:39 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl>
+Message-ID: <9278BAE2EC614EAAA839C826A8DE0D5F@nelson2>
+
+First of all, a bit of clarification on how the "system32" folder works on 64bit systems.
+
+Physically, on a 64bit system, the core dlls are stored into two folders:
+- c:\windows\system32 contains the 64bit version of the core DLLs.
+- c:\windows\sysWOW64 contains the 32bit version of the same core DLLs.
+
+The drivers always reside under c:\windows\system32\drivers, because on a 64bit machine all the kernel mode drivers should be 64bit.
+
+When a 32bit application runs on a 64bit system, the OS uses a file system redirector, so that all the requests (done by the 32bit application) to a file in c:\windows\system32 get redirected to c:\windows\sysWOW64
+
+Going back to WinPcap (4.0.2), on a 64 bit system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they are 32bit DLLs). 
+
+I don't know exactly why you want to move wpcap.dll to another folder, but it should definitely work with these caveats:
+- you CANNOT copy wpcap.dll into c:\windows\system32, where the 64bit OS DLLs are located. Your application will never be able to access that folder because it's hidden by the FS redirector (this is not 100% true, as there is a way to disable the FS redirector)
+- if you try to load wpcap.dll located in c:\windows\sysWOW64 (i.e. the default install location), you need to do LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+
+Regarding npf.sys, that file should always reside in c:\windows\system32\drivers
+
+Regarding a silent version of the installer, for a number of reasons this option is not available.
+
+Have a nice day
+GV
+
+
+
+
+
+----- Original Message ----- 
+  From: naveen kumar 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, November 11, 2008 6:45 AM
+  Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+
+  Hi All,
+
+  I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. 
+
+  I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.
+
+  My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. 
+
+  if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. 
+
+  My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?
+
+
+  One more Query 
+  is it possible to run the Winpcap installation as a silent installation? 
+
+  If you have any concerns please let me know. Thanks in advance.
+
+  Regards,
+  Naveen
+
+
+------------------------------------------------------------------------------
+  Give the world a slice of your life. Get a Live.in id Check it out! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081111/3667c530/attachment.htm
+From chishiki.toya at gmail.com  Wed Nov 12 00:10:02 2008
+From: chishiki.toya at gmail.com (Naoki Toya)
+Date: Wed Nov 12 00:10:15 2008
+Subject: [Winpcap-users] When is next WinPcap released?
+Message-ID: <20081112090926.3DDD.E1D9013D@gmail.com>
+
+Hello.
+
+There are some questions about the release of next WinPcap. 
+
+1. When about the next stability version WinPcap(4.1.0 or 4.2.0?)
+   release?
+2. Is the x64 build version of wpcap.dll and Packet.dll made?
+
+I want to use WinPcap on WindowsServer2008 x64 Edition. 
+And, I want to use it with the tool made by the x64 build. 
+
+Now, I can install SYS of the x64 build with the installer.
+However, DLL seems to be able to install only the x86 build. 
+
+I changed the source and build DLL of the x64 edition.
+If a formal version came out, I want to use it however. 
+
+If you answer, I am glad. 
+Sorry for my limited English.
+-- 
+Naoki Toya<chishiki.toya@gmail.com>
+
+From naveen20_r at hotmail.com  Wed Nov 12 12:26:06 2008
+From: naveen20_r at hotmail.com (Naveen Kumar R)
+Date: Wed Nov 12 12:26:18 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+In-Reply-To: <9278BAE2EC614EAAA839C826A8DE0D5F@nelson2>
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl>
+	<9278BAE2EC614EAAA839C826A8DE0D5F@nelson2>
+Message-ID: <BAY108-W153DC35492919C07300FB3F7140@phx.gbl>
+
+
+Hi GV,
+ 
+Thanks for your detail Information.
+ 
+I want to copy wpcap.dll other than sysWOW64 because i dont want to copy the dll to the system directories.i want to retain the 3rdparty dll in my application directory.
+ 
+previous version of Wpcap.dll (3.0.0.18) is alaways available in my Application directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the loadlibrary("C:\MyAPP\APPDLL\wpcap.dll)") API. if i replace the newer dll (wpcap.dll of version 4.0.2), my application dll wont load this version of DLL. that's the reason i asked the newer version is having any new caveats that it should always available in the syswow64 Directory. 
+ 
+Regarding npf.sys you had suggested that it should always present in the c:\windows\system32\drivers, so i will use the same location to copy the npf.sys driver.
+ 
+with your inputs, i will drop the use of silent installation. IF you have any concern please let me know.
+ 
+Thanks,
+Naveen 
+
+
+
+From: gianluca.varenni@cacetech.comTo: winpcap-users@winpcap.orgSubject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+First of all, a bit of clarification on how the "system32" folder works on 64bit systems.
+ 
+Physically, on a 64bit system, the core dlls are stored into two folders:
+- c:\windows\system32 contains the 64bit version of the core DLLs.
+- c:\windows\sysWOW64 contains the 32bit version of the same core DLLs.
+ 
+The drivers always reside under c:\windows\system32\drivers, because on a 64bit machine all the kernel mode drivers should be 64bit.
+ 
+When a 32bit application runs on a 64bit system, the OS uses a file system redirector, so that all the requests (done by the 32bit application) to a file in c:\windows\system32 get redirected to c:\windows\sysWOW64
+ 
+Going back to WinPcap (4.0.2), on a 64 bit system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they are 32bit DLLs). 
+ 
+I don't know exactly why you want to move wpcap.dll to another folder, but it should definitely work with these caveats:
+- you CANNOT copy wpcap.dll into c:\windows\system32, where the 64bit OS DLLs are located. Your application will never be able to access that folder because it's hidden by the FS redirector (this is not 100% true, as there is a way to disable the FS redirector)
+- if you try to load wpcap.dll located in c:\windows\sysWOW64 (i.e. the default install location), you need to do LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+ 
+Regarding npf.sys, that file should always reside in c:\windows\system32\drivers
+ 
+Regarding a silent version of the installer, for a number of reasons this option is not available.
+ 
+Have a nice day
+GV
+ 
+ 
+ 
+ 
+ 
+----- Original Message ----- 
+
+From: naveen kumar 
+To: winpcap-users@winpcap.org 
+Sent: Tuesday, November 11, 2008 6:45 AM
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+Hi All,I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?One more Query is it possible to run the Winpcap installation as a silent installation? If you have any concerns please let me know. Thanks in advance.Regards,Naveen
+
+Give the world a slice of your life. Get a Live.in id Check it out! 
+
+
+
+_______________________________________________Winpcap-users mailing listWinpcap-users@winpcap.orghttps://www.winpcap.org/mailman/listinfo/winpcap-users
+_________________________________________________________________
+Movies, sports & news! Get your daily entertainment fix, only on live.com
+http://www.live.com/?scope=video&form=MICOAL
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081112/8293aa29/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Nov 12 20:13:22 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 12 20:13:51 2008
+Subject: [Winpcap-users] When is next WinPcap released?
+References: <20081112090926.3DDD.E1D9013D@gmail.com>
+Message-ID: <6ED58AA59FE64D7B8EF7999D098DFDD9@nelson2>
+
+
+----- Original Message ----- 
+From: "Naoki Toya" <chishiki.toya@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, November 11, 2008 4:10 PM
+Subject: [Winpcap-users] When is next WinPcap released?
+
+
+> Hello.
+>
+> There are some questions about the release of next WinPcap.
+>
+> 1. When about the next stability version WinPcap(4.1.0 or 4.2.0?)
+>   release?
+
+I hope to release the next stable version of WinPcap (4.1) some time in 
+january, maybe earlier, by the end of the year.
+
+> 2. Is the x64 build version of wpcap.dll and Packet.dll made?
+>
+
+The new release of WinPcap will have x64 versions of all the DLLs. At the 
+moment there's already a test version of x64 DLLs at this page:
+
+http://www.winpcap.org/install/x64.htm
+
+> I want to use WinPcap on WindowsServer2008 x64 Edition.
+> And, I want to use it with the tool made by the x64 build.
+>
+> Now, I can install SYS of the x64 build with the installer.
+> However, DLL seems to be able to install only the x86 build.
+
+True, both WinPcap 4.0.2 and 4.1beta4 install x64 drivers, but only the x86 
+version of the DLLs.
+
+My plan is to release a new beta version of WinPcap (hopefully the last 
+beta) in less than a month, including
+- the x64 DLLs
+- integration with libpcap 1.0, that was released a couple of weeks ago.
+
+and then release the final version (4.1) in january.
+
+Have a nice day
+GV
+
+
+>
+> I changed the source and build DLL of the x64 edition.
+> If a formal version came out, I want to use it however.
+>
+> If you answer, I am glad.
+> Sorry for my limited English.
+> -- 
+> Naoki Toya<chishiki.toya@gmail.com>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Nov 12 20:15:51 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 12 20:16:17 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl><9278BAE2EC614EAAA839C826A8DE0D5F@nelson2>
+	<BAY108-W153DC35492919C07300FB3F7140@phx.gbl>
+Message-ID: <AADB767EBA1E4B50A99493FB020C1CDD@nelson2>
+
+So you want to have WinPcap (4.0.2) installed on your machine, but then you want to keep wpcap.dll into your application folder, also. Right?
+
+Please consider that WinPcap is not just wpcap.dll, it uses at least one other DLL, packet.dll (and packet.dll depends on the specific version of Windows that you are running).
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Naveen Kumar R 
+  To: winpcap_users ORG 
+  Sent: Wednesday, November 12, 2008 4:26 AM
+  Subject: RE: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+  Hi GV,
+   
+  Thanks for your detail Information.
+   
+  I want to copy wpcap.dll other than sysWOW64 because i dont want to copy the dll to the system directories.i want to retain the 3rdparty dll in my application directory.
+   
+  previous version of Wpcap.dll (3.0.0.18) is alaways available in my Application directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the loadlibrary("C:\MyAPP\APPDLL\wpcap.dll)") API. if i replace the newer dll (wpcap.dll of version 4.0.2), my application dll wont load this version of DLL. that's the reason i asked the newer version is having any new caveats that it should always available in the syswow64 Directory. 
+   
+  Regarding npf.sys you had suggested that it should always present in the c:\windows\system32\drivers, so i will use the same location to copy the npf.sys driver.
+   
+  with your inputs, i will drop the use of silent installation. IF you have any concern please let me know.
+   
+  Thanks,
+  Naveen 
+
+
+------------------------------------------------------------------------------
+
+  From: gianluca.varenni@cacetech.com
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+  Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+
+  First of all, a bit of clarification on how the "system32" folder works on 64bit systems.
+
+  Physically, on a 64bit system, the core dlls are stored into two folders:
+  - c:\windows\system32 contains the 64bit version of the core DLLs.
+  - c:\windows\sysWOW64 contains the 32bit version of the same core DLLs.
+
+  The drivers always reside under c:\windows\system32\drivers, because on a 64bit machine all the kernel mode drivers should be 64bit.
+
+  When a 32bit application runs on a 64bit system, the OS uses a file system redirector, so that all the requests (done by the 32bit application) to a file in c:\windows\system32 get redirected to c:\windows\sysWOW64
+
+  Going back to WinPcap (4.0.2), on a 64 bit system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they are 32bit DLLs). 
+
+  I don't know exactly why you want to move wpcap.dll to another folder, but it should definitely work with these caveats:
+  - you CANNOT copy wpcap.dll into c:\windows\system32, where the 64bit OS DLLs are located. Your application will never be able to access that folder because it's hidden by the FS redirector (this is not 100% true, as there is a way to disable the FS redirector)
+  - if you try to load wpcap.dll located in c:\windows\sysWOW64 (i.e. the default install location), you need to do LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+
+  Regarding npf.sys, that file should always reside in c:\windows\system32\drivers
+
+  Regarding a silent version of the installer, for a number of reasons this option is not available.
+
+  Have a nice day
+  GV
+
+
+
+
+
+  ----- Original Message ----- 
+    From: naveen kumar 
+    To: winpcap-users@winpcap.org 
+    Sent: Tuesday, November 11, 2008 6:45 AM
+    Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+
+    Hi All,
+
+    I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. 
+
+    I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.
+
+    My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. 
+
+    if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. 
+
+    My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?
+
+
+    One more Query 
+    is it possible to run the Winpcap installation as a silent installation? 
+
+    If you have any concerns please let me know. Thanks in advance.
+
+    Regards,
+    Naveen
+
+
+----------------------------------------------------------------------------
+    Give the world a slice of your life. Get a Live.in id Check it out! 
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+------------------------------------------------------------------------------
+  Give the world a slice of your life. Get a Live.in id Check it out! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081112/5275e1c0/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Wed Nov 12 20:25:46 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Nov 12 20:26:10 2008
+Subject: [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help! Error
+	installing the MSNetwork Monitor Driver [Resolution to
+	Winpcap installation error]
+References: <5ea719510811091413m2940d5d8g2a5887746fc23c3c@mail.gmail.com>
+Message-ID: <7DF85719A09E4848A54ED8794995BD37@nelson2>
+
+We are aware of the problem with stripped down versions of Windows XP. Newer versions of the WinPcap installer detect the problem, return the error and install a slightly different version of the DLLs that do not require NetMon (with the limitation of not being able to capture on dialup adapters).
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Matt Richards 
+  To: winpcap-users@winpcap.org 
+  Cc: wireshark-dev@wireshark.org 
+  Sent: Sunday, November 09, 2008 2:13 PM
+  Subject: Re: [Wireshark-dev] [Winpcap-team] Help! Error installing the MSNetwork Monitor Driver [Resolution to Winpcap installation error]
+
+
+  Error: "An error occurred while installing the Microsoft Network Monitor Driver (NetMon) (0x800F0203). You will be able to use WinPcap on standard network adapters, but not on Dialup connections and VPNs. Please contact the WinPcap team."
+
+  I've been struggling with this error for the past 2 hours and I finally found a solution. Now I'm finally able to run GNS (Cisco emulator). I believe the problem stems from using a heavily customized version (i.e. stripped) of Windows XP SP2. First I tried uninstall Winpcap and installing the latest beta release which didn't help. Then I tried installing Windows XP Support Tool and running "c:\Program Files\Support Tools\netcap.exe", which failed to work. So that led me down a different route which was to install Microsoft Network Monitor 3.2 from: 
+
+  http://www.microsoft.com/downloads/details.aspx?FamilyID=f4db40af-1e08-4a21-a26b-ec2f4dc4190d&displaylang=en#filelist
+
+  After installing Netmon 3.2, I ran the program and everything launched without a problem. So I ran the Winpcap beta again. Note that I still got the error during installation, but I was able to run Dynamips. This finally allowed me to launch GNS and start using it. I know other people have run into this problem and I hope this information will help avoid reinstallations of Windows. 
+
+  Thanks,
+  Matt
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Wireshark-dev mailing list
+  Wireshark-dev@wireshark.org
+  https://wireshark.org/mailman/listinfo/wireshark-dev
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081112/3bcb1c18/attachment.htm
+From chishiki.toya at gmail.com  Thu Nov 13 06:07:47 2008
+From: chishiki.toya at gmail.com (Naoki Toya)
+Date: Thu Nov 13 06:07:53 2008
+Subject: [Winpcap-users] When is next WinPcap released?
+In-Reply-To: <6ED58AA59FE64D7B8EF7999D098DFDD9@nelson2>
+References: <20081112090926.3DDD.E1D9013D@gmail.com>
+	<6ED58AA59FE64D7B8EF7999D098DFDD9@nelson2>
+Message-ID: <20081113144114.B848.E1D9013D@gmail.com>
+
+Hi Gianluca,
+
+Thank you very much for profitable information. 
+
+> I hope to release the next stable version of WinPcap (4.1) some time in 
+> january, maybe earlier, by the end of the year.
+
+I am looking forward to the release of the next version. 
+
+
+Best regards,
+Naoki Toya.
+
+-- 
+Naoki Toya<chishiki.toya@gmail.com>
+
+
+From fish at infidels.org  Thu Nov 13 11:17:20 2008
+From: fish at infidels.org (Fish)
+Date: Thu Nov 13 11:17:37 2008
+Subject: [Winpcap-users] About your mailing list footer...
+Message-ID: <AKEJIBFKNDDGJNADIGBDAEMJHIAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Do you think maybe a newline could be added to the end of it? :)
+
+The only reason I ask is, because it ends with a URL, Outlook
+considers any mouse click in the white space below it to be a click
+ON that line itself! (thus causing IE to launch and navigate to that
+URL).
+
+Yeah, yeah, I don't want to hear about using Outlook or IE. No need
+to start an off-topic flame war here.
+
+It's just that I personally view my emails (from lists/people that I
+trust!) using OL's "Preview Pane", and whenever a very short email is
+being viewed, there's a lot of whitespace following the footer (about
+1/2 a screen worth), and clicking *anywhere* in that white space
+(blank area) of the screen causes OL to think I clicked on the link!
+(thereby causing IE to launch as I explained. Stupid I know, but
+that's Outlook for you. <shrug>)
+
+Now I realize it's not exactly kosher to be asking the list to make a
+change for the sake of just one person, BUT....
+
+I rather suspect given the number of people likely subscribed to this
+list (a LOT I'm guessing!) that I am probably NOT the *only* one
+experiencing this issue (but readily admit I have no way of knowing
+that; it's just a "gut feeling" guess).
+
+Anyway, that's it.
+
+Sorry to use so many words for such a small an insignificant request.
+
+Thanks for everything you folks do and please keep up the good work.
+:)
+
+
+
+
+p.s. Why does every HTML email that comes across the list have the
+footer included as an ATTACHMENT? What's up with THAT?! :)
+
+- -- 
+"Fish" (David B. Trout) - fish@softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSRwMwEj11/TE7j4qEQJfrgCfasKduBa1t40+CZrZ0IP+eBkKuTcAnR9P
+FdJMX5U/TCbIPnz+UCmV+HCq
+=OpcL
+-----END PGP SIGNATURE-----
+
+From knightrid at gmail.com  Fri Nov 14 18:41:01 2008
+From: knightrid at gmail.com (Matt Richards)
+Date: Fri Nov 14 18:48:52 2008
+Subject: [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help! Error
+	installing the MSNetwork Monitor Driver [Resolution to
+	Winpcap installation error]
+In-Reply-To: <7DF85719A09E4848A54ED8794995BD37@nelson2>
+References: <5ea719510811091413m2940d5d8g2a5887746fc23c3c@mail.gmail.com>
+	<7DF85719A09E4848A54ED8794995BD37@nelson2>
+Message-ID: <5ea719510811141041y2a21fd0btbabcb4822cc89e8@mail.gmail.com>
+
+GV,
+
+Thanks for the reply. It's good to know that the issue is being addressed.
+The fix in the latest beta did not work for me. The main reason that I
+posted my tip was to offer an alternative solution. The XP SP2 image that
+I'm using must have some additional issues which cause the WinPcap installer
+to fail to address the problem. For some users installing the Netmon package
+from Microsoft might be a better solution, because it might be very
+difficult for you to account for all of the non-standard or stripped
+configurations of Windows (such as mine).
+
+I didn't find the suggestion about installing Netmon during my searches on
+Google. So I mostly wanted to share the idea as widely as possible so that
+when someone else runs into the same problem, they can benefit from my
+experience. The important thing is to resolve the issue one way or another.
+
+Thanks,
+Matt
+
+On Wed, Nov 12, 2008 at 2:25 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  We are aware of the problem with stripped down versions of Windows XP.
+> Newer versions of the WinPcap installer detect the problem, return the error
+> and install a slightly different version of the DLLs that do not require
+> NetMon (with the limitation of not being able to capture on dialup
+> adapters).
+>
+> Have a nice day
+> GV
+>
+>
+>   ----- Original Message -----
+> *From:* Matt Richards <knightrid@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Cc:* wireshark-dev@wireshark.org
+> *Sent:* Sunday, November 09, 2008 2:13 PM
+> *Subject:* Re: [Wireshark-dev] [Winpcap-team] Help! Error installing the
+> MSNetwork Monitor Driver [Resolution to Winpcap installation error]
+>
+> Error: "An error occurred while installing the Microsoft Network Monitor
+> Driver (NetMon) (0x800F0203). You will be able to use WinPcap on standard network
+> adapters, but not on Dialup connections and VPNs. Please contact the
+> WinPcap team."
+>
+> I've been struggling with this error for the past 2 hours and I finally
+> found a solution. Now I'm finally able to run GNS (Cisco emulator). I
+> believe the problem stems from using a heavily customized version (i.e.
+> stripped) of Windows XP SP2. First I tried uninstall Winpcap and installing
+> the latest beta release which didn't help. Then I tried installing Windows
+> XP Support Tool and running "c:\Program Files\Support Tools\netcap.exe",
+> which failed to work. So that led me down a different route which was to
+> install Microsoft Network Monitor 3.2 from:
+>
+>
+> http://www.microsoft.com/downloads/details.aspx?FamilyID=f4db40af-1e08-4a21-a26b-ec2f4dc4190d&displaylang=en#filelist
+>
+> After installing Netmon 3.2, I ran the program and everything launched
+> without a problem. So I ran the Winpcap beta again. Note that I still got
+> the error during installation, but I was able to run Dynamips. This finally
+> allowed me to launch GNS and start using it. I know other people have run
+> into this problem and I hope this information will help avoid
+> reinstallations of Windows.
+>
+> Thanks,
+> Matt
+>
+>  ------------------------------
+>
+> _______________________________________________
+> Wireshark-dev mailing list
+> Wireshark-dev@wireshark.org
+> https://wireshark.org/mailman/listinfo/wireshark-dev
+>
+>
+> _______________________________________________
+> Wireshark-dev mailing list
+> Wireshark-dev@wireshark.org
+> https://wireshark.org/mailman/listinfo/wireshark-dev
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081114/fdb88684/attachment.htm
+From swzhao at gmail.com  Mon Nov 17 23:08:16 2008
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Mon Nov 17 23:08:24 2008
+Subject: [Winpcap-users] error while building winpcap
+In-Reply-To: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+Message-ID: <d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+
+Hi there,
+
+I'm thinking to make a small change in winpcap so that I can test my
+idea with wireshark. So I downloaded winpcap-4.0.2 source code and
+tried to build it at first.
+
+With both VS2008ee and VS2005ee, I met the following error message and
+I'm confused. Here studio.h is given by VS itself. How come it shows
+this error? Is there some configuration problem or what else?
+
+1>C:\Program Files\Microsoft Visual Studio 9.0\VC\include\stdio.h(358)
+: error C3163: '_vsnprintf': attributes inconsistent with previous
+declaration
+1>        C:\Program Files\Microsoft Visual Studio
+9.0\VC\include\stdio.h(350) : see declaration of '_vsnprintf'
+
+I really appreciate your help.
+
+Thanks,
+Joshua
+From gianluca.varenni at cacetech.com  Tue Nov 18 20:50:25 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov 18 20:50:53 2008
+Subject: [Winpcap-users] error while building winpcap
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+	<d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+Message-ID: <3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+
+The sources of WinPcap 4.0.2 do not compile that smoothly with VS2005/2008. 
+In case you want to compile WinPcap with VS2005/2008, I suggest you to try 
+the newest build available here:
+
+http://www.winpcap.org/install/x64.htm
+
+Modifying the sources of WinPcap 4.0.2 to make it compile under VS2005/2008 
+should not be too difficult, mainly a matter of tweaking some #define and 
+#include directives here and there, but using that source package should be 
+much more straightforward.
+
+Out of curiosity, which kind of modification were you trying to apply on the 
+winpcap sources?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, November 17, 2008 3:08 PM
+Subject: [Winpcap-users] error while building winpcap
+
+
+> Hi there,
+>
+> I'm thinking to make a small change in winpcap so that I can test my
+> idea with wireshark. So I downloaded winpcap-4.0.2 source code and
+> tried to build it at first.
+>
+> With both VS2008ee and VS2005ee, I met the following error message and
+> I'm confused. Here studio.h is given by VS itself. How come it shows
+> this error? Is there some configuration problem or what else?
+>
+> 1>C:\Program Files\Microsoft Visual Studio 9.0\VC\include\stdio.h(358)
+> : error C3163: '_vsnprintf': attributes inconsistent with previous
+> declaration
+> 1>        C:\Program Files\Microsoft Visual Studio
+> 9.0\VC\include\stdio.h(350) : see declaration of '_vsnprintf'
+>
+> I really appreciate your help.
+>
+> Thanks,
+> Joshua
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Nov 18 20:52:14 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov 18 20:52:34 2008
+Subject: [Winpcap-users] Captured  packets loss.
+References: <7a761830810190643x2bd09fefufe6f6d657c97943b@mail.gmail.com><54A305A9F9E144DDA8B624966667A92D@nelson2>
+	<04e101c941b5$3113b170$0b00000a@IVORYNEW>
+Message-ID: <B793FF15ADD440C9B3DA01E9CA0DB095@nelson2>
+
+A quick way to verify that is to capture from two applications, one with the filter and one without, and verify that the packets captured with your filters match your needs.
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: ceo@triplebit.com 
+  To: winpcap-users@winpcap.org 
+  Sent: Saturday, November 08, 2008 7:17 AM
+  Subject: [Winpcap-users] Captured packets loss.
+
+
+  When I filter with the following  string "udp and dst 209.200.229.4" and then capture the filtered packets, I see that only around 1/20 of the packets are actually being captured. How can I verify that all are captured?
+  Regards
+  I. lesher
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081118/7cdda5ec/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Nov 18 21:03:05 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Nov 18 21:03:29 2008
+Subject: [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help!
+	Errorinstalling the MSNetwork Monitor Driver [Resolution
+	toWinpcap installation error]
+References: <5ea719510811091413m2940d5d8g2a5887746fc23c3c@mail.gmail.com><7DF85719A09E4848A54ED8794995BD37@nelson2>
+	<5ea719510811141041y2a21fd0btbabcb4822cc89e8@mail.gmail.com>
+Message-ID: <B6E65697FF704A9BB7E12E0F687E9EA2@nelson2>
+
+are you saying that when installing the latest beta (4.1 beta4), the installer was complaining about the missing NetMon, and then WinPcap was not working anyway?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Matt Richards 
+  To: Developer support list for Wireshark 
+  Cc: winpcap-users@winpcap.org 
+  Sent: Friday, November 14, 2008 10:41 AM
+  Subject: [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help! Errorinstalling the MSNetwork Monitor Driver [Resolution toWinpcap installation error]
+
+
+  GV,
+
+  Thanks for the reply. It's good to know that the issue is being addressed. The fix in the latest beta did not work for me. The main reason that I posted my tip was to offer an alternative solution. The XP SP2 image that I'm using must have some additional issues which cause the WinPcap installer to fail to address the problem. For some users installing the Netmon package from Microsoft might be a better solution, because it might be very difficult for you to account for all of the non-standard or stripped configurations of Windows (such as mine).
+
+  I didn't find the suggestion about installing Netmon during my searches on Google. So I mostly wanted to share the idea as widely as possible so that when someone else runs into the same problem, they can benefit from my experience. The important thing is to resolve the issue one way or another. 
+
+  Thanks,
+  Matt
+
+
+  On Wed, Nov 12, 2008 at 2:25 PM, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+    We are aware of the problem with stripped down versions of Windows XP. Newer versions of the WinPcap installer detect the problem, return the error and install a slightly different version of the DLLs that do not require NetMon (with the limitation of not being able to capture on dialup adapters).
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: Matt Richards 
+      To: winpcap-users@winpcap.org 
+      Cc: wireshark-dev@wireshark.org 
+      Sent: Sunday, November 09, 2008 2:13 PM
+      Subject: Re: [Wireshark-dev] [Winpcap-team] Help! Error installing the MSNetwork Monitor Driver [Resolution to Winpcap installation error]
+
+
+      Error: "An error occurred while installing the Microsoft Network Monitor Driver (NetMon) (0x800F0203). You will be able to use WinPcap on standard network adapters, but not on Dialup connections and VPNs. Please contact the WinPcap team."
+
+      I've been struggling with this error for the past 2 hours and I finally found a solution. Now I'm finally able to run GNS (Cisco emulator). I believe the problem stems from using a heavily customized version (i.e. stripped) of Windows XP SP2. First I tried uninstall Winpcap and installing the latest beta release which didn't help. Then I tried installing Windows XP Support Tool and running "c:\Program Files\Support Tools\netcap.exe", which failed to work. So that led me down a different route which was to install Microsoft Network Monitor 3.2 from: 
+
+      http://www.microsoft.com/downloads/details.aspx?FamilyID=f4db40af-1e08-4a21-a26b-ec2f4dc4190d&displaylang=en#filelist
+
+      After installing Netmon 3.2, I ran the program and everything launched without a problem. So I ran the Winpcap beta again. Note that I still got the error during installation, but I was able to run Dynamips. This finally allowed me to launch GNS and start using it. I know other people have run into this problem and I hope this information will help avoid reinstallations of Windows. 
+
+      Thanks,
+      Matt
+
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Wireshark-dev mailing list
+      Wireshark-dev@wireshark.org
+      https://wireshark.org/mailman/listinfo/wireshark-dev
+
+
+
+
+    _______________________________________________
+    Wireshark-dev mailing list
+    Wireshark-dev@wireshark.org
+    https://wireshark.org/mailman/listinfo/wireshark-dev
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081118/7fb01486/attachment.htm
+From knightrid at gmail.com  Tue Nov 18 21:14:53 2008
+From: knightrid at gmail.com (Matt Richards)
+Date: Tue Nov 18 21:14:58 2008
+Subject: [Wireshark-dev] [Winpcap-users] Re: [Winpcap-team] Help!
+	Errorinstalling the MSNetwork Monitor Driver [Resolution
+	toWinpcap installation error]
+In-Reply-To: <B6E65697FF704A9BB7E12E0F687E9EA2@nelson2>
+References: <5ea719510811091413m2940d5d8g2a5887746fc23c3c@mail.gmail.com>
+	<7DF85719A09E4848A54ED8794995BD37@nelson2>
+	<5ea719510811141041y2a21fd0btbabcb4822cc89e8@mail.gmail.com>
+	<B6E65697FF704A9BB7E12E0F687E9EA2@nelson2>
+Message-ID: <5ea719510811181314w6af27809heaeb839578260eb0@mail.gmail.com>
+
+GV,
+
+Yes, after installing the latest beta from the website I was still receiving
+the error message about missing Netmon. I tested it just in case the error
+message wasn't valid. That's the point at which I resorted to installing the
+latest NetMon package from Microsoft. I still received the error message,
+but my tests were successful thereafter (oddly enough).
+
+Thanks,
+Matt
+
+On Tue, Nov 18, 2008 at 3:03 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  are you saying that when installing the latest beta (4.1 beta4), the
+> installer was complaining about the missing NetMon, and then WinPcap was not
+> working anyway?
+>
+> Have a nice day
+> GV
+>
+>  ----- Original Message -----
+> *From:* Matt Richards <knightrid@gmail.com>
+>   *To:* Developer support list for Wireshark <wireshark-dev@wireshark.org>
+> *Cc:* winpcap-users@winpcap.org
+> *Sent:* Friday, November 14, 2008 10:41 AM
+> *Subject:* [Winpcap-users] Re: [Wireshark-dev] [Winpcap-team] Help!
+> Errorinstalling the MSNetwork Monitor Driver [Resolution toWinpcap
+> installation error]
+>
+> GV,
+>
+> Thanks for the reply. It's good to know that the issue is being addressed.
+> The fix in the latest beta did not work for me. The main reason that I
+> posted my tip was to offer an alternative solution. The XP SP2 image that
+> I'm using must have some additional issues which cause the WinPcap installer
+> to fail to address the problem. For some users installing the Netmon package
+> from Microsoft might be a better solution, because it might be very
+> difficult for you to account for all of the non-standard or stripped
+> configurations of Windows (such as mine).
+>
+> I didn't find the suggestion about installing Netmon during my searches on
+> Google. So I mostly wanted to share the idea as widely as possible so that
+> when someone else runs into the same problem, they can benefit from my
+> experience. The important thing is to resolve the issue one way or another.
+>
+> Thanks,
+> Matt
+>
+> On Wed, Nov 12, 2008 at 2:25 PM, Gianluca Varenni <
+> gianluca.varenni@cacetech.com> wrote:
+>
+>>  We are aware of the problem with stripped down versions of Windows XP.
+>> Newer versions of the WinPcap installer detect the problem, return the error
+>> and install a slightly different version of the DLLs that do not require
+>> NetMon (with the limitation of not being able to capture on dialup
+>> adapters).
+>>
+>> Have a nice day
+>> GV
+>>
+>>
+>>   ----- Original Message -----
+>> *From:* Matt Richards <knightrid@gmail.com>
+>> *To:* winpcap-users@winpcap.org
+>> *Cc:* wireshark-dev@wireshark.org
+>> *Sent:* Sunday, November 09, 2008 2:13 PM
+>> *Subject:* Re: [Wireshark-dev] [Winpcap-team] Help! Error installing the
+>> MSNetwork Monitor Driver [Resolution to Winpcap installation error]
+>>
+>> Error: "An error occurred while installing the Microsoft Network Monitor
+>> Driver (NetMon) (0x800F0203). You will be able to use WinPcap on standard
+>> network adapters, but not on Dialup connections and VPNs. Please contact the
+>> WinPcap team."
+>>
+>> I've been struggling with this error for the past 2 hours and I finally
+>> found a solution. Now I'm finally able to run GNS (Cisco emulator). I
+>> believe the problem stems from using a heavily customized version (i.e.
+>> stripped) of Windows XP SP2. First I tried uninstall Winpcap and installing
+>> the latest beta release which didn't help. Then I tried installing Windows
+>> XP Support Tool and running "c:\Program Files\Support Tools\netcap.exe",
+>> which failed to work. So that led me down a different route which was to
+>> install Microsoft Network Monitor 3.2 from:
+>>
+>>
+>> http://www.microsoft.com/downloads/details.aspx?FamilyID=f4db40af-1e08-4a21-a26b-ec2f4dc4190d&displaylang=en#filelist
+>>
+>> After installing Netmon 3.2, I ran the program and everything launched
+>> without a problem. So I ran the Winpcap beta again. Note that I still got
+>> the error during installation, but I was able to run Dynamips. This finally
+>> allowed me to launch GNS and start using it. I know other people have run
+>> into this problem and I hope this information will help avoid
+>> reinstallations of Windows.
+>>
+>> Thanks,
+>> Matt
+>>
+>>  ------------------------------
+>>
+>> _______________________________________________
+>> Wireshark-dev mailing list
+>> Wireshark-dev@wireshark.org
+>> https://wireshark.org/mailman/listinfo/wireshark-dev
+>>
+>>
+>> _______________________________________________
+>> Wireshark-dev mailing list
+>> Wireshark-dev@wireshark.org
+>> https://wireshark.org/mailman/listinfo/wireshark-dev
+>>
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Wireshark-dev mailing list
+> Wireshark-dev@wireshark.org
+> https://wireshark.org/mailman/listinfo/wireshark-dev
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081118/bd2daf65/attachment-0001.htm
+From swzhao at gmail.com  Thu Nov 20 16:37:00 2008
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Thu Nov 20 16:37:06 2008
+Subject: [Winpcap-users] error while building winpcap
+In-Reply-To: <3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+	<d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+	<3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+Message-ID: <d521a2310811200837l4bb6cd0fub3a527d24a3c0fd2@mail.gmail.com>
+
+On Tue, Nov 18, 2008 at 12:50 PM, Gianluca Varenni
+<gianluca.varenni@cacetech.com> wrote:
+> The sources of WinPcap 4.0.2 do not compile that smoothly with VS2005/2008.
+> In case you want to compile WinPcap with VS2005/2008, I suggest you to try
+> the newest build available here:
+>
+> http://www.winpcap.org/install/x64.htm
+>
+> Modifying the sources of WinPcap 4.0.2 to make it compile under VS2005/2008
+> should not be too difficult, mainly a matter of tweaking some #define and
+> #include directives here and there, but using that source package should be
+> much more straightforward.
+>
+> Out of curiosity, which kind of modification were you trying to apply on the
+> winpcap sources?
+>
+The reason is that I have a WiFi chip that I can config its driver to
+pass packets in promiscuous mode. So I need the WinPcap driver to know
+that and be able to pass that to wireshark. I guess sth similar to
+what AirPcap does.
+So my change only needs to rebuild the wpcap.dll. Now when I compile
+wpcap project, I run to an error which cannot find packet.lib or
+packet.dll.  Since I don't want to rebuild packet.lib/.dll, can I just
+copy an existing one and use it to build wpcap.dll?
+In fact I'm not sure I really understand how WinPcap understand the
+driver's capability and then let Wireshark know it supports
+promiscuous mode. Are there some document describing the mechanism?
+
+Many thanks,
+Joshua
+
+
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Joshua (Shiwei) Zhao" <swzhao@gmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, November 17, 2008 3:08 PM
+> Subject: [Winpcap-users] error while building winpcap
+>
+>
+>> Hi there,
+>>
+>> I'm thinking to make a small change in winpcap so that I can test my
+>> idea with wireshark. So I downloaded winpcap-4.0.2 source code and
+>> tried to build it at first.
+>>
+>> With both VS2008ee and VS2005ee, I met the following error message and
+>> I'm confused. Here studio.h is given by VS itself. How come it shows
+>> this error? Is there some configuration problem or what else?
+>>
+>> 1>C:\Program Files\Microsoft Visual Studio 9.0\VC\include\stdio.h(358)
+>> : error C3163: '_vsnprintf': attributes inconsistent with previous
+>> declaration
+>> 1>        C:\Program Files\Microsoft Visual Studio
+>> 9.0\VC\include\stdio.h(350) : see declaration of '_vsnprintf'
+>>
+>> I really appreciate your help.
+>>
+>> Thanks,
+>> Joshua
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From gianluca.varenni at cacetech.com  Thu Nov 20 18:30:24 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Nov 20 18:30:42 2008
+Subject: [Winpcap-users] error while building winpcap
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com><d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com><3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+	<d521a2310811200837l4bb6cd0fub3a527d24a3c0fd2@mail.gmail.com>
+Message-ID: <46CE28ED39BC4941920DD55539A52D9B@nelson2>
+
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, November 20, 2008 8:37 AM
+Subject: Re: [Winpcap-users] error while building winpcap
+
+
+> On Tue, Nov 18, 2008 at 12:50 PM, Gianluca Varenni
+> <gianluca.varenni@cacetech.com> wrote:
+>> The sources of WinPcap 4.0.2 do not compile that smoothly with 
+>> VS2005/2008.
+>> In case you want to compile WinPcap with VS2005/2008, I suggest you to 
+>> try
+>> the newest build available here:
+>>
+>> http://www.winpcap.org/install/x64.htm
+>>
+>> Modifying the sources of WinPcap 4.0.2 to make it compile under 
+>> VS2005/2008
+>> should not be too difficult, mainly a matter of tweaking some #define and
+>> #include directives here and there, but using that source package should 
+>> be
+>> much more straightforward.
+>>
+>> Out of curiosity, which kind of modification were you trying to apply on 
+>> the
+>> winpcap sources?
+>>
+> The reason is that I have a WiFi chip that I can config its driver to
+> pass packets in promiscuous mode. So I need the WinPcap driver to know
+> that and be able to pass that to wireshark. I guess sth similar to
+> what AirPcap does.
+
+How do you configure your WiFi driver to go into promiscuous mode? Is it 
+done through the usual
+OID_GEN_CURRENT_PACKET_FILTER, a custom OID code or some other mechanism?
+
+> So my change only needs to rebuild the wpcap.dll. Now when I compile
+> wpcap project, I run to an error which cannot find packet.lib or
+> packet.dll.  Since I don't want to rebuild packet.lib/.dll, can I just
+> copy an existing one and use it to build wpcap.dll?
+
+It's definitely possible to copy the version of packet.lib shipped with the 
+developer's pack into the proper folders.
+The x86 packet.lib file should be put into
+packetNtx\Dll\Project\Debug\x86
+packetNtx\Dll\Project\Release\x86
+
+The x64 one should be put into
+packetNtx\Dll\Project\Debug\x64
+packetNtx\Dll\Project\Release\x64
+
+> In fact I'm not sure I really understand how WinPcap understand the
+> driver's capability and then let Wireshark know it supports
+> promiscuous mode. Are there some document describing the mechanism?
+
+There's actually no mechanism to query for the promiscuous mode support. 
+WinPcap just tries to set the underlying miniport into promiscuous mode 
+(using OID_GEN_CURRENT_PACKET_FILTER) and returns failure in case the OID 
+request fails.
+
+Hope it helps
+GV
+
+>
+> Many thanks,
+> Joshua
+>
+>
+>> Have a nice day
+>> GV
+>>
+>> ----- Original Message ----- From: "Joshua (Shiwei) Zhao" 
+>> <swzhao@gmail.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, November 17, 2008 3:08 PM
+>> Subject: [Winpcap-users] error while building winpcap
+>>
+>>
+>>> Hi there,
+>>>
+>>> I'm thinking to make a small change in winpcap so that I can test my
+>>> idea with wireshark. So I downloaded winpcap-4.0.2 source code and
+>>> tried to build it at first.
+>>>
+>>> With both VS2008ee and VS2005ee, I met the following error message and
+>>> I'm confused. Here studio.h is given by VS itself. How come it shows
+>>> this error? Is there some configuration problem or what else?
+>>>
+>>> 1>C:\Program Files\Microsoft Visual Studio 9.0\VC\include\stdio.h(358)
+>>> : error C3163: '_vsnprintf': attributes inconsistent with previous
+>>> declaration
+>>> 1>        C:\Program Files\Microsoft Visual Studio
+>>> 9.0\VC\include\stdio.h(350) : see declaration of '_vsnprintf'
+>>>
+>>> I really appreciate your help.
+>>>
+>>> Thanks,
+>>> Joshua
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From ceo at triplebit.com  Wed Nov  5 04:45:14 2008
+From: ceo at triplebit.com (ceo@triplebit.com)
+Date: Thu Nov 20 18:47:14 2008
+Subject: [Winpcap-users] Different results of pcap_findalldevs_ex
+References: <013c01c93033$4f6208e0$0b00000a@IVORYNEW>
+	<F4D5C633271943F58881C747F7544EC1@nelson2>
+	<025201c930a5$ed7ba410$0b00000a@IVORYNEW>
+	<02997FBA2BBB44939EE5F999C1956EE8@nelson2>
+Message-ID: <026c01c93f01$07267d90$0b00000a@IVORYNEW>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/jpeg
+Size: 23306 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20081105/5039c415/attachment-0001.jpeg
+From swzhao at gmail.com  Thu Nov 20 18:55:16 2008
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Thu Nov 20 18:55:25 2008
+Subject: [Winpcap-users] error while building winpcap
+In-Reply-To: <46CE28ED39BC4941920DD55539A52D9B@nelson2>
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+	<d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+	<3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+	<d521a2310811200837l4bb6cd0fub3a527d24a3c0fd2@mail.gmail.com>
+	<46CE28ED39BC4941920DD55539A52D9B@nelson2>
+Message-ID: <d521a2310811201055p49f09b7ck3e0a0c36d4bfe7bb@mail.gmail.com>
+
+> How do you configure your WiFi driver to go into promiscuous mode? Is it
+> done through the usual
+> OID_GEN_CURRENT_PACKET_FILTER, a custom OID code or some other mechanism?
+>
+We know from the manufacturer how to set their driver to that mode.
+What I'm trying to learn is how to let WinPcap know that and catch all
+packets.  I'll study how this OID_GEN_CURRENT_PACKET_FILTER works :)
+
+Joshua
+
+
+>> So my change only needs to rebuild the wpcap.dll. Now when I compile
+>> wpcap project, I run to an error which cannot find packet.lib or
+>> packet.dll.  Since I don't want to rebuild packet.lib/.dll, can I just
+>> copy an existing one and use it to build wpcap.dll?
+>
+> It's definitely possible to copy the version of packet.lib shipped with the
+> developer's pack into the proper folders.
+> The x86 packet.lib file should be put into
+> packetNtx\Dll\Project\Debug\x86
+> packetNtx\Dll\Project\Release\x86
+>
+> The x64 one should be put into
+> packetNtx\Dll\Project\Debug\x64
+> packetNtx\Dll\Project\Release\x64
+>
+>> In fact I'm not sure I really understand how WinPcap understand the
+>> driver's capability and then let Wireshark know it supports
+>> promiscuous mode. Are there some document describing the mechanism?
+>
+> There's actually no mechanism to query for the promiscuous mode support.
+> WinPcap just tries to set the underlying miniport into promiscuous mode
+> (using OID_GEN_CURRENT_PACKET_FILTER) and returns failure in case the OID
+> request fails.
+>
+> Hope it helps
+> GV
+>
+>>
+>> Many thanks,
+>> Joshua
+>>
+>>
+>>> Have a nice day
+>>> GV
+>>>
+>>> ----- Original Message ----- From: "Joshua (Shiwei) Zhao"
+>>> <swzhao@gmail.com>
+>>> To: <winpcap-users@winpcap.org>
+>>> Sent: Monday, November 17, 2008 3:08 PM
+>>> Subject: [Winpcap-users] error while building winpcap
+>>>
+>>>
+>>>> Hi there,
+>>>>
+>>>> I'm thinking to make a small change in winpcap so that I can test my
+>>>> idea with wireshark. So I downloaded winpcap-4.0.2 source code and
+>>>> tried to build it at first.
+>>>>
+>>>> With both VS2008ee and VS2005ee, I met the following error message and
+>>>> I'm confused. Here studio.h is given by VS itself. How come it shows
+>>>> this error? Is there some configuration problem or what else?
+>>>>
+>>>> 1>C:\Program Files\Microsoft Visual Studio 9.0\VC\include\stdio.h(358)
+>>>> : error C3163: '_vsnprintf': attributes inconsistent with previous
+>>>> declaration
+>>>> 1>        C:\Program Files\Microsoft Visual Studio
+>>>> 9.0\VC\include\stdio.h(350) : see declaration of '_vsnprintf'
+>>>>
+>>>> I really appreciate your help.
+>>>>
+>>>> Thanks,
+>>>> Joshua
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users@winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From guy at alum.mit.edu  Thu Nov 20 19:59:03 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Nov 20 19:59:08 2008
+Subject: [Winpcap-users] error while building winpcap
+In-Reply-To: <d521a2310811201055p49f09b7ck3e0a0c36d4bfe7bb@mail.gmail.com>
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+	<d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+	<3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+	<d521a2310811200837l4bb6cd0fub3a527d24a3c0fd2@mail.gmail.com>
+	<46CE28ED39BC4941920DD55539A52D9B@nelson2>
+	<d521a2310811201055p49f09b7ck3e0a0c36d4bfe7bb@mail.gmail.com>
+Message-ID: <F0A938D9-DF4D-49CD-ABDC-BD77A290A131@alum.mit.edu>
+
+
+On Nov 20, 2008, at 10:55 AM, Joshua (Shiwei) Zhao wrote:
+
+>> How do you configure your WiFi driver to go into promiscuous mode?  
+>> Is it
+>> done through the usual
+>> OID_GEN_CURRENT_PACKET_FILTER, a custom OID code or some other  
+>> mechanism?
+>>
+> We know from the manufacturer how to set their driver to that mode.
+
+So what is "that mode"?
+
+Note that, at least as I understand it, some if not all wireless  
+adapters support a promiscuous mode that's similar to Ethernet  
+promiscuous mode, in that the adapter is associated with a network,  
+and drops packets for other networks, but *does* provide to the host  
+packets that aren't unicasts to the adapter, broadcasts, or multicasts  
+to a multicast address for which the adapter is accepting packets.
+
+If so, then a Windows adapter for that driver should, if it's told to  
+set the OID_GEN_CURRENT_PACKET_FILTER OID to  
+NDIS_PACKET_TYPE_PROMISCUOUS:
+
+	http://msdn.microsoft.com/en-us/library/bb648512.aspx
+
+should put the adapter into promiscuous mode - *that's* how the driver  
+should be put in that mode.
+
+If the driver supports that, *no* changes to WinPcap are necessary to  
+support it.
+
+If the driver requires anything else to put it into that mode, the  
+driver isn't a good NDIS driver, and should be fixed.
+
+Now, wireless adapters might also support "monitor mode", which is not  
+the same thing as promiscuous mode.  In monitor mode, the adapter will  
+provide to the host all packets it receives, regardless of what  
+network they're on.
+
+If *that's* what you mean, WinPcap doesn't currently support that.   
+Prior to Vista, Windows NDIS didn't support monitor mode; in Vista,  
+with NDIS 6.0 it supports it:
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+
+Note that Microsoft seem to indicate that promiscuous mode should be  
+supported only when in monitor mode:
+
+	http://msdn.microsoft.com/en-us/library/aa503317.aspx
+
+and, apparently, in monitor mode, a driver must not send packets, so  
+you can't be on a network and run in promiscuous mode.
+
+From swzhao at gmail.com  Thu Nov 20 22:06:02 2008
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Thu Nov 20 22:06:09 2008
+Subject: [Winpcap-users] error while building winpcap
+In-Reply-To: <F0A938D9-DF4D-49CD-ABDC-BD77A290A131@alum.mit.edu>
+References: <d521a2310811171457w5dcf7e4bkff4d0b356dc1427@mail.gmail.com>
+	<d521a2310811171508s16d7810rb88251ed94860da@mail.gmail.com>
+	<3018A78E79FF4EFF8B0A60B7E0736DEF@nelson2>
+	<d521a2310811200837l4bb6cd0fub3a527d24a3c0fd2@mail.gmail.com>
+	<46CE28ED39BC4941920DD55539A52D9B@nelson2>
+	<d521a2310811201055p49f09b7ck3e0a0c36d4bfe7bb@mail.gmail.com>
+	<F0A938D9-DF4D-49CD-ABDC-BD77A290A131@alum.mit.edu>
+Message-ID: <d521a2310811201406u3b8f8422qa50f73c5652dfa8f@mail.gmail.com>
+
+I guess what we got is the "monitor mode".
+Thanks a lot for the education!!!  I'll see what I can do about that :)
+
+Joshua
+
+
+On Thu, Nov 20, 2008 at 11:59 AM, Guy Harris <guy@alum.mit.edu> wrote:
+>
+> On Nov 20, 2008, at 10:55 AM, Joshua (Shiwei) Zhao wrote:
+>
+>>> How do you configure your WiFi driver to go into promiscuous mode? Is it
+>>> done through the usual
+>>> OID_GEN_CURRENT_PACKET_FILTER, a custom OID code or some other mechanism?
+>>>
+>> We know from the manufacturer how to set their driver to that mode.
+>
+> So what is "that mode"?
+>
+> Note that, at least as I understand it, some if not all wireless adapters
+> support a promiscuous mode that's similar to Ethernet promiscuous mode, in
+> that the adapter is associated with a network, and drops packets for other
+> networks, but *does* provide to the host packets that aren't unicasts to the
+> adapter, broadcasts, or multicasts to a multicast address for which the
+> adapter is accepting packets.
+>
+> If so, then a Windows adapter for that driver should, if it's told to set
+> the OID_GEN_CURRENT_PACKET_FILTER OID to NDIS_PACKET_TYPE_PROMISCUOUS:
+>
+>        http://msdn.microsoft.com/en-us/library/bb648512.aspx
+>
+> should put the adapter into promiscuous mode - *that's* how the driver
+> should be put in that mode.
+>
+> If the driver supports that, *no* changes to WinPcap are necessary to
+> support it.
+>
+> If the driver requires anything else to put it into that mode, the driver
+> isn't a good NDIS driver, and should be fixed.
+>
+> Now, wireless adapters might also support "monitor mode", which is not the
+> same thing as promiscuous mode.  In monitor mode, the adapter will provide
+> to the host all packets it receives, regardless of what network they're on.
+>
+> If *that's* what you mean, WinPcap doesn't currently support that.  Prior to
+> Vista, Windows NDIS didn't support monitor mode; in Vista, with NDIS 6.0 it
+> supports it:
+>
+>        http://msdn.microsoft.com/en-us/library/aa503132.aspx
+>
+> Note that Microsoft seem to indicate that promiscuous mode should be
+> supported only when in monitor mode:
+>
+>        http://msdn.microsoft.com/en-us/library/aa503317.aspx
+>
+> and, apparently, in monitor mode, a driver must not send packets, so you
+> can't be on a network and run in promiscuous mode.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From naveen20_r at hotmail.com  Fri Nov 21 13:51:42 2008
+From: naveen20_r at hotmail.com (Naveen Kumar R)
+Date: Fri Nov 21 13:51:53 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+In-Reply-To: <AADB767EBA1E4B50A99493FB020C1CDD@nelson2>
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl><9278BAE2EC614EAAA839C826A8DE0D5F@nelson2>
+	<BAY108-W153DC35492919C07300FB3F7140@phx.gbl> 
+	<AADB767EBA1E4B50A99493FB020C1CDD@nelson2>
+Message-ID: <BAY108-W310F2B19A7277195727935F70F0@phx.gbl>
+
+
+Hi GV,
+
+Thanks for the information. I have identified other dll's which comes with the winpcap.
+
+I have some concerns with the winpcap installation. Basically i don't want to install the winpcap dll's with the winpcap installer , I will extract WinPcap DLLs from each OS flavours in our R n D machines, and i want to bundle these DLL files with my application. during the time of my application installation. I will identify the OS and copy the related drivers and DLLs. I am able to copy Drivers and DLL to the correct location and am able to load winpcap dlls from my application dll. But the problem here is from the interfaces i am able to get the Device Count as 0 (Means Interface is not returning Correct Value, Basically interface is failing) and i have added the HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\NPF key to the registry too , still the device count returning 0 (may be the winpacp dll's not able to get the Driver details correctly).
+
+Instead of manually copying all the DLLs, if i install winpcap dll's through the winpcap installer it is working 100 % fine.(able to get the device count which is available in the same machine)
+
+Basically i want to know if there are any other steps that i have to take care so that it will be in sync as doing with winpcap installer.
+
+Please Help me in this concern.
+
+Thanks,
+Naveen
+
+From: gianluca.varenni@cacetech.com
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+Date: Wed, 12 Nov 2008 12:15:51 -0800
+
+
+
+
+
+
+
+
+
+
+So you want to have WinPcap (4.0.2) installed on 
+your machine, but then you want to keep wpcap.dll into your application folder, 
+also. Right?
+ 
+Please consider that WinPcap is not just 
+wpcap.dll, it uses at least one other DLL, packet.dll (and packet.dll depends on 
+the specific version of Windows that you are running).
+ 
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: 
+  Naveen 
+  Kumar R 
+  To: winpcap_users ORG 
+  Sent: Wednesday, November 12, 2008 4:26 
+  AM
+  Subject: RE: [Winpcap-users] Query 
+  Regarding WinPcap 4.0.2.
+  
+Hi GV,
+ 
+Thanks for your detail 
+  Information.
+ 
+I want to copy wpcap.dll other than sysWOW64 
+  because i dont want to copy the dll to the system directories.i want to 
+  retain the 3rdparty dll in my application directory.
+ 
+previous 
+  version of Wpcap.dll (3.0.0.18) is alaways available in my Application 
+  directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the 
+  loadlibrary("C:\MyAPP\APPDLL\wpcap.dll)") API. if i replace the 
+  newer dll (wpcap.dll of version 4.0.2), my application dll wont load this 
+  version of DLL. that's the reason i asked the newer version is 
+  having any new caveats that it should always available in the syswow64 
+  Directory. 
+ 
+Regarding npf.sys you had suggested that it should 
+  always present in the c:\windows\system32\drivers, so i will use the 
+  same location to copy the npf.sys driver.
+ 
+with your 
+  inputs, i will drop the use of silent installation. IF you have 
+  any concern please let me know.
+ 
+Thanks,
+Naveen 
+
+
+  
+  
+From: gianluca.varenni@cacetech.com
+To: 
+  winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Query Regarding 
+  WinPcap 4.0.2.
+Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+
+  
+
+  First of all, a bit of clarification on how the 
+  "system32" folder works on 64bit systems.
+   
+  Physically, on a 64bit system, the core dlls are 
+  stored into two folders:
+  - c:\windows\system32 contains the 64bit version 
+  of the core DLLs.
+  - c:\windows\sysWOW64 contains the 32bit version 
+  of the same core DLLs.
+   
+  The drivers always reside under 
+  c:\windows\system32\drivers, because on a 64bit machine all the kernel mode 
+  drivers should be 64bit.
+   
+  When a 32bit application runs on a 64bit system, 
+  the OS uses a file system redirector, so that all the requests (done by the 
+  32bit application) to a file in c:\windows\system32 get redirected to 
+  c:\windows\sysWOW64
+   
+  Going back to WinPcap (4.0.2), on a 64 bit 
+  system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit 
+  driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they 
+  are 32bit DLLs). 
+   
+  I don't know exactly why you want to move 
+  wpcap.dll to another folder, but it should definitely work with these 
+  caveats:
+  - you CANNOT copy wpcap.dll into 
+  c:\windows\system32, where the 64bit OS DLLs are located. Your 
+  application will never be able to access that folder because it's hidden by 
+  the FS redirector (this is not 100% true, as there is a way to disable the FS 
+  redirector)
+  - if you try to load wpcap.dll located in 
+  c:\windows\sysWOW64 (i.e. the default install location), you need to do 
+  LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+   
+  Regarding npf.sys, that file should always 
+  reside in c:\windows\system32\drivers
+   
+  Regarding a silent version of the installer, for 
+  a number of reasons this option is not available.
+   
+  Have a nice day
+  GV
+   
+   
+   
+   
+   
+  ----- Original Message ----- 
+  
+    From: 
+    naveen 
+    kumar 
+    To: winpcap-users@winpcap.org 
+    Sent: Tuesday, November 11, 2008 6:45 
+    AM
+    Subject: [Winpcap-users] Query 
+    Regarding WinPcap 4.0.2.
+    
+
+Hi All,
+
+I have a query regarding the winpcap 
+    4.0.2. my application is using for pocket capturing using winpcap and 
+    nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my 
+    application it was working fine for me for both windows 2000 and windows 
+    2003 32 bit OS. 
+
+I want to support my application on windows server 
+    2003 64 bit OS and windows vista , so i used the winpcap latest version 
+    4.0.2 with my application.
+
+My application dll uses the load library 
+    windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 
+    directory my dll will perfectly load the wpcap.dll and it will also load the 
+    npf.sys from system32\drivers directory and rest of the things work fine. 
+    but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the 
+    dll to directory other than system32 in the 64 bit OS of windows server 
+    2003, even though i am giving the absolute path of the location to load 
+    wpcap.dll in loadlibrary API. 
+
+if i use the wpcap.dll of version 
+    3.0.0.18 in location other than sysWOW64 my Application dll loads the 
+    wpcap.dll, but it fails to load the npf.sys driver from the same location 
+    where dll is present. 
+
+My query is wheather the latest wpcap.dll and 
+    npf.sys should always available in the sysWOW64 and system32\drivers 
+    directory for the 64 bit windows 2003?
+
+
+One more Query 
+is it 
+    possible to run the Winpcap installation as a silent installation? 
+    
+
+If you have any concerns please let me know. Thanks in 
+    advance.
+
+Regards,
+Naveen
+
+
+    
+    Give the world a slice of your life. Get a Live.in id Check 
+    it out! 
+    
+
+    
+_______________________________________________
+Winpcap-users 
+    mailing 
+    list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+  
+  Give the world a slice of your life. Get a Live.in id Check it out! 
+  
+  
+
+  _______________________________________________
+Winpcap-users 
+  mailing 
+  list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+_________________________________________________________________
+Register once and play all contests. Increase your scores with bonus credits for logging in daily on MSN.
+http://specials.msn.co.in/msncontest/index.aspx
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081121/abd83872/attachment.htm
+From johnycsh at gmail.com  Sun Nov 23 23:25:48 2008
+From: johnycsh at gmail.com (johnny cache)
+Date: Sun Nov 23 23:25:53 2008
+Subject: [Winpcap-users] PPI vendor number request
+Message-ID: <470513db0811231525p2f053548h9345c2d0a97c94a2@mail.gmail.com>
+
+Hello,
+I want like to thank you guys for the PPI specification. I worked out
+a solution nearly identical to this before I talked to dragorn and he
+referred me to your standard. I would also like 4 vendor numbers. One
+is going to be used for GPS tagging, and perhaps can be merged into
+the standard in the future. The other three are going to be used
+(probably) for internal only use. I would be happy to use values that
+are analogous to the internal only DLTs in pcap, but i didn't see any
+mentioned. I'm hoping this is intentional and reflects the lack of
+scarcity in your large vendor space.
+
+Thanks for such a useful improvement to the pcap format that doesn't
+break anything :)
+
+-jc
+From gianluca.varenni at cacetech.com  Mon Nov 24 17:31:22 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Nov 24 17:31:37 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl><9278BAE2EC614EAAA839C826A8DE0D5F@nelson2><BAY108-W153DC35492919C07300FB3F7140@phx.gbl>
+	<AADB767EBA1E4B50A99493FB020C1CDD@nelson2>
+	<BAY108-W310F2B19A7277195727935F70F0@phx.gbl>
+Message-ID: <E8DB404182B449B5ACC0CBD39AD0A6B9@nelson2>
+
+Naveen,
+
+the source code of the installer and further information on how the installation process works is not public. The main reason behind that is that WinPcap does not support side-by-side execution, i.e. you cannot have multiple versions installed on the same machine. And debugging broken installations of WinPcap due to custom home made installers screwing up a possible already installed version of WinPcap (or all the possible combinations of custom vs official installer) is always a major pain in the neck. 
+
+I suggest you to embed the WinPcap installer within your application installer.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Naveen Kumar R 
+  To: winpcap_users ORG 
+  Sent: Friday, November 21, 2008 5:51 AM
+  Subject: RE: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+  Hi GV,
+
+  Thanks for the information. I have identified other dll's which comes with the winpcap.
+
+  I have some concerns with the winpcap installation. Basically i don't want to install the winpcap dll's with the winpcap installer , I will extract WinPcap DLLs from each OS flavours in our R n D machines, and i want to bundle these DLL files with my application. during the time of my application installation. I will identify the OS and copy the related drivers and DLLs. I am able to copy Drivers and DLL to the correct location and am able to load winpcap dlls from my application dll. But the problem here is from the interfaces i am able to get the Device Count as 0 (Means Interface is not returning Correct Value, Basically interface is failing) and i have added the HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\NPF key to the registry too , still the device count returning 0 (may be the winpacp dll's not able to get the Driver details correctly).
+
+  Instead of manually copying all the DLLs, if i install winpcap dll's through the winpcap installer it is working 100 % fine.(able to get the device count which is available in the same machine)
+
+  Basically i want to know if there are any other steps that i have to take care so that it will be in sync as doing with winpcap installer.
+
+  Please Help me in this concern.
+
+  Thanks,
+  Naveen
+
+
+------------------------------------------------------------------------------
+  From: gianluca.varenni@cacetech.com
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+  Date: Wed, 12 Nov 2008 12:15:51 -0800
+
+
+  So you want to have WinPcap (4.0.2) installed on your machine, but then you want to keep wpcap.dll into your application folder, also. Right?
+
+  Please consider that WinPcap is not just wpcap.dll, it uses at least one other DLL, packet.dll (and packet.dll depends on the specific version of Windows that you are running).
+
+  Have a nice day
+  GV
+    ----- Original Message ----- 
+    From: Naveen Kumar R 
+    To: winpcap_users ORG 
+    Sent: Wednesday, November 12, 2008 4:26 AM
+    Subject: RE: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+    Hi GV,
+     
+    Thanks for your detail Information.
+     
+    I want to copy wpcap.dll other than sysWOW64 because i dont want to copy the dll to the system directories.i want to retain the 3rdparty dll in my application directory.
+     
+    previous version of Wpcap.dll (3.0.0.18) is alaways available in my Application directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the loadlibrary("C:\MyAPP\APPDLL\wpcap.dll)") API. if i replace the newer dll (wpcap.dll of version 4.0.2), my application dll wont load this version of DLL. that's the reason i asked the newer version is having any new caveats that it should always available in the syswow64 Directory. 
+     
+    Regarding npf.sys you had suggested that it should always present in the c:\windows\system32\drivers, so i will use the same location to copy the npf.sys driver.
+     
+    with your inputs, i will drop the use of silent installation. IF you have any concern please let me know.
+     
+    Thanks,
+    Naveen 
+
+
+----------------------------------------------------------------------------
+
+    From: gianluca.varenni@cacetech.com
+    To: winpcap-users@winpcap.org
+    Subject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+    Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+
+    First of all, a bit of clarification on how the "system32" folder works on 64bit systems.
+
+    Physically, on a 64bit system, the core dlls are stored into two folders:
+    - c:\windows\system32 contains the 64bit version of the core DLLs.
+    - c:\windows\sysWOW64 contains the 32bit version of the same core DLLs.
+
+    The drivers always reside under c:\windows\system32\drivers, because on a 64bit machine all the kernel mode drivers should be 64bit.
+
+    When a 32bit application runs on a 64bit system, the OS uses a file system redirector, so that all the requests (done by the 32bit application) to a file in c:\windows\system32 get redirected to c:\windows\sysWOW64
+
+    Going back to WinPcap (4.0.2), on a 64 bit system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they are 32bit DLLs). 
+
+    I don't know exactly why you want to move wpcap.dll to another folder, but it should definitely work with these caveats:
+    - you CANNOT copy wpcap.dll into c:\windows\system32, where the 64bit OS DLLs are located. Your application will never be able to access that folder because it's hidden by the FS redirector (this is not 100% true, as there is a way to disable the FS redirector)
+    - if you try to load wpcap.dll located in c:\windows\sysWOW64 (i.e. the default install location), you need to do LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+
+    Regarding npf.sys, that file should always reside in c:\windows\system32\drivers
+
+    Regarding a silent version of the installer, for a number of reasons this option is not available.
+
+    Have a nice day
+    GV
+
+
+
+
+
+    ----- Original Message ----- 
+      From: naveen kumar 
+      To: winpcap-users@winpcap.org 
+      Sent: Tuesday, November 11, 2008 6:45 AM
+      Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+
+
+
+      Hi All,
+
+      I have a query regarding the winpcap 4.0.2. my application is using for pocket capturing using winpcap and nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my application it was working fine for me for both windows 2000 and windows 2003 32 bit OS. 
+
+      I want to support my application on windows server 2003 64 bit OS and windows vista , so i used the winpcap latest version 4.0.2 with my application.
+
+      My application dll uses the load library windows api to load the wpcap.dll. If i copy this wpcap.dll to the sysWOW64 directory my dll will perfectly load the wpcap.dll and it will also load the npf.sys from system32\drivers directory and rest of the things work fine. but my application dll is failing to load the 4.0.2 wpcap.dll, if i copy the dll to directory other than system32 in the 64 bit OS of windows server 2003, even though i am giving the absolute path of the location to load wpcap.dll in loadlibrary API. 
+
+      if i use the wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my Application dll loads the wpcap.dll, but it fails to load the npf.sys driver from the same location where dll is present. 
+
+      My query is wheather the latest wpcap.dll and npf.sys should always available in the sysWOW64 and system32\drivers directory for the 64 bit windows 2003?
+
+
+      One more Query 
+      is it possible to run the Winpcap installation as a silent installation? 
+
+      If you have any concerns please let me know. Thanks in advance.
+
+      Regards,
+      Naveen
+
+
+--------------------------------------------------------------------------
+      Give the world a slice of your life. Get a Live.in id Check it out! 
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+----------------------------------------------------------------------------
+    Give the world a slice of your life. Get a Live.in id Check it out! 
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+  Team India gets set to thwart Australia's quest for the final frontier. Catch the action on MSN Try it now! 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081124/7c5a9fd6/attachment.htm
+From gerald at wireshark.org  Mon Nov 24 19:12:17 2008
+From: gerald at wireshark.org (Gerald Combs)
+Date: Mon Nov 24 19:12:24 2008
+Subject: [Winpcap-users] PPI vendor number request
+In-Reply-To: <470513db0811231525p2f053548h9345c2d0a97c94a2@mail.gmail.com>
+References: <470513db0811231525p2f053548h9345c2d0a97c94a2@mail.gmail.com>
+Message-ID: <492AFC91.8020507@wireshark.org>
+
+johnny cache wrote:
+> Hello,
+> I want like to thank you guys for the PPI specification. I worked out
+> a solution nearly identical to this before I talked to dragorn and he
+> referred me to your standard. I would also like 4 vendor numbers. One
+> is going to be used for GPS tagging, and perhaps can be merged into
+> the standard in the future. The other three are going to be used
+> (probably) for internal only use. I would be happy to use values that
+> are analogous to the internal only DLTs in pcap, but i didn't see any
+> mentioned. I'm hoping this is intentional and reflects the lack of
+> scarcity in your large vendor space.
+
+I've reserved the following IDs:
+
+  30002: GPS tagging
+  30003: private
+  30004: private
+  30005: private
+
+We'll be glad to include the GPS tagging field in the spec once it's finalized.
+
+> Thanks for such a useful improvement to the pcap format that doesn't
+> break anything :)
+
+...except BPF :)
+From naveen20_r at hotmail.com  Thu Nov 27 04:46:38 2008
+From: naveen20_r at hotmail.com (Naveen Kumar R)
+Date: Thu Nov 27 04:46:50 2008
+Subject: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+In-Reply-To: <E8DB404182B449B5ACC0CBD39AD0A6B9@nelson2>
+References: <BAY108-W27BBD3448FF170F96CC518F7150@phx.gbl><9278BAE2EC614EAAA839C826A8DE0D5F@nelson2><BAY108-W153DC35492919C07300FB3F7140@phx.gbl>
+	<AADB767EBA1E4B50A99493FB020C1CDD@nelson2>
+	<BAY108-W310F2B19A7277195727935F70F0@phx.gbl> 
+	<E8DB404182B449B5ACC0CBD39AD0A6B9@nelson2>
+Message-ID: <BAY108-W348B05D0F867B4DB55ABFCF7050@phx.gbl>
+
+
+Hi GV,
+
+Thanks for the information. 
+
+I will go with your suggestion.
+
+Thanks,
+Naveen
+From: gianluca.varenni@cacetech.com
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+Date: Mon, 24 Nov 2008 09:31:22 -0800
+
+
+
+
+
+
+
+
+
+
+Naveen,
+ 
+the source code of the installer and further 
+information on how the installation process works is not public. The main reason 
+behind that is that WinPcap does not support side-by-side execution, i.e. you 
+cannot have multiple versions installed on the same machine. And debugging 
+broken installations of WinPcap due to custom home made installers screwing up a 
+possible already installed version of WinPcap (or all the possible combinations 
+of custom vs official installer) is always a major pain in the neck. 
+
+ 
+I suggest you to embed the WinPcap installer 
+within your application installer.
+ 
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: 
+  Naveen 
+  Kumar R 
+  To: winpcap_users ORG 
+  Sent: Friday, November 21, 2008 5:51 
+  AM
+  Subject: RE: [Winpcap-users] Query 
+  Regarding WinPcap 4.0.2.
+  
+Hi GV,
+
+Thanks for the information. I have identified 
+  other dll's which comes with the winpcap.
+
+I have some concerns with the 
+  winpcap installation. Basically i don't want to install the winpcap dll's with 
+  the winpcap installer , I will extract WinPcap DLLs from each OS flavours in 
+  our R n D machines, and i want to bundle these DLL files with my application. 
+  during the time of my application installation. I will identify the OS and 
+  copy the related drivers and DLLs. I am able to copy Drivers and DLL to the 
+  correct location and am able to load winpcap dlls from my application dll. But 
+  the problem here is from the interfaces i am able to get the Device Count as 0 
+  (Means Interface is not returning Correct Value, Basically interface is 
+  failing) and i have added the 
+  HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\NPF key to the registry 
+  too , still the device count returning 0 (may be the winpacp dll's not able to 
+  get the Driver details correctly).
+
+Instead of manually copying all the 
+  DLLs, if i install winpcap dll's through the winpcap installer it is working 
+  100 % fine.(able to get the device count which is available in the same 
+  machine)
+
+Basically i want to know if there are any other steps that i 
+  have to take care so that it will be in sync as doing with winpcap 
+  installer.
+
+Please Help me in this 
+  concern.
+
+Thanks,
+Naveen
+
+
+  
+  From: gianluca.varenni@cacetech.com
+To: 
+  winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Query Regarding 
+  WinPcap 4.0.2.
+Date: Wed, 12 Nov 2008 12:15:51 -0800
+
+
+  
+
+  So you want to have WinPcap (4.0.2) installed on 
+  your machine, but then you want to keep wpcap.dll into your application 
+  folder, also. Right?
+   
+  Please consider that WinPcap is not just 
+  wpcap.dll, it uses at least one other DLL, packet.dll (and packet.dll depends 
+  on the specific version of Windows that you are running).
+   
+  Have a nice day
+  GV
+  
+    ----- 
+    Original Message ----- 
+    From: 
+    Naveen 
+    Kumar R 
+    To: 
+    winpcap_users ORG 
+    Sent: 
+    Wednesday, November 12, 2008 4:26 AM
+    Subject: 
+    RE: [Winpcap-users] Query Regarding WinPcap 4.0.2.
+    
+Hi GV,
+ 
+Thanks for your detail 
+    Information.
+ 
+I want to copy wpcap.dll other than sysWOW64 
+    because i dont want to copy the dll to the system directories.i want to 
+    retain the 3rdparty dll in my application directory.
+ 
+previous 
+    version of Wpcap.dll (3.0.0.18) is alaways available in my Application 
+    directory(C:\MyAPP\APPDLL\wpcap.dll), i am able to load the same with the 
+    loadlibrary("C:\MyAPP\APPDLL\wpcap.dll)") API. if i replace 
+    the newer dll (wpcap.dll of version 4.0.2), my application dll wont load 
+    this version of DLL. that's the reason i asked the newer version 
+    is having any new caveats that it should always available in the syswow64 
+    Directory. 
+ 
+Regarding npf.sys you had suggested that it should 
+    always present in the c:\windows\system32\drivers, so i will use the 
+    same location to copy the npf.sys driver.
+ 
+with your 
+    inputs, i will drop the use of silent installation. IF you 
+    have any concern please let me 
+    know.
+ 
+Thanks,
+Naveen 
+
+
+    
+    
+From: gianluca.varenni@cacetech.com
+To: 
+    winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Query Regarding 
+    WinPcap 4.0.2.
+Date: Tue, 11 Nov 2008 07:41:09 -0800
+
+
+
+    
+
+    First of all, a bit of clarification on how 
+    the "system32" folder works on 64bit systems.
+     
+    Physically, on a 64bit system, the core dlls 
+    are stored into two folders:
+    - c:\windows\system32 contains the 64bit 
+    version of the core DLLs.
+    - c:\windows\sysWOW64 contains the 32bit 
+    version of the same core DLLs.
+     
+    The drivers always reside under 
+    c:\windows\system32\drivers, because on a 64bit machine all the kernel mode 
+    drivers should be 64bit.
+     
+    When a 32bit application runs on a 64bit 
+    system, the OS uses a file system redirector, so that all the requests (done 
+    by the 32bit application) to a file in c:\windows\system32 get redirected to 
+    c:\windows\sysWOW64
+     
+    Going back to WinPcap (4.0.2), on a 64 bit 
+    system npf.sys resides in c:\windows\system32\drivers (because it's a 64bit 
+    driver) and all the user mode DLLs reside in c:\windows\sysWOW64 (since they 
+    are 32bit DLLs). 
+     
+    I don't know exactly why you want to move 
+    wpcap.dll to another folder, but it should definitely work with these 
+    caveats:
+    - you CANNOT copy wpcap.dll into 
+    c:\windows\system32, where the 64bit OS DLLs are located. Your 
+    application will never be able to access that folder because it's hidden by 
+    the FS redirector (this is not 100% true, as there is a way to disable the 
+    FS redirector)
+    - if you try to load wpcap.dll located in 
+    c:\windows\sysWOW64 (i.e. the default install location), you need to do 
+    LoadLibrary("C:\\windows\\system32\\wpcap.dll", 0). 
+     
+    Regarding npf.sys, that file should always 
+    reside in c:\windows\system32\drivers
+     
+    Regarding a silent version of the installer, 
+    for a number of reasons this option is not available.
+     
+    Have a nice day
+    GV
+     
+     
+     
+     
+     
+    ----- Original Message ----- 
+    
+      From: 
+      naveen kumar 
+      To: 
+      winpcap-users@winpcap.org 
+      
+      Sent: 
+      Tuesday, November 11, 2008 6:45 AM
+      Subject: 
+      [Winpcap-users] Query Regarding WinPcap 4.0.2.
+      
+
+Hi All,
+
+I have a query regarding the winpcap 
+      4.0.2. my application is using for pocket capturing using winpcap and 
+      nps.sys driver. Previously I was using the winpcap 3.0.0.18 in my 
+      application it was working fine for me for both windows 2000 and windows 
+      2003 32 bit OS. 
+
+I want to support my application on windows server 
+      2003 64 bit OS and windows vista , so i used the winpcap latest version 
+      4.0.2 with my application.
+
+My application dll uses the load library 
+      windows api to load the wpcap.dll. If i copy this wpcap.dll to the 
+      sysWOW64 directory my dll will perfectly load the wpcap.dll and it will 
+      also load the npf.sys from system32\drivers directory and rest of the 
+      things work fine. but my application dll is failing to load the 4.0.2 
+      wpcap.dll, if i copy the dll to directory other than system32 in the 64 
+      bit OS of windows server 2003, even though i am giving the absolute path 
+      of the location to load wpcap.dll in loadlibrary API. 
+
+if i use the 
+      wpcap.dll of version 3.0.0.18 in location other than sysWOW64 my 
+      Application dll loads the wpcap.dll, but it fails to load the npf.sys 
+      driver from the same location where dll is present. 
+
+My query is 
+      wheather the latest wpcap.dll and npf.sys should always available in the 
+      sysWOW64 and system32\drivers directory for the 64 bit windows 
+      2003?
+
+
+One more Query 
+is it possible to run the Winpcap 
+      installation as a silent installation? 
+
+If you have any concerns 
+      please let me know. Thanks in advance.
+
+Regards,
+Naveen
+
+
+      
+      Give the world a slice of your life. Get a Live.in id Check 
+      it out! 
+      
+      
+_______________________________________________
+Winpcap-users 
+      mailing 
+      list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+    
+    Give the world a slice of your life. Get a Live.in id Check 
+    it out! 
+
+    
+    
+_______________________________________________
+Winpcap-users mailing 
+    list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+  
+  Team India gets set to thwart Australia's quest for the final frontier. Catch 
+  the action on MSN Try it 
+  now! 
+  
+  
+
+  _______________________________________________
+Winpcap-users 
+  mailing 
+  list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+_________________________________________________________________
+Search for videos of Bollywood, Hollywood, Mollywood and every other wood, only on Live.com 
+http://www.live.com/?scope=video&form=MICOAL
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20081127/8cccb543/attachment.htm
+From eddie.ehlin at vastgotadata.se  Fri Nov 28 12:57:24 2008
+From: eddie.ehlin at vastgotadata.se (Eddie Ehlin)
+Date: Fri Nov 28 12:57:52 2008
+Subject: [Winpcap-users] Winpcap 4.0.2,
+	Windows Vista (Business edition & SP1)
+Message-ID: <492FEAB4.8060904@vastgotadata.se>
+
+Hi,
+
+I have received a new laptop at work, preinstalled with Windows Vista 
+Business Edition SP1, and when I tried to run my application it just 
+hangs. I'm unable to kill the process, so the only way to return to 
+square one is by rebooting the actual machine. My application runs 
+without any problems under Windows XP (SP3) with version 4.0.2.
+
+I did some investigation and I managed to figure out that it seems to be 
+related to pcap_sendpacket; pcap_sendpacket just hangs and never 
+returns. Same state occur when I run the example program sendpack 
+(Examples-pcap/sendpack) - it just hangs..
+
+Development enviroment:
+Winpcap: 4.0.2 (with one little change in pcap-stdinc.h@63: //#define 
+vsnprintf _vsnprintf ) Unable to compile without it.
+MS Visual studio 2008
+Language used: C++
+
+Hardware:
+Network interface (output from iflist example):
+\Device\NPF_{46702B44-CCC4-44F9-A03F-4C13BBB5BC96}
+        Description: Broadcom NetXtreme Gigabit Ethernet Driver
+        Loopback: no
+        Address Family: #23
+        Address Family Name: AF_INET6
+        Address: fe80::dc34:ca35:7142:b505%13
+        Address Family: #2
+        Address Family Name: AF_INET
+        Address: 10.1.0.106
+        Netmask: 255.255.255.0
+        Broadcast Address: 255.255.255.255
+
+Thanks in advance!
+
+Best regards,
+Eddie

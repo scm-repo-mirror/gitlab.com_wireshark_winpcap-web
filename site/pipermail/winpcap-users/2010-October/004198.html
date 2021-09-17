@@ -1,0 +1,369 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] [PATCH] mingw build
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20%5BPATCH%5D%20mingw%20build&In-Reply-To=77FDBA83E5D94CE6AFF2EC3B7E4F55C8%40NELSON3">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004197.html">
+   <LINK REL="Next"  HREF="004179.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] [PATCH] mingw build</H1>
+    <B>Alon Bar-Lev</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20%5BPATCH%5D%20mingw%20build&In-Reply-To=77FDBA83E5D94CE6AFF2EC3B7E4F55C8%40NELSON3"
+       TITLE="[Winpcap-users] [PATCH] mingw build">alon.barlev at gmail.com
+       </A><BR>
+    <I>Thu Oct 21 05:10:30 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004197.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+        <LI>Next message: <A HREF="004179.html">[Winpcap-users] Vlan tagged traffic not capture on 64 bit Windows
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4198">[ date ]</a>
+              <a href="thread.html#4198">[ thread ]</a>
+              <a href="subject.html#4198">[ subject ]</a>
+              <a href="author.html#4198">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I use the simple way...
+
+Gentoo's crossdev
+
+crossdev -t i686-w64-mingw32
+crossdev -t x86_64-w64-mingw32
+
+On Wed, Oct 20, 2010 at 2:39 AM, Gianluca Varenni &lt;
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+
+&gt;<i> That should work.
+</I>&gt;<i>
+</I>&gt;<i> Can you tell me the exact steps and environment that you use to target
+</I>&gt;<i> 32bit
+</I>&gt;<i> with MINGW64?
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> --------------------------------------------------
+</I>&gt;<i> From: &quot;Alon Bar-Lev&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">alon.barlev at gmail.com</A>&gt;
+</I>&gt;<i> Sent: Tuesday, October 19, 2010 10:33 AM
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Subject: Re: [Winpcap-users] [PATCH] mingw build
+</I>&gt;<i>
+</I>&gt;<i> &gt; Hi,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; No I don't use -m32, you can build cross compile that targets 32bit
+</I>&gt;<i> &gt; without multilib...
+</I>&gt;<i> &gt; But it is not such important.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; What I am suggesting is a simple Makefile rule, or just use the
+</I>&gt;<i> &gt; autoconf provided with libpcap anyway... but if not, please consider
+</I>&gt;<i> &gt; the following, then #include config.h, and use its constants to
+</I>&gt;<i> &gt; conditionally do whatever.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; target: config.h
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; config.h:
+</I>&gt;<i> &gt;        -rm config.h config.h.tmp
+</I>&gt;<i> &gt;        touch config.h.tmp
+</I>&gt;<i> &gt;        echo &quot;#include &lt;windows.h&gt;&quot; &gt; conftest.c
+</I>&gt;<i> &gt;        echo &quot;#include &lt;ntddndis.h&gt;&quot; &gt;&gt; conftest.c
+</I>&gt;<i> &gt;        $(CC) -c conftest.c &gt; /dev/null 2&gt;&amp;1 &amp;&amp; echo &quot;#define
+</I>&gt;<i> &gt; HAVE_NTDDNDIS_H 1&quot; &gt;&gt; config.h.tmp || true
+</I>&gt;<i> &gt;        echo &quot;#include &lt;windows.h&gt;&quot; &gt; conftest.c
+</I>&gt;<i> &gt;        echo &quot;#include &lt;ddk/ntddndis.h&gt;&quot; &gt;&gt; conftest.c
+</I>&gt;<i> &gt;        $(CC) -c conftest.c &gt; /dev/null 2&gt;&amp;1 &amp;&amp; echo &quot;#define
+</I>&gt;<i> &gt; HAVE_DDK_NTDDNDIS_H 1&quot; &gt;&gt; config.h.tmp || true
+</I>&gt;<i> &gt;        echo &quot;int getaddrinfo();int main(void){getaddrinfo();}&quot; &gt;
+</I>&gt;<i> &gt; conftest.c
+</I>&gt;<i> &gt;        $(CC) conftest.c -lws2_32 &gt; /dev/null 2&gt;&amp;1 &amp;&amp; echo &quot;#define
+</I>&gt;<i> &gt; HAVE_GETADDRINFO 1&quot; &gt;&gt; config.h.tmp || true
+</I>&gt;<i> &gt;        mv config.h.tmp config.h
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; On Tue, Oct 19, 2010 at 6:51 PM, Gianluca Varenni
+</I>&gt;<i> &gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; --------------------------------------------------
+</I>&gt;<i> &gt;&gt; From: &quot;Alon Bar-Lev&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">alon.barlev at gmail.com</A>&gt;
+</I>&gt;<i> &gt;&gt; Sent: Tuesday, October 19, 2010 12:16 AM
+</I>&gt;<i> &gt;&gt; To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;&gt; Subject: Re: [Winpcap-users] [PATCH] mingw build
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; Hi,
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; This is incorrect:
+</I>&gt;<i> &gt;&gt;&gt; ---
+</I>&gt;<i> &gt;&gt;&gt; #ifdef __MINGW32__
+</I>&gt;<i> &gt;&gt;&gt; +#ifdef __MINGW64__
+</I>&gt;<i> &gt;&gt;&gt; +#include &lt;ntddndis.h&gt;
+</I>&gt;<i> &gt;&gt;&gt; +#else /*__MINGW64__*/
+</I>&gt;<i> &gt;&gt;&gt; #include &lt;ddk/ntddndis.h&gt;
+</I>&gt;<i> &gt;&gt;&gt; +#endif /*__MINGW64__*/
+</I>&gt;<i> &gt;&gt;&gt; #else
+</I>&gt;<i> &gt;&gt;&gt; ---
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; As mingw-w64 can be used as both 32bit and 64bit (i686-w64-mingw32,
+</I>&gt;<i> &gt;&gt;&gt; x86_64-w64-mingw32).
+</I>&gt;<i> &gt;&gt;&gt; So you fix this for 64bit but if you use 32bit you will get the same
+</I>&gt;<i> &gt;&gt;&gt; error.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; I think I know what you mean now (after searching more on the internet).
+</I>&gt;<i> &gt;&gt; You
+</I>&gt;<i> &gt;&gt; are using MINGW64 *and* the option -m32 to generate 32bit binaries. I
+</I>&gt;<i> &gt;&gt; didn't
+</I>&gt;<i> &gt;&gt; know about the existence of -m32 ...
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; Regarding the addition of the ddk include in the makefile, the reason
+</I>&gt;<i> why
+</I>&gt;<i> &gt;&gt; I
+</I>&gt;<i> &gt;&gt; didn't do that is because I couldn't find a definition of the default
+</I>&gt;<i> &gt;&gt; include folder for that specific toolchain (and that works on mingw,
+</I>&gt;<i> &gt;&gt; mingw64, mingw64 with -m32, linux, windows, cygwin). Ideally the
+</I>&gt;<i> addition
+</I>&gt;<i> &gt;&gt; should be something like
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; CFLAGS = ........  -I ${default_include_dir}/ddk
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; but I haven't  found what is the right env variable that I should put in
+</I>&gt;<i> &gt;&gt; place of &quot;default_include_dir&quot;. I don't want to put an absolute path
+</I>&gt;<i> &gt;&gt; there.
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; I'm definitely open to suggestions...
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt; Have a nice day
+</I>&gt;<i> &gt;&gt; GV
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; What I recommend is to add ddk include file LAST in the CPP search
+</I>&gt;<i> &gt;&gt;&gt; list in make file.
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; Same goes to:
+</I>&gt;<i> &gt;&gt;&gt; +/*
+</I>&gt;<i> &gt;&gt;&gt; + * Mingw64 has its own implementation of getaddrinfo, mingw32 no
+</I>&gt;<i> &gt;&gt;&gt; + */
+</I>&gt;<i> &gt;&gt;&gt; +#ifndef __MINGW64__
+</I>&gt;<i> &gt;&gt;&gt; +
+</I>&gt;<i> &gt;&gt;&gt; +
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; Best to have it done in Makefile, by trying to compile something with
+</I>&gt;<i> &gt;&gt;&gt; getaddrinfo and create mini config.h file.
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; If you want I can create such a patch. And if we do this, we can also
+</I>&gt;<i> &gt;&gt;&gt; check if the ddk is needed or not using the same method.
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; Regards,
+</I>&gt;<i> &gt;&gt;&gt; Alon Bar-Lev.
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt; On Tue, Oct 19, 2010 at 12:19 AM, Gianluca Varenni
+</I>&gt;<i> &gt;&gt;&gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; I reworked the patch originally provided by Alon Bar-Lev (thanks!) a
+</I>&gt;<i> &gt;&gt;&gt;&gt; bit
+</I>&gt;<i> &gt;&gt;&gt;&gt; to
+</I>&gt;<i> &gt;&gt;&gt;&gt; have WinPcap 4.1.2 compile under MINGW32 and MINGW64, Windows and
+</I>&gt;<i> Linux
+</I>&gt;<i> &gt;&gt;&gt;&gt; cross compilation.
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; You can find it at
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; <A HREF="http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_win.patch">http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_win.patch</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt; <A HREF="http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_linux.patch">http://www.winpcap.org/install/bin/WinPcap_4_1_2_mingw_linux.patch</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; MD5's are as follows:
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; 6cecf64649cfd4f32553025d2b6daa96 *WinPcap_4_1_2_mingw_linux.patch
+</I>&gt;<i> &gt;&gt;&gt;&gt; 8b341ba39bb0b621c81f5c8df7e7536a *WinPcap_4_1_2_mingw_win.patch
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; Due to a big mess with line endings in the source code of WinPcap
+</I>&gt;<i> 4.1.2
+</I>&gt;<i> &gt;&gt;&gt;&gt; (some files have the CR/LF line ending, some have the LF one), the
+</I>&gt;<i> &gt;&gt;&gt;&gt; patch
+</I>&gt;<i> &gt;&gt;&gt;&gt; that was working on Windows  (with patch.exe coming from cygwin or
+</I>&gt;<i> &gt;&gt;&gt;&gt; MSYS)
+</I>&gt;<i> &gt;&gt;&gt;&gt; was
+</I>&gt;<i> &gt;&gt;&gt;&gt; not working on linux, and viceversa. So I created two patch files for
+</I>&gt;<i> &gt;&gt;&gt;&gt; WinPcap 4.1.2.
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; The resulting patched WinPcap 4.1.2 was tested on
+</I>&gt;<i> &gt;&gt;&gt;&gt; - Cygwin 1.7
+</I>&gt;<i> &gt;&gt;&gt;&gt; - MSYS+MINGW64 (I used the TDM-GCC one at <A HREF="http://tdm-gcc.tdragon.net/">http://tdm-gcc.tdragon.net/</A>
+</I>&gt;<i> )
+</I>&gt;<i> &gt;&gt;&gt;&gt; - MSYS+MINGW32 (I used the TDM-GCC one at <A HREF="http://tdm-gcc.tdragon.net/">http://tdm-gcc.tdragon.net/</A>
+</I>&gt;<i> )
+</I>&gt;<i> &gt;&gt;&gt;&gt; - MINGW32 on a debian &quot;squeeze&quot; machine
+</I>&gt;<i> &gt;&gt;&gt;&gt; - MINGW64 on a debian &quot;squeeze&quot; machine
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; Also, the same patches were committed on the WinPcap repository +
+</I>&gt;<i> &gt;&gt;&gt;&gt; libpcap
+</I>&gt;<i> &gt;&gt;&gt;&gt; repository (HEAD and libpcap_1.1 branch).
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; Have a nice day
+</I>&gt;<i> &gt;&gt;&gt;&gt; GV
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; --------------------------------------------------
+</I>&gt;<i> &gt;&gt;&gt;&gt; From: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; Sent: Tuesday, October 12, 2010 9:43 AM
+</I>&gt;<i> &gt;&gt;&gt;&gt; To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; Subject: Re: [Winpcap-users] [PATCH] mingw build
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; --------------------------------------------------
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; Sent: Wednesday, October 06, 2010 5:02 PM
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; Subject: Re: [Winpcap-users] [PATCH] mingw build
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; On Sep 14, 2010, at 9:17 AM, Alon Bar-Lev wrote:
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;&gt; 4. grammar.y - any idea why we need pcap_parse if yacc defines it
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;&gt; anyway instead of yyparse?
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; Because
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 1) WinPcap is based on libpcap;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 2) libpcap was originally written back when many UN*Xes had only
+</I>&gt;<i> the
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; old
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; AT&amp;T YACC, which only defined yyparse().
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; The current top-of-trunk version of grammar.y, at least, defines
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; pcap_parse() only if YYBISON is not defined, which presumably means
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; &quot;not
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; Bison&quot;.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;&gt; 5. yacc does not accept -y argument.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; Earlier versions of GNUmakefile mirrored the UN*X Makefile.in, and
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; had
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; a
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; YACC variable that ran Bison, rather than YACC, with the &quot;-y&quot; flag
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; (which,
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; for Bison, means &quot;act like YACC and produce y.tab.c and y.tab.h
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; files&quot;).
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; The 4.1.2 version runs whatever make sets YACC to refer to, with
+</I>&gt;<i> the
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; YFLAGS flag.  Is there some reason why that was done?
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; No idea. The original GNUMakefile was contributed by someone and
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; included
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; into the WinPcap sources.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; I modified GNUMakefile to
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; 1. define &quot;BISON = bison&quot; and &quot;FLEX = flex&quot;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; 2. use ${BISON} to compile grammar.y
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; Was this to support parser-generators *other* than Bison?  Unless
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; there's
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; a compelling reason not to run Bison, it should probably go back to
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; the
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; way it was, using Bison - that'll fix that problem *and* the
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; previous
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; problem, with no changes required to grammar.y.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; If there *is* a compelling reason not to run Bison, then
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 1) it should not include &quot;-y&quot;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; and
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 2) either it should not do &quot;-p pcap_&quot;, if whatever version of YACC
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; is
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; being used doesn't support &quot;-p&quot;, or:
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 2a) grammar.y should check for YYBISON *and* some other #define
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; named
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; appropriately for whatever parser-generator is being used
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; and
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; 2b) it should do &quot;-D{that #define name}&quot;.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;&gt; 7. Minor modification of (char*)A += code.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; (I.e., &quot;casting lvalues considered harmful - and possibly rejected
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; by
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; some
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; compilers.&quot;)
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; I will commit it on the libpcap git repository as soon as possible.
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; Have a nice day
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; GV
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; _______________________________________________
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt; &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt;&gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt;&gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt;&gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt;&gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;&gt;
+</I>&gt;<i> &gt;&gt; _______________________________________________
+</I>&gt;<i> &gt;&gt; Winpcap-users mailing list
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt;&gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;&gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> &gt;
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20101021/46850b3b/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20101021/46850b3b/attachment.htm</A> 
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004197.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+	<LI>Next message: <A HREF="004179.html">[Winpcap-users] Vlan tagged traffic not capture on 64 bit Windows
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4198">[ date ]</a>
+              <a href="thread.html#4198">[ thread ]</a>
+              <a href="subject.html#4198">[ subject ]</a>
+              <a href="author.html#4198">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

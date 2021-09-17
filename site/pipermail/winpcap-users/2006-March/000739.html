@@ -1,0 +1,136 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Checking whether adapter is alive
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Checking%20whether%20adapter%20is%20alive&In-Reply-To=440B6B1B.80002%40kadzban.is-a-geek.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000736.html">
+   <LINK REL="Next"  HREF="000808.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Checking whether adapter is alive</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Checking%20whether%20adapter%20is%20alive&In-Reply-To=440B6B1B.80002%40kadzban.is-a-geek.net"
+       TITLE="[Winpcap-users] Checking whether adapter is alive">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Mon Mar  6 16:58:15 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000736.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+        <LI>Next message: <A HREF="000808.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#739">[ date ]</a>
+              <a href="thread.html#739">[ thread ]</a>
+              <a href="subject.html#739">[ subject ]</a>
+              <a href="author.html#739">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Thanks Bryan,
+I'll give a look at it probably next weekend.
+
+Loris
+
+
+Bryan Kadzban wrote:
+&gt;<i> Loris Degioanni wrote:
+</I>&gt;&gt;<i> Bryan, Shmuel,
+</I>&gt;&gt;<i> do you have a small snippet of code that we can use to replicate the
+</I>&gt;&gt;<i> problem? That would allow us to debug it more easily.
+</I>&gt;<i> 
+</I>&gt;<i> Well, my program (not sure about Shmuel's) runs this type of code.  I
+</I>&gt;<i> have a .Net OO wrapper around the whole thing, but these are the API
+</I>&gt;<i> calls it makes:
+</I>&gt;<i> 
+</I>&gt;<i> // start of setup
+</I>&gt;<i> PacketGetAdapterNames(...);    // get size of buffer
+</I>&gt;<i> //  allocate a buffer
+</I>&gt;<i> PacketGetAdapterNames(...);    // get adapter list into the buffer
+</I>&gt;<i> 
+</I>&gt;<i> for each &quot;name&quot; in the list returned {
+</I>&gt;<i>     handle = PacketOpenAdapter(name);
+</I>&gt;<i> 
+</I>&gt;<i>     // Get OID_GEN_PHYSICAL_MEDIUM using PacketRequest on &quot;handle&quot;, and
+</I>&gt;<i>     //  filter out non-wireless cards.
+</I>&gt;<i>     //  If not filtered, add handle to the list of handles.
+</I>&gt;<i> }
+</I>&gt;<i> // end of setup
+</I>&gt;<i> 
+</I>&gt;<i> every second, for each item in the list of handles, do {
+</I>&gt;<i>     PACKET_OID_DATA *req = malloc(whatever);
+</I>&gt;<i>     req-&gt;Oid = OID_802_11_BSSID_LIST;
+</I>&gt;<i>     req-&gt;Length = // what I passed to malloc
+</I>&gt;<i>     PacketRequest(handle, 0, req);
+</I>&gt;<i>     // (Actually, I do this, with increasing buffer sizes, until
+</I>&gt;<i>     //  PacketRequest doesn't fail with the &quot;buffer too short&quot; status.)
+</I>&gt;<i> 
+</I>&gt;<i>     // Display all APs in range, indicating the signal strength of
+</I>&gt;<i>     //  each, based on the list returned by this OID
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> This &quot;every second&quot; loop runs (with only one device) fine, until the
+</I>&gt;<i> device in question gets disabled.  Then it BSODs.  (It may also BSOD if
+</I>&gt;<i> other devices on the same machine get disabled, I don't remember.  I do
+</I>&gt;<i> know it blue-screens if any device options get changed, though.)  You
+</I>&gt;<i> can reproduce it by either removing a USB NIC while the loop is running
+</I>&gt;<i> (if you have a USB NIC), or disabling the device in device manager (but
+</I>&gt;<i> this may not be possible).
+</I>&gt;<i> 
+</I>&gt;<i> The *easy* way to trigger the BSOD is to go into device manager, open up
+</I>&gt;<i> the properties of the NIC device that you have open in the loop (again,
+</I>&gt;<i> or perhaps any other one, I don't remember for sure anymore), go to the
+</I>&gt;<i> Advanced tab, change the value of any of the options there, and hit OK.
+</I>&gt;<i> The machine will BSOD on the first call into PacketRequest after you hit
+</I>&gt;<i> OK.
+</I>&gt;<i> 
+</I>&gt;<i> I also have a memory dump file from one of the blue screens, but I'm
+</I>&gt;<i> guessing it's probably too large to send via email (it's 512MB).
+</I>&gt;<i> 
+</I>&gt;<i> Thanks!
+</I>&gt;<i> 
+</I>&gt;&gt;<i> A simple workaround, if the frequency of the calls to PacketRequest()
+</I>&gt;&gt;<i> is not high, is closing and reopening the adapter every time. The
+</I>&gt;&gt;<i> adapter should just not open if the card is removed.
+</I>&gt;<i> 
+</I>&gt;<i> Hmm.  One open and close per second might get to be a bit much, I don't
+</I>&gt;<i> know...
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> ------------------------------------------------------------------------
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I></PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000736.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+	<LI>Next message: <A HREF="000808.html">[Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#739">[ date ]</a>
+              <a href="thread.html#739">[ thread ]</a>
+              <a href="subject.html#739">[ subject ]</a>
+              <a href="author.html#739">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

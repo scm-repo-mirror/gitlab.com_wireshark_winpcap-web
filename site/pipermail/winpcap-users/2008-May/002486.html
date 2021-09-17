@@ -1,0 +1,261 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Wireshark-dev] [Winpcap-users] RE:  ring buffer
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWireshark-dev%5D%20%5BWinpcap-users%5D%20RE%3A%20%20ring%20buffer&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002477.html">
+   <LINK REL="Next"  HREF="002488.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Wireshark-dev] [Winpcap-users] RE:  ring buffer</H1>
+    <B>Maria de Fatima Requena</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWireshark-dev%5D%20%5BWinpcap-users%5D%20RE%3A%20%20ring%20buffer&In-Reply-To="
+       TITLE="[Wireshark-dev] [Winpcap-users] RE:  ring buffer">MariaF.Requena at a-e.es
+       </A><BR>
+    <I>Fri May  9 06:22:39 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002477.html">[Winpcap-users] RE: [Wireshark-dev] ring buffer
+</A></li>
+        <LI>Next message: <A HREF="002488.html">[Wireshark-dev] [Winpcap-users] RE:  ring buffer
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2486">[ date ]</a>
+              <a href="thread.html#2486">[ thread ]</a>
+              <a href="subject.html#2486">[ subject ]</a>
+              <a href="author.html#2486">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I have thought about synchronization issues, but all what I have done is give highest priority to 'producer' and defect one for 'consumer'. I think that the worst it can happen like this is leading consumer to starvation, but I also think that this is not happening right now because of CPU scheduling.
+
+On the other hand, I can't take out load from the producer without passing copied packets. Thus, is there any solution to my problem? Wireshark works fine, so there must be a way, isn't there?
+
+
+Mar&#237;a de F&#225;tima Requena Cabot (2488)
++34 91 787 23 00 alhambra-eidos.es
+&#160;
+
+-----Mensaje original-----
+De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>] En nombre de Gianluca Varenni
+Enviado el: viernes, 09 de mayo de 2008 2:03
+Para: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>; Developer support list for Wireshark
+CC: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Asunto: Re: [Wireshark-dev] [Winpcap-users] RE: ring buffer
+
+
+----- Original Message ----- 
+From: &quot;Maria de Fatima Requena&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MariaF.Requena at a-e.es</A>&gt;
+To: &quot;Developer support list for Wireshark&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev at wireshark.org</A>&gt;
+Cc: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Tuesday, May 06, 2008 11:27 PM
+Subject: [Winpcap-users] RE: [Wireshark-dev] ring buffer
+
+
+&gt;<i> We thought about that, so at packet handler method what I do is pushing 
+</I>&gt;<i> packets inside a global queue just to avoid interfering with packets 
+</I>&gt;<i> capture. A different thread is in charge of popping packets and manage 
+</I>&gt;<i> them. Both threads have same priority at the moment, I don't know if I 
+</I>&gt;<i> should change this somehow.
+</I>&gt;<i>
+</I>
+Well, if you are pushing packets in a queue, you are probably copying them, 
+which introduced overhead. And since it's a queue shared by 2 thread, you 
+surely have some sort of synchronization, which can introduce some further 
+overhead.
+
+&gt;<i> I took a look at Wireshark source code, and the read timeout parameter in 
+</I>&gt;<i> pcap_open is set to 250 there (not 1000 like savedump example). According 
+</I>&gt;<i> to my problem, which choice is the best?
+</I>
+I think that wireshark sets it to 250 ms to have a faster refresh on the 
+screen. Putting a timeout of 250 vs 1000ms doesn't affect performance a lot 
+in case of high traffic.
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> Mar&#237;a de F&#225;tima Requena Cabot (2488)
+</I>&gt;<i> +34 91 787 23 00 alhambra-eidos.es
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----Mensaje original-----
+</I>&gt;<i> De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A> 
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>] En nombre de Gianluca Varenni
+</I>&gt;<i> Enviado el: martes, 06 de mayo de 2008 17:58
+</I>&gt;<i> Para: Developer support list for Wireshark
+</I>&gt;<i> CC: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Asunto: Re: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i> As you can see from the savedump source code, the code to dump packets is
+</I>&gt;<i> minimal. And the sample uses the standard parameters to the pcap 
+</I>&gt;<i> functions.
+</I>&gt;<i> I think your application drops packets because it's somewhat slow at
+</I>&gt;<i> processing packets (if you are doing any processing). What are you doing
+</I>&gt;<i> after you receive a packet?
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> PS: I CCed the winpcap-users mailing list, as your question is more 
+</I>&gt;<i> related
+</I>&gt;<i> to that mailing list rather than wireshark-dev
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Maria de Fatima Requena&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MariaF.Requena at a-e.es</A>&gt;
+</I>&gt;<i> To: &quot;Developer support list for Wireshark&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev at wireshark.org</A>&gt;
+</I>&gt;<i> Sent: Monday, May 05, 2008 11:38 PM
+</I>&gt;<i> Subject: Re: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Oh, thanks.
+</I>&gt;<i>
+</I>&gt;<i> I have done two tests, and I think savedump doesnt miss any packets. What
+</I>&gt;<i> can be the problem then? Maybe parameters in pcap functions or buffering?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Mar&#237;a de F&#225;tima Requena Cabot (2488)
+</I>&gt;<i> +34 91 787 23 00 alhambra-eidos.es
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----Mensaje original-----
+</I>&gt;<i> De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>] En nombre de Gianluca Varenni
+</I>&gt;<i> Enviado el: lunes, 05 de mayo de 2008 18:17
+</I>&gt;<i> Para: Developer support list for Wireshark
+</I>&gt;<i> Asunto: Re: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i> What do you mean by &quot;quite unreadable&quot;?
+</I>&gt;<i>
+</I>&gt;<i> savedump creates a pcap-compatible file that can be opened with wireshark
+</I>&gt;<i> (it's not a text file, it's pcap file i.e. binary).
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Maria de Fatima Requena&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MariaF.Requena at a-e.es</A>&gt;
+</I>&gt;<i> To: &quot;Developer support list for Wireshark&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev at wireshark.org</A>&gt;
+</I>&gt;<i> Sent: Sunday, May 04, 2008 11:34 PM
+</I>&gt;<i> Subject: Re: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> I have tried it and the content of the capture file (which I have given 
+</I>&gt;<i> the
+</I>&gt;<i> name of 'dump.txt') is quite unreadable.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Mar&#237;a de F&#225;tima Requena Cabot (2488)
+</I>&gt;<i> +34 91 787 23 00 alhambra-eidos.es
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----Mensaje original-----
+</I>&gt;<i> De: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev-bounces at wireshark.org</A>] En nombre de Gianluca Varenni
+</I>&gt;<i> Enviado el: viernes, 02 de mayo de 2008 22:33
+</I>&gt;<i> Para: Developer support list for Wireshark
+</I>&gt;<i> Asunto: Re: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i> Out of curiosity, does the sample in the WinPcap developer's pack named
+</I>&gt;<i> wpdpack\Examples-pcap\savedump lose packets as well?
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Maria de Fatima Requena&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">MariaF.Requena at a-e.es</A>&gt;
+</I>&gt;<i> To: &quot;Developer support list for Wireshark&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wireshark-dev at wireshark.org</A>&gt;
+</I>&gt;<i> Sent: Friday, May 02, 2008 4:39 AM
+</I>&gt;<i> Subject: [Wireshark-dev] ring buffer
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Hi
+</I>&gt;<i>
+</I>&gt;<i> I am implementing a packet sniffer with VS. I posted some time ago 
+</I>&gt;<i> problems
+</I>&gt;<i> with losing packets, and someone here suggested me that it could be a
+</I>&gt;<i> problem between disk access and NIC speed.
+</I>&gt;<i>
+</I>&gt;<i> I have done some research, and it seems this doesn't happen to Wireshark
+</I>&gt;<i> because of the use of a ring buffer. Can someone tell me which files 
+</I>&gt;<i> (apart
+</I>&gt;<i> from ringbuffer.c) are involved in Wireshark avoiding packet loss? Can I 
+</I>&gt;<i> use
+</I>&gt;<i> any configuration of Winpcap function parameters for losing less packets?
+</I>&gt;<i>
+</I>&gt;<i> Thanks in advance
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Mar&#237;a de F&#225;tima Requena Cabot (2488)
+</I>&gt;<i> +34 91 787 23 00 alhambra-eidos.es
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Wireshark-dev mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+</I>&gt;<i> <A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+_______________________________________________
+Wireshark-dev mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Wireshark-dev at wireshark.org</A>
+<A HREF="http://www.wireshark.org/mailman/listinfo/wireshark-dev">http://www.wireshark.org/mailman/listinfo/wireshark-dev</A>
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002477.html">[Winpcap-users] RE: [Wireshark-dev] ring buffer
+</A></li>
+	<LI>Next message: <A HREF="002488.html">[Wireshark-dev] [Winpcap-users] RE:  ring buffer
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2486">[ date ]</a>
+              <a href="thread.html#2486">[ thread ]</a>
+              <a href="subject.html#2486">[ subject ]</a>
+              <a href="author.html#2486">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

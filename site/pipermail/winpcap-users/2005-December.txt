@@ -1,0 +1,3492 @@
+From guy at alum.mit.edu  Fri Dec  2 11:18:47 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Dec  2 11:19:18 2005
+Subject: [Winpcap-users] Re: How will winpcap recognize 2 realtek 8139
+	adapters
+In-Reply-To: <a9099e90512020246j62e7b2e9g236631b7e58b6f15@mail.gmail.com>
+References: <a9099e90511222316mab6bb8cm224dfc3bc717de7e@mail.gmail.com>	
+	<43841E0E.5000309@alum.mit.edu>	
+	<a9099e90511230048m5d1c7de5i6952994ccf37b19e@mail.gmail.com>	
+	<43842E29.4050003@alum.mit.edu>	
+	<a9099e90511230057l1d774c5eld61ff8e7d61b1c8@mail.gmail.com>	
+	<438436AB.10502@alum.mit.edu>	
+	<a9099e90511230237w370de447gf0c7d08db4af024c@mail.gmail.com>
+	<a9099e90512020246j62e7b2e9g236631b7e58b6f15@mail.gmail.com>
+Message-ID: <43902D97.1000205@alum.mit.edu>
+
+Bhuvanes V wrote:
+>         I have one more doubt related to WINPCAP.
+WinPcap questions should be sent to winpcap-users@winpcap.org, not to me.
+> 1) Is it possible to capture packets from multiple interfaces using 
+> single winpcap function?
+No.
+
+You should, however, be able to open the two interfaces with 
+pcap_open(), call pcap_gethandle() to get handles from the two pcap_t's, 
+and then block on them with a WaitForMultipleEvents() call and, if any 
+of them are indicated as readable by WaitForMultipleEvents(), call 
+pcap_dispatch() on them.  (On UN*X, you'd use pcap_get_selectable_fd() 
+or, in older versions, pcap_fileno(), and call select() on them - NOTE 
+that, at least in Mac OS X 10.4[.x], you can't use poll() on them.)
+> If so how can i capture raw packets(Layer 2 pkts) for eg. STP packets 
+> from multiple interfaces using
+>    WINPCAP?
+>  
+>  
+> Thanks and Regards,
+> Bhuvan
+>  
+
+From vbhuvanes at gmail.com  Fri Dec  2 12:51:34 2005
+From: vbhuvanes at gmail.com (Bhuvanes V)
+Date: Fri Dec  2 12:51:43 2005
+Subject: [Winpcap-users] Packet Capture on Multiple Interfaces
+Message-ID: <a9099e90512020451ree74906u49757a5a2190f2b3@mail.gmail.com>
+
+Hi all,
+         I want to capture layer 2 (Raw) packets on two ethernet adapters. I
+first opened two adapters using pcap_open function and then i tried to get
+the pcap_t's handle using pcap_gethandle and  events using
+WaitforMultipleEvents function. I got the following error
+
+undefined reference to pcap_gethandle ,
+ undefined reference to WaitforMultipleEvents.
+
+What should i do now to capture raw packets on multiple interfaces
+continuously?
+
+
+Thanks and Regards,
+Bhuvan
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051202/5b2f08e3/attachment.htm
+From bryan at kadzban.is-a-geek.net  Fri Dec  2 17:39:51 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Fri Dec  2 17:40:07 2005
+Subject: [Winpcap-users] Packet Capture on Multiple Interfaces
+In-Reply-To: <a9099e90512020451ree74906u49757a5a2190f2b3@mail.gmail.com>
+References: <a9099e90512020451ree74906u49757a5a2190f2b3@mail.gmail.com>
+Message-ID: <20051202173951.GA1962@kadzban.is-a-geek.net>
+
+On Fri, Dec 02, 2005 at 06:21:34PM +0530, Bhuvanes V wrote:
+> I got the following error
+> 
+> undefined reference to pcap_gethandle ,
+>  undefined reference to WaitforMultipleEvents.
+
+You're not using the right function for the first error -- there is no
+pcap_gethandle.  According to the WinPcap API docs [1], you need to be
+using pcap_getevent instead.
+
+For the second error, C is case-sensitive.  You need to be calling
+WaitForMultipleEvents, not WaitforMultipleEvents.  The F needs to be
+uppercase.
+
+[1] http://www.winpcap.org/docs/docs31/html/group__wpcapfunc.html#ga50
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051202/62ea6777/attachment.pgp
+From gianluca.varenni at cacetech.com  Fri Dec  2 18:02:34 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec  2 18:03:26 2005
+Subject: [Winpcap-users] Packet Capture on Multiple Interfaces
+References: <a9099e90512020451ree74906u49757a5a2190f2b3@mail.gmail.com>
+	<20051202173951.GA1962@kadzban.is-a-geek.net>
+Message-ID: <01b701c5f76a$929f3ab0$0200a8c0@NELSON2>
+
+Hi.
+The right function is WaitForMultipleObjects, and not 
+WaitForMultipleEvents...
+
+http://msdn.microsoft.com/library/default.asp?url=/library/en-us/dllproc/base/waitformultipleobjects.asp
+
+Have a nice day
+GV
+
+
+
+
+On Fri, Dec 02, 2005 at 06:21:34PM +0530, Bhuvanes V wrote:
+> I got the following error
+>
+> undefined reference to pcap_gethandle ,
+>  undefined reference to WaitforMultipleEvents.
+
+You're not using the right function for the first error -- there is no
+pcap_gethandle.  According to the WinPcap API docs [1], you need to be
+using pcap_getevent instead.
+
+For the second error, C is case-sensitive.  You need to be calling
+WaitForMultipleEvents, not WaitforMultipleEvents.  The F needs to be
+uppercase.
+
+[1] http://www.winpcap.org/docs/docs31/html/group__wpcapfunc.html#ga50
+
+
+----- Original Message ----- 
+From: "Bryan Kadzban" <bryan@kadzban.is-a-geek.net>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, December 02, 2005 9:39 AM
+Subject: Re: [Winpcap-users] Packet Capture on Multiple Interfaces
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From mqx at low-axs.net  Fri Dec  2 19:05:05 2005
+From: mqx at low-axs.net (Deston High)
+Date: Fri Dec  2 19:04:11 2005
+Subject: [Winpcap-users] Updating BPF compiler
+Message-ID: <43909AE1.5010205@low-axs.net>
+
+hi again,
+
+i was trying to compile the bpf compiler to the latest version to get 
+pppoe support.
+somehow i dont have that support now. maybe i have not updated the 
+correct files or forgot some.
+if someone would so kind to list them here.
+
+i have copied the wpcap.lib to my include dir also copied wpcap.dll to 
+system32 (that is not the fault, i can read!  :-P  :-) ).
+
+d. high
+
+
+From bryan at kadzban.is-a-geek.net  Fri Dec  2 22:06:50 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Fri Dec  2 22:07:27 2005
+Subject: [Winpcap-users] Packet Capture on Multiple Interfaces
+In-Reply-To: <01b701c5f76a$929f3ab0$0200a8c0@NELSON2>
+References: <a9099e90512020451ree74906u49757a5a2190f2b3@mail.gmail.com>	<20051202173951.GA1962@kadzban.is-a-geek.net>
+	<01b701c5f76a$929f3ab0$0200a8c0@NELSON2>
+Message-ID: <4390C57A.4070702@kadzban.is-a-geek.net>
+
+Gianluca Varenni wrote:
+> The right function is WaitForMultipleObjects, and not 
+> WaitForMultipleEvents...
+
+Oops, you're correct, of course.  Missed that!
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 256 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051202/68e45d8e/signature.pgp
+From vbhuvanes at gmail.com  Sat Dec  3 04:04:41 2005
+From: vbhuvanes at gmail.com (Bhuvanes V)
+Date: Sat Dec  3 04:04:53 2005
+Subject: [Winpcap-users] Packet Capture on Multiple Interfaces
+Message-ID: <a9099e90512022004n40794df1v427c602ed327a318@mail.gmail.com>
+
+Thanks a lot for all
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051203/9443017f/attachment.htm
+From cinias at o2.pl  Sun Dec  4 17:31:19 2005
+From: cinias at o2.pl (cinias@o2.pl)
+Date: Sun Dec  4 17:31:28 2005
+Subject: [Winpcap-users] Filtering app
+Message-ID: <003f01c5f8f8$8a2278e0$0402a8c0@laptop>
+
+Hi All,
+
+I want to write content filtering application. For example if someone from Lan will type www.poland.pl it will be block. I know that winpcap can not be used by firewall but I think how to pass it. For example if I will send packet with FIN flag the contection will be closed. I want to know is this possible to do this with winpcap? Maybe someone made such application? I'm waiting for some help.
+
+Best regards
+
+Marcin
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051204/0903ac28/attachment.htm
+From gianluca.varenni at cacetech.com  Sun Dec  4 19:02:14 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec  4 19:02:41 2005
+Subject: [Winpcap-users] Updating BPF compiler
+References: <43909AE1.5010205@low-axs.net>
+Message-ID: <00ba01c5f905$43c6c560$1a4da8c0@NELSON2>
+
+Uhm, recompiling wpcap.dll with the updated version of the libpcap source 
+files is not so straightforward. Basically, there are two main problems:
+
+1. the libpcap sources need to be manually patched to include the remote 
+support (remote support is not available in the vanilla libpcap sources 
+available on www.tcpdump.org). It's possible to avoid patching the files, 
+and use a specific wpcap.dll build configuration for this, the "Wpcap 
+debug"/"Wpcap release" ones.
+
+2. You need to generate the parser/scanner source files out of the 
+flex/bison .l and .y files. In order to do that, you need to have cygwin 
+installed and perform an initial compilation of wpcap.dll with cygwin (or at 
+least flex/bison, I usually recompile the whole wpcap.dll under cygwin to 
+generate those files). In particular, you need to cd to winpcap/wpcap/PRJ 
+and type "make -f GNUMakefile".
+
+I know, recompiling wpcap.dll is a pain in the neck...
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Deston High" <mqx@low-axs.net>
+To: "Winpcap User" <winpcap-users@winpcap.org>
+Sent: Friday, December 02, 2005 11:05 AM
+Subject: [Winpcap-users] Updating BPF compiler
+
+
+> hi again,
+>
+> i was trying to compile the bpf compiler to the latest version to get 
+> pppoe support.
+> somehow i dont have that support now. maybe i have not updated the correct 
+> files or forgot some.
+> if someone would so kind to list them here.
+>
+> i have copied the wpcap.lib to my include dir also copied wpcap.dll to 
+> system32 (that is not the fault, i can read!  :-P  :-) ).
+>
+> d. high
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From mqx at low-axs.net  Sun Dec  4 20:07:32 2005
+From: mqx at low-axs.net (Deston High)
+Date: Sun Dec  4 20:06:36 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <00ba01c5f905$43c6c560$1a4da8c0@NELSON2>
+References: <43909AE1.5010205@low-axs.net>
+	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>
+Message-ID: <43934C84.2050502@low-axs.net>
+
+thx for the answer!
+
+but which files i need to update exactly?
+
+bpf/net/bpf_filter.c 
+<http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf/net/bpf_filter.c>
+bpf_dump.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_dump.c>
+bpf_image.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_image.c>
+ethertype.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/ethertype.h>
+gencode.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.c>
+gencode.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.h>
+pcap-bpf.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.c>
+pcap-bpf.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.h>
+
+according to your msg i need to generate source files using bison/flex from:
+grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+
+are that all files i need?
+
+just keep in mind that i only need to update the "bpf compiler" for 
+pppoe support.
+i dont want to have a buggy output.
+
+
+
+Gianluca Varenni wrote:
+
+> Uhm, recompiling wpcap.dll with the updated version of the libpcap 
+> source files is not so straightforward. Basically, there are two main 
+> problems:
+>
+> 1. the libpcap sources need to be manually patched to include the 
+> remote support (remote support is not available in the vanilla libpcap 
+> sources available on www.tcpdump.org). It's possible to avoid patching 
+> the files, and use a specific wpcap.dll build configuration for this, 
+> the "Wpcap debug"/"Wpcap release" ones.
+>
+> 2. You need to generate the parser/scanner source files out of the 
+> flex/bison .l and .y files. In order to do that, you need to have 
+> cygwin installed and perform an initial compilation of wpcap.dll with 
+> cygwin (or at least flex/bison, I usually recompile the whole 
+> wpcap.dll under cygwin to generate those files). In particular, you 
+> need to cd to winpcap/wpcap/PRJ and type "make -f GNUMakefile".
+>
+> I know, recompiling wpcap.dll is a pain in the neck...
+>
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message ----- From: "Deston High" <mqx@low-axs.net>
+> To: "Winpcap User" <winpcap-users@winpcap.org>
+> Sent: Friday, December 02, 2005 11:05 AM
+> Subject: [Winpcap-users] Updating BPF compiler
+>
+>
+>> hi again,
+>>
+>> i was trying to compile the bpf compiler to the latest version to get 
+>> pppoe support.
+>> somehow i dont have that support now. maybe i have not updated the 
+>> correct files or forgot some.
+>> if someone would so kind to list them here.
+>>
+>> i have copied the wpcap.lib to my include dir also copied wpcap.dll 
+>> to system32 (that is not the fault, i can read!  :-P  :-) ).
+>>
+>> d. high
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From guy at alum.mit.edu  Sun Dec  4 22:02:16 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun Dec  4 22:02:24 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <43934C84.2050502@low-axs.net>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>
+	<43934C84.2050502@low-axs.net>
+Message-ID: <43936768.5000005@alum.mit.edu>
+
+Deston High wrote:
+
+> but which files i need to update exactly?
+> 
+> bpf/net/bpf_filter.c 
+> <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf/net/bpf_filter.c>
+
+No.  That's the interpreter for BPF programs, but the BPF machine 
+language doesn't know anything about PPPoE (and it only knows a *tiny* 
+amount about IPv4) - the BPF machine language is lower-level than that, 
+and the compiler translates higher-level filter expressions into 
+low-level programs testing particular bytes in the packet.
+
+> bpf_dump.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_dump.c>
+> bpf_image.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_image.c>
+
+No, they just print out BPF programs in human-readable form.
+
+> ethertype.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/ethertype.h>
+
+You might need that, if the PPPoE Ethernet type fields weren't already 
+there.
+
+> gencode.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.c>
+
+That's the file that contains the code that generates BPF programs, so 
+you *do* need that.
+
+> gencode.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.h>
+
+You might need that, if I had to add some new #define for the PPPoE code 
+generator stuff.
+
+> pcap-bpf.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.c>
+
+That's not used in WinPcap - or in libpcap on Linux, Solaris, HP-UX, or 
+any OSes other than the various BSDs (including the BSD-derived OS X) or 
+AIX; it's one of the platform-dependent files in libpcap.  WinPcap uses 
+pcap-win32.c, Linux uses pcap-linux.c, Solaris and HP-UX (and some other 
+OSes) use pcap-dlpi.c, etc..
+
+> pcap-bpf.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.h>
+
+That defines stuff for the BPF machine language, which, as I note, 
+didn't have to be changed to support PPPoE.
+
+> according to your msg i need to generate source files using bison/flex 
+> from:
+> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+
+YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+language, so the lexical analyzer (scanner.l) had to be changed to 
+recognize those keywords, and the grammar (grammar.y) had to be change 
+to support them as language tokens.
+
+So you will need to install Cygwin:
+
+	http://www.cygwin.com/
+
+in order to get Bison and Flex.
+From mqx at low-axs.net  Sun Dec  4 22:31:00 2005
+From: mqx at low-axs.net (Deston High)
+Date: Sun Dec  4 22:30:02 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <43936768.5000005@alum.mit.edu>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net>
+	<43936768.5000005@alum.mit.edu>
+Message-ID: <43936E24.1000106@low-axs.net>
+
+Oops  O:-)
+
+Thanks for the plain answer, much appreciated!
+
+cheers
+D. High
+
+Guy Harris wrote:
+
+> Deston High wrote:
+>
+>> but which files i need to update exactly?
+>>
+>> bpf/net/bpf_filter.c 
+>> <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf/net/bpf_filter.c>
+>
+>
+> No.  That's the interpreter for BPF programs, but the BPF machine 
+> language doesn't know anything about PPPoE (and it only knows a *tiny* 
+> amount about IPv4) - the BPF machine language is lower-level than 
+> that, and the compiler translates higher-level filter expressions into 
+> low-level programs testing particular bytes in the packet.
+>
+>> bpf_dump.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_dump.c>
+>> bpf_image.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/bpf_image.c>
+>
+>
+> No, they just print out BPF programs in human-readable form.
+>
+>> ethertype.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/ethertype.h>
+>
+>
+> You might need that, if the PPPoE Ethernet type fields weren't already 
+> there.
+>
+>> gencode.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.c>
+>
+>
+> That's the file that contains the code that generates BPF programs, so 
+> you *do* need that.
+>
+>> gencode.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/gencode.h>
+>
+>
+> You might need that, if I had to add some new #define for the PPPoE 
+> code generator stuff.
+>
+>> pcap-bpf.c <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.c>
+>
+>
+> That's not used in WinPcap - or in libpcap on Linux, Solaris, HP-UX, 
+> or any OSes other than the various BSDs (including the BSD-derived OS 
+> X) or AIX; it's one of the platform-dependent files in libpcap.  
+> WinPcap uses pcap-win32.c, Linux uses pcap-linux.c, Solaris and HP-UX 
+> (and some other OSes) use pcap-dlpi.c, etc..
+>
+>> pcap-bpf.h <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/pcap-bpf.h>
+>
+>
+> That defines stuff for the BPF machine language, which, as I note, 
+> didn't have to be changed to support PPPoE.
+>
+>> according to your msg i need to generate source files using 
+>> bison/flex from:
+>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>
+>
+> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+> language, so the lexical analyzer (scanner.l) had to be changed to 
+> recognize those keywords, and the grammar (grammar.y) had to be change 
+> to support them as language tokens.
+>
+> So you will need to install Cygwin:
+>
+>     http://www.cygwin.com/
+>
+> in order to get Bison and Flex.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From mqx at low-axs.net  Mon Dec  5 00:03:15 2005
+From: mqx at low-axs.net (Deston High)
+Date: Mon Dec  5 00:02:15 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <43936768.5000005@alum.mit.edu>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net>
+	<43936768.5000005@alum.mit.edu>
+Message-ID: <439383C3.30402@low-axs.net>
+
+well, just found windows flex and bison binarys
+Flex: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/flx254b.zip
+Bison: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/bsn135b.zip
+
+and it works great :)
+
+might be usefull for others
+
+i hope it will compile O:-)
+
+cheers
+
+
+
+Guy Harris wrote:
+
+> Deston High wrote:
+>
+>> according to your msg i need to generate source files using 
+>> bison/flex from:
+>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>
+>
+> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+> language, so the lexical analyzer (scanner.l) had to be changed to 
+> recognize those keywords, and the grammar (grammar.y) had to be change 
+> to support them as language tokens.
+>
+> So you will need to install Cygwin:
+>
+>     http://www.cygwin.com/
+>
+> in order to get Bison and Flex.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From fulvio.risso at polito.it  Sun Dec  4 15:21:25 2005
+From: fulvio.risso at polito.it (Fulvio Risso)
+Date: Mon Dec  5 00:21:33 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <439383C3.30402@low-axs.net>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net>	<43936768.5000005@alum.mit.edu>
+	<439383C3.30402@low-axs.net>
+Message-ID: <43930975.7060008@polito.it>
+
+Deston High wrote:
+> well, just found windows flex and bison binarys
+> Flex: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/flx254b.zip
+> Bison: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/bsn135b.zip
+
+FYI, the gnuwin32.sourceforge.net project allows you to download a lot 
+of packages (including flex, bison, etc) without having to get the whole 
+cygwin.
+
+Cheers,
+
+	fulvio
+
+
+> 
+> and it works great :)
+> 
+> might be usefull for others
+> 
+> i hope it will compile O:-)
+> 
+> cheers
+> 
+> 
+> 
+> Guy Harris wrote:
+> 
+>> Deston High wrote:
+>>
+>>> according to your msg i need to generate source files using 
+>>> bison/flex from:
+>>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>>
+>>
+>>
+>> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+>> language, so the lexical analyzer (scanner.l) had to be changed to 
+>> recognize those keywords, and the grammar (grammar.y) had to be change 
+>> to support them as language tokens.
+>>
+>> So you will need to install Cygwin:
+>>
+>>     http://www.cygwin.com/
+>>
+>> in order to get Bison and Flex.
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From happydolfijn at yahoo.com  Mon Dec  5 16:22:02 2005
+From: happydolfijn at yahoo.com (Happy Dolphin)
+Date: Mon Dec  5 16:22:17 2005
+Subject: [Winpcap-users] Conflict between WinPcap and other WinXP drivers?-
+	hanging on boot
+Message-ID: <20051205162202.94834.qmail@web88201.mail.re2.yahoo.com>
+
+Hello;
+ 
+I have installed WinPcap and WinDump and have experienced no problems.  However, I had suggested that a friend try it, and now he is having 'booting problems'.   I did a search of mailing lists and googled, but have seen no other posts/problems that describe the problem that he is having.
+ 
+Unfortunately, I don't have from him an exact description of the problem that he is now experiencing.  He only told me:
+ 
+"None of the safe mode boots work. 
+The revert to last known good also does not work but is getting furthest since it shows a bit of windows start screen before switching to black ...
+XP-CD also does not get the machine past the hangup "
+ 
+So it appears that his machine boots to a stage then hangs.
+ 
+Is it at all possible that WinPcap is causing this?
+ 
+What specific question should I ask him to help troubleshoot the cause?
+ 
+I think that he does have one of the Symantec products, but I dont know which one, and I am not sure if he has fully uninstalled it.  
+ 
+Thanks for any help.
+ 
+Pamela
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051205/d4e95af4/attachment.htm
+From mqx at low-axs.net  Mon Dec  5 16:42:03 2005
+From: mqx at low-axs.net (Deston High)
+Date: Mon Dec  5 16:41:13 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <43930975.7060008@polito.it>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net>	<43936768.5000005@alum.mit.edu>	<439383C3.30402@low-axs.net>
+	<43930975.7060008@polito.it>
+Message-ID: <43946DDB.3040005@low-axs.net>
+
+even better!
+thx all for your time
+
+much, much appreciated!
+
+cheers
+
+Fulvio Risso wrote:
+
+> Deston High wrote:
+>
+>> well, just found windows flex and bison binarys
+>> Flex: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/flx254b.zip
+>> Bison: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/bsn135b.zip
+>
+>
+> FYI, the gnuwin32.sourceforge.net project allows you to download a lot 
+> of packages (including flex, bison, etc) without having to get the 
+> whole cygwin.
+>
+> Cheers,
+>
+>     fulvio
+>
+>
+>>
+>> and it works great :)
+>>
+>> might be usefull for others
+>>
+>> i hope it will compile O:-)
+>>
+>> cheers
+>>
+>>
+>>
+>> Guy Harris wrote:
+>>
+>>> Deston High wrote:
+>>>
+>>>> according to your msg i need to generate source files using 
+>>>> bison/flex from:
+>>>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>>>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>>>
+>>>
+>>>
+>>>
+>>> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+>>> language, so the lexical analyzer (scanner.l) had to be changed to 
+>>> recognize those keywords, and the grammar (grammar.y) had to be 
+>>> change to support them as language tokens.
+>>>
+>>> So you will need to install Cygwin:
+>>>
+>>>     http://www.cygwin.com/
+>>>
+>>> in order to get Bison and Flex.
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From olivier.jacques at hp.com  Mon Dec  5 17:14:19 2005
+From: olivier.jacques at hp.com (Jacques, Olivier (OCBU-Test Infra))
+Date: Mon Dec  5 17:17:13 2005
+Subject: [Winpcap-users] [Patch] Support of SS7 capture board from Utel
+Message-ID: <1AB048BB58C35849AD36CDE65F16C11002315271@idaexc01.emea.cpqcorp.net>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: winpcap.diff.zip
+Type: application/x-zip-compressed
+Size: 12120 bytes
+Desc: winpcap.diff.zip
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051205/5b51fd79/winpcap.diff.bin
+From olivier.jacques at hp.com  Mon Dec  5 17:37:14 2005
+From: olivier.jacques at hp.com (Jacques, Olivier (OCBU-Test Infra))
+Date: Mon Dec  5 17:40:14 2005
+Subject: [Winpcap-users] [Patch] Support of SS7 capture board from Utel
+Message-ID: <1AB048BB58C35849AD36CDE65F16C110023152A3@idaexc01.emea.cpqcorp.net>
+
+Hello again,
+
+I'm re-sending this as the message was screwed (but not the attachment!)
+
+Olivier. 
+
+________________________________
+
+Hello winpcap users,
+	 
+as indicated in this message that was posted on Ethereal's mailing list:
+http://www.ethereal.com/lists/ethereal-dev/200510/msg00125.html
+	 
+here is a patch for winpcap/libcap to add the support of UTEL's SS7 
+capture board.
+
+The patch is provided using Linux's "diff" format, against winpcap 3.1. 
+It can be safely applied using Linux's "patch" command (I do it using
+cygwin).
+
+I can also provide the complete 3.1 source tree on request, but I didn't
+
+want to spam the list, and the diff format is better to control what
+gets 
+submitted.
+	 
+Thanks to have a look at this patch and provide comments whether it can 
+be included in winpcap.
+	 
+Best regards,
+Olivier Jacques
+www.hp.com/go/opencall/
+	 
+
+
+From creed at tls.pl  Tue Dec  6 15:50:31 2005
+From: creed at tls.pl (Michal Szostakiewicz)
+Date: Tue Dec  6 15:51:27 2005
+Subject: [Winpcap-users] GetAdaptersInfo, a little bit off-topic
+Message-ID: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+
+Hey guys,
+
+This is a little bit off-topic, but I think some of you may know the 
+answer and I hope you won't kill me.
+
+I've got a problem using GetAdaptersInfo from IPHelper. Sometimes it gives 
+info that is different from that given by "ipconfig" [usually on 
+Windows98].
+
+Is there any other way to get IP adress and DHCP server? [other than 
+parsing ipconfig's output]
+
+BTW, I need this data to determine if I'm connected with Internet or not 
+[ie. to check if DHCP server is not 255.255.255.255].
+
+greetz,
+creed
+From nightskywriter at gmail.com  Tue Dec  6 16:10:38 2005
+From: nightskywriter at gmail.com (Eric Hansen)
+Date: Tue Dec  6 16:11:03 2005
+Subject: [Winpcap-users] Conflict between WinPcap and other WinXP
+	drivers?- hanging on boot
+In-Reply-To: <20051205162202.94834.qmail@web88201.mail.re2.yahoo.com>
+References: <20051205162202.94834.qmail@web88201.mail.re2.yahoo.com>
+Message-ID: <3d162ead0512060810p6da20c80q8a6972ddb3496a13@mail.gmail.com>
+
+It's very unlikely (though still a possibility) that WinPCap is the
+problem.  If your friend has any live CD's (like Knoppix [Linux]), or if you
+can make him one, see if that'll boot past the point where the XP CD fails.
+Other than that, he might have to reformat (don't quote me on this, because
+what your friend told you, doesn't sound all that clear [to me atleast]).
+
+This is to all the other members here...does any "Internet protection"
+programs (Anti-Virus, Spywayre scanner, etc...) cause these problems with
+WinPCap??
+
+On 12/5/05, Happy Dolphin <happydolfijn@yahoo.com> wrote:
+>
+> Hello;
+>
+> I have installed WinPcap and WinDump and have experienced no problems.
+> However, I had suggested that a friend try it, and now he is having 'booting
+> problems'.   I did a search of mailing lists and googled, but have seen no
+> other posts/problems that describe the problem that he is having.
+>
+> Unfortunately, I don't have from him an exact description of the problem
+> that he is now experiencing.  He only told me:
+>
+> "None of the safe mode boots work.
+> The revert to last known good also does not work but is getting furthest
+> since it shows a bit of windows start screen before switching to black ...
+> XP-CD also does not get the machine past the hangup "
+>
+> So it appears that his machine boots to a stage then hangs.
+>
+> Is it at all possible that WinPcap is causing this?
+>
+> What specific question should I ask him to help troubleshoot the cause?
+>
+> I think that he does have one of the Symantec products, but I dont know
+> which one, and I am not sure if he has fully uninstalled it.
+>
+> Thanks for any help.
+>
+> Pamela
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+
+
+--
+http://tenshi.honeyblade.net (my poetry)
+
+"You wanted this ending to happen...ROMANTISUTO!"
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/6faee4f3/attachment.htm
+From happydolfijn at yahoo.com  Tue Dec  6 17:29:23 2005
+From: happydolfijn at yahoo.com (Happy Dolphin)
+Date: Tue Dec  6 17:30:02 2005
+Subject: [Winpcap-users] Conflict between WinPcap and other WinXP
+	drivers?- hanging on boot
+In-Reply-To: <3d162ead0512060810p6da20c80q8a6972ddb3496a13@mail.gmail.com>
+Message-ID: <20051206172923.31919.qmail@web88208.mail.re2.yahoo.com>
+
+Thanks for your reply.  I appreciate any comments.  And I apologize for the lack of useful troubleshooting info.  He lives in a different city, so I can't watch what is actually occuring. 
+   
+  I have doubts that Symantec/Norton is the problem as I have both programs working with no problems.
+   
+  I have a deep feeling that this problem is not caused by WinPcap, but unfortunately, because this particular event took place immediately after the installation of WinPcap/WinDump, my friend believes believes that it is completely the fault of WinPCap.  Thus, I felt a bit obligated to at least find out if there was any possibility.... 
+   
+  It is very possible that this recent 'booting hang' is caused by another problem (I suspect flaky hardware.  One of the reasons that I suspect that is because I have previously tried to get him to use KNOPPIX, but he complained then that it also resulted in some sort of 'hanging'.)...
+   
+  The reason that I had him install WinPcap in the first place was that he was/is 'conviced' that there is a neighbour of his who is 'attacking' his computer.  I had been trying to get him to do some packet capturing to at least see what type of traffic was on his network.
+   
+  Anyway, I much appreciate your time in reading and responding.
+   
+  Pamela
+   
+  
+
+Eric Hansen <nightskywriter@gmail.com> wrote:
+  It's very unlikely (though still a possibility) that WinPCap is the problem.  If your friend has any live CD's (like Knoppix [Linux]), or if you can make him one, see if that'll boot past the point where the XP CD fails.  Other than that, he might have to reformat (don't quote me on this, because what your friend told you, doesn't sound all that clear [to me atleast]).
+
+This is to all the other members here...does any "Internet protection" programs (Anti-Virus, Spywayre scanner, etc...) cause these problems with WinPCap??
+
+  On 12/5/05, Happy Dolphin <happydolfijn@yahoo.com> wrote:      Hello;
+   
+  I have installed WinPcap and WinDump and have experienced no problems.  However, I had suggested that a friend try it, and now he is having 'booting problems'.   I did a search of mailing lists and googled, but have seen no other posts/problems that describe the problem that he is having.
+   
+  Unfortunately, I don't have from him an exact description of the problem that he is now experiencing.  He only told me:
+   
+  "None of the safe mode boots work. 
+The revert to last known good also does not work but is getting furthest since it shows a bit of windows start screen before switching to black ...
+XP-CD also does not get the machine past the hangup "
+   
+  So it appears that his machine boots to a stage then hangs.
+   
+  Is it at all possible that WinPcap is causing this?
+   
+  What specific question should I ask him to help troubleshoot the cause?
+   
+  I think that he does have one of the Symantec products, but I dont know which one, and I am not sure if he has fully uninstalled it.  
+   
+  Thanks for any help.
+   
+  Pamela
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+-- 
+http://tenshi.honeyblade.net (my poetry)
+
+"You wanted this ending to happen...ROMANTISUTO!" _______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+  
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/27c2df3c/attachment.htm
+From loris.degioanni at gmail.com  Tue Dec  6 17:38:31 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Tue Dec  6 17:38:57 2005
+Subject: [Winpcap-users] GetAdaptersInfo, a little bit off-topic
+In-Reply-To: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+References: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+Message-ID: <4395CC97.7040508@gmail.com>
+
+WinPcap uses two methods to get adapters information:
+
+- regstry scanning: this was the original method, because the WinPcap 
+project started before the IP Helper API appeared.
+The location of the registry keys is very different in the OS families, 
+and the 9x WinPcap registry scanning code is a lot less reliable that 
+the NTx one. However, you can find everything in the packet.dll sources.
+- IP Helper API. I think we use this only in WinNTx, and only if the 
+registry method fails. This is maybe the reason why we never experienced 
+the problem you're talking about.
+
+I'm not aware of any other methods to get this kind of info.
+Hope this helps,
+
+Loris
+
+
+Michal Szostakiewicz wrote:
+> Hey guys,
+> 
+> This is a little bit off-topic, but I think some of you may know the 
+> answer and I hope you won't kill me.
+> 
+> I've got a problem using GetAdaptersInfo from IPHelper. Sometimes it 
+> gives info that is different from that given by "ipconfig" [usually on 
+> Windows98].
+> 
+> Is there any other way to get IP adress and DHCP server? [other than 
+> parsing ipconfig's output]
+> 
+> BTW, I need this data to determine if I'm connected with Internet or not 
+> [ie. to check if DHCP server is not 255.255.255.255].
+> 
+> greetz,
+> creed
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+From ckkeo at 9online.fr  Tue Dec  6 17:26:03 2005
+From: ckkeo at 9online.fr (ckkeo@9online.fr)
+Date: Tue Dec  6 17:45:59 2005
+Subject: [Winpcap-users] GetAdaptersInfo, a little bit off-topic
+In-Reply-To: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+References: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+Message-ID: <f5aaf5937686.4395c9ab@9online.fr>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/70187525/attachment.htm
+From nightskywriter at gmail.com  Tue Dec  6 17:53:42 2005
+From: nightskywriter at gmail.com (Eric Hansen)
+Date: Tue Dec  6 17:54:26 2005
+Subject: [Winpcap-users] Conflict between WinPcap and other WinXP
+	drivers?- hanging on boot
+In-Reply-To: <20051206172923.31919.qmail@web88208.mail.re2.yahoo.com>
+References: <3d162ead0512060810p6da20c80q8a6972ddb3496a13@mail.gmail.com>
+	<20051206172923.31919.qmail@web88208.mail.re2.yahoo.com>
+Message-ID: <3d162ead0512060953h6f29ba15x903b8b578b0124d9@mail.gmail.com>
+
+Welcome.  I can't really help beyond what I've already said (sorry).  But,
+if he is really that paranoid, what he should do is:
+
+1)  Secure his network using some sort of encryption (Windows has this, more
+than likely every router has some form of security [WPA, WEP, etc...]).
+
+2)  Use a program like AirSnare to monitor the network.  It catches every
+MAC address connected to the device(s) you wish to watch.  It's a rather
+useful program, and great for the paranoid ones.
+
+As for the Symantec/Norton thing, they usually cause problems with other
+security tools (I call WinPCap this, since it's mainly used for security in
+some way).  Do you know what he did before and after installing WinPCap?
+Maybe he did something that caused a problem.
+
+One last thing, I don't really know about bad hardware...it is possible, but
+there's usually some sort of warning before hand that the hardware is
+dying.  I think reformating is the best (read: only??) way to solve this
+problem though...especially since he's very uneasy about using live CD's.
+
+On 12/6/05, Happy Dolphin <happydolfijn@yahoo.com> wrote:
+>
+> Thanks for your reply.  I appreciate any comments.  And I apologize for
+> the lack of useful troubleshooting info.  He lives in a different city, so I
+> can't watch what is actually occuring.
+>
+> I have doubts that Symantec/Norton is the problem as I have both programs
+> working with no problems.
+>
+> I have a deep feeling that this problem is not caused by WinPcap, but
+> unfortunately, because this particular event took place immediately after
+> the installation of WinPcap/WinDump, my friend believes believes that it is
+> completely the fault of WinPCap.  Thus, I felt a bit obligated to at least
+> find out if there was any possibility....
+>
+> It is very possible that this recent 'booting hang' is caused by another
+> problem (I suspect flaky hardware.  One of the reasons that I suspect that
+> is because I have previously tried to get him to use KNOPPIX, but he co!
+> mplained then that it also resulted in some sort of 'hanging'.)...
+>
+> The reason that I had him install WinPcap in the first place was that he
+> was/is 'conviced' that there is a neighbour of his who is 'attacking' his
+> computer.  I had been trying to get him to do some packet capturing to at
+> least see what type of traffic was on his network.
+>
+> Anyway, I much appreciate your time in reading and responding.
+>
+> Pamela
+>
+>
+>
+> *Eric Hansen <nightskywriter@gmail.com>* wrote:
+>
+> It's very unlikely (though still a possibility) that WinPCap is the
+> problem.  If your friend has any live CD's (like Knoppix [Linux]), or if you
+> can make him one, see if that'll boot past the point where the XP CD fails.
+> Other than that, he might have to reformat (d! on't quote me on this,
+> because what your friend told you, doesn't sound all that clear [to me
+> atleast]).
+>
+> This is to all the other members here...does any "Internet protection"
+> programs (Anti-Virus, Spywayre scanner, etc...) cause these problems with
+> WinPCap??
+>
+> On 12/5/05, Happy Dolphin <happydolfijn@yahoo.com> wrote:
+> >
+> >  Hello;
+> >
+> > I have installed WinPcap and WinDump and have experienced no problems.
+> > However, I had suggested that a friend try it, and now he is having 'booting
+> > problems'.   I did a search of mailing lists and googled, but have seen no
+> > other posts/problems that describe the problem that he is having.
+> >
+> > Unfortunately, I don't have fr! om him an exact description of the
+> > problem that he is now experiencing.  He only told me:
+> >
+> > "None of the safe mode boots work.
+> > The revert to last known good also does not work but is getting furthest
+> > since it shows a bit of windows start screen before switching to black ...
+> > XP-CD also does not get the machine past the hangup "
+> >
+> > So it appears that his machine boots to a stage then hangs.
+> >
+> > Is it at all possible that WinPcap is causing this?
+> >
+> > What specific question should I ask him to help troubleshoot the cause?
+> >
+> > I think that he does have one of the Symantec products, but I dont know
+> > which one, and I am not sure if he has fully uninstalled it.
+> >
+> > Thanks for any help.
+> >
+> > Pamela
+> >
+> > _______________________________________________
+> > Winpcap-users mailing li! st
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+> >
+> >
+> >
+>
+>
+> --
+> http://tenshi.honeyblade.net (my poetry)
+>
+> "You wanted this ending to happen...ROMANTISUTO!"
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+
+
+--
+http://tenshi.honeyblade.net (my poetry)
+
+"You wanted this ending to happen...ROMANTISUTO!"
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/17b5865d/attachment-0001.htm
+From cinias at o2.pl  Tue Dec  6 18:43:03 2005
+From: cinias at o2.pl (cinias@o2.pl)
+Date: Tue Dec  6 18:43:10 2005
+Subject: [Winpcap-users] Sending packet
+Message-ID: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+
+Hi Everyone,
+
+Does enybody know how I can send a TCP Packet with RST flag?
+
+Marcin
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/191d5b16/attachment.htm
+From nightskywriter at gmail.com  Tue Dec  6 18:52:15 2005
+From: nightskywriter at gmail.com (Eric Hansen)
+Date: Tue Dec  6 18:52:22 2005
+Subject: [Winpcap-users] Sending packet
+In-Reply-To: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+References: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+Message-ID: <3d162ead0512061052j37217b62i5e5796b1343a63cc@mail.gmail.com>
+
+What method(s) (if any) have you attempted?
+
+On 12/6/05, cinias@o2.pl <cinias@o2.pl> wrote:
+>
+> Hi Everyone,
+>
+> Does enybody know how I can send a TCP Packet with RST flag?
+>
+> Marcin
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051206/81ab00ed/attachment.htm
+From mqx at low-axs.net  Tue Dec  6 21:52:49 2005
+From: mqx at low-axs.net (Deston High)
+Date: Tue Dec  6 21:51:58 2005
+Subject: [Winpcap-users] Sending packet
+In-Reply-To: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+References: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+Message-ID: <43960831.1090608@low-axs.net>
+
+According your previous post you capture data and want to "block" (in 
+this case: reset) the connection.
+Well, when you capture the data, use pkt_data (see: pcap_next_ex()) and 
+modify the flag bits and send the modified packet.
+Might it help if you insert the data in a header structure of both ip 
+and tcp protocol.
+
+for ethernet it could look like this:
+
+typedef struct HEADER
+{
+    struct
+    {
+       ...
+    } IPHEADER;
+    struct
+    {
+       ...
+    } TCPHEADER;
+
+} HERDER;
+
+...
+initial pcap...
+set filter...
+...
+while (pcap_next_ex(handle,&header,&pkt_data) > 0)
+{
+    HEADER *iptcpheader = (HEADER*)(pkt_data+etherheaderlen);
+    iptcpheader->tcpheader.th_flag = 4;
+    ...
+    pcap_sendpacket(handler,pkt_data,sizeof(iptcpheader)+etherheaderlen);
+}
+...
+
+very snipped example!
+
+hope it gives an idea how to do that.
+
+might helpful: http://de.wikipedia.org/wiki/TCP-Header
+there are some other good sites explaining the header with examples how 
+the header-struct looks like.
+
+D. High
+
+
+cinias@o2.pl wrote:
+
+> Hi Everyone,
+>  
+> Does enybody know how I can send a TCP Packet with RST flag?
+>  
+> Marcin
+>
+>------------------------------------------------------------------------
+>
+>_______________________________________________
+>Winpcap-users mailing list
+>Winpcap-users@winpcap.org
+>https://www.winpcap.org/mailman/listinfo/winpcap-users
+>  
+>
+
+From creed at tls.pl  Wed Dec  7 12:14:03 2005
+From: creed at tls.pl (Michal Szostakiewicz)
+Date: Wed Dec  7 12:14:16 2005
+Subject: [Winpcap-users] GetAdaptersInfo, a little bit off-topic
+In-Reply-To: <4395CC97.7040508@gmail.com>
+References: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+	<4395CC97.7040508@gmail.com>
+Message-ID: <Pine.LNX.4.61.0512071307291.31802@srv.tls.pl>
+
+
+On Tue, 6 Dec 2005, Loris Degioanni wrote:
+
+> WinPcap uses two methods to get adapters information:
+
+This is propably very lame, but: how to get DHCP server address with 
+WinPcap?
+It's not in sockaddr or did I miss something?
+
+The source of PacketGetNetInfoEx looks promising, but I'm not sure :-)
+
+> Hope this helps,
+
+It does, thank you very much.
+
+greetz,
+creed
+From creed at tls.pl  Wed Dec  7 12:17:34 2005
+From: creed at tls.pl (Michal Szostakiewicz)
+Date: Wed Dec  7 12:17:50 2005
+Subject: [Winpcap-users] GetAdaptersInfo, a little bit off-topic
+In-Reply-To: <f5aaf5937686.4395c9ab@9online.fr>
+References: <Pine.LNX.4.61.0512061624400.12086@srv.tls.pl>
+	<f5aaf5937686.4395c9ab@9online.fr>
+Message-ID: <Pine.LNX.4.61.0512071314070.31802@srv.tls.pl>
+
+On Tue, 6 Dec 2005 ckkeo@9online.fr wrote:
+
+> Real quick then , just use "IP Helper API"
+> 
+> // Fetch NIC information
+> DWORD GetAdaptersInfo(
+> PIP_ADAPTER_INFO pAdapterInfo,
+> PULONG pOutBufLen
+> );
+> 
+> // Fetch for IP's address, default gateway, etc...
+> 
+> DWORD GetInterfaceInfo(
+> PIP_INTERFACE_INFO pIfTable,
+> PULONG dwOutBufLen
+> );
+
+I'm afraid I didn't really understand the answer. As I explained - there 
+is a problem with GetAdaptersInfo - sometimes it gives information which 
+is not true [and Google says I'm not the only one experiencing it].
+
+GetInterfaceInfo doesn't really give the information I need, does it? 
+Maybe you meant GetIfTable? Is it reliable?
+
+greetz,
+creed
+From gkberkheiser at yahoo.com  Wed Dec  7 20:11:07 2005
+From: gkberkheiser at yahoo.com (Gary Berkheiser)
+Date: Wed Dec  7 20:12:41 2005
+Subject: [Winpcap-users] Using WinPcap for packet translation
+Message-ID: <20051207201107.27492.qmail@web60821.mail.yahoo.com>
+
+Greetings all,
+
+I have an interesting and seemingly simple application
+to write.  My timeframe is short, so I don't want to
+delve into the bowels of Windows if I can avoid it. 
+Also the application is of a "throw away" nature, it
+should only have about a year of use.
+
+I need to run a "packet translator" within a PC.  The
+PC has a client app that will talk via PPPoE.  My app
+will act as a PPPoE server and handle all the PPPoE
+handshaking.  On the other end, it will convert the
+PPPoE payloads to UDP and send them to the device on
+the other end of the Ethernet cable.  It will, in
+turn, receive the UDP packets from the other device
+and reconstruct them as PPPoE.  The actual conversion
+looks simple and will code up quickly.  My problem is
+in getting access to the full Ethernet header which is
+where a capture program comes into play.
+Can this be done (reasonably quickly)?
+
+TIA,
+Gary Berkheiser
+
+
+
+
+		
+__________________________________________ 
+Yahoo! DSL ? Something to write home about. 
+Just $16.99/mo. or less. 
+dsl.yahoo.com 
+
+From loris.degioanni at gmail.com  Fri Dec  9 18:15:21 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Fri Dec  9 18:15:47 2005
+Subject: [Winpcap-users] Using WinPcap for packet translation
+In-Reply-To: <20051207201107.27492.qmail@web60821.mail.yahoo.com>
+References: <20051207201107.27492.qmail@web60821.mail.yahoo.com>
+Message-ID: <4399C9B9.6090806@gmail.com>
+
+Accessing the Ethernet header is default with WinPcap. Just download the 
+developer's pack and you'll find many examples to do it.
+
+Bridging is a slightly more complicated problem, because of loopback 
+issues (WinPcap capturing back what he's just sent) that are not easy to 
+control in current version.
+Next version will have better support for these problems.
+
+Loris
+
+
+Gary Berkheiser wrote:
+> Greetings all,
+> 
+> I have an interesting and seemingly simple application
+> to write.  My timeframe is short, so I don't want to
+> delve into the bowels of Windows if I can avoid it. 
+> Also the application is of a "throw away" nature, it
+> should only have about a year of use.
+> 
+> I need to run a "packet translator" within a PC.  The
+> PC has a client app that will talk via PPPoE.  My app
+> will act as a PPPoE server and handle all the PPPoE
+> handshaking.  On the other end, it will convert the
+> PPPoE payloads to UDP and send them to the device on
+> the other end of the Ethernet cable.  It will, in
+> turn, receive the UDP packets from the other device
+> and reconstruct them as PPPoE.  The actual conversion
+> looks simple and will code up quickly.  My problem is
+> in getting access to the full Ethernet header which is
+> where a capture program comes into play.
+> Can this be done (reasonably quickly)?
+> 
+> TIA,
+> Gary Berkheiser
+> 
+> 
+> 
+> 
+> 		
+> __________________________________________ 
+> Yahoo! DSL ? Something to write home about. 
+> Just $16.99/mo. or less. 
+> dsl.yahoo.com 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+From ramiro86 at hotmail.com  Fri Dec  9 18:55:33 2005
+From: ramiro86 at hotmail.com (Ramiro Polla)
+Date: Fri Dec  9 18:56:11 2005
+Subject: [Winpcap-users] detecting winpcap in NSIS installer
+In-Reply-To: <4399C9B9.6090806@gmail.com>
+Message-ID: <BAY114-F302194C33E2D3847941937CB450@phx.gbl>
+
+Hello,
+
+I'm writing a NSIS installer for a program, and I'd like it to do the 
+following:
+- detect if windows is x64
+- if it's not x64, check winpcap's version.
+- if version < 3.1, download from winpcap.org's site and install
+
+- if it's x64, ask the user if he wants to try a non thoroughly tested 
+version of npf.sys for x64
+- if he does know the risks and wants to try, download that file from a 
+server ( http://ml20rc.msnfanatic.com/wpcap64.html ), and winpcap's dlls to 
+put in the same folder as the application.
+
+To detect if it's windows x64, I've written a plugin for nsis that works 
+like msdn's example of Getting The System Version 
+http://msdn.microsoft.com/library/default.asp?url=/library/en-us/sysinfo/base/getting_the_system_version.asp 
+. What method does WinpCap's installer use to find out this information?
+
+How do I determine winpcap's version to check if it's < 3.1?
+
+Is there a place in winpcap's site where I can download the dlls, not in a 
+installer or packed? If not, can I make them available on a server?
+
+thanks,
+bye,
+Ramiro Polla
+
+
+From gianluca.varenni at cacetech.com  Sun Dec 11 19:02:47 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 11 19:03:14 2005
+Subject: [Winpcap-users] Updating BPF compiler
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net><43936768.5000005@alum.mit.edu>
+	<439383C3.30402@low-axs.net>
+Message-ID: <06f601c5fe85$79db0730$1a4da8c0@NELSON2>
+
+Hi Deston.
+
+Did you succeed in recompiling wpcap.dll?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Deston High" <mqx@low-axs.net>
+To: <winpcap-users@winpcap.org>
+Sent: Sunday, December 04, 2005 4:03 PM
+Subject: Re: [Winpcap-users] Updating BPF compiler
+
+
+> well, just found windows flex and bison binarys
+> Flex: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/flx254b.zip
+> Bison: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/bsn135b.zip
+> 
+> and it works great :)
+> 
+> might be usefull for others
+> 
+> i hope it will compile O:-)
+> 
+> cheers
+> 
+> 
+> 
+> Guy Harris wrote:
+> 
+>> Deston High wrote:
+>>
+>>> according to your msg i need to generate source files using 
+>>> bison/flex from:
+>>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>>
+>>
+>> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+>> language, so the lexical analyzer (scanner.l) had to be changed to 
+>> recognize those keywords, and the grammar (grammar.y) had to be change 
+>> to support them as language tokens.
+>>
+>> So you will need to install Cygwin:
+>>
+>>     http://www.cygwin.com/
+>>
+>> in order to get Bison and Flex.
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From gianluca.varenni at cacetech.com  Sun Dec 11 19:07:39 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 11 19:08:06 2005
+Subject: [Winpcap-users] Conflict between WinPcap and other WinXPdrivers?-
+	hanging on boot
+References: <20051206172923.31919.qmail@web88208.mail.re2.yahoo.com>
+Message-ID: <071c01c5fe86$27cc7270$1a4da8c0@NELSON2>
+
+Hi.
+
+WinPcap should not cause any problem on boot: although it installs a kernel driver, the driver is not started at boot time (it's started automatically when you start the first WinPcap based application).
+
+If you are able to access the hard drive of the faulty machine (e.g. by booting the machine with the installation CD and then using the recovery console), just delete "c:\windows\system32\drivers\npf.sys, and see if there's another file called "c:\windows\system32\drivers\packet.sys". If it's a problem with winpcap, deleting npf.sys should solve the problem (but I'm pretty sure it's not...).
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Happy Dolphin 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, December 06, 2005 9:29 AM
+  Subject: Re: [Winpcap-users] Conflict between WinPcap and other WinXPdrivers?- hanging on boot
+
+
+  Thanks for your reply.  I appreciate any comments.  And I apologize for the lack of useful troubleshooting info.  He lives in a different city, so I can't watch what is actually occuring. 
+
+  I have doubts that Symantec/Norton is the problem as I have both programs working with no problems.
+
+  I have a deep feeling that this problem is not caused by WinPcap, but unfortunately, because this particular event took place immediately after the installation of WinPcap/WinDump, my friend believes believes that it is completely the fault of WinPCap.  Thus, I felt a bit obligated to at least find out if there was any possibility.... 
+
+  It is very possible that this recent 'booting hang' is caused by another problem (I suspect flaky hardware.  One of the reasons that I suspect that is because I have previously tried to get him to use KNOPPIX, but he co! mplained then that it also resulted in some sort of 'hanging'.)...
+
+  The reason that I had him install WinPcap in the first place was that he was/is 'conviced' that there is a neighbour of his who is 'attacking' his computer.  I had been trying to get him to do some packet capturing to at least see what type of traffic was on his network.
+
+  Anyway, I much appreciate your time in reading and responding.
+
+  Pamela
+
+
+
+  Eric Hansen <nightskywriter@gmail.com> wrote:
+    It's very unlikely (though still a possibility) that WinPCap is the problem.  If your friend has any live CD's (like Knoppix [Linux]), or if you can make him one, see if that'll boot past the point where the XP CD fails.  Other than that, he might have to reformat (d! on't quote me on this, because what your friend told you, doesn't sound all that clear [to me atleast]).
+
+    This is to all the other members here...does any "Internet protection" programs (Anti-Virus, Spywayre scanner, etc...) cause these problems with WinPCap??
+
+
+    On 12/5/05, Happy Dolphin <happydolfijn@yahoo.com> wrote: 
+      Hello;
+
+      I have installed WinPcap and WinDump and have experienced no problems.  However, I had suggested that a friend try it, and now he is having 'booting problems'.   I did a search of mailing lists and googled, but have seen no other posts/problems that describe the problem that he is having.
+
+      Unfortunately, I don't have fr! om him an exact description of the problem that he is now experiencing.  He only told me:
+
+      "None of the safe mode boots work. 
+      The revert to last known good also does not work but is getting furthest since it shows a bit of windows start screen before switching to black ...
+      XP-CD also does not get the machine past the hangup "
+
+      So it appears that his machine boots to a stage then hangs.
+
+      Is it at all possible that WinPcap is causing this?
+
+      What specific question should I ask him to help troubleshoot the cause?
+
+      I think that he does have one of the Symantec products, but I dont know which one, and I am not sure if he has fully uninstalled it.  
+
+      Thanks for any help.
+
+      Pamela
+
+      _______________________________________________
+      Winpcap-users mailing li! st
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+    -- 
+    http://tenshi.honeyblade.net (my poetry)
+
+    "You wanted this ending to happen...ROMANTISUTO!" _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051211/6309d3cf/attachment.htm
+From gianluca.varenni at cacetech.com  Sun Dec 11 19:11:53 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 11 19:12:15 2005
+Subject: [Winpcap-users] Sending packet
+References: <007701c5fa94$e43a58a0$0402a8c0@laptop>
+	<43960831.1090608@low-axs.net>
+Message-ID: <075801c5fe86$bf401d50$1a4da8c0@NELSON2>
+
+Just a side note using "precooked" C structures for the protocol headers: be 
+careful that 1)by default the fields inside a structure are not byte aligned 
+(you should use some special compiler directives to force byte alignment, 
+with MSVC you need to use #pragma pack something...) and 2) some headers 
+(e.g. the IP and TCP ones) do not have a fixed size (the standard IP header 
+size is 20 bytes, but it may be longer in case it contains options).
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Deston High" <mqx@low-axs.net>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 06, 2005 1:52 PM
+Subject: Re: [Winpcap-users] Sending packet
+
+
+> According your previous post you capture data and want to "block" (in this 
+> case: reset) the connection.
+> Well, when you capture the data, use pkt_data (see: pcap_next_ex()) and 
+> modify the flag bits and send the modified packet.
+> Might it help if you insert the data in a header structure of both ip and 
+> tcp protocol.
+>
+> for ethernet it could look like this:
+>
+> typedef struct HEADER
+> {
+>    struct
+>    {
+>       ...
+>    } IPHEADER;
+>    struct
+>    {
+>       ...
+>    } TCPHEADER;
+>
+> } HERDER;
+>
+> ...
+> initial pcap...
+> set filter...
+> ...
+> while (pcap_next_ex(handle,&header,&pkt_data) > 0)
+> {
+>    HEADER *iptcpheader = (HEADER*)(pkt_data+etherheaderlen);
+>    iptcpheader->tcpheader.th_flag = 4;
+>    ...
+>    pcap_sendpacket(handler,pkt_data,sizeof(iptcpheader)+etherheaderlen);
+> }
+> ...
+>
+> very snipped example!
+>
+> hope it gives an idea how to do that.
+>
+> might helpful: http://de.wikipedia.org/wiki/TCP-Header
+> there are some other good sites explaining the header with examples how 
+> the header-struct looks like.
+>
+> D. High
+>
+>
+> cinias@o2.pl wrote:
+>
+>> Hi Everyone,
+>>  Does enybody know how I can send a TCP Packet with RST flag?
+>>  Marcin
+>>
+>>------------------------------------------------------------------------
+>>
+>>_______________________________________________
+>>Winpcap-users mailing list
+>>Winpcap-users@winpcap.org
+>>https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at cacetech.com  Sun Dec 11 19:21:30 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 11 19:21:51 2005
+Subject: [Winpcap-users] detecting winpcap in NSIS installer
+References: <BAY114-F302194C33E2D3847941937CB450@phx.gbl>
+Message-ID: <078601c5fe88$170c5a20$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ramiro Polla" <ramiro86@hotmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, December 09, 2005 10:55 AM
+Subject: [Winpcap-users] detecting winpcap in NSIS installer
+
+
+> Hello,
+>
+> I'm writing a NSIS installer for a program, and I'd like it to do the 
+> following:
+> - detect if windows is x64
+> - if it's not x64, check winpcap's version.
+> - if version < 3.1, download from winpcap.org's site and install
+>
+> - if it's x64, ask the user if he wants to try a non thoroughly tested 
+> version of npf.sys for x64
+> - if he does know the risks and wants to try, download that file from a 
+> server ( http://ml20rc.msnfanatic.com/wpcap64.html ), and winpcap's dlls 
+> to put in the same folder as the application.
+>
+> To detect if it's windows x64, I've written a plugin for nsis that works 
+> like msdn's example of Getting The System Version 
+> http://msdn.microsoft.com/library/default.asp?url=/library/en-us/sysinfo/base/getting_the_system_version.asp . 
+> What method does WinpCap's installer use to find out this information?
+
+We basically use a combination of registry keys.
+
+>
+> How do I determine winpcap's version to check if it's < 3.1?
+>
+
+It's quite complicated: we basically look at the version number of the DLL 
+(if a version number is available), and we have a map of the DLL version 
+number vs. the WinPcap version.
+
+
+> Is there a place in winpcap's site where I can download the dlls, not in a 
+> installer or packed? If not, can I make them available on a server?
+
+The WinPcap DLLs are not available unpacked on the the WinPcap web site. You 
+can make available on your website, there's no restriction on this. Why are 
+you interested in putting the WinPcap DLLs unpacked on a website?
+Remember that installing WinPcap with custom made installers can cause long 
+term problems, mainly conflicts between the custom installers and the 
+official WinPcap (it's always a pain to track down and manage broken 
+installations like this)...
+Moreover, if the main purpose is shipping the x86-64 driver, I can tell you 
+that a x86-64 enabled WinPcap version will be made available on the WinPcap 
+web site by the end of the next weekend!
+
+Have a nice day
+GV
+
+
+>
+> thanks,
+> bye,
+> Ramiro Polla
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From mqx at low-axs.net  Sun Dec 11 21:14:16 2005
+From: mqx at low-axs.net (Deston High)
+Date: Sun Dec 11 21:13:14 2005
+Subject: [Winpcap-users] Updating BPF compiler
+In-Reply-To: <06f601c5fe85$79db0730$1a4da8c0@NELSON2>
+References: <43909AE1.5010205@low-axs.net>	<00ba01c5f905$43c6c560$1a4da8c0@NELSON2>	<43934C84.2050502@low-axs.net><43936768.5000005@alum.mit.edu>	<439383C3.30402@low-axs.net>
+	<06f601c5fe85$79db0730$1a4da8c0@NELSON2>
+Message-ID: <439C96A8.4020800@low-axs.net>
+
+Yes, everything works fine  :-)
+
+It works like charme.
+Scanner is unbelievable fast! Scan's a B-Class IP-range in some seconds.
+
+Tho, i would appreciate to use the pcap_live_dump feature.
+Looking forward to have this working.
+
+Greets
+Deston High
+
+
+Gianluca Varenni wrote:
+
+> Hi Deston.
+>
+> Did you succeed in recompiling wpcap.dll?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Deston High" <mqx@low-axs.net>
+> To: <winpcap-users@winpcap.org>
+> Sent: Sunday, December 04, 2005 4:03 PM
+> Subject: Re: [Winpcap-users] Updating BPF compiler
+>
+>
+>> well, just found windows flex and bison binarys
+>> Flex: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/flx254b.zip
+>> Bison: http://www.iitkgp.ac.in/course/cs13002/softwares/gcc/bsn135b.zip
+>>
+>> and it works great :)
+>>
+>> might be usefull for others
+>>
+>> i hope it will compile O:-)
+>>
+>> cheers
+>>
+>>
+>>
+>> Guy Harris wrote:
+>>
+>>> Deston High wrote:
+>>>
+>>>> according to your msg i need to generate source files using 
+>>>> bison/flex from:
+>>>> grammar.y <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/grammar.y>
+>>>> scanner.l <http://cvs.tcpdump.org/cgi-bin/cvsweb/libpcap/scanner.l>
+>>>
+>>>
+>>>
+>>> YES.  The keywords "pppoed" and "pppoes" were added to the filtering 
+>>> language, so the lexical analyzer (scanner.l) had to be changed to 
+>>> recognize those keywords, and the grammar (grammar.y) had to be 
+>>> change to support them as language tokens.
+>>>
+>>> So you will need to install Cygwin:
+>>>
+>>>     http://www.cygwin.com/
+>>>
+>>> in order to get Bison and Flex.
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From deadchicken at gmail.com  Tue Dec 13 03:26:56 2005
+From: deadchicken at gmail.com (deadchicken)
+Date: Tue Dec 13 03:27:16 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+Message-ID: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+
+I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can 
+tell, pcap_findalldevs_ex isn't in the included libraries. 
+
+From gianluca.varenni at cacetech.com  Tue Dec 13 04:11:16 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Dec 13 04:12:08 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+References: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+Message-ID: <006201c5ff9b$439e0390$0200a8c0@NELSON2>
+
+Hi.
+
+What exact error is the compiler/linker giving you?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "deadchicken" <deadchicken@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, December 12, 2005 7:26 PM
+Subject: [Winpcap-users] Problems with precompiled libs
+
+
+>I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can 
+> tell, pcap_findalldevs_ex isn't in the included libraries. 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+From mqx at low-axs.net  Tue Dec 13 14:23:09 2005
+From: mqx at low-axs.net (Deston High)
+Date: Tue Dec 13 14:22:04 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+In-Reply-To: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+References: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+Message-ID: <439ED94D.2090808@low-axs.net>
+
+You need to compile the Win32 Release *REMOTE* lib.
+
+deadchicken wrote:
+
+> I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I 
+> can tell, pcap_findalldevs_ex isn't in the included libraries.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From gianluca.varenni at cacetech.com  Tue Dec 13 16:48:26 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Dec 13 16:49:03 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+References: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+	<439ED94D.2090808@low-axs.net>
+Message-ID: <01e101c60005$0a4701e0$1a4da8c0@NELSON2>
+
+Hi.
+
+What do you mean?
+
+The lib file we provide in the developer's pack *is* the one produced with 
+the "win32 Release REMOTE" build configuration.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Deston High" <mqx@low-axs.net>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 13, 2005 6:23 AM
+Subject: Re: [Winpcap-users] Problems with precompiled libs
+
+
+> You need to compile the Win32 Release *REMOTE* lib.
+>
+> deadchicken wrote:
+>
+>> I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can 
+>> tell, pcap_findalldevs_ex isn't in the included libraries.
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From mqx at low-axs.net  Tue Dec 13 17:30:37 2005
+From: mqx at low-axs.net (Deston High)
+Date: Tue Dec 13 17:30:09 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+In-Reply-To: <01e101c60005$0a4701e0$1a4da8c0@NELSON2>
+References: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>	<439ED94D.2090808@low-axs.net>
+	<01e101c60005$0a4701e0$1a4da8c0@NELSON2>
+Message-ID: <439F053D.3000503@low-axs.net>
+
+sry, misunderstood ...
+i thought he speaks about the source ...
+*me takes a english learning course* :-X
+
+greetz
+
+Gianluca Varenni wrote:
+
+> Hi.
+>
+> What do you mean?
+>
+> The lib file we provide in the developer's pack *is* the one produced 
+> with the "win32 Release REMOTE" build configuration.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Deston High" <mqx@low-axs.net>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, December 13, 2005 6:23 AM
+> Subject: Re: [Winpcap-users] Problems with precompiled libs
+>
+>
+>> You need to compile the Win32 Release *REMOTE* lib.
+>>
+>> deadchicken wrote:
+>>
+>>> I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I 
+>>> can tell, pcap_findalldevs_ex isn't in the included libraries.
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From ouroborus at softhome.net  Tue Dec 13 21:14:30 2005
+From: ouroborus at softhome.net (Ouroborus)
+Date: Tue Dec 13 21:14:52 2005
+Subject: [Winpcap-users] Problems with precompiled libs
+References: <000e01c5ff95$134a3ed0$0200a8c0@trashheap>
+	<006201c5ff9b$439e0390$0200a8c0@NELSON2>
+Message-ID: <003c01c6002a$36adbce0$0200a8c0@trashheap>
+
+[From a different email address; gmail is acting up for me.]
+
+F:\Xfer\WpdPack_3_1\dofus>gcc -O -I ../Include -o dcap.exe dcap.c -L 
+../Lib -lwpcap -lwsock32
+
+D:\DOCUME~1\OUROBO~1\LOCALS~1\Temp/ccm2caaa.o(.text+0xe2):dcap.c: undefined 
+reference to `pcap_findalldevs_ex'
+
+
+Also, further checking indicates that the function is included in wpcap.lib 
+but not libwpcap.a.
+
+----- Original Message ----- 
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, December 12, 2005 8:11 PM
+Subject: Re: [Winpcap-users] Problems with precompiled libs
+
+
+> Hi.
+>
+> What exact error is the compiler/linker giving you?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- 
+> From: "deadchicken" <deadchicken@gmail.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, December 12, 2005 7:26 PM
+> Subject: [Winpcap-users] Problems with precompiled libs
+>
+>
+>>I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can
+>>tell, pcap_findalldevs_ex isn't in the included libraries.
+
+From ouroborus at softhome.net  Wed Dec 14 04:22:42 2005
+From: ouroborus at softhome.net (Ouroborus)
+Date: Wed Dec 14 04:22:57 2005
+Subject: [Winpcap-users] libwpcap.a
+Message-ID: <000901c60066$07c2d0f0$0200a8c0@trashheap>
+
+>I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can
+> tell, pcap_findalldevs_ex isn't in the included libraries.
+
+F:\Xfer\WpdPack_3_1\dofus>gcc -O -I ../Include -o dcap.exe dcap.c -L 
+../Lib -lwpcap -lwsock32
+
+D:\DOCUME~1\OUROBO~1\LOCALS~1\Temp/ccm2caaa.o(.text+0xe2):dcap.c: undefined 
+reference to `pcap_findalldevs_ex'
+
+
+So far I've figured out that the GNUmakefile that builds the library isn't 
+set up to build with the remote extensions. I'm guessing that this file is 
+the same that's used to make the cygwin related precompiled libraries and 
+that's why some of the functions aren't there.
+
+Any idea what should be added to fix GNUmakefile?
+
+From gianluca.varenni at cacetech.com  Wed Dec 14 16:37:57 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Dec 14 16:51:52 2005
+Subject: [Winpcap-users] libwpcap.a
+References: <000901c60066$07c2d0f0$0200a8c0@trashheap>
+Message-ID: <00e001c600cc$bd4630a0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ouroborus" <ouroborus@softhome.net>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, December 13, 2005 8:22 PM
+Subject: [Winpcap-users] libwpcap.a
+
+
+> >I downloaded WpdPack_3_1.zip from www.winpcap.org today. As far as I can
+>> tell, pcap_findalldevs_ex isn't in the included libraries.
+>
+> F:\Xfer\WpdPack_3_1\dofus>gcc -O -I ../Include -o dcap.exe dcap.c -L 
+> ../Lib -lwpcap -lwsock32
+>
+> D:\DOCUME~1\OUROBO~1\LOCALS~1\Temp/ccm2caaa.o(.text+0xe2):dcap.c: 
+> undefined reference to `pcap_findalldevs_ex'
+>
+>
+> So far I've figured out that the GNUmakefile that builds the library isn't 
+> set up to build with the remote extensions. I'm guessing that this file is 
+> the same that's used to make the cygwin related precompiled libraries and 
+> that's why some of the functions aren't there.
+
+Yes, it is.
+
+>
+> Any idea what should be added to fix GNUmakefile?
+
+Well, the main problem with the compilation under Cygnus is that this 
+environment is lacking some of the IPv6 new socket APIs (basically 
+getnameinfo(), for WinPcap), that are used by WinPcap with the remote 
+extensions. As far as I know, the only way to have (some of) the new IPv6 
+socket APIs under cygnus is using this patch
+
+http://win6.jp/Cygwin/
+
+which is not official, or providing a custom implementation of getnameinfo() 
+in the WinPcap sources (like we have for other functions inside 
+winpcap\wpcap\libpcap\Win32\Src).
+
+After that, you should be enough to modify the GNUMakefile to:
+- define "HAVE_REMOTE" and "WPCAP"
+- compile sockutils.c, pcap-remote.c, pcap-new.c
+
+If someone provide such patches, I would be more than happy to commit them 
+to the proper CVS source trees (either the WinPcap or the libpcap one).
+
+Have a nice day
+GV
+
+
+
+
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From ouroborus at softhome.net  Wed Dec 14 21:24:19 2005
+From: ouroborus at softhome.net (Ouroborus)
+Date: Wed Dec 14 21:24:47 2005
+Subject: [Winpcap-users] libwpcap.a
+References: <000901c60066$07c2d0f0$0200a8c0@trashheap>
+	<00e001c600cc$bd4630a0$1a4da8c0@NELSON2>
+Message-ID: <001601c600f4$bfcab170$0200a8c0@trashheap>
+
+> Well, the main problem with the compilation under Cygnus is that this 
+> environment is lacking some of the IPv6 new socket APIs (basically 
+> getnameinfo(), for WinPcap), that are used by WinPcap with the remote 
+> extensions. As far as I know, the only way to have (some of) the new IPv6 
+> socket APIs under cygnus is using this patch
+>
+> http://win6.jp/Cygwin/
+>
+> which is not official, or providing a custom implementation of 
+> getnameinfo() in the WinPcap sources (like we have for other functions 
+> inside winpcap\wpcap\libpcap\Win32\Src).
+>
+> After that, you should be enough to modify the GNUMakefile to:
+> - define "HAVE_REMOTE" and "WPCAP"
+> - compile sockutils.c, pcap-remote.c, pcap-new.c
+>
+> If someone provide such patches, I would be more than happy to commit them 
+> to the proper CVS source trees (either the WinPcap or the libpcap one).
+
+Thank you, this very helpful. It looks like I should be able to build it 
+myself. I need to update my compiler stuff first to be sure.
+
+I'm trying to build this under MingW rather than Cygwin, just so you all 
+know. The environment is similiar, just not exactly the same.
+
+getnameinfo() (as well as most of the other required functions) is provided 
+in libws2_32.a and not libwsock32.a (both are included in MingW's 
+libraries).
+
+After fixing that, gcc complains about gia_strerror(). Turns out this was 
+not available until recently, the reason for the above-mentioned update.
+
+From support at end-endsoftware.com  Thu Dec 15 10:25:31 2005
+From: support at end-endsoftware.com (E2E Support)
+Date: Thu Dec 15 10:26:17 2005
+Subject: [Winpcap-users] Win P Cap files for different windows OS
+Message-ID: <005e01c60161$ecae01c0$6600a8c0@gklaptop>
+
+Hi,
+
+   Is it possible to get the standard dll's ( packet.dll , wpcap etc & npf.sys ) for the various Windows OS's ( 9x , NT, 2k, XP & 2003 ) from the site/anywhere without having to build them or installing the setup package ?
+
+Previously (ver 3.0), I was able to extract them from the package using WinZip , but with the new 3.1 , the setup package exe is not extractable..
+
+Also, could you please advice which OS's have the same files.
+
+Thanks in advance.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051215/3d1a6fa3/attachment.htm
+From taz00 at tdcadsl.dk  Thu Dec 15 15:08:41 2005
+From: taz00 at tdcadsl.dk (Daniel Rebsdorf)
+Date: Thu Dec 15 15:08:47 2005
+Subject: [Winpcap-users] Cannot Instal due to allready installed
+Message-ID: <000b01c60189$6fa5ec10$0600a8c0@hobbits>
+
+Hey, ive used Winpcap for some time now and i was about to upgrade to the latest, somehow it got messed up.
+
+Now when i run the WinPcap_3_1.exe i get the message "WinPcap 3.1 is already installed on this machine. The installation will be aborted"
+But when i go to remove it in "remove/add" it is not there???
+
+I cant remove it, and i cant install it...
+
+Do anyone know what the installer checks for when it runs, so i can remove it and install WinPcap...
+
+-Daniel
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051215/06a31906/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Dec 15 16:01:41 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Dec 15 16:02:32 2005
+Subject: [Winpcap-users] Cannot Instal due to allready installed
+References: <000b01c60189$6fa5ec10$0600a8c0@hobbits>
+Message-ID: <0cea01c60190$d6e07330$1a4da8c0@NELSON2>
+
+Hi Daniel.
+
+
+Can you please check if you have a copy of packet.dll into c:\windows\system32\ (supposing you work on XP/2003)?
+If so, can you tell me the exact version of the file (something like 1.2.3.4)? You find the version of a file by right-clicking on it, choose properties, and then go to the Version tab.
+
+If you have that file and its version is 3.1.0.27, it means that WinPcap 3.1 was already installed (in some strange way) by some other application. If you remove it, the vanilla WinPcap 3.1 installation should run smoothly.
+
+Have a nice day
+GV
+
+
+
+
+
+  ----- Original Message ----- 
+  From: Daniel Rebsdorf 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, December 15, 2005 7:08 AM
+  Subject: [Winpcap-users] Cannot Instal due to allready installed
+
+
+  Hey, ive used Winpcap for some time now and i was about to upgrade to the latest, somehow it got messed up.
+
+  Now when i run the WinPcap_3_1.exe i get the message "WinPcap 3.1 is already installed on this machine. The installation will be aborted"
+  But when i go to remove it in "remove/add" it is not there???
+
+  I cant remove it, and i cant install it...
+
+  Do anyone know what the installer checks for when it runs, so i can remove it and install WinPcap...
+
+  -Daniel
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051215/025029c4/attachment.htm
+From taz00 at tdcadsl.dk  Thu Dec 15 21:53:39 2005
+From: taz00 at tdcadsl.dk (Daniel Rebsdorf)
+Date: Thu Dec 15 21:54:09 2005
+Subject: [Winpcap-users] Cannot Instal due to allready installed
+References: <000b01c60189$6fa5ec10$0600a8c0@hobbits>
+	<0cea01c60190$d6e07330$1a4da8c0@NELSON2>
+Message-ID: <003701c601c2$0240c440$0600a8c0@hobbits>
+
+Found the file, and it was version 3, 1, 0, 27, deleted it, and everything works fine now.
+
+Thanks alot!
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, December 15, 2005 5:01 PM
+  Subject: Re: [Winpcap-users] Cannot Instal due to allready installed
+
+
+  Hi Daniel.
+
+
+  Can you please check if you have a copy of packet.dll into c:\windows\system32\ (supposing you work on XP/2003)?
+  If so, can you tell me the exact version of the file (something like 1.2.3.4)? You find the version of a file by right-clicking on it, choose properties, and then go to the Version tab.
+
+  If you have that file and its version is 3.1.0.27, it means that WinPcap 3.1 was already installed (in some strange way) by some other application. If you remove it, the vanilla WinPcap 3.1 installation should run smoothly.
+
+  Have a nice day
+  GV
+
+
+
+
+
+    ----- Original Message ----- 
+    From: Daniel Rebsdorf 
+    To: winpcap-users@winpcap.org 
+    Sent: Thursday, December 15, 2005 7:08 AM
+    Subject: [Winpcap-users] Cannot Instal due to allready installed
+
+
+    Hey, ive used Winpcap for some time now and i was about to upgrade to the latest, somehow it got messed up.
+
+    Now when i run the WinPcap_3_1.exe i get the message "WinPcap 3.1 is already installed on this machine. The installation will be aborted"
+    But when i go to remove it in "remove/add" it is not there???
+
+    I cant remove it, and i cant install it...
+
+    Do anyone know what the installer checks for when it runs, so i can remove it and install WinPcap...
+
+    -Daniel
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051215/e0e4da3c/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Dec 16 15:54:00 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Dec 16 15:55:01 2005
+Subject: [Winpcap-users] Cannot Instal due to allready installed
+References: <000b01c60189$6fa5ec10$0600a8c0@hobbits><0cea01c60190$d6e07330$1a4da8c0@NELSON2>
+	<003701c601c2$0240c440$0600a8c0@hobbits>
+Message-ID: <018101c60258$eecd08f0$0200a8c0@NELSON2>
+
+Ok, this means that WinPcap 3.1 was already installed on your machine, maybe by some third party applications performing a "custom" installation of WinPcap.
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Daniel Rebsdorf 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, December 15, 2005 1:53 PM
+  Subject: Re: [Winpcap-users] Cannot Instal due to allready installed
+
+
+  Found the file, and it was version 3, 1, 0, 27, deleted it, and everything works fine now.
+
+  Thanks alot!
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users@winpcap.org 
+    Sent: Thursday, December 15, 2005 5:01 PM
+    Subject: Re: [Winpcap-users] Cannot Instal due to allready installed
+
+
+    Hi Daniel.
+
+
+    Can you please check if you have a copy of packet.dll into c:\windows\system32\ (supposing you work on XP/2003)?
+    If so, can you tell me the exact version of the file (something like 1.2.3.4)? You find the version of a file by right-clicking on it, choose properties, and then go to the Version tab.
+
+    If you have that file and its version is 3.1.0.27, it means that WinPcap 3.1 was already installed (in some strange way) by some other application. If you remove it, the vanilla WinPcap 3.1 installation should run smoothly.
+
+    Have a nice day
+    GV
+
+
+
+
+
+      ----- Original Message ----- 
+      From: Daniel Rebsdorf 
+      To: winpcap-users@winpcap.org 
+      Sent: Thursday, December 15, 2005 7:08 AM
+      Subject: [Winpcap-users] Cannot Instal due to allready installed
+
+
+      Hey, ive used Winpcap for some time now and i was about to upgrade to the latest, somehow it got messed up.
+
+      Now when i run the WinPcap_3_1.exe i get the message "WinPcap 3.1 is already installed on this machine. The installation will be aborted"
+      But when i go to remove it in "remove/add" it is not there???
+
+      I cant remove it, and i cant install it...
+
+      Do anyone know what the installer checks for when it runs, so i can remove it and install WinPcap...
+
+      -Daniel
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051216/0220cd23/attachment.htm
+From michael_feeny at ml.com  Fri Dec 16 16:27:02 2005
+From: michael_feeny at ml.com (Feeny, Michael (TD&DS,
+	Applications Infrastructure Svcs.))
+Date: Fri Dec 16 16:27:39 2005
+Subject: [Winpcap-users] Winpcap and VMware - known problem??
+Message-ID: <F019496530B71946A64FA10A85BC918703DE341A@mlnya204mb.amrs.win.ml.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: image/jpeg
+Size: 10199 bytes
+Desc: image002.jpg
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051216/23b3603f/attachment-0001.jpeg
+From michael_feeny at ml.com  Fri Dec 16 17:49:21 2005
+From: michael_feeny at ml.com (Feeny, Michael (TD&DS,
+	Applications Infrastructure Svcs.))
+Date: Fri Dec 16 17:50:16 2005
+Subject: [Winpcap-users] REPOST:  Winpcap and VMware - known problem - ??
+Message-ID: <F019496530B71946A64FA10A85BC918703DE345B@mlnya204mb.amrs.win.ml.com>
+
+(I sent this about an hour ago, but it seemed to get bounced due to an
+attached screen shot, so I'm trying again.  <I'm new - be gentle :-)>
+
+ 
+
+PROBLEM DESCRIPTION
+
+I ran Ethereal (0.10.13) on a machine ("the capture box"), to capture
+traffic between it and another machine.  When I inspected the resultant
+trace file, I saw that there were packets missing on the sender (capture
+box) side.  In other words, the missing packets were not packets
+expected to arrive from across the network, but were packets that the
+capture box was to send!  That was something I had never seen before.
+How could packets get lost before you even send them?
+
+ 
+
+So I looked at the NIC on the capture box, and I saw that it was a:
+"VMware virtual ethernet interface".
+
+ 
+
+I talked with a colleague who knows much more about VMware than I, and
+he informed me that VMware uses a "virtual" NIC that sits between the
+virtual machine and the "real" NIC.
+
+ 
+
+Bottom line:  I'm assuming at this point that the strange behavior I'm
+seeing is due to this VMware virtual NIC and/or how WinPcap interacts
+with it.
+
+ 
+
+Can anyone confirm this, and/or provide suggestions or pointers for
+working around it?
+
+ 
+
+VERSION INFO
+
+Ethereal 0.10.13 
+
+WinPcap 3.1(packet.dll 3, 1, 0, 27) based on libpcap version 0.9[.x] on
+Windows 2000 Service Pack 4, build 2195)
+
+ 
+
+Thx,
+
+Michael Feeny
+
+Merrill Lynch
+--------------------------------------------------------
+
+If you are not an intended recipient of this e-mail, please notify the sender, delete it and do not read, act upon, print, disclose, copy, retain or redistribute it. Click here for important additional terms relating to this e-mail.     http://www.ml.com/email_terms/
+--------------------------------------------------------
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051216/4ef78139/attachment.htm
+From ouroborus at softhome.net  Sat Dec 17 05:46:30 2005
+From: ouroborus at softhome.net (Ouroborus)
+Date: Sat Dec 17 05:46:42 2005
+Subject: [Winpcap-users] Various fixups (was: libpcap.a)
+Message-ID: <000d01c602cd$3b972430$0200a8c0@trashheap>
+
+I finally got the first step of the tutorial to compile with MingW. This took a number (7) of fixes:
+
+
+1. Add "-DHAVE_REMOTE" to "CFLAGS" in the relevant make files
+
+
+2. Add "../libpcap/Win32/Src/gai_strerror.o" to the object list in wpcapsrc_3_1\wpcap\PRJ\GNUmakefile
+
+
+3. Copy "struct bpf_stat {...};" from wpcapsrc_3_1\Common\Packet32.h to wpcapsrc_3_1\wpcap\libpcap\pcap-bpf.h
+
+
+4. Comment out "#define IN_MULTICAST..." from wpcap\libpcap\Win32\Include\ip6_misc.h
+
+
+5. Add 'pcap_findalldevs_ex' to Wpcap_no_extensions.def'
+
+
+6. Change line 678 in wpcapsrc_3_1\wpcap\libpcap\inet.c as per:
+### Begin ###
+678c678,679
+<    (char*)tUstr += strlen(tAstr) + 1;;
+---
+> //   (char*)tUstr += strlen(tAstr) + 1;;
+>    tUstr = (WCHAR*)(((char*)tUstr) + strlen(tAstr) + 1);
+### End ###
+
+
+7. Add file wpcapsrc_3_1\wpcap\libpcap\Win32\Src\gai_strerror.c:
+### Begin ###
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+#define GAI_STRERROR_BUFFER_SIZE 1024
+//#define WS2TCPIP_INLINE extern inline
+#define WS2TCPIP_INLINE __stdcall
+
+WS2TCPIP_INLINE
+char *
+gai_strerrorA(
+    IN int ecode)
+{
+    DWORD dwMsgLen;
+    static char buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+    dwMsgLen = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM
+                             |FORMAT_MESSAGE_IGNORE_INSERTS
+                             |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                              NULL,
+                              ecode,
+                              MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                              (LPSTR)buff,
+                              GAI_STRERROR_BUFFER_SIZE,
+                              NULL);
+
+    return buff;
+}
+
+WS2TCPIP_INLINE
+WCHAR *
+gai_strerrorW(
+    IN int ecode
+    )
+{
+    DWORD dwMsgLen;
+    static WCHAR buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+    dwMsgLen = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM
+                             |FORMAT_MESSAGE_IGNORE_INSERTS
+                             |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                              NULL,
+                              ecode,
+                              MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                              (LPWSTR)buff,
+                              GAI_STRERROR_BUFFER_SIZE,
+                              NULL);
+
+    return buff;
+}
+### End ### 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051216/939ce186/attachment.htm
+From gianluca.varenni at cacetech.com  Sat Dec 17 06:15:30 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Dec 17 06:15:42 2005
+Subject: [Winpcap-users] Various fixups (was: libpcap.a)
+References: <000d01c602cd$3b972430$0200a8c0@trashheap>
+Message-ID: <040b01c602d1$482284c0$0200a8c0@NELSON2>
+
+Hi Ouroborus.
+
+Some comments about your patches
+1. Ok.
+2. and 7. Sounds reasonable. Where did you take the implementation of gai_strerrorA/W from? If we want to include it into the main WinPcap source code, its license should be compatible with the WinPcap one (i.e. BSD).
+3. Uhm, sounds quite strange. What's the problem if you don't perform this patch?
+4. It's right. I knew about this issue (it generates a compilation warning) but I was quite lazy in fixing it...
+5. You should probably use wpcap.def (wpcap_no_extensions.def was created to remove some of the exports from the standard wpcap.def)
+6. It seems reasonable. I need to check if this file is used by libpcap on the other supported OSes.
+
+Will this patch work on cygnus, as well?
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+  From: Ouroborus 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, December 16, 2005 9:46 PM
+  Subject: [Winpcap-users] Various fixups (was: libpcap.a)
+
+
+  I finally got the first step of the tutorial to compile with MingW. This took a number (7) of fixes:
+
+
+  1. Add "-DHAVE_REMOTE" to "CFLAGS" in the relevant make files
+
+
+  2. Add "../libpcap/Win32/Src/gai_strerror.o" to the object list in wpcapsrc_3_1\wpcap\PRJ\GNUmakefile
+
+
+  3. Copy "struct bpf_stat {...};" from wpcapsrc_3_1\Common\Packet32.h to wpcapsrc_3_1\wpcap\libpcap\pcap-bpf.h
+
+
+  4. Comment out "#define IN_MULTICAST..." from wpcap\libpcap\Win32\Include\ip6_misc.h
+
+
+  5. Add 'pcap_findalldevs_ex' to Wpcap_no_extensions.def'
+
+
+  6. Change line 678 in wpcapsrc_3_1\wpcap\libpcap\inet.c as per:
+  ### Begin ###
+  678c678,679
+  <    (char*)tUstr += strlen(tAstr) + 1;;
+  ---
+  > //   (char*)tUstr += strlen(tAstr) + 1;;
+  >    tUstr = (WCHAR*)(((char*)tUstr) + strlen(tAstr) + 1);
+  ### End ###
+
+
+  7. Add file wpcapsrc_3_1\wpcap\libpcap\Win32\Src\gai_strerror.c:
+  ### Begin ###
+  #define WIN32_LEAN_AND_MEAN
+  #include <windows.h>
+
+  #define GAI_STRERROR_BUFFER_SIZE 1024
+  //#define WS2TCPIP_INLINE extern inline
+  #define WS2TCPIP_INLINE __stdcall
+
+  WS2TCPIP_INLINE
+  char *
+  gai_strerrorA(
+      IN int ecode)
+  {
+      DWORD dwMsgLen;
+      static char buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+      dwMsgLen = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM
+                               |FORMAT_MESSAGE_IGNORE_INSERTS
+                               |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                                NULL,
+                                ecode,
+                                MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                                (LPSTR)buff,
+                                GAI_STRERROR_BUFFER_SIZE,
+                                NULL);
+
+      return buff;
+  }
+
+  WS2TCPIP_INLINE
+  WCHAR *
+  gai_strerrorW(
+      IN int ecode
+      )
+  {
+      DWORD dwMsgLen;
+      static WCHAR buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+      dwMsgLen = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM
+                               |FORMAT_MESSAGE_IGNORE_INSERTS
+                               |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                                NULL,
+                                ecode,
+                                MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                                (LPWSTR)buff,
+                                GAI_STRERROR_BUFFER_SIZE,
+                                NULL);
+
+      return buff;
+  }
+  ### End ### 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051216/47d6dcc2/attachment-0001.htm
+From tsk at as2.info  Sat Dec 17 10:50:16 2005
+From: tsk at as2.info (Alan Tu)
+Date: Sat Dec 17 10:51:18 2005
+Subject: [Winpcap-users] Winpcap 3.1 install problems under Windows XP SP2
+Message-ID: <7.0.0.16.0.20051217054633.01989ed0@wheresmymailserver.com>
+
+Hello, I tried to install Winpcap 3.1 using the NSIS installer. After 
+I clicked the Install button and it ran for a while, the installer 
+stopped responding. (The program said "not responding" in the title 
+bar and in task manager, so I had to kill it. My capture application 
+(namely, a Snort experiment) does work so it seems at least some or 
+all of Winpcap is installed. My concern is two fold: 1) the 
+installation was partial and will make my networking stack unstable, 
+and 2) I can't remove Winpcap. When I try to run the installer again 
+it says winpcap is already installed. Winpcap does not show up under 
+add/remove programs in control panel.
+
+Is there a way to force uninstall, or manually uninstall, or verify 
+successful installation? I've searched the archives and haven't seen 
+a similar question. Thanks.
+
+Alan
+
+From loris.degioanni at gmail.com  Sat Dec 17 13:05:23 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Sat Dec 17 13:05:41 2005
+Subject: [Winpcap-users] REPOST:  Winpcap and VMware - known problem - ??
+In-Reply-To: <F019496530B71946A64FA10A85BC918703DE345B@mlnya204mb.amrs.win.ml.com>
+References: <F019496530B71946A64FA10A85BC918703DE345B@mlnya204mb.amrs.win.ml.com>
+Message-ID: <43A40D13.9050008@gmail.com>
+
+Michael,
+WinPcap interfaces with NDIS as a standard protocol driver, and is able 
+to see only the packets that NDIS spits up.
+My suspicion is that the virtual NIC implemented by your version of 
+VMware implements manual loopback (this is an option for NIC drivers, 
+and most drivers just relay on NDIS for loopback), and then doesn't loop 
+the packets transmitted by TCP/IP to the other protocol drivers.
+
+I wrote "your version of VMware" because I used vmware quite a lot in 
+the past and I never noticed the problem you mention. What's your 
+configuration? Are you running Ethereal inside the virtual machine or on 
+the host machine?
+
+Loris
+
+
+Feeny, Michael (TD&DS, Applications Infrastructure Svcs.) wrote:
+> (I sent this about an hour ago, but it seemed to get bounced due to an 
+> attached screen shot, so I?m trying again.  <I?m new ? be gentle J>
+> 
+> * *
+> 
+> *PROBLEM DESCRIPTION*
+> 
+> I ran Ethereal (0.10.13) on a machine (?the capture box?), to capture 
+> traffic between it and another machine.  When I inspected the resultant 
+> trace file, I saw that there were packets missing on the sender (capture 
+> box) side.  In other words, the missing packets were not packets 
+> expected to arrive from across the network, but were packets that the 
+> capture box was to send!  That was something I had never seen before.  
+> How could packets get lost before you even send them?
+> 
+>  
+> 
+> So I looked at the NIC on the capture box, and I saw that it was a:  
+> ?VMware virtual ethernet interface?.
+> 
+>  
+> 
+> I talked with a colleague who knows much more about VMware than I, and 
+> he informed me that VMware uses a ?virtual? NIC that sits between the 
+> virtual machine and the ?real? NIC.
+> 
+>  
+> 
+> Bottom line:  I?m assuming at this point that the strange behavior I?m 
+> seeing is due to this *VMware virtual NIC and/or how WinPcap interacts 
+> with it*.
+> 
+>  
+> 
+> Can anyone confirm this, and/or provide suggestions or pointers for 
+> working around it?
+> 
+>  
+> 
+> *VERSION INFO*
+> 
+> Ethereal 0.10.13
+> 
+> WinPcap 3.1(packet.dll 3, 1, 0, 27) based on libpcap version 0.9[.x] on 
+> Windows 2000 Service Pack 4, build 2195)
+> 
+>  
+> 
+> Thx,
+> 
+> Michael Feeny
+> 
+> Merrill Lynch
+> 
+> ------------------------------------------------------------------------
+> If you are not an intended recipient of this e-mail, please notify the 
+> sender, delete it and do not read, act upon, print, disclose, copy, 
+> retain or redistribute it. Click here 
+> <http://www.ml.com/email_terms/>for important additional terms relating 
+> to this e-mail.     http://www.ml.com/email_terms/
+> ------------------------------------------------------------------------
+> 
+> 
+> ------------------------------------------------------------------------
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+From gianluca.varenni at cacetech.com  Sat Dec 17 16:57:55 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat Dec 17 16:58:08 2005
+Subject: [Winpcap-users] Winpcap 3.1 install problems under Windows XP SP2
+References: <7.0.0.16.0.20051217054633.01989ed0@wheresmymailserver.com>
+Message-ID: <007d01c6032b$068cb6c0$0200a8c0@NELSON2>
+
+Hi Alan.
+----- Original Message ----- 
+From: "Alan Tu" <tsk@as2.info>
+To: <winpcap-users@winpcap.org>
+Sent: Saturday, December 17, 2005 2:50 AM
+Subject: [Winpcap-users] Winpcap 3.1 install problems under Windows XP SP2
+
+
+> Hello, I tried to install Winpcap 3.1 using the NSIS installer. After I 
+> clicked the Install button and it ran for a while, the installer stopped 
+> responding. (The program said "not responding" in the title bar and in 
+> task manager, so I had to kill it. My capture application (namely, a Snort 
+> experiment) does work so it seems at least some or all of Winpcap is 
+> installed. My concern is two fold: 1) the installation was partial and 
+> will make my networking stack unstable,
+
+No.
+
+> and 2) I can't remove Winpcap. When I try to run the installer again it 
+> says winpcap is already installed. Winpcap does not show up under 
+> add/remove programs in control panel.
+>
+> Is there a way to force uninstall, or manually uninstall, or verify 
+> successful installation? I've searched the archives and haven't seen a 
+> similar question. Thanks.
+
+At the moment the current installer for WinPcap 3.1 does not allow you to 
+force the installation (the next version of the installer will have this 
+feature). At present, a workaround is to go to
+\windows\system32\ and delete packet.dll (one of WinPcap DLLs that the user 
+tests for previous installations).
+
+Have a nice day
+GV
+
+>
+> Alan
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From tsk at as2.info  Sat Dec 17 17:18:21 2005
+From: tsk at as2.info (Alan Tu)
+Date: Sat Dec 17 17:18:20 2005
+Subject: [Winpcap-users] Winpcap 3.1 install problems under Windows XP SP2
+In-Reply-To: <007d01c6032b$068cb6c0$0200a8c0@NELSON2>
+References: <7.0.0.16.0.20051217054633.01989ed0@wheresmymailserver.com>
+	<007d01c6032b$068cb6c0$0200a8c0@NELSON2>
+Message-ID: <7.0.0.16.0.20051217121720.01983660@as2.info>
+
+Thanks Gianluca! After the workaround you suggested the install was successful.
+
+Alan
+
+At 11:57 12/17/2005, you wrote:
+>Hi Alan.
+>----- Original Message ----- From: "Alan Tu" <tsk@as2.info>
+>To: <winpcap-users@winpcap.org>
+>Sent: Saturday, December 17, 2005 2:50 AM
+>Subject: [Winpcap-users] Winpcap 3.1 install problems under Windows XP SP2
+>
+>
+>>Hello, I tried to install Winpcap 3.1 using the NSIS installer. 
+>>After I clicked the Install button and it ran for a while, the 
+>>installer stopped responding. (The program said "not responding" in 
+>>the title bar and in task manager, so I had to kill it. My capture 
+>>application (namely, a Snort experiment) does work so it seems at 
+>>least some or all of Winpcap is installed. My concern is two fold: 
+>>1) the installation was partial and will make my networking stack unstable,
+>
+>No.
+>
+>>and 2) I can't remove Winpcap. When I try to run the installer 
+>>again it says winpcap is already installed. Winpcap does not show 
+>>up under add/remove programs in control panel.
+>>
+>>Is there a way to force uninstall, or manually uninstall, or verify 
+>>successful installation? I've searched the archives and haven't 
+>>seen a similar question. Thanks.
+>
+>At the moment the current installer for WinPcap 3.1 does not allow 
+>you to force the installation (the next version of the installer 
+>will have this feature). At present, a workaround is to go to
+>\windows\system32\ and delete packet.dll (one of WinPcap DLLs that 
+>the user tests for previous installations).
+>
+>Have a nice day
+>GV
+>
+>>
+>>Alan
+>>
+>>_______________________________________________
+>>Winpcap-users mailing list
+>>Winpcap-users@winpcap.org
+>>https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>_______________________________________________
+>Winpcap-users mailing list
+>Winpcap-users@winpcap.org
+>https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From ouroborus at softhome.net  Sat Dec 17 18:55:09 2005
+From: ouroborus at softhome.net (Ouroborus)
+Date: Sat Dec 17 18:55:23 2005
+Subject: [Winpcap-users] Various fixups
+References: <000d01c602cd$3b972430$0200a8c0@trashheap>
+	<040b01c602d1$482284c0$0200a8c0@NELSON2>
+Message-ID: <001e01c6033b$6760aaa0$0200a8c0@trashheap>
+
+gai_strerror: This stuff is ripped straight from Microsoft's Platform SDK then modified slightly to get it to compile correctly. Given the size and content of the functions, it should be easy to rework them enough to fit them under the BSD license. Ultimately, it really should be included in MingW's w32api headers, thus making it a moot point. (I'm working on it, but it'll probably be at least 6 months before it shows up in the MingW releases.)
+
+3. This was to fix a warning that was crashing gcc for me. The warning was that the bpf_stat structure was being defined inline. As far as I can tell, it's one of the bpf_* structures that's only defined in Packet32.h (some are defined again in bpf-pcap.h) and even then it's defined only when BPF_MAJOR_VERSION is NOT defined. There should be only one place where the bpf_* structures (or any structure) are defined, really, but this works just as well as the other bpf_* structures in bpf_pcap.h work.
+
+5. Given your comment on this, this step should be instead to fixup the GNUmakefile to use wpcap.def instead of wpcap_no_extensions.def as pcap_findalldevs_ex is already included in the former. Doing this may cause issues with other functions that are included in one def and not the other. I'll test this later today.
+
+As for Cygnus, I have no idea. If somebody out there could test this stuff under Cygnus and report on it, that would be great.
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, December 16, 2005 10:15 PM
+  Subject: [spam] Re: [Winpcap-users] Various fixups (was: libpcap.a)
+
+
+  Hi Ouroborus.
+
+  Some comments about your patches
+  1. Ok.
+  2. and 7. Sounds reasonable. Where did you take the implementation of gai_strerrorA/W from? If we want to include it into the main WinPcap source code, its license should be compatible with the WinPcap one (i.e. BSD).
+  3. Uhm, sounds quite strange. What's the problem if you don't perform this patch?
+  4. It's right. I knew about this issue (it generates a compilation warning) but I was quite lazy in fixing it...
+  5. You should probably use wpcap.def (wpcap_no_extensions.def was created to remove some of the exports from the standard wpcap.def)
+  6. It seems reasonable. I need to check if this file is used by libpcap on the other supported OSes.
+
+  Will this patch work on cygnus, as well?
+
+  Have a nice day
+  GV
+
+
+  ----- Original Message ----- 
+    From: Ouroborus 
+    To: winpcap-users@winpcap.org 
+    Sent: Friday, December 16, 2005 9:46 PM
+    Subject: [Winpcap-users] Various fixups (was: libpcap.a)
+
+
+    I finally got the first step of the tutorial to compile with MingW. This took a number (7) of fixes:
+
+
+    1. Add "-DHAVE_REMOTE" to "CFLAGS" in the relevant make files
+
+
+    2. Add "../libpcap/Win32/Src/gai_strerror.o" to the object list in wpcapsrc_3_1\wpcap\PRJ\GNUmakefile
+
+
+    3. Copy "struct bpf_stat {...};" from wpcapsrc_3_1\Common\Packet32.h to wpcapsrc_3_1\wpcap\libpcap\pcap-bpf.h
+
+
+    4. Comment out "#define IN_MULTICAST..." from wpcap\libpcap\Win32\Include\ip6_misc.h
+
+
+    5. Add 'pcap_findalldevs_ex' to Wpcap_no_extensions.def'
+
+
+    6. Change line 678 in wpcapsrc_3_1\wpcap\libpcap\inet.c as per:
+    ### Begin ###
+    678c678,679
+    <    (char*)tUstr += strlen(tAstr) + 1;;
+    ---
+    > //   (char*)tUstr += strlen(tAstr) + 1;;
+    >    tUstr = (WCHAR*)(((char*)tUstr) + strlen(tAstr) + 1);
+    ### End ###
+
+
+    7. Add file wpcapsrc_3_1\wpcap\libpcap\Win32\Src\gai_strerror.c:
+    ### Begin ###
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
+
+    #define GAI_STRERROR_BUFFER_SIZE 1024
+    //#define WS2TCPIP_INLINE extern inline
+    #define WS2TCPIP_INLINE __stdcall
+
+    WS2TCPIP_INLINE
+    char *
+    gai_strerrorA(
+        IN int ecode)
+    {
+        DWORD dwMsgLen;
+        static char buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+        dwMsgLen = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM
+                                 |FORMAT_MESSAGE_IGNORE_INSERTS
+                                 |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                                  NULL,
+                                  ecode,
+                                  MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                                  (LPSTR)buff,
+                                  GAI_STRERROR_BUFFER_SIZE,
+                                  NULL);
+
+        return buff;
+    }
+
+    WS2TCPIP_INLINE
+    WCHAR *
+    gai_strerrorW(
+        IN int ecode
+        )
+    {
+        DWORD dwMsgLen;
+        static WCHAR buff[GAI_STRERROR_BUFFER_SIZE + 1];
+
+        dwMsgLen = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM
+                                 |FORMAT_MESSAGE_IGNORE_INSERTS
+                                 |FORMAT_MESSAGE_MAX_WIDTH_MASK,
+                                  NULL,
+                                  ecode,
+                                  MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                                  (LPWSTR)buff,
+                                  GAI_STRERROR_BUFFER_SIZE,
+                                  NULL);
+
+        return buff;
+    }
+    ### End ### 
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051217/986805c1/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Sun Dec 18 20:56:00 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun Dec 18 20:56:16 2005
+Subject: [Winpcap-users] [ANNOUNCE] WinPcap 3.2 alpha1 has been released
+Message-ID: <004e01c60415$73c19a90$1a4da8c0@NELSON2>
+
+WinPcap 3.2 alpha1 is available from today in the download section of the
+WinPcap website, http://www.winpcap.org/install/.
+
+The most remarkable feature of this new version is the long-awaited support
+for x86-64 platforms. Under 64bit platforms, the NPF driver is 64bit, and
+the
+user level DLLs (packet.dll and wpcap.dll) are 32bit. As a consequence, it's
+possible to run any 32bit WinPcap-based application without any
+recompilation. Thanks to Ramiro Polla doing pre-release testing on x86-64
+platforms.
+
+NOTE: on 32bit platforms, this build does not add any new feature to the
+current stable version of WinPcap (3.1), apart for the update to libpcap
+0.9.4, and some minor bugfixes in the code and the installer.
+
+
+A new alpha/beta is expected to be available in a couple of months; it will
+probably include support for JITted BPF filters on x86-64 and bugfixes
+related to the problems reported by the users of this alpha version.
+Therefore, if you test it, please give us feedback.
+
+The complete change log is attached at the end of this message.
+Enjoy!
+
+Gianluca Varenni
+WinPcap Team
+
+
+
+Changelog
+=========
+
+- Added support for x86-64 (AMD64) under Windows XP/2003. Under 64bit
+  platforms, the NPF driver is 64bit, and the user level DLLs (packet.dll
+  and wpcap.dll) are 32bit. As a consequence, it's possible to run any
+  32bit WinPcap-based application without any recompilation.
+  The x86-64 NPF driver has the following limitations
+  * BPF filters are not JITted to x86-64 instructions (filters are
+    interpreted).
+  * The MONITOR_MODE (used mainly by Analyzer) is not supported.
+  * it's not possible to change the timestamping mode using the registry key
+      HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+    Timestamps are always computed using KeQueryPerformanceCounter.
+
+  Moreover, due to the lack of the NetMon COM component on the 64bit version
+  of Windows, dialup adapters are not supported.
+
+- wpcap.dll has been updated to libpcap 0.9.4 from http://www.tcpdump.org.
+
+- Added a patch file containing the patches for remote capture against the
+  vanilla libpcap sources.
+
+- Better error handling in the installer.
+
+- Applied some patches to the bpf_filter and verifier (from Guy Harris):
+  + BPF programs with no instructions
+  + BPF_STX and BPF_LDX|BPF_MEM instructions that have out-of-range offsets
+    (which could be made to fetch or store into arbitrary memory locations)
+  + BPF_DIV instructions with a constant 0 divisor (that's a check also done
+    at run time)
+  + In addition, it makes the "k" field in BPF instructions unsigned, as it
+    is in other BPF interpreters
+
+- Enabled PREFast (static code analysis tool from the Microsoft DDK) on the
+  x86 build of the driver.
+
+- Bug fixing:
+  + Added a patch in PacketGetAdapterNames to set the last error to
+    ERROR_INSUFFICIENT_BUFFER if the buffer passed to the function is too
+    small. Modified pcap_findalldevs() so that it correctly handles this
+    situation.
+  + Fixed a bug in PacketGetAdapterNames(): the requested buffer size to
+    correctly return all the adapter names was wrongly computed
+    (overestimated of 3-4 bytes)
+  + Fixed a problem while listing the adapters under Win9x: if the key
+    HKLM\System\CurrentControlSet\Services\Class\Net\<number> did not
+    contain an "NDIS" key, the code was going into an infinite loop.
+  + Minor fixes the documentation.
+  + Fixed the prototype for the JITted BPF filter function under x86; thanks
+    to this patch, we no longer need to manually fix the stack pointer after
+    the JITted function returns.
+
+
+=========
+
+From michael_feeny at ml.com  Tue Dec 20 15:50:31 2005
+From: michael_feeny at ml.com (Feeny, Michael (TD&DS,
+	Applications Infrastructure Svcs.))
+Date: Tue Dec 20 15:50:44 2005
+Subject: [Winpcap-users] REPOST:  Winpcap and VMware - known problem - ??
+Message-ID: <F019496530B71946A64FA10A85BC918703DE397B@mlnya204mb.amrs.win.ml.com>
+
+Loris,
+
+
+Thx for the response...
+
+My configuration is:  
+- WIN2K, running as a virtual machine on top of Vmware ESX 2.5.1 (host).
+- The "real" NIC is A Broadcom NIC, set to 100 - Full duplex 
+- Ethereal is running on the virtual machine (WIN2K), not the ESX host.
+
+Question:
+CAN I run Ethereal on the ESX host?  If so, how do I do this?  That
+would eliminate the virtual NIC from the equation.
+
+Thx much!
+Michael
+
+Michael Feeny
+
+TDDS Application Integration Management
+
+609-274-2761 (Office)
+
+484-995-1745 (Mobile)
+
+1-888-MERRIL0 (Page)
+
+feenyman99 (AIM)
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Loris Degioanni
+Sent: Saturday, December 17, 2005 8:05 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] REPOST: Winpcap and VMware - known problem
+- ??
+
+Michael,
+WinPcap interfaces with NDIS as a standard protocol driver, and is able 
+to see only the packets that NDIS spits up.
+My suspicion is that the virtual NIC implemented by your version of 
+VMware implements manual loopback (this is an option for NIC drivers, 
+and most drivers just relay on NDIS for loopback), and then doesn't loop
+
+the packets transmitted by TCP/IP to the other protocol drivers.
+
+I wrote "your version of VMware" because I used vmware quite a lot in 
+the past and I never noticed the problem you mention. What's your 
+configuration? Are you running Ethereal inside the virtual machine or on
+
+the host machine?
+
+Loris
+
+
+Feeny, Michael (TD&DS, Applications Infrastructure Svcs.) wrote:
+> (I sent this about an hour ago, but it seemed to get bounced due to an
+
+> attached screen shot, so I'm trying again.  <I'm new - be gentle J>
+> 
+> * *
+> 
+> *PROBLEM DESCRIPTION*
+> 
+> I ran Ethereal (0.10.13) on a machine ("the capture box"), to capture 
+> traffic between it and another machine.  When I inspected the
+resultant 
+> trace file, I saw that there were packets missing on the sender
+(capture 
+> box) side.  In other words, the missing packets were not packets 
+> expected to arrive from across the network, but were packets that the 
+> capture box was to send!  That was something I had never seen before.
+
+> How could packets get lost before you even send them?
+> 
+>  
+> 
+> So I looked at the NIC on the capture box, and I saw that it was a:  
+> "VMware virtual ethernet interface".
+> 
+>  
+> 
+> I talked with a colleague who knows much more about VMware than I, and
+
+> he informed me that VMware uses a "virtual" NIC that sits between the 
+> virtual machine and the "real" NIC.
+> 
+>  
+> 
+> Bottom line:  I'm assuming at this point that the strange behavior I'm
+
+> seeing is due to this *VMware virtual NIC and/or how WinPcap interacts
+
+> with it*.
+> 
+>  
+> 
+> Can anyone confirm this, and/or provide suggestions or pointers for 
+> working around it?
+> 
+>  
+> 
+> *VERSION INFO*
+> 
+> Ethereal 0.10.13
+> 
+> WinPcap 3.1(packet.dll 3, 1, 0, 27) based on libpcap version 0.9[.x]
+on 
+> Windows 2000 Service Pack 4, build 2195)
+> 
+>  
+> 
+> Thx,
+> 
+> Michael Feeny
+> 
+> Merrill Lynch
+> 
+>
+------------------------------------------------------------------------
+> If you are not an intended recipient of this e-mail, please notify the
+
+> sender, delete it and do not read, act upon, print, disclose, copy, 
+> retain or redistribute it. Click here 
+> <http://www.ml.com/email_terms/>for important additional terms
+relating 
+> to this e-mail.     http://www.ml.com/email_terms/
+>
+------------------------------------------------------------------------
+> 
+> 
+>
+------------------------------------------------------------------------
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+--------------------------------------------------------
+
+If you are not an intended recipient of this e-mail, please notify the sender, delete it and do not read, act upon, print, disclose, copy, retain or redistribute it. Click here for important additional terms relating to this e-mail.     http://www.ml.com/email_terms/
+--------------------------------------------------------
+
+From guy at alum.mit.edu  Wed Dec 21 03:35:12 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Dec 21 03:35:21 2005
+Subject: [Winpcap-users] REPOST:  Winpcap and VMware - known problem - ??
+In-Reply-To: <F019496530B71946A64FA10A85BC918703DE397B@mlnya204mb.amrs.win.ml.com>
+References: <F019496530B71946A64FA10A85BC918703DE397B@mlnya204mb.amrs.win.ml.com>
+Message-ID: <F2E6A877-D9B0-496B-BA82-3CD6035FB034@alum.mit.edu>
+
+
+On Dec 20, 2005, at 7:50 AM, Feeny, Michael (TD&DS,	Applications  
+Infrastructure Svcs.) wrote:
+
+> CAN I run Ethereal on the ESX host?
+
+No.  VMWare ESX is a limited-capabilities OS, and the only  
+"applications" you can run on it are OSes that it virtualizes.  See
+
+	http://www.vmware.com/products/esx/faqs.html
+
+question 8:
+
+	"8. What are the Key Features in VMware ESX Server 2?
+	    o The unique ESX Server bare-metal architecture puts a compact  
+and highly secure virtualization layer microkernel directly on the  
+hardware for optimum performance levels, reliability and high  
+scalability.
+
+	    o Virtual machine I/O passes directly through to host devices  
+for performance exceeding hosted virtualization technologies that  
+insert an intervening Windows or Linux host operating system."
+
+From guenther.lackner at iaik.tugraz.at  Fri Dec 30 09:37:47 2005
+From: guenther.lackner at iaik.tugraz.at (=?ISO-8859-1?Q?G=FCntherLackner?=)
+Date: Fri Dec 30 09:38:03 2005
+Subject: [Winpcap-users] Function RegisterDevice is always returning 0x0
+	(Win CE 4.2)
+Message-ID: <43B4FFEB.4070704@iaik.tugraz.at>
+
+Hi!
+
+I try to use the winpcap windows CE version on an iPaq hx4700 with 
+windows ce 4.2.
+
+I managed to build all necessary files and copied them to the correct 
+places on the device.
+
+The problem now is that when I try to run the "SampleApp" the 
+coredll.dll function "RegisterDevice" ...
+
+ > g_hDev = RegisterDevice (L"PKT", 0, L"PKTdrv.dll", 0x4545); <
+
+... never returns an value other than "NULL".
+
+Could anybody please give me a hint how to solve this problem? Maybe 
+there is a problem with the parameters?
+
+The Error Message I get from the SampleApp is: "Windows CE failed to 
+load the packet capture driver."
+
+best regards
+G?nther
+
+-------------------------------------------------------------
+G?nther Lackner
+<Guenther.Lackner@iaik.tugraz.at>
+Institute for Applied Information Processing and Communications,
+Graz University of Technology,
+Inffeldg. 16a, 8010 Graz, Austria
+tel: +43 316 873-5501
+fax: +43 316 873-5520
+http://www.iaik.at/
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 7857 bytes
+Desc: S/MIME Cryptographic Signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051230/67cbd77e/smime.bin

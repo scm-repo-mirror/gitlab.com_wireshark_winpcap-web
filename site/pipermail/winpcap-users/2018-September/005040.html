@@ -1,0 +1,139 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Sending packets to own NIC
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Sending%20packets%20to%20own%20NIC&In-Reply-To=%3CCA%2By8H7Gu-qRNoGqpoKCtOCrsO%3DdYW-XdtNhQ2ayHGuQG%2BPW55w%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="005039.html">
+   <LINK REL="Next"  HREF="005041.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Sending packets to own NIC</H1>
+    <B>Reznicencu Sergiu</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Sending%20packets%20to%20own%20NIC&In-Reply-To=%3CCA%2By8H7Gu-qRNoGqpoKCtOCrsO%3DdYW-XdtNhQ2ayHGuQG%2BPW55w%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Sending packets to own NIC">sergiureznicencu at gmail.com
+       </A><BR>
+    <I>Mon Sep 24 16:21:08 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="005039.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+        <LI>Next message (by thread): <A HREF="005041.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5040">[ date ]</a>
+              <a href="thread.html#5040">[ thread ]</a>
+              <a href="subject.html#5040">[ subject ]</a>
+              <a href="author.html#5040">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Weird enough: I have managed to even alter the tcp payload. I had some
+problems with the tcp payload but now I see why before I couldn't change
+the ip checksum...this would lead to an invalid checksum at the tcp layer
+because the tcp checksum includes both src and dest ip.
+When I saw that I could change the tcp payload I injected an redirection
+http header to divert traffic to my server. I should note that I spoofed
+one way(I could see all &quot;victim's&quot; packets from the gateway but not the
+packets sent by the client...so that everything would be faster). Now comes
+the problem: the injected payload was quicly unrecognized by the other
+computer
+. This lead me to think that once a client receives a packet it checks the
+checksum but it also sends pack the packet for confirmation. This is the
+only explanation for why the client refused the redirect packet(it would
+have sent it back to the server and the server would not-acknowldge it...).
+So this is a dead end.
+
+Back to the ip method: Once I realized that I shoud recalculate the tcp
+checksum I went on to patch the ip layer. Now I have serious problems with
+this one. I tried every checksum function I could find on internet but none
+works(don't worry..I am not a copycat-I read and understand the code I
+copy). I have a strong feeling the checksum is incorrect because on
+big/little endianness mismatch(this was the case with the code I took for
+tcp checksum).
+
+
+Update. Actually I solved it. I found a good method for recalculating the
+checksum it appears to work. About sending packets to own NIC. Another
+method. Send the packet to router(set dest mac to gateway) and set the dest
+ip to mine. The router will check the ip and forward the packet back to my
+computer. My system will think the source is the victim. Is this a good
+ideea? (I already tried it but it seems I still have problems with tcp
+checksum and out -of-order packets...I wonder why..).
+
+
+În dum., 23 sept. 2018 la 21:00, Mark Pizzolato - Winpcap-Users &lt;
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-20040408 at subscriptions.pizzolato.net</A>&gt; a scris:
+
+&gt;<i> On Sunday, September 23, 2018 at 10:20 AM, Guy Harris wrote:
+</I>&gt;<i> &gt; On Sep 23, 2018, at 4:37 AM, Reznicencu Sergiu
+</I>&gt;<i> &gt; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">sergiureznicencu at gmail.com</A>&gt; wrote:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; &gt; I forgot to mention that I already recalculate the ip checksum. It is
+</I>&gt;<i> weird that
+</I>&gt;<i> &gt; I cann see in wireshark the packets that I modified and resnt. Shouldn't
+</I>&gt;<i> the
+</I>&gt;<i> &gt; packets be in &quot;loopback&quot;?
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; On most UN*Xes, yes; they will show up on the loopback interface (lo0 or
+</I>&gt;<i> lo).
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; On Windows, there isn't such an interface.  WinPcap doesn't capture that
+</I>&gt;<i> &gt; traffic;
+</I>&gt;<i>
+</I>&gt;<i> Actually, WinPcap, by default, does capture all traffic you transmit using
+</I>&gt;<i> pcap_sendpacket() on a pcap_t handle (unless you're filtering to exclude
+</I>&gt;<i> it).
+</I>&gt;<i>
+</I>&gt;<i> That transmitted traffic will in fact be received by the host system's
+</I>&gt;<i> network
+</I>&gt;<i> Stack (presuming matching MAC and IP address values on the interface your
+</I>&gt;<i> pcap_t handle is connected to).
+</I>&gt;<i>
+</I>&gt;<i> This receipt will be in addition to the fact that the host system's network
+</I>&gt;<i> stack will also have received the original traffic which you've rewritten.
+</I>&gt;<i>
+</I>&gt;<i> WinPcap is not a facility that will let you capture traffic and inhibit
+</I>&gt;<i> its
+</I>&gt;<i> reception by the host system's network stack.
+</I>&gt;<i>
+</I>&gt;<i> - Mark Pizzolato
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20180924/e427fd4d/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20180924/e427fd4d/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="005039.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+	<LI>Next message (by thread): <A HREF="005041.html">[Winpcap-users] Sending packets to own NIC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#5040">[ date ]</a>
+              <a href="thread.html#5040">[ thread ]</a>
+              <a href="subject.html#5040">[ subject ]</a>
+              <a href="author.html#5040">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

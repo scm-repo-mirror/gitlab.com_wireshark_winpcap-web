@@ -1,0 +1,190 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Using DLT_USERx link type for unknown protocol
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Using%20DLT_USERx%20link%20type%20for%20unknown%20protocol&In-Reply-To=4665AC84.5040605%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001896.html">
+   <LINK REL="Next"  HREF="001904.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Using DLT_USERx link type for unknown protocol</H1>
+    <B>c-keel at gmx.de</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Using%20DLT_USERx%20link%20type%20for%20unknown%20protocol&In-Reply-To=4665AC84.5040605%40alum.mit.edu"
+       TITLE="[Winpcap-users] Using DLT_USERx link type for unknown protocol">c-keel at gmx.de
+       </A><BR>
+    <I>Thu Jun  7 18:36:19 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001896.html">[Winpcap-users] Using DLT_USERx link type for unknown protocol
+</A></li>
+        <LI>Next message: <A HREF="001904.html">[Winpcap-users] Using DLT_USERx link type for unknown protocol
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1903">[ date ]</a>
+              <a href="thread.html#1903">[ thread ]</a>
+              <a href="subject.html#1903">[ subject ]</a>
+              <a href="author.html#1903">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&gt;<i> &gt; I want to use a protocol analyzer to analyze a protocol 
+</I>&gt;<i> that WinPcap 
+</I>&gt;<i> &gt; is not able to capture.
+</I>&gt;<i> 
+</I>&gt;<i> &quot;Not able to capture&quot; for what reason?
+</I>&gt;<i> 
+</I>&gt;<i> Is it supported by NDIS, which is the standard mechanism used 
+</I>&gt;<i> by WinPcap to capture packets (just as, on various UN*Xes, 
+</I>&gt;<i> libpcap will use BPF, or DLPI, or PF_PACKET sockets, or...)?  
+</I>&gt;<i> Or will you have to add an additional capture mechanism, 
+</I>&gt;<i> similar to the DAG, Linux Bluetooth and USB, and Intel/Septel 
+</I>&gt;<i> SS7 card mechanisms supported on some platforms with libpcap?
+</I>
+It is not able to capture the protocol because it is not supported 
+by NDIS (and I guess exactly that is the problem I did not realize first).
+Second, the hardware is very special and also the drivers for it. Special 
+also means that it is not sold as often as an ethernet card.
+
+I'm going to add an additional capture mechanism, that's true.
+
+&gt;<i> &gt; Because of that I want to adapt the WinPcap libraries to 
+</I>&gt;<i> fit my needs. 
+</I>&gt;<i> &gt; I'd like to do this with as less effort as possible. I want 
+</I>&gt;<i> to use the 
+</I>&gt;<i> &gt; DLT_USER0 for my protocol. The protocol defines layer 1 and 
+</I>&gt;<i> 2 of the 
+</I>&gt;<i> &gt; OSI model and as already mentioned, WinPcap has no idea of 
+</I>&gt;<i> it by now.
+</I>&gt;<i> &gt; 
+</I>&gt;<i> &gt; The problem is that I have to tell wpcap.dll that the link 
+</I>&gt;<i> type of my 
+</I>&gt;<i> &gt; protocol is DLT_USER0. I thought I could do that in 
+</I>&gt;<i> PacketGetNetType 
+</I>&gt;<i> &gt; of the packet.dll.
+</I>&gt;<i> 
+</I>&gt;<i> packet.dll is used *ONLY* with NDIS.  If you can't capture 
+</I>&gt;<i> traffic for your protocol with NDIS, that's not the code you'd change.
+</I>
+OK. As I already said, the *ONLY* in this sentence was the thing I did 
+not realize.
+
+&gt;<i> &gt; But there are 2 problems with that: 
+</I>&gt;<i> &gt; - I can't set DLT_USER0 in PacketGetNetType (am I already 
+</I>&gt;<i> wrong here?)
+</I>&gt;<i> 
+</I>&gt;<i> Possibly.  PacketGetNetType() is part of the NDIS-capture 
+</I>&gt;<i> code path; if you're not going to capture using NDIS, that 
+</I>&gt;<i> won't work. 
+</I>&gt;<i> PacketGetNetType() doesn't return DLT_ values, it returns 
+</I>&gt;<i> NDIS medium type values.
+</I>&gt;<i> 
+</I>&gt;<i> &gt; - even if I could do this, unfortunately pcap_open_live 
+</I>&gt;<i> from wpcap.dll 
+</I>&gt;<i> &gt; calls this function and after calling this function it 
+</I>&gt;<i> checks the link 
+</I>&gt;<i> &gt; type with the effect that the unknown DLT_USER0 would be 
+</I>&gt;<i> assumed to be 
+</I>&gt;<i> &gt; ethernet (But my protocol is neither ethernet nor ethernet based).
+</I>&gt;<i> 
+</I>&gt;<i> Again, if you aren't going to be using NDIS to capture 
+</I>&gt;<i> traffic, you shouldn't be modifying packet.dll at all.  You 
+</I>&gt;<i> should, instead, do the same thing that's done for other 
+</I>&gt;<i> special capture mechanisms - modify
+</I>&gt;<i> pcap_open_live() in pcap-win32.c to recognize the special 
+</I>&gt;<i> device names you provide for whatever type of device you're 
+</I>&gt;<i> capturing on, and call your special open routine, which would 
+</I>&gt;<i> set the other function pointers in the pcap_t structure to 
+</I>&gt;<i> point to the special functions (the &quot;XXX_op&quot; 
+</I>&gt;<i> pointers) for your device.
+</I>
+Yes, I came to the same result. Thank you very much for your
+expert help and knowledge. 
+
+&gt;<i> &gt; So what is the purpose of the DLT_USERx link types
+</I>&gt;<i> 
+</I>&gt;<i> They're for use when a site needs a link-layer type and, for 
+</I>&gt;<i> whatever reason, doesn't want to request an official 
+</I>&gt;<i> link-layer type from <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">tcpdump-workers at tcpdump.org.</A>  The 
+</I>&gt;<i> tcpdump-workers group guarantees that it will never assign 
+</I>&gt;<i> any of the DLT_USERx values to any official DLT_ type, so 
+</I>&gt;<i> there will never be any collisions between the &quot;user-reserved&quot; 
+</I>&gt;<i> types and official types.
+</I>&gt;<i> 
+</I>&gt;<i> However, it, and the Wireshark development group, also 
+</I>&gt;<i> guarantee that neither tcpdump nor Wireshark will ever assign 
+</I>&gt;<i> any particular dissectors for the DLT_USERx (and 
+</I>&gt;<i> corresponding WTAP_ENCAP_USERx values in Wireshark), so you 
+</I>&gt;<i> will have to maintain your own special versions of tcpdump 
+</I>&gt;<i> and Wireshark (or your own special plugins for, or 
+</I>&gt;<i> configuration of, Wireshark), and if you send your captures 
+</I>&gt;<i> to a site that doesn't have your specialized software, they 
+</I>&gt;<i> won't be able to read it - and they might have assigned 
+</I>&gt;<i> *their* own special protocols to the same DLT_USERx value to 
+</I>&gt;<i> which you assigned your protocol, so *they* might have 
+</I>&gt;<i> specialized versions of tcpdump/Wireshark/whatever that will 
+</I>&gt;<i> mis-interpret your captures.
+</I>&gt;<i> 
+</I>&gt;<i> I.e., use a DLT_USERx value only if you will be keeping the 
+</I>&gt;<i> captures within your organization, *not* if you plan to send 
+</I>&gt;<i> captures with that value outside your organization.
+</I>&gt;<i> 
+</I>&gt;<i> &gt; and how should one use
+</I>&gt;<i> &gt; them? And what about the various other link type values defined in 
+</I>&gt;<i> &gt; pcap-bpf.h? How are they assigned?
+</I>&gt;<i> 
+</I>&gt;<i> They are assigned by <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">tcpdump-workers at tcpdump.org</A> (which 
+</I>&gt;<i> usually means by me, Hannes Gredler, or Michael Richardson - 
+</I>&gt;<i> usually me).  Requests for an official DLT_ value should be 
+</I>&gt;<i> sent to <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">tcpdump-workers at tcpdump.org</A>, for public discussion.
+</I>&gt;<i> 
+</I>&gt;<i> &gt; I'd like to tell the application that it is DLT_USER0. I'd 
+</I>&gt;<i> like to do 
+</I>&gt;<i> &gt; that by only changing the packet.dll  because there are 
+</I>&gt;<i> some changes I 
+</I>&gt;<i> &gt; have to make in it.
+</I>&gt;<i> 
+</I>&gt;<i> Don't focus on that - there's no reason to avoid changing 
+</I>&gt;<i> wpcap.dll as well, if you won't be capturing using NDIS.
+</I>&gt;<i> 
+</I>&gt;<i> (Yes, I know that the DAG support for Windows appears to be 
+</I>&gt;<i> done in packet.dll.  I suspect it could be done just as well 
+</I>&gt;<i> - and perhaps somewhat more simply - in wpcap.dll, as the DAG 
+</I>&gt;<i> support for Linux and FreeBSD are done; that's why I put in 
+</I>&gt;<i> the whole XXX_op thing into the pcap_t structure, to support 
+</I>&gt;<i> multiple capture mechanisms.) 
+</I>
+Again, thank you for your help. I'm quite new to this topic and 
+working in it is not very easy.
+
+&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001896.html">[Winpcap-users] Using DLT_USERx link type for unknown protocol
+</A></li>
+	<LI>Next message: <A HREF="001904.html">[Winpcap-users] Using DLT_USERx link type for unknown protocol
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1903">[ date ]</a>
+              <a href="thread.html#1903">[ thread ]</a>
+              <a href="subject.html#1903">[ subject ]</a>
+              <a href="author.html#1903">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

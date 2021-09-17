@@ -1,0 +1,417 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20the%20modified%20wpcap.dll%20in%20Wireshark&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002137.html">
+   <LINK REL="Next"  HREF="002139.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problems with the modified wpcap.dll in Wireshark</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20the%20modified%20wpcap.dll%20in%20Wireshark&In-Reply-To="
+       TITLE="[Winpcap-users] Problems with the modified wpcap.dll in Wireshark">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed Oct 17 19:42:57 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002137.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+        <LI>Next message: <A HREF="002139.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2138">[ date ]</a>
+              <a href="thread.html#2138">[ thread ]</a>
+              <a href="subject.html#2138">[ subject ]</a>
+              <a href="author.html#2138">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Does Wireshark call pcap_setbuff or directly PacketSetBuff(p-&gt;adapter,dim)?
+In the former case, a quick'n'dirty solution for the problem is adding some 
+code in pcap_setbuff to have it fail if p-&gt;adapter is NULL (I think that 
+there are some other Win32 specific APIs that will have the same problem, 
+I'm thinking of e.g. pcap_getevent()).
+In the latter case, checking again for p-&gt;adapter should be enough (although 
+Wireshark should not call the Packet API directly...)
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, October 17, 2007 12:25 PM
+Subject: Re: [Winpcap-users] Problems with the modified wpcap.dll in 
+Wireshark
+
+
+&gt;<i> Gianluca Varenni wrote:
+</I>&gt;&gt;<i> The function is implemented in Packet.dll, the sources are in
+</I>&gt;&gt;<i> \winpcap\Packetntx\dll\packet32.cpp
+</I>&gt;&gt;<i> It's my understanding that you implemented support for your card
+</I>&gt;&gt;<i> directly in wpcap.dll. If so, the p-&gt;adapter field is a NULL/bogus
+</I>&gt;&gt;<i> pointer, so there Packet API will receive a NULL/bogus pointer!
+</I>&gt;<i>
+</I>&gt;<i> Unfortunately, there's currently no setbuff_op entry in a pcap_t, so
+</I>&gt;<i> WinPcap can only check whether the p-&gt;adapter field is null or not.
+</I>&gt;<i>
+</I>&gt;<i> I've checked a change into the libpcap 1.0 branch to add a setbuff_op
+</I>&gt;<i> entry, along with setmode_op and setmintocopy_op entries, had
+</I>&gt;<i> pcap_setbuff(), pcap_setmode(), and pcap_setmintocopy() use them, and
+</I>&gt;<i> set up savefile.c and pcap-win32.c to set the pointers appropriately.
+</I>&gt;<i> That'd let the new SS7 stuff supply its own setbuff_op routine, which
+</I>&gt;<i> could just return 0 and do nothing.  A future libpcap 1.0-based WinPcap
+</I>&gt;<i> will have those changes.
+</I>&gt;<i>
+</I>&gt;<i> I've attached a patch for the change I checked in.  Similar changes
+</I>&gt;<i> would have to be made to the version of WinPcap to which the SS7 device
+</I>&gt;<i> support is being added, and the open_live routine for the SS7 device
+</I>&gt;<i> would have to set the setmode_op pointer to a routine that just returns 0.
+</I>&gt;<i>
+</I>
+
+--------------------------------------------------------------------------------
+
+
+&gt;<i> Index: pcap-int.h
+</I>&gt;<i> ===================================================================
+</I>&gt;<i> RCS file: /tcpdump/master/libpcap/pcap-int.h,v
+</I>&gt;<i> retrieving revision 1.85
+</I>&gt;<i> diff -c -r1.85 pcap-int.h
+</I>&gt;<i> *** pcap-int.h 29 Sep 2007 19:33:29 -0000 1.85
+</I>&gt;<i> --- pcap-int.h 17 Oct 2007 18:51:23 -0000
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 212,217 ****
+</I>&gt;<i> --- 212,232 ----
+</I>&gt;<i>  int (*getnonblock_op)(pcap_t *, char *);
+</I>&gt;<i>  int (*setnonblock_op)(pcap_t *, int, char *);
+</I>&gt;<i>  int (*stats_op)(pcap_t *, struct pcap_stat *);
+</I>&gt;<i> + #ifdef WIN32
+</I>&gt;<i> + /*
+</I>&gt;<i> + * Win32-only; given the way the buffer size is set with BPF,
+</I>&gt;<i> + * to make this cross-platform we'll have to set the buffer
+</I>&gt;<i> + * size at open time.
+</I>&gt;<i> + */
+</I>&gt;<i> + int (*setbuff_op)(pcap_t *, int);
+</I>&gt;<i> +
+</I>&gt;<i> + /*
+</I>&gt;<i> + * These are, at least currently, specific to the Win32 NPF
+</I>&gt;<i> + * driver.
+</I>&gt;<i> + */
+</I>&gt;<i> + int (*setmode_op)(pcap_t *, int);
+</I>&gt;<i> + int (*setmintocopy_op)(pcap_t *, int);
+</I>&gt;<i> + #endif
+</I>&gt;<i>  void (*close_op)(pcap_t *);
+</I>&gt;<i>
+</I>&gt;<i>  /*
+</I>&gt;<i> Index: pcap-win32.c
+</I>&gt;<i> ===================================================================
+</I>&gt;<i> RCS file: /tcpdump/master/libpcap/pcap-win32.c,v
+</I>&gt;<i> retrieving revision 1.34
+</I>&gt;<i> diff -c -r1.34 pcap-win32.c
+</I>&gt;<i> *** pcap-win32.c 25 Sep 2007 20:34:36 -0000 1.34
+</I>&gt;<i> --- pcap-win32.c 17 Oct 2007 18:51:24 -0000
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 100,105 ****
+</I>&gt;<i> --- 100,142 ----
+</I>&gt;<i>  return 0;
+</I>&gt;<i>  }
+</I>&gt;<i>
+</I>&gt;<i> + /* Set the dimension of the kernel-level capture buffer */
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setbuff_win32(pcap_t *p, int dim)
+</I>&gt;<i> + {
+</I>&gt;<i> + if(PacketSetBuff(p-&gt;adapter,dim)==FALSE)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: not enough memory 
+</I>&gt;<i> to allocate the kernel buffer&quot;);
+</I>&gt;<i> + return -1;
+</I>&gt;<i> + }
+</I>&gt;<i> + return 0;
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + /* Set the driver working mode */
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setmode_win32(pcap_t *p, int mode)
+</I>&gt;<i> + {
+</I>&gt;<i> + if(PacketSetMode(p-&gt;adapter,mode)==FALSE)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: working mode not 
+</I>&gt;<i> recognized&quot;);
+</I>&gt;<i> + return -1;
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + return 0;
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + /*set the minimum amount of data that will release a read call*/
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setmintocopy_win32(pcap_t *p, int size)
+</I>&gt;<i> + {
+</I>&gt;<i> + if(PacketSetMinToCopy(p-&gt;adapter, size)==FALSE)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: unable to set the 
+</I>&gt;<i> requested mintocopy size&quot;);
+</I>&gt;<i> + return -1;
+</I>&gt;<i> + }
+</I>&gt;<i> + return 0;
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i>  static int
+</I>&gt;<i>  pcap_read_win32_npf(pcap_t *p, int cnt, pcap_handler callback, u_char 
+</I>&gt;<i> *user)
+</I>&gt;<i>  {
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 641,646 ****
+</I>&gt;<i> --- 678,686 ----
+</I>&gt;<i>  p-&gt;getnonblock_op = pcap_getnonblock_win32;
+</I>&gt;<i>  p-&gt;setnonblock_op = pcap_setnonblock_win32;
+</I>&gt;<i>  p-&gt;stats_op = pcap_stats_win32;
+</I>&gt;<i> + p-&gt;setbuff_op = pcap_setbuff_win32;
+</I>&gt;<i> + p-&gt;setmode_op = pcap_setmode_win32;
+</I>&gt;<i> + p-&gt;setmintocopy_op = pcap_setmintocopy_win32;
+</I>&gt;<i>  p-&gt;close_op = pcap_close_win32;
+</I>&gt;<i>
+</I>&gt;<i>  return (p);
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 747,807 ****
+</I>&gt;<i>  return (0);
+</I>&gt;<i>  }
+</I>&gt;<i>
+</I>&gt;<i> - /* Set the driver working mode */
+</I>&gt;<i> - int
+</I>&gt;<i> - pcap_setmode(pcap_t *p, int mode){
+</I>&gt;<i> -
+</I>&gt;<i> - if (p-&gt;adapter==NULL)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;impossible to set mode while 
+</I>&gt;<i> reading from a file&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - if(PacketSetMode(p-&gt;adapter,mode)==FALSE)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: working mode not 
+</I>&gt;<i> recognized&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - return 0;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - /* Set the dimension of the kernel-level capture buffer */
+</I>&gt;<i> - int
+</I>&gt;<i> - pcap_setbuff(pcap_t *p, int dim)
+</I>&gt;<i> - {
+</I>&gt;<i> - if (p-&gt;adapter==NULL)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;The kernel buffer size cannot be 
+</I>&gt;<i> set while reading from a file&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - if(PacketSetBuff(p-&gt;adapter,dim)==FALSE)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: not enough memory 
+</I>&gt;<i> to allocate the kernel buffer&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> - return 0;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - /*set the minimum amount of data that will release a read call*/
+</I>&gt;<i> - int
+</I>&gt;<i> - pcap_setmintocopy(pcap_t *p, int size)
+</I>&gt;<i> - {
+</I>&gt;<i> - if (p-&gt;adapter==NULL)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;Impossible to set the mintocopy 
+</I>&gt;<i> parameter on an offline capture&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i> - if(PacketSetMinToCopy(p-&gt;adapter, size)==FALSE)
+</I>&gt;<i> - {
+</I>&gt;<i> - snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: unable to set the 
+</I>&gt;<i> requested mintocopy size&quot;);
+</I>&gt;<i> - return -1;
+</I>&gt;<i> - }
+</I>&gt;<i> - return 0;
+</I>&gt;<i> - }
+</I>&gt;<i> -
+</I>&gt;<i>  /*platform-dependent routine to add devices other than NDIS interfaces*/
+</I>&gt;<i>  int
+</I>&gt;<i>  pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+</I>&gt;<i> --- 787,792 ----
+</I>&gt;<i> Index: pcap.c
+</I>&gt;<i> ===================================================================
+</I>&gt;<i> RCS file: /tcpdump/master/libpcap/pcap.c,v
+</I>&gt;<i> retrieving revision 1.112
+</I>&gt;<i> diff -c -r1.112 pcap.c
+</I>&gt;<i> *** pcap.c 5 Oct 2007 01:40:14 -0000 1.112
+</I>&gt;<i> --- pcap.c 17 Oct 2007 18:51:25 -0000
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 757,762 ****
+</I>&gt;<i> --- 757,806 ----
+</I>&gt;<i>  return (-1);
+</I>&gt;<i>  }
+</I>&gt;<i>
+</I>&gt;<i> + #ifdef WIN32
+</I>&gt;<i> + int
+</I>&gt;<i> + pcap_setbuff(pcap_t *p, int dim)
+</I>&gt;<i> + {
+</I>&gt;<i> + return p-&gt;setbuff_op(p, dim);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setbuff_dead(pcap_t *p, int dim)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;The kernel buffer size cannot be set on a pcap_open_dead pcap_t&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + int
+</I>&gt;<i> + pcap_setmode(pcap_t *p, int mode)
+</I>&gt;<i> + {
+</I>&gt;<i> + return p-&gt;setmode_op(p, mode);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setmode_dead(pcap_t *p, int mode)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;impossible to set mode on a pcap_open_dead pcap_t&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + int
+</I>&gt;<i> + pcap_setmintocopy(pcap_t *p, int size)
+</I>&gt;<i> + {
+</I>&gt;<i> + return p-&gt;setintocopy_op(p, size);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + static int
+</I>&gt;<i> + pcap_setmintocopy_dead(pcap_t *p, int size)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;The mintocopy parameter cannot be set on a pcap_open_dead pcap_t&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> + #endif
+</I>&gt;<i> +
+</I>&gt;<i>  void
+</I>&gt;<i>  pcap_close_common(pcap_t *p)
+</I>&gt;<i>  {
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 786,791 ****
+</I>&gt;<i> --- 830,840 ----
+</I>&gt;<i>  p-&gt;snapshot = snaplen;
+</I>&gt;<i>  p-&gt;linktype = linktype;
+</I>&gt;<i>  p-&gt;stats_op = pcap_stats_dead;
+</I>&gt;<i> + #ifdef WIN32
+</I>&gt;<i> + p-&gt;setbuff_op = pcap_setbuff_dead;
+</I>&gt;<i> + p-&gt;setmode_op = pcap_setmode_dead;
+</I>&gt;<i> + p-&gt;setmintocopy_op = pcap_setmintocopy_dead;
+</I>&gt;<i> + #endif
+</I>&gt;<i>  p-&gt;close_op = pcap_close_dead;
+</I>&gt;<i>  return p;
+</I>&gt;<i>  }
+</I>&gt;<i> Index: savefile.c
+</I>&gt;<i> ===================================================================
+</I>&gt;<i> RCS file: /tcpdump/master/libpcap/savefile.c,v
+</I>&gt;<i> retrieving revision 1.168
+</I>&gt;<i> diff -c -r1.168 savefile.c
+</I>&gt;<i> *** savefile.c 5 Oct 2007 01:40:15 -0000 1.168
+</I>&gt;<i> --- savefile.c 17 Oct 2007 18:51:25 -0000
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 953,958 ****
+</I>&gt;<i> --- 953,984 ----
+</I>&gt;<i>  return (-1);
+</I>&gt;<i>  }
+</I>&gt;<i>
+</I>&gt;<i> + #ifdef WIN32
+</I>&gt;<i> + static int
+</I>&gt;<i> + sf_setbuff(pcap_t *p, int dim)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;The kernel buffer size cannot be set while reading from a file&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + static int
+</I>&gt;<i> + sf_setmode(pcap_t *p, int mode)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;impossible to set mode while reading from a file&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> +
+</I>&gt;<i> + static int
+</I>&gt;<i> + sf_setmintocopy(pcap_t *p, int size)
+</I>&gt;<i> + {
+</I>&gt;<i> + snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE,
+</I>&gt;<i> +     &quot;The mintocopy parameter cannot be set while reading from a file&quot;);
+</I>&gt;<i> + return (-1);
+</I>&gt;<i> + }
+</I>&gt;<i> + #endif
+</I>&gt;<i> +
+</I>&gt;<i>  static int
+</I>&gt;<i>  sf_inject(pcap_t *p, const void *buf _U_, size_t size _U_)
+</I>&gt;<i>  {
+</I>&gt;<i> ***************
+</I>&gt;<i> *** 1202,1207 ****
+</I>&gt;<i> --- 1228,1238 ----
+</I>&gt;<i>  p-&gt;getnonblock_op = sf_getnonblock;
+</I>&gt;<i>  p-&gt;setnonblock_op = sf_setnonblock;
+</I>&gt;<i>  p-&gt;stats_op = sf_stats;
+</I>&gt;<i> + #ifdef WIN32
+</I>&gt;<i> + p-&gt;setbuff_op = sf_setbuff;
+</I>&gt;<i> + p-&gt;setmode_op = sf_setmode;
+</I>&gt;<i> + p-&gt;setmintocopy_op = sf_setmintocopy;
+</I>&gt;<i> + #endif
+</I>&gt;<i>  p-&gt;close_op = sf_close;
+</I>&gt;<i>
+</I>&gt;<i>  return (p);
+</I>&gt;<i>
+</I>
+
+--------------------------------------------------------------------------------
+
+
+&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002137.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+	<LI>Next message: <A HREF="002139.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2138">[ date ]</a>
+              <a href="thread.html#2138">[ thread ]</a>
+              <a href="subject.html#2138">[ subject ]</a>
+              <a href="author.html#2138">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,155 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Cleanup of the PCAP-NG spec
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Cleanup%20of%20the%20PCAP-NG%20spec&In-Reply-To=%3CCAJEFHcjfy7oQy5Hez%3DvA_TVV9aOdw5u_rci%2BZnn3EPmFeF7HRQ%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000381.html">
+   <LINK REL="Next"  HREF="000383.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Cleanup of the PCAP-NG spec</H1>
+    <B>Erik Hjelmvik</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Cleanup%20of%20the%20PCAP-NG%20spec&In-Reply-To=%3CCAJEFHcjfy7oQy5Hez%3DvA_TVV9aOdw5u_rci%2BZnn3EPmFeF7HRQ%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Cleanup of the PCAP-NG spec">erik.hjelmvik at gmail.com
+       </A><BR>
+    <I>Wed Nov 16 09:08:24 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000381.html">[pcap-ng-format] Cleanup of the PCAP-NG spec
+</A></li>
+        <LI>Next message: <A HREF="000383.html">[pcap-ng-format] Cleanup of the PCAP-NG spec
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#382">[ date ]</a>
+              <a href="thread.html#382">[ thread ]</a>
+              <a href="subject.html#382">[ subject ]</a>
+              <a href="author.html#382">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>2016-11-16 4:43 GMT+01:00 Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt;:
+
+&gt;<i> On Nov 15, 2016, at 6:11 PM, Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>&gt; wrote:
+</I>&gt;<i>
+</I>&gt;<i> I'd go with Apple's API, except that their libpcap changes are covered
+</I>&gt;<i> under the APSL, and I suspect that there would be OSes that wouldn't want
+</I>&gt;<i> to go with a libpcap with APSL code just as there would be ones that
+</I>&gt;<i> wouldn't want to go with a libpcap with GPL code.
+</I>&gt;<i>
+</I>&gt;<i> &gt;&gt; I haven't seen a single big endian formatted file except for the
+</I>&gt;<i> &gt;&gt; broken one from the Wireshark online PCAPng library in my life (yes, I
+</I>&gt;<i> &gt;&gt; know, PacketCache does it ;-)), so as long as Intel CPUs are used in
+</I>&gt;<i> &gt;&gt; all the capture devices we'll mostly see little endian (I may be wrong
+</I>&gt;<i> &gt;&gt; here and it has nothing to do with CPU designs)
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Yes, and while ARM can come in BE or LE (as a hardware design choice),
+</I>&gt;<i> it's
+</I>&gt;<i> &gt; mostly being designed as LE, from what I can tell.  I think MIPS systems
+</I>&gt;<i> are
+</I>&gt;<i> &gt; mostly BE, and there are lots and lots of MIPS processors out there
+</I>&gt;<i> inside
+</I>&gt;<i> &gt; core BFRs.
+</I>&gt;<i>
+</I>&gt;<i> I.e., it is not the case that Intel CPUs are used in all the capture
+</I>&gt;<i> devices; *desktop and notebook computers* (perhaps with tiny exceptions)
+</I>&gt;<i> have little-endian x86 CPUs, and smartphones/tables have (probably)
+</I>&gt;<i> little-endian ARM CPUs, but servers and network devices might have other
+</I>&gt;<i> CPUs, such as possibly big-endian MIPS in networking equipment and
+</I>&gt;<i> big-endian SPARC, Power ISA, and z/Architecture in servers.
+</I>&gt;<i>
+</I>
+Not all code is written in C by old school developers; please read the
+erratasec blog post I referred to earlier. The code for my sniffer tools
+(RawCap and PacketCache) can write capture files in any endianness
+regardless of what endian the CPU is.
+
+I'm arguing that the pcapng spec should not have to &quot;worry&quot; about what CPU
+the code is running on or what programming language that is used to
+implement the spec. The goal should be to make a simple and clear spec with
+no ambiguity. As I hinted before, this whole 32-bit alignment is one
+example where the spec is written specifically to support parsing the files
+by loading the data into packed structs. A modern protocol or file spec
+should not assume that this is how the data will be parsed. As an example,
+please read this note from the current pcapng implementation regarding
+alignment of 64 bit values:
+
+&quot;Please note: 64-bit values are not aligned to 64-bit boundaries. This is
+because the file is naturally aligned to 32-bit boundaries only. Special
+care MUST be taken when reading and writing such values. (Note also that
+some 64-bit values are represented as a 64-bit integer in the endianness of
+the machine that wrote the file, and others are represented as 2 32-bit
+values, one containing the upper 32 bits of the value and one containing
+the lower 32 bits of the value, each written as 32-bit integers in the
+endianness of the machine that wrote the file. Neither of these formats
+guarantee 64-bit alignment.)&quot;
+
+This is definitely not KISS, I can see so many ways a developer could screw
+this up when writing a pcapng parser!
+
+
+&gt;<i>
+</I>&gt;<i> Both pcap and pcapng support &quot;reader makes it right&quot;, i.e. the writer
+</I>&gt;<i> writes the file in their byte order and the reader byte-swaps it as
+</I>&gt;<i> necessary.  When pcap format was developed, back in the early 1990's, there
+</I>&gt;<i> were Sun SPARC workstations, SGI MIPS workstations, HP PA-RISC
+</I>&gt;<i> workstations, and IBM RS/6000 workstations, all big-endian, as well as DEC
+</I>&gt;<i> MIPS and ALPHA workstations, all little-endian.
+</I>&gt;<i>
+</I>&gt;<i> In any case, the spec says either byte order can be used, and it's a bit
+</I>&gt;<i> late to undo that.
+</I>
+
+I agree it's way to late to change the PCAP spec, but is it really to late
+for pcapng? Why not just change the pcapng spec and force all code to write
+in one endianness in the future? I'm arguing that allowing any endian
+generates more problems than it solves.
+
+How many pcapng &quot;compatible&quot; tools can read a pcapng file with multiple
+Section Header Blocks of mixed endian? In fact, my experience is that
+several tools that claim to support pcapng don't even support big-endian
+files (I have quite a lot of big endian ones).
+
+Allowing mutiple secion header blocks with interchanging endian creates a
+complexity that will lead to buggy code in many implementations. And this
+is just one example of where the pcapng spec isnt supporting the KISS
+principle. A full implementation of the current pcang spec will be much
+more prone to contain bugs compared to the old PCAP spec. Also most
+developers will probably not implement the whole spec, in fact you can read
+most pcapng files by just implementing SHB, IDB and EPB. Chances are that
+other block types will either not be implemented or remain untested (i.e.
+byggy).
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20161116/f4053fc9/attachment.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20161116/f4053fc9/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000381.html">[pcap-ng-format] Cleanup of the PCAP-NG spec
+</A></li>
+	<LI>Next message: <A HREF="000383.html">[pcap-ng-format] Cleanup of the PCAP-NG spec
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#382">[ date ]</a>
+              <a href="thread.html#382">[ thread ]</a>
+              <a href="subject.html#382">[ subject ]</a>
+              <a href="author.html#382">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

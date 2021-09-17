@@ -1,0 +1,246 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] does the winpcap version 4.1.2 support the	kernelDump feature?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20does%20the%20winpcap%20version%204.1.2%20support%20the%0A%09kernelDump%20feature%3F&In-Reply-To=-7895008313500552141%40unknownmsgid">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003989.html">
+   <LINK REL="Next"  HREF="003992.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] does the winpcap version 4.1.2 support the	kernelDump feature?</H1>
+    <B>yulou liu</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20does%20the%20winpcap%20version%204.1.2%20support%20the%0A%09kernelDump%20feature%3F&In-Reply-To=-7895008313500552141%40unknownmsgid"
+       TITLE="[Winpcap-users] does the winpcap version 4.1.2 support the	kernelDump feature?">lyulou at gmail.com
+       </A><BR>
+    <I>Fri Aug  6 01:49:08 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003989.html">[Winpcap-users] does the winpcap version 4.1.2 support the	kernelDump feature?
+</A></li>
+        <LI>Next message: <A HREF="003992.html">[Winpcap-users] does the winpcap version 4.1.2 support	thekernelDump feature?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3990">[ date ]</a>
+              <a href="thread.html#3990">[ thread ]</a>
+              <a href="subject.html#3990">[ subject ]</a>
+              <a href="author.html#3990">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I have been trying to create the include (.h )files and lib files from the
+version3.0alpha2-WPcapSrc.zip , but  seems  there are still some files are
+missed . Cause although I finished comipling the project below , It still
+cant run properly,  and displays  some information says : ' No interfaces
+found! Make sure WinPcap is installed' . (I have installed the winpcap
+version 3.0 alpha2).
+
+Could anyone tell me how to get the proper include , lib files , or  just
+zip them and send to my email.  Thank you so much!
+
+
+///////////////////////////////////////////////////////////
+#include &quot;stdafx.h&quot;
+
+#include &lt;stdlib.h&gt;
+#include &lt;stdio.h&gt;
+
+#include &lt;pcap.h&gt;
+
+
+
+int main(int argc, char* argv[])
+{
+
+
+
+
+    pcap_if_t *alldevs, *d;
+    pcap_t *fp;
+    u_int inum, i=0;
+    char errbuf[PCAP_ERRBUF_SIZE];
+
+    printf(&quot;kdump: saves the network traffic to file using WinPcap
+kernel-level dump faeature.\n&quot;);
+    printf(&quot;\t Usage: %s [adapter] | dump_file_name max_size max_packs\n&quot;,
+argv[0]);
+    printf(&quot;\t Where: max_size is the maximum size that the dump file will
+reach (0 means no limit)\n&quot;);
+    printf(&quot;\t Where: max_packs is the maximum number of packets that will
+be saved (0 means no limit)\n\n&quot;);
+
+
+    if(argc &lt; 5){
+
+        /* &#29992;&#25143;&#27809;&#26377;&#25552;&#20379;&#25968;&#25454;&#28304;&#12290;&#33719;&#21462;&#35774;&#22791;&#21015;&#34920; */
+        if (pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+        {
+            fprintf(stderr,&quot;Error in pcap_findalldevs: %s\n&quot;, errbuf);
+            exit(1);
+        }
+
+        /* &#25171;&#21360;&#21015;&#34920; */
+        for(d=alldevs; d; d=d-&gt;next)
+        {
+            printf(&quot;%d. %s&quot;, ++i, d-&gt;name);
+            if (d-&gt;description)
+                printf(&quot; (%s)\n&quot;, d-&gt;description);
+            else
+                printf(&quot; (No description available)\n&quot;);
+        }
+
+        if(i==0)
+        {
+            printf(&quot;\nNo interfaces found! Make sure WinPcap is
+installed.\n&quot;);
+            return -1;
+        }
+
+        printf(&quot;Enter the interface number (1-%d):&quot;,i);
+        scanf(&quot;%d&quot;, &amp;inum);
+
+        if(inum &lt; 1 || inum &gt; i)
+        {
+            printf(&quot;\nInterface number out of range.\n&quot;);
+            /* &#37322;&#25918;&#21015;&#34920; */
+            return -1;
+        }
+
+        /* &#36339;&#36716;&#21040;&#25152;&#36873;&#30340;&#35774;&#22791; */
+        for(d=alldevs, i=0; i&lt; inum-1 ;d=d-&gt;next, i++);
+
+        /* &#25171;&#24320;&#35774;&#22791; */
+        if ( (fp = pcap_open_live(d-&gt;name, 100, 1, 20, errbuf) ) == NULL)
+        {
+            fprintf(stderr,&quot;\nError opening adapter\n&quot;);
+            return -1;
+        }
+
+        /* &#37322;&#25918;&#35774;&#22791;&#21015;&#34920; */
+        pcap_freealldevs(alldevs);
+
+        /* &#24320;&#22987;&#22534;&#36807;&#31243; */
+        if(pcap_live_dump(fp, argv[1], atoi(argv[2]), atoi(argv[3]))==-1){
+            printf(&quot;Unable to start the dump, %s\n&quot;, pcap_geterr(fp));
+            return -1;
+        }
+    }
+    else{
+
+        /* &#25171;&#24320;&#35774;&#22791; */
+        if ( (fp= pcap_open_live(argv[1], 100, 1, 20, errbuf) ) == NULL)
+        {
+            fprintf(stderr,&quot;\nError opening adapter\n&quot;);
+            return -1;
+        }
+
+        /* &#24320;&#22987;&#22534;&#36807;&#31243; */
+        if(pcap_live_dump(fp, argv[0], atoi(argv[1]), atoi(argv[2]))==-1){
+            printf(&quot;Unable to start the dump, %s\n&quot;, pcap_geterr(fp));
+            return -1;
+        }
+    }
+
+    /* &#31561;&#24453;&#65292;&#30693;&#36947;&#22534;&#36807;&#31243;&#23436;&#25104;&#65292;&#20063;&#23601;&#26159;&#24403;&#25968;&#25454;&#21040;&#36798;max_size&#25110;max_packs&#30340;&#26102;&#20505; */
+    pcap_live_dump_ended(fp, TRUE);
+
+    /* &#20851;&#38381;&#36866;&#37197;&#22120;&#65292;&#36825;&#26679;&#65292;&#23601;&#21487;&#20197;&#23558;&#25968;&#25454;&#31435;&#21051;&#36755;&#20986;&#21040;&#25991;&#20214;&#20102; */
+    pcap_close(fp);
+
+    return 0;
+
+
+}
+
+
+
+&#22312; 2010-8-6&#65292;10:22&#65292;yulou liu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">lyulou at gmail.com</A>&gt; &#20889;&#21040;&#65306;
+
+
+
+thanks a lot.
+
+I have another question.
+Is there any possible that I could use the live_dump feature if I install
+the older version of winpcap ?
+
+the following was what I just tried this morning:
+
+1.  install the 3.0alpha2-WinPcap.exe
+2.   download the  &quot;3.0beta-wpdpack.zip&quot;  file  and unzip  , and config VC6
+to refer to the lib , include's  directions .
+
+Compile the project  which uses  pcap_live_dump().  It was successully
+compiled .
+But when I run the .exe file , it can't find the  netcard interfaces.
+
+Please  tell me what  mistakes did I make ?
+
+Thank you.
+
+
+&#22312; 2010-8-6&#65292;0:45&#65292;Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; &#20889;&#21040;&#65306;
+
+The live_dump feature has been disabled several years ago (because of other
+changes in the driver) and no one has worked to support it again. At the
+moment in order to dump to disk you need to use the standard dump-to-disk
+mechanism shown in sample &quot;savedump&quot; in the WinPcap developer's pack.
+
+Have a nice day.
+
+ *From:* yulou liu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">lyulou at gmail.com</A>&gt;
+*Sent:* Thursday, August 05, 2010 9:32 AM
+*To:* &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+*Subject:* [Winpcap-users] does the winpcap version 4.1.2 support the
+kernelDump feature?
+
+I'm working on a project , that I want to dump packets to the disk .
+I think the pcap_live_dump()  maybe could work in the way I want.
+but it seems the pcap_live_dump() is not supported in the new version of
+winpcap.
+is it true ??
+
+thank you.
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>&gt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>&gt;
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100806/31a76bca/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100806/31a76bca/attachment-0001.htm</A> 
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003989.html">[Winpcap-users] does the winpcap version 4.1.2 support the	kernelDump feature?
+</A></li>
+	<LI>Next message: <A HREF="003992.html">[Winpcap-users] does the winpcap version 4.1.2 support	thekernelDump feature?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3990">[ date ]</a>
+              <a href="thread.html#3990">[ thread ]</a>
+              <a href="subject.html#3990">[ subject ]</a>
+              <a href="author.html#3990">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,427 @@
+From mcr at sandelman.ca  Wed Sep 18 22:59:22 2019
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Wed, 18 Sep 2019 18:59:22 -0400
+Subject: [pcap-ng-format] sane maximum length for block_length
+Message-ID: <11816.1568847562@localhost>
+
+
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+     |                      Block Total Length                       |
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+   o  Block Total Length (32 bits): an unsigned value giving the total
+      size of this block, in octets.  For instance, the length of a
+      block that does not have a body is 12 octets: 4 octets for the
+      Block Type, 4 octets for the initial Block Total Length and 4
+      octets for the trailing Block Total Length.  This value MUST be a
+      multiple of 4.
+
+In working on some CVEs, a number of them put nonsensically big values into
+this field.  On amd64 quite a number of big values "just work", although with
+some negative affect on the VM system as it allocates lots of level-2 pages.
+On i386 systems, it just dies with out of memory.
+
+We careful not to put any artificial restrictions on the size of the blocks,
+and maybe 4G is big enough.   libpcap's pcap_ng reader takes this block total
+length and uses it to estimate a good buffer for reading:
+
+	/*
+	 * Allocate a buffer into which to read blocks.  We default to
+	 * the maximum of:
+	 *
+	 *	the total length of the SHB for which we read the header;
+	 *
+	 *	2K, which should be more than large enough for an Enhanced
+	 *	Packet Block containing a full-size Ethernet frame, and
+	 *	leaving room for some options.
+	 *
+	 * If we find a bigger block, we reallocate the buffer, up to
+	 * the maximum size.  We start out with a maximum size based
+	 * on a maximum snapshot length of MAXIMUM_SNAPLEN; if we see
+	 * any link-layer header types with a larger maximum snapshot
+	 * length, we boost the maximum.
+	 */
+	p->bufsize = 2048;
+	if (p->bufsize < total_length)
+		p->bufsize = total_length;
+	p->buffer = malloc(p->bufsize);
+	if (p->buffer == NULL) {
+		pcap_snprintf(errbuf, PCAP_ERRBUF_SIZE, "out of memory");
+		free(p);
+		*err = 1;
+		return (NULL);
+	}
+
+(total_length comes from the pcap-ng file)
+It seems to be that numbers bigger than 1MB here for a *Section Header Block*
+should be more than enough.   If we knew the size of the file (it's not a
+pipe, and it's not coming from a stream de-compressor), then we could set
+another reasonable maximum.  In that case, we could mmap() the file and win
+much more.
+
+I'm going to insert some sane value checks into the block_total_length.
+I'll put them clearly in a header, and they ought to be per block-type.
+Is it reasonable for the internet-draft to say something about each type?
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190918/f13a9786/attachment.sig>
+
+From gharris at sonic.net  Fri Sep 20 18:53:59 2019
+From: gharris at sonic.net (Guy Harris)
+Date: Fri, 20 Sep 2019 11:53:59 -0700
+Subject: [pcap-ng-format] sane maximum length for block_length
+In-Reply-To: <11816.1568847562@localhost>
+References: <11816.1568847562@localhost>
+Message-ID: <AB936B59-3B72-4AEF-9B34-BAB31DC20324@sonic.net>
+
+On Sep 18, 2019, at 3:59 PM, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> It seems to be that numbers bigger than 1MB here for a *Section Header Block*
+> should be more than enough.   If we knew the size of the file (it's not a
+> pipe, and it's not coming from a stream de-compressor), then we could set
+> another reasonable maximum.  In that case, we could mmap() the file and win
+> much more.
+> 
+> I'm going to insert some sane value checks into the block_total_length.
+
+Currently, Wireshark's pcapng reading code imposes a block size limit for all blocks:
+
+/*          
+ * In order to keep from trying to allocate large chunks of memory,
+ * which could either fail or, even if it succeeds, chew up so much
+ * address space or memory+backing store as not to leave room for
+ * anything else, we impose upper limits on the size of blocks we're
+ * willing to handle.
+ *         
+ * We pick a limit of an EPB with a maximum-sized D-Bus packet and 128 KiB
+ * worth of options; we use the maximum D-Bus packet size as that's larger
+ * than the maximum packet size for other link-layer types, and the maximum
+ * packet size for other link-layer types is currently small enough that
+ * the resulting block size would be less than the previous 16 MiB limit.
+ */
+#define MAX_BLOCK_SIZE (MIN_EPB_SIZE + WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+
+WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+
+Wireshark also imposes file-type-independent maximum packet size limits (which are link-layer-type dependent, just as the limits in libpcap are).  Those apply only to packet blocks in pcapng.
+
+> I'll put them clearly in a header, and they ought to be per block-type.
+> Is it reasonable for the internet-draft to say something about each type?
+
+Given that we may get complaints in the future that GigantoBus messages can be up to 1 GiB, so we need to increase the maximum packet size for LINKTYPE_GIGANTOBUS, we can't provide a maximum EPB/PB/SPB size that won't get in somebody's way in the future (other than the obvious 2^31-1 - if *that's* a problem, we'd have to introduce pcapng 2.0, with 64-bit block sizes and packet lengths, add new APIs, and, on 32-bit platforms, just say "we don't support reading RidiculoBus captures")
+
+Perhaps we could, as per the above arbitrarily say "don't have more than 128 KiB of options" and "for now, don't have packets bigger than 16 GiB", with a warning that the maximum packet size is subject to change, and have recommended maxima based on the minimum block sizes and that.
+
+From mcr at sandelman.ca  Fri Sep 20 21:02:18 2019
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Fri, 20 Sep 2019 17:02:18 -0400
+Subject: [pcap-ng-format] [tcpdump-workers] sane maximum length for
+	block_length
+In-Reply-To: <AB936B59-3B72-4AEF-9B34-BAB31DC20324@sonic.net>
+References: <11816.1568847562@localhost>
+ <AB936B59-3B72-4AEF-9B34-BAB31DC20324@sonic.net>
+Message-ID: <15430.1569013338@localhost>
+
+
+Guy Harris <gharris at sonic.net> wrote:
+    > Currently, Wireshark's pcapng reading code imposes a block size limit
+    > for all blocks:
+
+    > enough that * the resulting block size would be less than the previous
+    > 16 MiB limit.  */ #define MAX_BLOCK_SIZE (MIN_EPB_SIZE +
+    > WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+
+    > WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+
+So, MIN_EPB_SIZE (28?) + 16MiB + 128KiB.
+I think that this is a fine maximum for quite a number of block types.
+I propose to introduce sane maximums for each block type, on a block type basis.
+
+    >> I'll put them clearly in a header, and they ought to be per
+    >> block-type.  Is it reasonable for the internet-draft to say something
+    >> about each type?
+
+    > Given that we may get complaints in the future that GigantoBus messages
+    > can be up to 1 GiB, so we need to increase the maximum packet size for
+    > LINKTYPE_GIGANTOBUS, we can't provide a maximum EPB/PB/SPB size that
+    > won't get in somebody's way in the future (other than the obvious
+    > 2^31-1 - if *that's* a problem, we'd have to introduce pcapng 2.0, with
+    > 64-bit block sizes and packet lengths, add new APIs, and, on 32-bit
+    > platforms, just say "we don't support reading RidiculoBus captures")
+
+Agreed.
+
+    > Perhaps we could, as per the above arbitrarily say "don't have more
+    > than 128 KiB of options" and "for now, don't have packets bigger than
+    > 16 GiB", with a warning that the maximum packet size is subject to
+    > change, and have recommended maxima based on the minimum block sizes
+    > and that.  _______________________________________________
+
+I can live with 16GiB as the *maximum* that we will allocate.
+I'd like to put this in the draft: every block should have a *reasonable*
+maximum.  I plan to work on a mmap() based reading API, and I that shouldn't
+have a problem with block size on 64-bit systems.  But maybe on 32-bit
+systems, it should use mmap() in some more creative way. I'm not sure
+here. Are there any good libraries to outsource this problem?
+
+I'd like to do an AIO (libuio) based writing API; apparently many have
+problems doing >1GB/s captures with fwrite() and only one thread, but it
+works great if they do AIO.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190920/4cc0db75/attachment.sig>
+
+From gharris at sonic.net  Tue Sep 24 09:17:11 2019
+From: gharris at sonic.net (Guy Harris)
+Date: Tue, 24 Sep 2019 02:17:11 -0700
+Subject: [pcap-ng-format] [tcpdump-workers] sane maximum length for
+ block_length
+In-Reply-To: <15430.1569013338@localhost>
+References: <11816.1568847562@localhost>
+ <AB936B59-3B72-4AEF-9B34-BAB31DC20324@sonic.net> <15430.1569013338@localhost>
+Message-ID: <B5ED2978-54E1-45E5-A25E-E32670604E0A@sonic.net>
+
+On Sep 20, 2019, at 2:02 PM, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> Guy Harris <gharris at sonic.net> wrote:
+>> Currently, Wireshark's pcapng reading code imposes a block size limit
+>> for all blocks:
+> 
+>> enough that * the resulting block size would be less than the previous
+>> 16 MiB limit.  */ #define MAX_BLOCK_SIZE (MIN_EPB_SIZE +
+>> WTAP_MAX_PACKET_SIZE_DBUS + 131072)
+> 
+>> WTAP_MAX_PACKET_SIZE_DBUS is 16 MiB.
+> 
+> So, MIN_EPB_SIZE (28?) + 16MiB + 128KiB.
+> I think that this is a fine maximum for quite a number of block types.
+> I propose to introduce sane maximums for each block type, on a block type basis.
+
+Your recent checkin has an SHB maximum size of 1 MiB.
+
+An SHB is 24 bytes of fixed data plus option, so that allows almost 1 MiB of options.
+
+The size of an EPB is 28 + packet data size (padded to a multiple of 4 bytes) plus options, so your Wireshark-derived maximum size for an EPB is pretty much based on a maximum 128 KiB of options.
+
+Is there a reason to have different maximum-bytes-of-options values for different blocks?  If not, I'm OK with a maximum of either 128 KiB or 1 MiB (or other reasonable values) for the maximum number of option bytes.  The maximum size of an option is 4 plus 65536 (maximum option value size, rounded up to a multiple of 4), so 128 KiB is slightly under 2 maximum-sized options.  1 MiB wouldn't be enough to store all of *War and Peace* in a sequence of comment options (storing it in an English translation; storing it in the initial Russian would be worse, as that's two bytes per letter in UTF-8), but *The Great Gatsby* would fit. :-)
+
+> I can live with 16GiB as the *maximum* that we will allocate.
+> I'd like to put this in the draft: every block should have a *reasonable*
+> maximum.  I plan to work on a mmap() based reading API,
+
+Note that memory-mapping means that, on a read error, the program will probably die with a signal (UN*X) or exception (Windows).  Disks are pretty reliable, so you probably won't get many EIOs from the disk (I *did* get them at Sun when some SMD disk was failing, but that was the mid-to-late 1980's).  However:
+
+	if the drive is removable, the user unplugging the drive could cause an error;
+
+	if the "drive" is a share mounted from a file server, unless it's an uninterruptible NFS hard mount, either ^Cing a hard mount or getting a timeout on other mounts could cause an error.
+
+At Apple, at least some software only used mmap() for files on a local, non-removable drive.  fstatfs() might be able to tell you whether the file is on a local drive (the MNT_LOCAL flag on at least some BSD-flavored OSes; checking the file system type field against known non-local file systems on Linux, although the latter is less robust).  I don't remember offhand how you distinguish volumes on removable vs. non-removable media.
+
+> and I that shouldn't
+> have a problem with block size on 64-bit systems.  But maybe on 32-bit
+> systems, it should use mmap() in some more creative way.
+
+Map in a region of the file and, if you need something outside that region, uncap the old region and map the new region.
+
+> I'm not sure here. Are there any good libraries to outsource this problem?
+
+I don't know of any offhand.
+
+> I'd like to do an AIO (libuio)
+
+libuio or libaio:
+
+	https://pagure.io/libaio
+
+?
+
+Using POSIX aio_ routines would allow it to work on at least some other UN*Xes as well.  I guess the Windows equivalent is $QIOW^Woverlapped I/O.
+
+From stephen at networkplumber.org  Wed Sep 25 17:03:15 2019
+From: stephen at networkplumber.org (Stephen Hemminger)
+Date: Wed, 25 Sep 2019 10:03:15 -0700
+Subject: [pcap-ng-format] EPB hash algorithms
+Message-ID: <20190925100315.5f66f093@hermes.lan>
+
+The Enhanced Packet Block format has option for hash.
+The epb_hash does not support the most common hash algorithm
+supported by most NIC's. The Toeplitz hash function is used by
+both Linux and Windows, and is required as part of the NDIS spec
+so hardware vendors all do it.
+
+But the documentation for ebp_hash says:
+The hashing algorithm can be: 
+2s complement (algorithm octet = 0, size=XXX), 
+XOR (algorithm octet = 1, size=XXX), 
+CRC32 (algorithm octet = 2, size = 4), 
+MD-5 (algorithm octet = 3, size=XXX), 
+SHA-1 (algorithm octet = 4, size=XXX).
+
+
+Why not Toeplitz?
+
+From jasper at packet-foo.com  Wed Sep 25 17:08:59 2019
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Wed, 25 Sep 2019 19:08:59 +0200
+Subject: [pcap-ng-format] EPB hash algorithms
+In-Reply-To: <20190925100315.5f66f093@hermes.lan>
+References: <20190925100315.5f66f093@hermes.lan>
+Message-ID: <285995506.20190925190859@packet-foo.com>
+
+Wednesday, September 25, 2019, 7:03:15 PM, Stephen Hemminger wrote:
+
+> The Enhanced Packet Block format has option for hash.
+> The epb_hash does not support the most common hash algorithm
+> supported by most NIC's. The Toeplitz hash function is used by
+> both Linux and Windows, and is required as part of the NDIS spec
+> so hardware vendors all do it.
+
+> But the documentation for ebp_hash says:
+> The hashing algorithm can be: 
+> 2s complement (algorithm octet = 0, size=XXX), 
+> XOR (algorithm octet = 1, size=XXX), 
+> CRC32 (algorithm octet = 2, size = 4), 
+> MD-5 (algorithm octet = 3, size=XXX), 
+> SHA-1 (algorithm octet = 4, size=XXX).
+
+> Why not Toeplitz?
+
+I think the simple answer is that nobody thought of it, or even knew about it -
+I have to admit I never heard the name of this hash function before this email.
+I guess this can be easily fixed by adding algorithm octet = 5 for Toeplitz.
+
+
+
+From stephen at networkplumber.org  Wed Sep 25 17:26:16 2019
+From: stephen at networkplumber.org (Stephen Hemminger)
+Date: Wed, 25 Sep 2019 10:26:16 -0700
+Subject: [pcap-ng-format] EPB hash algorithms
+In-Reply-To: <285995506.20190925190859@packet-foo.com>
+References: <20190925100315.5f66f093@hermes.lan>
+ <285995506.20190925190859@packet-foo.com>
+Message-ID: <20190925102616.51cb165a@hermes.lan>
+
+On Wed, 25 Sep 2019 19:08:59 +0200
+Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> Wednesday, September 25, 2019, 7:03:15 PM, Stephen Hemminger wrote:
+> 
+> > The Enhanced Packet Block format has option for hash.
+> > The epb_hash does not support the most common hash algorithm
+> > supported by most NIC's. The Toeplitz hash function is used by
+> > both Linux and Windows, and is required as part of the NDIS spec
+> > so hardware vendors all do it.  
+> 
+> > But the documentation for ebp_hash says:
+> > The hashing algorithm can be: 
+> > 2s complement (algorithm octet = 0, size=XXX), 
+> > XOR (algorithm octet = 1, size=XXX), 
+> > CRC32 (algorithm octet = 2, size = 4), 
+> > MD-5 (algorithm octet = 3, size=XXX), 
+> > SHA-1 (algorithm octet = 4, size=XXX).  
+> 
+> > Why not Toeplitz?  
+> 
+> I think the simple answer is that nobody thought of it, or even knew about it -
+> I have to admit I never heard the name of this hash function before this email.
+> I guess this can be easily fixed by adding algorithm octet = 5 for Toeplitz.
+> 
+
+Toeplitz hash is widely used for Receive Side Scaling.
+https://en.wikipedia.org/wiki/Toeplitz_Hash_Algorithm
+
+From gharris at sonic.net  Wed Sep 25 17:34:41 2019
+From: gharris at sonic.net (Guy Harris)
+Date: Wed, 25 Sep 2019 10:34:41 -0700
+Subject: [pcap-ng-format] EPB hash algorithms
+In-Reply-To: <285995506.20190925190859@packet-foo.com>
+References: <20190925100315.5f66f093@hermes.lan>
+ <285995506.20190925190859@packet-foo.com>
+Message-ID: <36E6544D-97B8-4C26-97B4-F7F2E3C1F642@sonic.net>
+
+On Sep 25, 2019, at 10:08 AM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> I guess this can be easily fixed by adding algorithm octet = 5 for Toeplitz.
+
+...which is probably best done by a pull request at
+
+	https://github.com/pcapng/pcapng
+
+From jasper at packet-foo.com  Wed Sep 25 18:09:35 2019
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Wed, 25 Sep 2019 20:09:35 +0200
+Subject: [pcap-ng-format] EPB hash algorithms
+In-Reply-To: <36E6544D-97B8-4C26-97B4-F7F2E3C1F642@sonic.net>
+References: <20190925100315.5f66f093@hermes.lan>
+ <285995506.20190925190859@packet-foo.com> 
+ <36E6544D-97B8-4C26-97B4-F7F2E3C1F642@sonic.net>
+Message-ID: <1255884184.20190925200935@packet-foo.com>
+
+Wednesday, September 25, 2019, 7:34:41 PM, Guy Harris wrote:
+
+> On Sep 25, 2019, at 10:08 AM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+>> I guess this can be easily fixed by adding algorithm octet = 5 for Toeplitz.
+
+> ...which is probably best done by a pull request at
+
+>         https://github.com/pcapng/pcapng
+
+Done - since I'm only starting getting familiar with git I hope I did it the
+right way... :-)
+
+
+
+From gharris at sonic.net  Thu Sep 26 01:51:54 2019
+From: gharris at sonic.net (Guy Harris)
+Date: Wed, 25 Sep 2019 18:51:54 -0700
+Subject: [pcap-ng-format] EPB hash algorithms
+In-Reply-To: <1255884184.20190925200935@packet-foo.com>
+References: <20190925100315.5f66f093@hermes.lan>
+ <285995506.20190925190859@packet-foo.com>
+ <36E6544D-97B8-4C26-97B4-F7F2E3C1F642@sonic.net>
+ <1255884184.20190925200935@packet-foo.com>
+Message-ID: <317F7602-5710-4E4F-A013-D3C41DE86976@sonic.net>
+
+Speaking of hash algorithms:
+
+	1) Is "2's complement" just the two's-complement sum of (bytes, 16-bit words, 32-bit words, ...) in the packet data?
+
+	2) Is "XOR" just the XOR of (bytes, 16-bit words, 32-bit words, ...) in the packet data?
+
+	3) At what point is the hash supposed to be calculated?  Presumably it's either:
+
+		an optimization so that readers don't need to calculate the hash themselves, as per "The hash allows easier comparison/merging of different capture files..."
+
+		a checksum to detect errors, as per "The hash allows ... reliable data transfer between the data acquisition system and the capture library."
+
+	   For the first of those, it can be calculated by any hardware or software up to the point at which the packet is to be first written to the file.
+
+	   For the second of those, it should presumably be done by "the data acquisition system".
+

@@ -1,0 +1,178 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> SV: [Winpcap-users] how to open the IP packet data
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=SV%3A%20%5BWinpcap-users%5D%20how%20to%20open%20the%20IP%20packet%20data&In-Reply-To=001501c62d98%245362ca60%240201a8c0%40MarioLaptop">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000660.html">
+   <LINK REL="Next"  HREF="000662.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>SV: [Winpcap-users] how to open the IP packet data</H1>
+    <B>Vidar Evenrud Seeberg</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=SV%3A%20%5BWinpcap-users%5D%20how%20to%20open%20the%20IP%20packet%20data&In-Reply-To=001501c62d98%245362ca60%240201a8c0%40MarioLaptop"
+       TITLE="SV: [Winpcap-users] how to open the IP packet data">vseeberg at netcom.no
+       </A><BR>
+    <I>Thu Feb  9 17:27:58 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000660.html">[Winpcap-users] how to open the IP packet data
+</A></li>
+        <LI>Next message: <A HREF="000662.html">[Winpcap-users] MAC to IP Resolution
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#661">[ date ]</a>
+              <a href="thread.html#661">[ thread ]</a>
+              <a href="subject.html#661">[ subject ]</a>
+              <a href="author.html#661">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello Mario!
+
+I am also quite new to winpcap, but here are some code to extract the
+payload:
+
+You need some structs::
+
+struct ethernet_header {
+        u_char  ether_dhost[ETHER_ADDR_LEN];    /* destination host address
+*/
+        u_char  ether_shost[ETHER_ADDR_LEN];    /* source host address */
+        u_short ether_type;                     /* IP? ARP? RARP? etc */
+};
+
+// 6 byte MAC Address 
+typedef struct mac_address { 
+    u_char byte1; 
+    u_char byte2; 
+    u_char byte3; 
+    u_char byte4; 
+	u_char byte5; 
+	u_char byte6; 
+}mac_address; 
+
+
+// 4 bytes IP address 
+typedef struct ip_address{ 
+    u_char byte1; 
+    u_char byte2; 
+    u_char byte3; 
+    u_char byte4; 
+}ip_address; 
+
+
+// 20 bytes IP Header 
+typedef struct ip_header{ 
+    u_char ver_ihl; // Version (4 bits) + Internet header length (4 bits) 
+    u_char tos; // Type of service 
+    u_short tlen; // Total length 
+    u_short identification; // Identification 
+    u_short flags_fo; // Flags (3 bits) + Fragment offset (13 bits) 
+    u_char ttl; // Time to live 
+    u_char proto; // Protocol 
+    u_short crc; // Header checksum 
+    ip_address saddr; // Source address 
+    ip_address daddr; // Destination address 
+	// u_int op_pad; // Option + Padding -- NOT NEEDED! 
+}ip_header; 
+
+//&quot;Simple&quot; struct for TCP
+typedef struct tcp_header { 
+	u_short sport; // Source port 
+	u_short dport; // Destination port 
+	u_int seqnum; // Sequence Number 
+	u_int acknum; // Acknowledgement number 
+	u_char th_off; // Header length 
+	u_char flags; // packet flags 
+	u_short win; // Window size 
+	u_short crc; // Header Checksum 
+	u_short urgptr; // Urgent pointer...still don't know what this is...
+
+}tcp_header;  
+
+
+
+In main():
+const struct ethernet_header *ethernet;	/* The ethernet header */
+const struct ip_header *ip;			/* The IP header */
+const struct tcp_header *tcp;			/* The TCP header */
+char *payload;					/* Pointer to packet payload
+*/
+ethernet = (struct ethernet_header*)(pkt_data);
+ip = (struct ip_header*)(pkt_data + SIZE_ETHERNET);
+size_ip = (ip-&gt;ver_ihl &amp; 0xf) * 4; //Gets length of IP header with options
+if (size_ip &lt; 20) {
+	printf(&quot;   * Invalid IP header length: %u bytes\n&quot;, size_ip);
+	return NULL;
+}
+tcp = (struct tcp_header*)(pkt_data + SIZE_ETHERNET + size_ip); //TCP header
+size_tcp = tcp-&gt;th_off/4;
+if (size_tcp &lt; 20) {
+	printf(&quot;   * Invalid TCP header length: %u bytes\n&quot;, size_tcp);
+	return  NULL;
+}
+payload = (u_char *)(pkt_data + SIZE_ETHERNET + size_ip + size_tcp); //This
+is a pointer to the payload
+
+
+Now payload can be treated as a regular pointer to a &quot;string&quot;.
+
+
+Good luck
+Vidar
+________________________________
+
+Fra: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] P&#229; vegne av Mario und Martina
+M&#252;ller
+Sendt: 9. februar 2006 17:46
+Til: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Emne: [Winpcap-users] how to open the IP packet data
+
+
+Hi,
+ 
+
+in the tutorial for interpreting the packets i can see only the interpration
+of the IP packet without the data-part of it.
+ 
+how can i read the data part of the IP-packet?
+ 
+
+thanx for help
+ 
+Mario
+ 
+
+ 
+
+
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000660.html">[Winpcap-users] how to open the IP packet data
+</A></li>
+	<LI>Next message: <A HREF="000662.html">[Winpcap-users] MAC to IP Resolution
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#661">[ date ]</a>
+              <a href="thread.html#661">[ thread ]</a>
+              <a href="subject.html#661">[ subject ]</a>
+              <a href="author.html#661">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

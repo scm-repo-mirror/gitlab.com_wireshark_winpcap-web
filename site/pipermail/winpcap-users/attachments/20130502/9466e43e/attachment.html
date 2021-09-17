@@ -1,0 +1,55 @@
+<tt>
+&lt;div&nbsp;dir=&quot;ltr&quot;&gt;&lt;div&gt;&lt;div&gt;Hi,&lt;br&gt;&lt;br&gt;Here&#39;s&nbsp;an&nbsp;update-&lt;br&gt;&lt;br&gt;&lt;/div&gt;I&nbsp;compiled&nbsp;packet.lib&nbsp;and&nbsp;wpcap.lib&nbsp;myself,&nbsp;using&nbsp;Visual&nbsp;Studio&nbsp;2008. &nbsp;I&nbsp;changed&nbsp;the&nbsp;Visual&nbsp;Studio&nbsp;option&nbsp;Runtime&nbsp;Library&nbsp;to&nbsp;Multi-threaded&nbsp;DLL&nbsp;(link&nbsp;flag&nbsp;/MD)&nbsp;for&nbsp;both&nbsp;solution&nbsp;files. &nbsp;Inspecting&nbsp;the&nbsp;dlls&nbsp;with&nbsp;Dependency&nbsp;Walker&nbsp;shows&nbsp;the&nbsp;dependency&nbsp;on&nbsp;MSVCR90.dll. &nbsp;Still,&nbsp;no&nbsp;luck. &nbsp;Running&nbsp;my&nbsp;test&nbsp;program&nbsp;I&nbsp;got&nbsp;the&nbsp;same&nbsp;result&nbsp;as&nbsp;before. &nbsp;I&nbsp;thought&nbsp;that&nbsp;this&nbsp;should&nbsp;have&nbsp;worked,&nbsp;perhaps&nbsp;I&nbsp;made&nbsp;a&nbsp;mistake&nbsp;along&nbsp;the&nbsp;way.&lt;br&gt;<br>
+<br>
+&lt;br&gt;&lt;/div&gt;So,&nbsp;I&nbsp;decided&nbsp;I&#39;d&nbsp;add&nbsp;the&nbsp;functions&nbsp;I&nbsp;needed&nbsp;to&nbsp;the&nbsp;wpcap&nbsp;dll. &nbsp;I&nbsp;added:&lt;br&gt;&lt;br&gt;int&nbsp;pcap_fgetpos(pcap_t&nbsp;*p,&nbsp;fpos_t&nbsp;*pos)&lt;br&gt;{&lt;br&gt; &nbsp;return&nbsp;fgetpos(p-&gt;sf.rfile,&nbsp;pos);&lt;br&gt;}&lt;br&gt;&lt;br&gt;int&nbsp;pcap_fsetpos(pcap_t&nbsp;*p,&nbsp;fpos_t&nbsp;*pos)&lt;br&gt;<br>
+<br>
+{&lt;br&gt; &nbsp;return&nbsp;fsetpos(p-&gt;sf.rfile,&nbsp;pos);&lt;br&gt;}&lt;br&gt;&lt;div&gt;&lt;br&gt;<br>
+&lt;/div&gt;&lt;div&gt;If&nbsp;I&nbsp;use&nbsp;these&nbsp;functions&nbsp;from&nbsp;the&nbsp;wcap.dll&nbsp;then&nbsp;my&nbsp;program&nbsp;runs&nbsp;correctly. &nbsp;I&nbsp;can&nbsp;live&nbsp;with&nbsp;this&nbsp;for&nbsp;now.&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;It&nbsp;anyone&nbsp;has&nbsp;other&nbsp;ideas&nbsp;for&nbsp;implementing&nbsp;pcap&nbsp;file&nbsp;seeking,&nbsp;I&#39;d&nbsp;be&nbsp;interested&nbsp;to&nbsp;know. &nbsp;Clemens&#39;&nbsp;email&nbsp;suggested&nbsp;I&nbsp;look&nbsp;at&nbsp;Wireshark&#39;s&nbsp;wiretap&nbsp;library. &nbsp;I&nbsp;read&nbsp;that,&nbsp;and&nbsp;it&nbsp;appears&nbsp;to&nbsp;implement&nbsp;packet&nbsp;seeking,&nbsp;but&nbsp;the&nbsp;wiretap&nbsp;library&nbsp;may&nbsp;be&nbsp;a&nbsp;larger&nbsp;dependency&nbsp;then&nbsp;I&nbsp;can&nbsp;take&nbsp;on,&nbsp;and&nbsp;I&#39;m&nbsp;not&nbsp;sure&nbsp;if&nbsp;the&nbsp;library&nbsp;is&nbsp;meant&nbsp;to&nbsp;be&nbsp;used&nbsp;by&nbsp;programs&nbsp;other&nbsp;than&nbsp;Wireshark.&lt;br&gt;<br>
+<br>
+&lt;/div&gt;&lt;div&gt;&lt;br&gt;Pat&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&nbsp;class=&quot;gmail_extra&quot;&gt;&lt;br&gt;&lt;br&gt;&lt;div&nbsp;class=&quot;gmail_quote&quot;&gt;On&nbsp;Wed,&nbsp;Apr&nbsp;24,&nbsp;2013&nbsp;at&nbsp;3:49&nbsp;AM,&nbsp;Guy&nbsp;Harris&nbsp;&lt;span&nbsp;dir=&quot;ltr&quot;&gt;&lt;&lt;a&nbsp;href=&quot;mailto:guy@alum.mit.edu&quot;&nbsp;target=&quot;_blank&quot;&gt;guy@alum.mit.edu&lt;/a&gt;&gt;&lt;/span&gt;&nbsp;wrote:&lt;br&gt;<br>
+<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;&lt;div&nbsp;class=&quot;im&quot;&gt;&lt;br&gt;<br>
+On&nbsp;Apr&nbsp;23,&nbsp;2013,&nbsp;at&nbsp;4:11&nbsp;AM,&nbsp;Pat&nbsp;Marion&nbsp;&lt;&lt;a&nbsp;href=&quot;mailto:pat.marion@kitware.com&quot;&gt;pat.marion@kitware.com&lt;/a&gt;&gt;&nbsp;wrote:&lt;br&gt;<br>
+&lt;br&gt;<br>
+&gt;&nbsp;Perhaps,&nbsp;as&nbsp;Guy&nbsp;suggests,&nbsp;I&nbsp;am&nbsp;making&nbsp;dangerous&nbsp;assumptions&nbsp;on&nbsp;the&nbsp;pcap&nbsp;file&nbsp;layout,&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;/div&gt;No,&nbsp;the&nbsp;pcap&nbsp;file&nbsp;layout&nbsp;isn&#39;t&nbsp;going&nbsp;to&nbsp;change.&lt;br&gt;<br>
+&lt;br&gt;<br>
+What&nbsp;you&nbsp;might&nbsp;be&nbsp;making&nbsp;is&nbsp;the&nbsp;dangerous&nbsp;assumption&nbsp;that&nbsp;every&nbsp;capture&nbsp;file&nbsp;opened&nbsp;by&nbsp;libpcap/WinPcap&nbsp;will&nbsp;be&nbsp;a&nbsp;pcap&nbsp;file&nbsp;(which&nbsp;is&nbsp;already&nbsp;not&nbsp;true&nbsp;for&nbsp;libpcap,&nbsp;starting&nbsp;with&nbsp;libpcap&nbsp;1.1.0,&nbsp;and&nbsp;will&nbsp;eventually&nbsp;not&nbsp;be&nbsp;true&nbsp;for&nbsp;WinPcap,&nbsp;either),&nbsp;so&nbsp;*if*&nbsp;your&nbsp;program&nbsp;&quot;knows&quot;&nbsp;that&nbsp;there&#39;s&nbsp;a&nbsp;24-byte&nbsp;header&nbsp;at&nbsp;the&nbsp;beginning&nbsp;of&nbsp;the&nbsp;file&nbsp;and&nbsp;that&nbsp;every&nbsp;record&nbsp;has&nbsp;a&nbsp;16-byte&nbsp;header,&nbsp;its&nbsp;knowledge&nbsp;is&nbsp;potentially&nbsp;out-of-date.&lt;br&gt;<br>
+<br>
+<br>
+&lt;br&gt;<br>
+In&nbsp;addition,&nbsp;if&nbsp;you&nbsp;seek&nbsp;around&nbsp;in&nbsp;a&nbsp;pcap-ng&nbsp;file,&nbsp;you&nbsp;might&nbsp;end&nbsp;up&nbsp;reading&nbsp;blocks&nbsp;such&nbsp;as&nbsp;Interface&nbsp;Description&nbsp;Blocks&nbsp;twice;&nbsp;the&nbsp;current&nbsp;libpcap&nbsp;code&nbsp;assumes&nbsp;it&#39;s&nbsp;reading&nbsp;the&nbsp;file&nbsp;sequentially,&nbsp;and&nbsp;doesn&#39;t&nbsp;realize&nbsp;that&nbsp;it&nbsp;might&nbsp;have&nbsp;seen&nbsp;an&nbsp;IDB&nbsp;before,&nbsp;and&nbsp;might&nbsp;get&nbsp;confused.&nbsp; (I&#39;ll&nbsp;check&nbsp;whether&nbsp;it&#39;d&nbsp;be&nbsp;confused&nbsp;by&nbsp;that.)&lt;br&gt;<br>
+<br>
+<br>
+&lt;div&nbsp;class=&quot;im&quot;&gt;&lt;br&gt;<br>
+&gt;&nbsp;and&nbsp;my&nbsp;general&nbsp;strategy&nbsp;of&nbsp;using&nbsp;file&nbsp;seeking&nbsp;is&nbsp;one&nbsp;that&nbsp;I&nbsp;will&nbsp;have&nbsp;to&nbsp;ultimately&nbsp;abandon.&lt;br&gt;<br>
+&gt;&lt;br&gt;<br>
+&gt;&nbsp;Anyway,&nbsp;the&nbsp;output&nbsp;values&nbsp;depend&nbsp;on&nbsp;the&nbsp;pcap&nbsp;file&nbsp;used&nbsp;for&nbsp;testing.&nbsp; An&nbsp;example&nbsp;output&nbsp;on&nbsp;macosx:&lt;br&gt;<br>
+&gt;&lt;br&gt;<br>
+&gt;&nbsp;File&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline:&nbsp;24&lt;br&gt;<br>
+&gt;&nbsp;File&nbsp;position&nbsp;after&nbsp;pcap_next_ex:&nbsp;1288&lt;br&gt;<br>
+&gt;&nbsp;Expected&nbsp;file&nbsp;position:&nbsp;1288&lt;br&gt;<br>
+&gt;&lt;br&gt;<br>
+&gt;&nbsp;While&nbsp;on&nbsp;Windows&nbsp;it&nbsp;prints:&lt;br&gt;<br>
+&gt;&lt;br&gt;<br>
+&gt;&nbsp;File&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline:&nbsp;4096&lt;br&gt;<br>
+&gt;&nbsp;File&nbsp;position&nbsp;after&nbsp;pcap_next_ex:&nbsp;4096&lt;br&gt;<br>
+&gt;&nbsp;Expected&nbsp;file&nbsp;position:&nbsp;1288&lt;br&gt;<br>
+&gt;&lt;br&gt;<br>
+&gt;&nbsp;My&nbsp;speculation&nbsp;is&nbsp;that&nbsp;file&nbsp;buffering&nbsp;is&nbsp;used&nbsp;by&nbsp;stdio,&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;/div&gt;That&#39;s&nbsp;true,&nbsp;by&nbsp;default,&nbsp;on&nbsp;all&nbsp;platforms.&lt;br&gt;<br>
+&lt;div&nbsp;class=&quot;im&quot;&gt;&lt;br&gt;<br>
+&gt;&nbsp;and&nbsp;ftell&nbsp;called&nbsp;within&nbsp;the&nbsp;winpcap&nbsp;dll&nbsp;would&nbsp;report&nbsp;the&nbsp;correct&nbsp;file&nbsp;read&nbsp;position,&nbsp;but&nbsp;ftell&nbsp;called&nbsp;by&nbsp;my&nbsp;program&nbsp;returns&nbsp;the&nbsp;location&nbsp;at&nbsp;the&nbsp;end&nbsp;of&nbsp;the&nbsp;read&nbsp;buffer.&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;/div&gt;More&nbsp;precisely,&nbsp;ftell&nbsp;called&nbsp;by&nbsp;your&nbsp;program&nbsp;is&nbsp;making&nbsp;assumptions&nbsp;about&nbsp;the&nbsp;content&nbsp;of&nbsp;the&nbsp;FILE&nbsp;structure&nbsp;when&nbsp;calculating&nbsp;the&nbsp;read&nbsp;position&nbsp;that&nbsp;are&nbsp;not&nbsp;true&nbsp;about&nbsp;the&nbsp;FILE&nbsp;structure&nbsp;a&nbsp;pointer&nbsp;to&nbsp;which&nbsp;is&nbsp;returned&nbsp;by&nbsp;pcap_fopen_offline(),&nbsp;and,&nbsp;as&nbsp;a&nbsp;result&nbsp;of&nbsp;making&nbsp;that&nbsp;assumption,&nbsp;it&#39;s&nbsp;calculating&nbsp;an&nbsp;incorrect&nbsp;value&nbsp;that&nbsp;happens&nbsp;to&nbsp;be&nbsp;the&nbsp;location&nbsp;at&nbsp;the&nbsp;end&nbsp;of&nbsp;the&nbsp;read&nbsp;buffer.&lt;br&gt;<br>
+<br>
+<br>
+&lt;div&nbsp;class=&quot;HOEnZb&quot;&gt;&lt;div&nbsp;class=&quot;h5&quot;&gt;_______________________________________________&lt;br&gt;<br>
+Winpcap-users&nbsp;mailing&nbsp;list&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;mailto:Winpcap-users@winpcap.org&quot;&gt;Winpcap-users@winpcap.org&lt;/a&gt;&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;https://www.winpcap.org/mailman/listinfo/winpcap-users&quot;&nbsp;target=&quot;_blank&quot;&gt;https://www.winpcap.org/mailman/listinfo/winpcap-users&lt;/a&gt;&lt;br&gt;<br>
+&lt;/div&gt;&lt;/div&gt;&lt;/blockquote&gt;&lt;/div&gt;&lt;br&gt;&lt;/div&gt;<br>
+
+</tt>

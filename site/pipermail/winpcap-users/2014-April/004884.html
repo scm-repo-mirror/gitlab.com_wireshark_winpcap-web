@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] FW: Service crash after update to WinPcap	networking (II)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20FW%3A%20Service%20crash%20after%20update%20to%20WinPcap%0A%09networking%20%28II%29&In-Reply-To=%3CDAFC9BA6-8FF4-4EF7-A148-795DFFCD25E1%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004883.html">
+   <LINK REL="Next"  HREF="004942.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] FW: Service crash after update to WinPcap	networking (II)</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20FW%3A%20Service%20crash%20after%20update%20to%20WinPcap%0A%09networking%20%28II%29&In-Reply-To=%3CDAFC9BA6-8FF4-4EF7-A148-795DFFCD25E1%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] FW: Service crash after update to WinPcap	networking (II)">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Apr  8 02:58:12 UTC 2014</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004883.html">[Winpcap-users] FW: Service crash after update to WinPcap	networking (II)
+</A></li>
+        <LI>Next message: <A HREF="004942.html">[Winpcap-users] rpcapd via WinPcap 4.1.2
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4884">[ date ]</a>
+              <a href="thread.html#4884">[ thread ]</a>
+              <a href="subject.html#4884">[ subject ]</a>
+              <a href="author.html#4884">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Apr 3, 2014, at 2:34 AM, &quot;J. M.&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">carpe7 at hotmail.com</A>&gt; wrote:
+
+&gt;<i> Sent again, as I don't receive the copy from the list.
+</I>&gt;<i>  
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">carpe7 at hotmail.com</A>
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: FW: Service crash after update to WinPcap networking
+</I>&gt;<i> Date: Fri, 28 Mar 2014 12:14:08 +0000
+</I>&gt;<i> 
+</I>&gt;<i> The other server has just crashed. So the problem is not restricted to a single machine.
+</I>&gt;<i> We are thinking about updating HP NIC drivers and firmware (dated January 2011), hoping that an outdated driver/firmware could make WinPcap more prone to participate in these crashes.
+</I>&gt;<i>  
+</I>&gt;<i> There is another strange behaviour: we have applied a safety mechanism to detect malformed packets; it compares the len property of the pktHeader returned by WinPcap to the datagramSize derived from the IP datagram header. If they don't match, a log message is written, and the packet is discarded.
+</I>&gt;<i>  
+</I>&gt;<i>                     Public Const EthernetHeaderSize = 14
+</I>&gt;<i>                     Public Const BasicIPHeaderSize = 20
+</I>&gt;<i>                     Private _MaxDatagramSize As Integer = 65535
+</I>&gt;<i>                     Private _MaxEthernetPacketSize As Integer = EthernetHeaderSize + Me._MaxDatagramSize
+</I>&gt;<i>                     ...
+</I>&gt;<i>                     Dim errBuf As New StringBuilder(WinPcap.Constants.PCAP_ERRBUF_SIZE)
+</I>&gt;<i>                     Dim session = WinPcap.Driver.pcap_open(Me._DeviceName, Me._MaxEthernetPacketSize, WinPcap.Constants.PCAP_OPENFLAG_MAX_RESPONSIVENESS + WinPcap.Constants.PCAP_OPENFLAG_NOCAPTURE_LOCAL, 1, IntPtr.Zero, errBuf)
+</I>
+So you're certain that the link-layer header type is DLT_EN10MB, right?  (If you're capturing on an Ethernet adapter, that's probably the case, but programs should *ALWAYS* check the result of pcap_datalink() or its equivalent in whatever wrapper you're using.)
+
+&gt;<i>                     ...
+</I>&gt;<i>                     While Not cancellationTokenSource.IsCancellationRequested
+</I>&gt;<i>                         Dim pktHeader As IntPtr = IntPtr.Zero
+</I>&gt;<i>                         Dim pktData As IntPtr = IntPtr.Zero
+</I>&gt;<i>                         Select Case WinPcap.Driver.pcap_next_ex(session, pktHeader, pktData)
+</I>&gt;<i>                             Case 0
+</I>&gt;<i>                                 Continue While
+</I>&gt;<i>                             Case Is &lt; 0
+</I>&gt;<i>                                 Throw New Exception(WinPcap.Driver.pcap_geterr(session))
+</I>&gt;<i>                         End Select
+</I>&gt;<i>                         Dim header = DirectCast(Marshal.PtrToStructure(pktHeader, GetType(WinPcap.pcap_pkthdr)), WinPcap.pcap_pkthdr)
+</I>&gt;<i>                         If header.len &gt; EthernetHeaderSize + BasicIPHeaderSize Then 'Ethernet header + IPv4 header (without options)
+</I>
+So you're certain that these are all IPv4 packets, right?
+
+I.e., either you have set a filter of &quot;ip&quot;, or something else that only matches IPv4 packets, or you check the Ethernet type of the packet and ignore all packets where it's not 0x0800?
+
+&gt;<i>                             Dim datagramSize As UShort = Marshal.ReadByte(pktData, EthernetHeaderSize + 2)
+</I>&gt;<i>                             datagramSize &lt;&lt;= 8
+</I>&gt;<i>                             datagramSize = datagramSize Or Marshal.ReadByte(pktData, EthernetHeaderSize + 3)
+</I>
+(I assume &quot;Or&quot; is Visual Basic's bitwise-OR operator.)
+
+&gt;<i>                             If header.len &gt;= EthernetHeaderSize + datagramSize AndAlso datagramSize &lt;= Me._MaxDatagramSize Then
+</I>&gt;<i>     'Process the packet
+</I>&gt;<i>                                 ...
+</I>&gt;<i>                             Else
+</I>&gt;<i>                                 Logging.Write(TraceEventType.Verbose, &quot;Discarded packet with datagramSize {0} and header.len {1}&quot;, datagramSize, header.len)
+</I>&gt;<i>                             End If
+</I>
+So what is the error message reporting as the datagramSize value and the header.len value?
+
+&gt;<i> Well, it is happening, very significantly I would say.
+</I>&gt;<i>  
+</I>&gt;<i> My questions are:
+</I>&gt;<i> -- Is it common that packets are this malformed?
+</I>
+If these packets aren't IPv4 packets, then this doesn't indicate that they're malformed, it just indicates that they don't look like valid IPv4 packets.
+
+&gt;<i> -- Is my understanding right that in PCAP_OPENFLAG_MAX_RESPONSIVENESS mode WinPcap delivers complete datagrams to the application (if the internal buffer is big enough)?
+</I>
+Yes.
+
+&gt;<i> I'm not precluding IP fragmentation, rather I wonder whether individual datagrams (be they fragments or not) are delivered as indisivible units to the application.
+</I>
+Yes, they are.
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004883.html">[Winpcap-users] FW: Service crash after update to WinPcap	networking (II)
+</A></li>
+	<LI>Next message: <A HREF="004942.html">[Winpcap-users] rpcapd via WinPcap 4.1.2
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4884">[ date ]</a>
+              <a href="thread.html#4884">[ thread ]</a>
+              <a href="subject.html#4884">[ subject ]</a>
+              <a href="author.html#4884">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

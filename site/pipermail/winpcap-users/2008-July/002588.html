@@ -1,0 +1,184 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next_ex() not receiving packets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%28%29%20not%20receiving%20packets&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   
+   <LINK REL="Next"  HREF="002589.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next_ex() not receiving packets</H1>
+    <B>Ryan Fowler</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%28%29%20not%20receiving%20packets&In-Reply-To="
+       TITLE="[Winpcap-users] pcap_next_ex() not receiving packets">ryan.fowler at thomsonreuters.com
+       </A><BR>
+    <I>Tue Jul  1 13:47:35 GMT 2008</I>
+    <P><UL>
+        
+        <LI>Next message: <A HREF="002589.html">[Winpcap-users] pcap_next_ex() not receiving packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2588">[ date ]</a>
+              <a href="thread.html#2588">[ thread ]</a>
+              <a href="subject.html#2588">[ subject ]</a>
+              <a href="author.html#2588">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+ 
+
+I am trying to receive packets using pcap_next_ex(), but for some reason
+I keep getting a timeout.  I know that packets are coming into the
+machine because I can see them via WinDump.  The odd part is that when I
+run WinDump concurrently with my test application, I start to see
+packets in the test app (as well as in WinDump).  But without WinDump, I
+get no packets on the test app at all.
+
+ 
+
+I am guessing that there is something I need to do to &quot;start&quot; the packet
+driver capturing, although I thought that's what pcap_open_live does, so
+I'm not quite sure on that.
+
+ 
+
+My code so far is a fairly liberal sampling of the pktdump_ex example:
+
+ 
+
+      /* Open the adapter */
+
+      if ((m_pSessionHandle = pcap_open_live(m_pReceiveDevice-&gt;name,
+// name of the device
+
+                                    65536,      // 65536 means the whole
+packet will be captured.
+
+                                    0,    // non promiscuous mode
+(nonzero means promiscuous)
+
+                                    1000,       // read timeout
+
+                                    errbuf      // error buffer)) ==
+NULL)
+
+                  {
+
+                        // Error code
+
+                  }
+
+ 
+
+      std::cout &lt;&lt; &quot;Filter: &quot; &lt;&lt; m_strFilter &lt;&lt; std::endl;
+
+      if ( !m_strFilter.empty() )
+
+      {
+
+            bpf_u_int32 NetMask = 0;
+
+            struct bpf_program fcode;
+
+ 
+
+            //compile the filter
+
+            if(pcap_compile(m_pSessionHandle, &amp;fcode,
+const_cast&lt;char*&gt;(m_strFilter.c_str()), 1, NetMask) &lt; 0)
+
+            {
+
+                  // Error code
+
+            }
+
+ 
+
+            //set the filter
+
+            if(pcap_setfilter(m_pSessionHandle, &amp;fcode)&lt;0)
+
+            {
+
+                  // Error code
+
+            }
+
+      }
+
+ 
+
+      /* At this point, we don't need the device list any more. Free it
+*/
+
+      pcap_freealldevs(alldevs);
+
+ 
+
+And later on:
+
+ 
+
+      while((res = pcap_next_ex( m_pSessionHandle, &amp;header, &amp;pkt_data))
+&gt;<i>= 0)
+</I>
+      {
+
+            if(res == 0)
+
+            {
+
+                  /* Timeout elapsed */
+
+                  OutputDebugString(L&quot;No packets!\n&quot;);
+
+                  continue;
+
+            }
+
+//...
+
+      }
+
+ 
+
+ 
+
+Ryan Fowler
+Software Engineer
+
+Thomson Reuters 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20080701/227fc148/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20080701/227fc148/attachment.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	
+	<LI>Next message: <A HREF="002589.html">[Winpcap-users] pcap_next_ex() not receiving packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2588">[ date ]</a>
+              <a href="thread.html#2588">[ thread ]</a>
+              <a href="subject.html#2588">[ subject ]</a>
+              <a href="author.html#2588">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

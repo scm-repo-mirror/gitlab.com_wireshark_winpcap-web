@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] [PATCH] mingw build
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20%5BPATCH%5D%20mingw%20build&In-Reply-To=B1F7DC65-0118-49EB-A108-C8E37303E4F9%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004184.html">
+   <LINK REL="Next"  HREF="004193.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] [PATCH] mingw build</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20%5BPATCH%5D%20mingw%20build&In-Reply-To=B1F7DC65-0118-49EB-A108-C8E37303E4F9%40alum.mit.edu"
+       TITLE="[Winpcap-users] [PATCH] mingw build">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Oct 12 09:43:55 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004184.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+        <LI>Next message: <A HREF="004193.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4186">[ date ]</a>
+              <a href="thread.html#4186">[ thread ]</a>
+              <a href="subject.html#4186">[ subject ]</a>
+              <a href="author.html#4186">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+
+--------------------------------------------------
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+Sent: Wednesday, October 06, 2010 5:02 PM
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Subject: Re: [Winpcap-users] [PATCH] mingw build
+
+&gt;<i>
+</I>&gt;<i> On Sep 14, 2010, at 9:17 AM, Alon Bar-Lev wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> 4. grammar.y - any idea why we need pcap_parse if yacc defines it
+</I>&gt;&gt;<i> anyway instead of yyparse?
+</I>&gt;<i>
+</I>&gt;<i> Because
+</I>&gt;<i>
+</I>&gt;<i> 1) WinPcap is based on libpcap;
+</I>&gt;<i>
+</I>&gt;<i> 2) libpcap was originally written back when many UN*Xes had only the old 
+</I>&gt;<i> AT&amp;T YACC, which only defined yyparse().
+</I>&gt;<i>
+</I>&gt;<i> The current top-of-trunk version of grammar.y, at least, defines 
+</I>&gt;<i> pcap_parse() only if YYBISON is not defined, which presumably means &quot;not 
+</I>&gt;<i> Bison&quot;.
+</I>&gt;<i>
+</I>&gt;&gt;<i> 5. yacc does not accept -y argument.
+</I>&gt;<i>
+</I>&gt;<i> Earlier versions of GNUmakefile mirrored the UN*X Makefile.in, and had a 
+</I>&gt;<i> YACC variable that ran Bison, rather than YACC, with the &quot;-y&quot; flag (which, 
+</I>&gt;<i> for Bison, means &quot;act like YACC and produce y.tab.c and y.tab.h files&quot;).
+</I>&gt;<i>
+</I>&gt;<i> The 4.1.2 version runs whatever make sets YACC to refer to, with the 
+</I>&gt;<i> YFLAGS flag.  Is there some reason why that was done?
+</I>
+No idea. The original GNUMakefile was contributed by someone and included 
+into the WinPcap sources.
+I modified GNUMakefile to
+1. define &quot;BISON = bison&quot; and &quot;FLEX = flex&quot;
+2. use ${BISON} to compile grammar.y
+
+
+&gt;<i> Was this to support parser-generators *other* than Bison?  Unless there's 
+</I>&gt;<i> a compelling reason not to run Bison, it should probably go back to the 
+</I>&gt;<i> way it was, using Bison - that'll fix that problem *and* the previous 
+</I>&gt;<i> problem, with no changes required to grammar.y.
+</I>&gt;<i>
+</I>&gt;<i> If there *is* a compelling reason not to run Bison, then
+</I>&gt;<i>
+</I>&gt;<i> 1) it should not include &quot;-y&quot;
+</I>&gt;<i>
+</I>&gt;<i> and
+</I>&gt;<i>
+</I>&gt;<i> 2) either it should not do &quot;-p pcap_&quot;, if whatever version of YACC is 
+</I>&gt;<i> being used doesn't support &quot;-p&quot;, or:
+</I>&gt;<i>
+</I>&gt;<i> 2a) grammar.y should check for YYBISON *and* some other #define named 
+</I>&gt;<i> appropriately for whatever parser-generator is being used
+</I>&gt;<i>
+</I>&gt;<i> and
+</I>&gt;<i>
+</I>&gt;<i> 2b) it should do &quot;-D{that #define name}&quot;.
+</I>&gt;<i>
+</I>&gt;&gt;<i> 7. Minor modification of (char*)A += code.
+</I>&gt;<i>
+</I>&gt;<i> (I.e., &quot;casting lvalues considered harmful - and possibly rejected by some 
+</I>&gt;<i> compilers.&quot;)
+</I>
+I will commit it on the libpcap git repository as soon as possible.
+
+Have a nice day
+GV
+
+&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004184.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+	<LI>Next message: <A HREF="004193.html">[Winpcap-users] [PATCH] mingw build
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4186">[ date ]</a>
+              <a href="thread.html#4186">[ thread ]</a>
+              <a href="subject.html#4186">[ subject ]</a>
+              <a href="author.html#4186">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

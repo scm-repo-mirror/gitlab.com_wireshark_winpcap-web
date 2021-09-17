@@ -1,0 +1,114 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Multiple capture start and end times for an	interface?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Multiple%20capture%20start%20and%20end%20times%20for%20an%0A%09interface%3F&In-Reply-To=%3CCALqNqbJBsdF3WG2%2BJ8jC99mLDjXCgzF50iajr1Y3kjGvfXaMiw%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000287.html">
+   <LINK REL="Next"  HREF="000290.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Multiple capture start and end times for an	interface?</H1>
+    <B>Hadriel Kaplan</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Multiple%20capture%20start%20and%20end%20times%20for%20an%0A%09interface%3F&In-Reply-To=%3CCALqNqbJBsdF3WG2%2BJ8jC99mLDjXCgzF50iajr1Y3kjGvfXaMiw%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Multiple capture start and end times for an	interface?">the.real.hadriel at gmail.com
+       </A><BR>
+    <I>Sun Aug 30 02:07:44 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000287.html">[pcap-ng-format] Multiple capture start and end times for an	interface?
+</A></li>
+        <LI>Next message: <A HREF="000290.html">[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#308">[ date ]</a>
+              <a href="thread.html#308">[ thread ]</a>
+              <a href="subject.html#308">[ subject ]</a>
+              <a href="author.html#308">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Wed, Aug 26, 2015 at 5:21 PM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+&gt;<i> What does it mean if there are multiple Interface Statistics Blocks with isb_starttime or isb_endtime values? Should the first isb_starttime value seen be treated as the actual start time and the last isb_endtime value seen be treated as the actual end time?
+</I>
+My 2 cents:
+
+I think the logical thing would be that the statistics within the ISB
+apply to the time range their start/end time options indicate. So if
+there are two ISBs for the same interface in an SHB section, and the
+first ISB has a start time of X and end time of Y, and the second ISB
+has a start time of Y and end time of Z, then a reading app would sum
+their statistic counts, to get the whole time range X-Z. If the second
+ISB had instead a start time of X and end time of Z, then the second
+one would be used in place of the first; i.e., it's counts are
+cumulative and win/supersede.
+
+If an ISB doesn't have a start time, then it should be implicitly
+assumed to be the first EPB's timestamp for that interface; or 0 if
+there is no EPB in the SHB for the same interface.[1]  If an ISB
+doesn't have an end time, then it should be implicitly assumed to be
+the ISB block header's timestamp. The same rules of time ranges apply
+even with these implicit assumptions; for example, if the SHB has two
+ISBs for the same interface, both without start and end time options,
+the second overlaps the first and is cumulative.
+
+If the start/end times don't line up nicely like that in one of those
+two ways, then I think all bets are off. A reading app can ignore them
+completely, or keep/show them all, or whatever - though I think we
+should say it MUST gracefully handle it without generating a file
+reading error. (i.e., warnings are ok, but don't consider the file
+malformed)
+
+
+In terms of what pcapng files do right now:
+
+The only apps I know of that generate an ISB right now are
+Wireshark/tshark/dumpcap, all due to dumpcap generating it.  And as
+you undoubtedly know, dumpcap only generates one per interface, at the
+end of the file, for the whole capture time.
+
+And I believe (from code inspection not trying it) that if a ring-file
+output mode is being used, then it only generates the ISB for each
+interface in the last/final file, but for the whole capture time its
+been running. Thus if you only open up one of the earlier files,
+you'll not see any stats; if you open up the last one, you'll see
+stats that don't actually apply to just that file alone.
+
+In terms of reading a pcapng, Wireshark currently only displays the
+ISB statistics if there was one, and only one, ISB per interface. (and
+right now it only shows the 'isb_ifdrop' count)
+
+-hadriel
+[1] as an aside, it's too bad the SHB doesn't have a timestamp of when
+it was created - it would be useful to know when the SHB section was
+created, and it would have been useful in this case as well.
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000287.html">[pcap-ng-format] Multiple capture start and end times for an	interface?
+</A></li>
+	<LI>Next message: <A HREF="000290.html">[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#308">[ date ]</a>
+              <a href="thread.html#308">[ thread ]</a>
+              <a href="subject.html#308">[ subject ]</a>
+              <a href="author.html#308">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

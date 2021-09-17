@@ -1,0 +1,113 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] struct bpf_hdr mismatch
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20struct%20bpf_hdr%20mismatch&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002725.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] struct bpf_hdr mismatch</H1>
+    <B>Gisle Vanem</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20struct%20bpf_hdr%20mismatch&In-Reply-To="
+       TITLE="[Winpcap-users] struct bpf_hdr mismatch">gvanem at broadpark.no
+       </A><BR>
+    <I>Sat Aug 30 16:32:46 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002725.html">[Winpcap-users] Help!!!!   Pl. unsubscribe this email-id
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2726">[ date ]</a>
+              <a href="thread.html#2726">[ thread ]</a>
+              <a href="subject.html#2726">[ subject ]</a>
+              <a href="author.html#2726">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I just upgraded my MSVC environment to Visual Studio 2008
+(Express Edition) and suddenly one of my WinPcap applications
+stopped working. After much debugging, I isolated the problem to 
+the definition 'struct bpf_hdr' in &lt;Packet32.h&gt;.
+
+The following program illustrates the problem; AFAICS npf.sys
+was built with another MSVC version (MSVC 6 or 7?) since the 
+layout of this structure has changed. But I fail to see why; 'time_t' 
+is still a 'long' from what I can see from 'cl -E'.
+
+The program:
+ ----------------- cut ------------------------
+/*
+ * Built as:
+ *   cl -MTd -W2 struct_bpf.c -I&lt;pcap_root&gt;\Include
+ */
+#include &lt;stdio.h&gt;
+#include &lt;windows.h&gt;
+#include &lt;Packet32.h&gt;
+
+struct my_bpf_hdr {
+       struct {
+         long  tv_sec;
+         long  tv_usec;
+       } bh_tstamp;
+       UINT    bh_caplen;
+       UINT    bh_datalen;
+       USHORT  bh_hdrlen;
+     };
+
+/* For reference, 'struct bpf_hdr' in &lt;Packet32.h&gt; is:
+   struct bpf_hdr {
+       struct timeval bh_tstamp;   // 2*time_t = 8 bytes
+       UINT    bh_caplen;
+       UINT    bh_datalen;
+       USHORT  bh_hdrlen;
+     };
+ */
+
+int main (void)
+{
+  if (sizeof(struct bpf_hdr) != sizeof(struct my_bpf_hdr))
+    puts (&quot;size mismatch in 'bpf' structures&quot;);
+  else
+    puts (&quot;sizes okay&quot;);
+  return (0);
+}
+
+ ----------------- cut ------------------------
+
+I tried with various cl-options (including -Zp1, -Zp4) and 
+enclosing 'my_bpf_hdr' inside '#pragma pack(1)', but that gave 
+no different result.
+
+Can somebody compile the above program and report the result?
+
+I use Win-XP SP3, NPF.SYS ver 4.0.0.1040 on a Pentium CPU.
+
+-gv
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002725.html">[Winpcap-users] Help!!!!   Pl. unsubscribe this email-id
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2726">[ date ]</a>
+              <a href="thread.html#2726">[ thread ]</a>
+              <a href="subject.html#2726">[ subject ]</a>
+              <a href="author.html#2726">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

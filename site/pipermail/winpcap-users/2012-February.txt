@@ -1,0 +1,396 @@
+From penril_3 at hotmail.com  Mon Feb  6 22:44:42 2012
+From: penril_3 at hotmail.com (WeiJie Royce)
+Date: Tue, 7 Feb 2012 14:44:42 +0800
+Subject: [Winpcap-users] WinPcap filtering
+Message-ID: <COL124-W2372F260F3C956146308B1AF750@phx.gbl>
+
+
+Hi Guys,
+I tried to filter ip host 172.16.164.221 in my winpcap application which is running in a virtual machine but it doesn't capture the traffic from host 172.16.164.221 why is it so? When i try and do so using wireshark, it is able to capture traffic from 172.16.164.221 with is another virtual machine host. I've already set promiscuous mode on the VLAN Group and this works fine using wireshark. I'm wondering if i'm using the filtering expression in the right manner. In wireshark, i key in ip.addr==172.16.164.221 and i manage to get traffic that is related to that. using my own application that is created using WinPcap doesn't allow me to capture traffic outside of my own. Please help!
+
+ 
+ 
+ 
+        
+                                                                                        
+
+                        
+
+ 		 	   		  
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120207/bd75a896/attachment.html>
+
+From Christopher.Maynard at gtech.com  Tue Feb  7 11:12:06 2012
+From: Christopher.Maynard at gtech.com (Christopher Maynard)
+Date: Tue, 7 Feb 2012 19:12:06 +0000 (UTC)
+Subject: [Winpcap-users] WinPcap filtering
+References: <COL124-W2372F260F3C956146308B1AF750@phx.gbl>
+Message-ID: <loom.20120207T200405-176@post.gmane.org>
+
+WeiJie Royce <penril_3 at ...> writes:
+
+> I tried to filter ip host 172.16.164.221 in my winpcap application which is
+running in a virtual machine but it doesn't capture the traffic from host
+172.16.164.221 why is it so? When i try and do so using wireshark, it is able to
+capture traffic from 172.16.164.221 with is another virtual machine host. I've
+already set?promiscuous?mode on the VLAN Group and this works fine using
+wireshark. I'm wondering if i'm using the filtering expression in the right
+manner. In wireshark, i key in ip.addr==172.16.164.221 and i manage to get
+traffic that is related to that. using my own application that is created using
+WinPcap doesn't allow me to capture traffic outside of my own. Please help!
+
+"ip.addr==172.16.164.221" is a display filter, not a capture filter, so if you
+have no capture filter set in Wireshark, that display filter will find your
+packets of interest.
+
+But, if you only want to capture packets to that host, you will need to set the
+appropriate capture filter and because your Ethernet frames are vlan-tagged, "ip
+host 172.16.164.221" isn't it.  In this case, you will need, at a minimum, a
+capture filter such as, "vlan and host 172.16.164.221".
+
+See also:
+http://www.manpagez.com/man/7/pcap-filter/
+http://wiki.wireshark.org/CaptureFilters
+http://wiki.wireshark.org/VLAN
+http://wiki.wireshark.org/CaptureSetup/VLAN
+
+- Chris
+
+
+
+From twaigel at gmx.de  Tue Feb 21 02:55:54 2012
+From: twaigel at gmx.de (JB)
+Date: Tue, 21 Feb 2012 11:55:54 +0100
+Subject: [Winpcap-users] Missing Packets when Application captures from
+	Network
+Message-ID: <4F43783A.4060106@gmx.de>
+
+
+Hi Guys,
+
+i have a question which belongs to a scenario where an WinPCap-dependent 
+Application is deployed and started from a network-ressource.
+The application initiates a SMB-Connection via Windows-API und observes 
+incoming Packets via WinPCap.
+The Application should then recognize wether a SMB, or a SMB2 Connection 
+is established, and act accordingly.
+It should work relatively straight forward, since it should open an 
+adapter, start a thread which polls the interface for received packets, 
+puts them on a custom objectmodel, and checks some Bytes in the Protocoll.
+
+Locally it works fine, but if i start it from a remote-share i am 
+missing packets.
+I think my Application works in a correct manner, but i am missing these 
+packets, when i check and controll all the messages received on a 
+certain interface.
+The strange behaviour  I observed is, that the pcap-interface only gets 
+Packets from and to the same host, where the Application is located.
+
+I already tried some issues regarding Performance of my tool, Buffering, 
+Snaplens and Adapter-Sleeptimes, without success.
+
+Has anybody else a similar scenario, where such behaviour can be 
+observed, or am I the only one facing such problems?
+(In that case, the application might work not 100% correct).
+Is my basic scenario right, or did i forget some important things?
+Could this be a bug?
+
+Could provide Code-Snipptes if needed!
+
+Thanks in advance for eventual help!
+
+Regards
+Odem
+
+From Michael.Black2 at ngc.com  Tue Feb 21 05:00:12 2012
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Tue, 21 Feb 2012 13:00:12 +0000
+Subject: [Winpcap-users] Missing Packets when Application captures from
+ Network
+In-Reply-To: <4F43783A.4060106@gmx.de>
+References: <4F43783A.4060106@gmx.de>
+Message-ID: <6430ED79-25FC-458C-82A2-559CC8C0C406@mimectl>
+
+Are you writing to a remote share file when running from there?
+
+
+
+Or do you mean remote desktop?
+
+
+
+I can't imagine why it would make any difference to pcap as to what file system it came from.
+
+I also can't imagine why you would see packets from the application LOCATION and not the host RUNNING the app.
+
+I can imagine remote desktop causing problems.
+
+
+
+You should be able to make a small demo program that the rest of us can test?
+
+
+
+You also realize that if you are on a switch instead of a hub you won't see any other network traffic?  Unless you have a monitoring port you can plug in to?
+
+
+
+
+
+Michael D. Black
+
+Senior Scientist
+
+Advanced Analytics Directorate
+
+Advanced GEOINT Solutions Operating Unit
+
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of JB [twaigel at gmx.de]
+Sent: Tuesday, February 21, 2012 4:55 AM
+To: winpcap-users at winpcap.org
+Subject: EXT :[Winpcap-users] Missing Packets when Application captures from Network
+
+
+Hi Guys,
+
+i have a question which belongs to a scenario where an WinPCap-dependent
+Application is deployed and started from a network-ressource.
+The application initiates a SMB-Connection via Windows-API und observes
+incoming Packets via WinPCap.
+The Application should then recognize wether a SMB, or a SMB2 Connection
+is established, and act accordingly.
+It should work relatively straight forward, since it should open an
+adapter, start a thread which polls the interface for received packets,
+puts them on a custom objectmodel, and checks some Bytes in the Protocoll.
+
+Locally it works fine, but if i start it from a remote-share i am
+missing packets.
+I think my Application works in a correct manner, but i am missing these
+packets, when i check and controll all the messages received on a
+certain interface.
+The strange behaviour  I observed is, that the pcap-interface only gets
+Packets from and to the same host, where the Application is located.
+
+I already tried some issues regarding Performance of my tool, Buffering,
+Snaplens and Adapter-Sleeptimes, without success.
+
+Has anybody else a similar scenario, where such behaviour can be
+observed, or am I the only one facing such problems?
+(In that case, the application might work not 100% correct).
+Is my basic scenario right, or did i forget some important things?
+Could this be a bug?
+
+Could provide Code-Snipptes if needed!
+
+Thanks in advance for eventual help!
+
+Regards
+Odem
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120221/6f069a0a/attachment.html>
+
+From twaigel at gmx.de  Tue Feb 21 05:13:35 2012
+From: twaigel at gmx.de (JB)
+Date: Tue, 21 Feb 2012 14:13:35 +0100
+Subject: [Winpcap-users] Missing Packets when Application captures from
+	Network
+Message-ID: <4F43987F.4090209@gmx.de>
+
+
+Hi Guys,
+
+i have a question which belongs to a scenario where an WinPCap-dependent 
+Application is deployed and started from a network-ressource.
+The application initiates a SMB-Connection via Windows-API und observes 
+incoming Packets via WinPCap.
+The Application should then recognize wether a SMB, or a SMB2 Connection 
+is established, and act accordingly.
+It should work relatively straight forward, since it should open an 
+adapter, start a thread which polls the interface for received packets, 
+puts them on a custom objectmodel, and checks some Bytes in the Protocoll.
+
+Locally it works fine, but if i start it from a remote-share i am 
+missing packets.
+I think my Application works in a correct manner, but i am missing these 
+packets, when i check and controll all the messages received on a 
+certain interface.
+The strange behaviour  I observed is, that the pcap-interface only gets 
+Packets from and to the same host, where the Application is located.
+
+I already tried some issues regarding Performance of my tool, Buffering, 
+Snaplens and Adapter-Sleeptimes, without success.
+
+Has anybody else a similar scenario, where such behaviour can be 
+observed, or am I the only one facing such problems?
+(In that case, the application might work not 100% correct).
+Is my basic scenario right, or did i forget some important things?
+Could this be a bug?
+
+Could provide Code-Snipptes if needed!
+
+Thanks in advance for eventual help!
+
+P.S.: Actually i don't use any filters!
+
+Regards
+Odem
+
+From hsteinhaus at gmx.de  Tue Feb 28 02:14:36 2012
+From: hsteinhaus at gmx.de (holger)
+Date: Tue, 28 Feb 2012 11:14:36 +0100
+Subject: [Winpcap-users] Send packets while capturing
+Message-ID: <4F4CA90C.3040904@gmx.de>
+
+I am using Winpcap for an application, that needs to listen to the 
+network traffic continuously. While listening, some packets need to be 
+sent on a certain event with minimized delay.
+
+Currently I am using the followin approach:
+
+1. pcap_open_live (blocking=true, timeout=0)
+2. pcap_dipatch(cnt=-1)
+
+on event:
+3. pcap_breakloop (from separate thread)
+4. pcap_sendpacket (from original thread)
+5. goto 2
+
+
+Unfortunately, pcap_breakloop seems not to break the loop promptly. At 
+least in my test implementation on Windows XP (SP3, 32bit) I see a 
+random delay (5-15 sec) between pcap_breakloop and the return of 
+pcap_dispatch (return value is -2 as exepcted).
+
+Any kind of timeout-controlled operation is not really desirable for my 
+kind of application, as this would introduce some systematic delays. Do 
+you see any strictly event-based alternative to sketched approach? What 
+about calling pcap_sendpacket in a separate thread during a running 
+pcap_dispatch? But I have a bad feeling about this idea...
+
+Regards,
+   Holger
+
+From winpcap-users-20040408 at subscriptions.pizzolato.net  Tue Feb 28 03:11:53 2012
+From: winpcap-users-20040408 at subscriptions.pizzolato.net (Mark Pizzolato - WinPCap-Users)
+Date: Tue, 28 Feb 2012 03:11:53 -0800
+Subject: [Winpcap-users] Send packets while capturing
+In-Reply-To: <4F4CA90C.3040904@gmx.de>
+References: <4F4CA90C.3040904@gmx.de>
+Message-ID: <0CC6789C1C831B4C8CCFF49D45D7010F7FCB4C4C94@REDROOF2.alohasunset.com>
+
+On Tuesday, February 28, 2012 at 2:15 AM, holger wrote:
+> I am using Winpcap for an application, that needs to listen to the network
+> traffic continuously. While listening, some packets need to be sent on a
+> certain event with minimized delay.
+> 
+> Currently I am using the followin approach:
+> 
+> 1. pcap_open_live (blocking=true, timeout=0) 2. pcap_dipatch(cnt=-1)
+> 
+> on event:
+> 3. pcap_breakloop (from separate thread) 4. pcap_sendpacket (from original
+> thread) 5. goto 2
+>
+> Unfortunately, pcap_breakloop seems not to break the loop promptly. At
+> least in my test implementation on Windows XP (SP3, 32bit) I see a random
+> delay (5-15 sec) between pcap_breakloop and the return of pcap_dispatch
+> (return value is -2 as exepcted).
+> 
+> Any kind of timeout-controlled operation is not really desirable for my kind of
+> application, as this would introduce some systematic delays. Do you see any
+> strictly event-based alternative to sketched approach? What about calling
+> pcap_sendpacket in a separate thread during a running pcap_dispatch? But I
+> have a bad feeling about this idea...
+
+Go ahead and disregard your 'bad feeling' and call pcap_sendpacket whenever you need to from whatever thread you need to....  It will work just fine (until you call pcap_close that is...).
+
+Independent of your use of pcap_breakloop, you should be aware, that the reading side of your application will see the packets you send with pcap_sendpacket if they aren't restricted from reception with a filter you may setup (using pcap_setfilter) on the pcap_t returned by pcap_open_live.
+
+- Mark Pizzolato
+
+
+
+From fish at infidels.org  Tue Feb 28 03:51:51 2012
+From: fish at infidels.org (Fish" (David B. Trout)
+Date: Tue, 28 Feb 2012 03:51:51 -0800
+Subject: [Winpcap-users] Send packets while capturing
+In-Reply-To: <0CC6789C1C831B4C8CCFF49D45D7010F7FCB4C4C94@REDROOF2.alohasunset.com>
+References: <4F4CA90C.3040904@gmx.de>
+	<0CC6789C1C831B4C8CCFF49D45D7010F7FCB4C4C94@REDROOF2.alohasunset.com>
+Message-ID: <000701ccf60f$5ee8a8f0$1cb9fad0$@org>
+
+Mark Pizzolato
+
+[...]
+> that the reading side of your application will see the packets
+> you send with pcap_sendpacket if they aren't restricted from
+> reception with a filter you may setup (using pcap_setfilter)
+> on the pcap_t returned by pcap_open_live.
+
+OR... you can use the "set loopback behavior" ioctl:
+
+
+  (ioctls.h)
+
+
+    /*!
+      \brief IOCTL code: set the loopback behavior.
+
+      This IOCTL sets the loopback behavior of the driver with packets sent
+by itself: capture or drop.
+    */
+    #define  BIOCISETLOBBEH 7410			
+
+
+-- 
+"Fish"?(David B. Trout) 
+ fish at softdevlabs.com
+
+
+
+
+
+From jellad.tarek at gmail.com  Wed Feb 29 14:12:00 2012
+From: jellad.tarek at gmail.com (jellad tarek)
+Date: Wed, 29 Feb 2012 23:12:00 +0100
+Subject: [Winpcap-users] how to creat a personal filter for winpcap ???
+Message-ID: <CAER0qgPe57yp0XZz0zicGXsBLx+pQRQB4zOJ1-4hZiTkWy+zNw@mail.gmail.com>
+
+hello
+i like to creat a new filter for winpcap to catch only GVSP packet trafic
+trame structure : ethernet->ip->udp->gvsp
+
+1000 thanks
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120229/748d8fa5/attachment.html>
+
+From gvanem at broadpark.no  Wed Feb 29 15:07:15 2012
+From: gvanem at broadpark.no (Gisle Vanem)
+Date: Thu, 01 Mar 2012 00:07:15 +0100
+Subject: [Winpcap-users] how to creat a personal filter for winpcap ???
+References: <CAER0qgPe57yp0XZz0zicGXsBLx+pQRQB4zOJ1-4hZiTkWy+zNw@mail.gmail.com>
+Message-ID: <BFFB6946AC6045B5AF071538F13442D5@broadpark.no>
+
+"jellad tarek" <jellad.tarek at gmail.com> wrote:
+
+> i like to creat a new filter for winpcap to catch only GVSP packet trafic
+> trame structure : ethernet->ip->udp->gvsp
+
+Assuming you mean "GigE Vision Stream Protocol" [1], you need
+to figure out the port it uses first. Then it's something like:
+  windump udp and port X
+
+[1] http://en.wikipedia.org/wiki/GigE_vision
+
+--gv
+

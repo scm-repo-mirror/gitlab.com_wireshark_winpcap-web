@@ -1,0 +1,116 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next	Generation (pcapng) Capture File Format
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20draft-tuexen-opsawg-pcapng-01a%20-%20PCAP%20Next%0A%09Generation%20%28pcapng%29%20Capture%20File%20Format&In-Reply-To=%3C2B48F3BC-E4AB-4235-8440-7227B66E3D3D%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000320.html">
+   <LINK REL="Next"  HREF="000326.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next	Generation (pcapng) Capture File Format</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20draft-tuexen-opsawg-pcapng-01a%20-%20PCAP%20Next%0A%09Generation%20%28pcapng%29%20Capture%20File%20Format&In-Reply-To=%3C2B48F3BC-E4AB-4235-8440-7227B66E3D3D%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next	Generation (pcapng) Capture File Format">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Sep  2 07:22:02 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000320.html">[pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next Generation (pcapng) Capture File Format
+</A></li>
+        <LI>Next message: <A HREF="000326.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#322">[ date ]</a>
+              <a href="thread.html#322">[ thread ]</a>
+              <a href="subject.html#322">[ subject ]</a>
+              <a href="author.html#322">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 1, 2015, at 11:13 PM, Jim Young &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">jyoung at gsu.edu</A>&gt; wrote:
+
+&gt;<i> I have a few initial comments regarding draft-tuexen-opsawg-pcapng-01a - PCAP Next Generation (pcapng) Capture File Format.
+</I>
+Just &quot;draft-tuexen-opsawg-pcapng&quot; would probably suffice, given that it's a moving target - it's not as if the &quot;01a&quot; reflects a version that gets updated any time somebody checks a change in.
+
+&gt;<i> First it is great to see this document finally get the respect it deserves.  Really nice work all of you!
+</I>
+That's the thing about specifications - trying to implement them finds a lot of the places where they weren't sufficiently detailed, and Hadriel's been fixing a bunch of problems with Wireshark's implementation.
+
+&gt;<i> Throughout the document the term bytes is used.  Would it be better to use the term octets to represent 8 bits?
+</I>
+Probably not a bad idea, although, these days, processing data from outside your system (whether it's something transmitted over a network or read in from some removable medium) is much more of a pain if your system's memory can't be divided into chunks of 1 or more octets.
+
+&gt;<i> I have first-hand (historical) experience will issues associated with assuming a byte always represents 8 bits.  I'm sure more than one person here has had to wrestle with the notion of 9 bit bytes on a Unisys OS1100 or OS2200 system? ;-)
+</I>
+No, but, ages ago, I dealt with two other 36-bit systems (PDP-10 running TOPS-10 and GE 645 running Multics).
+
+&gt;<i> In section 3.3. Logical Block Hierarchy
+</I>&gt;<i> 
+</I>&gt;<i> The tree view example shows one possible hierarchy under an Interface Description Block (IDB).  Is this tree view supposed to represent a chronological view of the block structure or a parent-child relationship?
+</I>
+The latter, in that:
+
+	packet blocks refer to a particular interface, as described by an Interface Description Block, via their interface ID fields;
+
+	Interface Description Blocks are valid only within a given section, as marked by a Section Header Block.
+
+&gt;<i> In the current tree example we have a Simple Packet Block (SPB) in addition to the EPB.   Section 4.4 Simple Block Block paragraph three states &quot;... it MUST be assumed that all the Simple Packet Blocks have been captured on the interface previously specified in the first Interface Description Block.&quot;  This implies that only one interface in a multi-interface pcapng trace file can have SPBs; if there is more than one IDB, the second and subsequent IDFs can only use EPBs.  
+</I>
+That is correct.
+
+&gt;<i> In section 3.4. Physical File Layout
+</I>&gt;<i> 
+</I>&gt;<i> The second paragraph states &quot;... all blocks MUST have the fields Type and Length at the beginning.&quot;  What about the value of the trailing Block Total Length field?
+</I>
+Its value must be the same as the leading Block Total Length field's value.
+
+&gt;<i>   Based on Sections 3.1. General Block structure this trailing Length field appears to be mandatory but is it required to be non-zero?  I have at least one trace file that was generated with the EPB's trailing Length field set to zero.   Wireshark (actually the wiretap library) catches this and flags it as an error and aborts reading the file.
+</I>
+That's because it's not a valid pcapng file.  The trailing block length is there to allow the file to be scanned backwards:
+
+	<A HREF="http://xml2rfc.tools.ietf.org/cgi-bin/xml2rfc.cgi?url=https://raw.githubusercontent.com/pcapng/pcapng/master/draft-tuexen-opsawg-pcapng.xml&amp;modeAsFormat=html/ascii&amp;type=ascii#rfc.section.3.1">http://xml2rfc.tools.ietf.org/cgi-bin/xml2rfc.cgi?url=https://raw.githubusercontent.com/pcapng/pcapng/master/draft-tuexen-opsawg-pcapng.xml&amp;modeAsFormat=html/ascii&amp;type=ascii#rfc.section.3.1</A>
+
+&quot;Block Total Length: total size of this block, in bytes. This field is duplicated to permit backward file navigation.&quot;
+
+so that if you're scanning the file backwards, you could read the trailing block length and, from that, find the beginning of the block and, therefore, the block type.
+
+&gt;<i> Tcpdump on the other hand appears to successfully read this file even through a EPB's trailing Total Block Length is zero.  I can't imagine any good reason NOT to set the trailing Block Total Length to the starting Block Total Length, but i can imagine a lazy pcapng reader not caring to verify the trailing Total Block Length value.
+</I>
+Yeah, I was lazy, and didn't put that check into libpcap (which is what tcpdump uses to read pcap and pcapng files).  I'll fix that....
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000320.html">[pcap-ng-format] draft-tuexen-opsawg-pcapng-01a - PCAP Next Generation (pcapng) Capture File Format
+</A></li>
+	<LI>Next message: <A HREF="000326.html">[pcap-ng-format] Addition of new content
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#322">[ date ]</a>
+              <a href="thread.html#322">[ thread ]</a>
+              <a href="subject.html#322">[ subject ]</a>
+              <a href="author.html#322">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

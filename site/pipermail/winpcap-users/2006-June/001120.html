@@ -1,0 +1,136 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: header-&gt;ts.tv_usec
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20header-%3Ets.tv_usec&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001119.html">
+   <LINK REL="Next"  HREF="001122.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: header-&gt;ts.tv_usec</H1>
+    <B>Marcel van Lieshout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20header-%3Ets.tv_usec&In-Reply-To="
+       TITLE="[Winpcap-users] Re: header-&gt;ts.tv_usec">marcel at hmcs.nl
+       </A><BR>
+    <I>Thu Jun  8 20:24:25 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001119.html">[Winpcap-users] Re: header-&gt;ts.tv_usec
+</A></li>
+        <LI>Next message: <A HREF="001122.html">[Winpcap-users] Administrator privileges in order to use winpcap?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1120">[ date ]</a>
+              <a href="thread.html#1120">[ thread ]</a>
+              <a href="subject.html#1120">[ subject ]</a>
+              <a href="author.html#1120">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>wow, that's quite an explanation and just what I needed. Thanks!
+
+Marcel
+
+Guy Harris wrote:
+&gt;<i> On Jun 8, 2006, at 4:52 AM, Vasily Borovyak wrote:
+</I>&gt;<i> 
+</I>&gt;&gt;<i> I do not understand why do you need that. Could you please explain?
+</I>&gt;&gt;<i> As far as I know timeval is used not for the time representing but
+</I>&gt;&gt;<i> for the short period of time representing.
+</I>&gt;<i> 
+</I>&gt;<i> No.  &quot;struct timeval&quot; is used, in UN*X systems, used both for
+</I>&gt;<i> absolute times (seconds since January 1, 1970, 00:00:00 GMT, and
+</I>&gt;<i> microseconds since that second) and relative times (seconds and
+</I>&gt;<i> microseconds since some other point in time).
+</I>&gt;<i> 
+</I>&gt;<i> WinPcap is a port of libpcap to Windows, and libpcap, having
+</I>&gt;<i> originated on UN*X systems, uses the &quot;struct timeval&quot; in a pcap file
+</I>&gt;<i> as an absolute time.
+</I>&gt;<i> 
+</I>&gt;<i> The answer to &quot;what is the easiest way to generate the timestamp from
+</I>&gt;<i> the current time?&quot; depends on how you get the current time.
+</I>&gt;<i> 
+</I>&gt;&gt;<i> So I can only assume the answer for your question.
+</I>&gt;&gt;<i> I made a quick look at the wpcap sources and found these lines:
+</I>&gt;&gt;<i>       timeout.tv_sec = to_ms / 1000;
+</I>&gt;&gt;<i>       timeout.tv_usec = (to_ms * 1000) % 1000000;
+</I>&gt;&gt;<i> Where to_ms is the some microseconds value.
+</I>&gt;<i> 
+</I>&gt;<i> Note that &quot;the wpcap sources&quot; are a combination of the *full* libpcap
+</I>&gt;<i> source - including support for many UN*Xes as well as Win32 - and
+</I>&gt;<i> source for the WinPcap extensions to libpcap, the packet.dll library
+</I>&gt;<i> atop which WinPcap runs, and the drivers that packet.dll uses.
+</I>&gt;<i> 
+</I>&gt;<i> The places that do
+</I>&gt;<i> 
+</I>&gt;<i> timeout.tv_sec = to_ms / 1000;
+</I>&gt;<i> timeout.tv_usec = (to_ms * 1000) % 1000000;
+</I>&gt;<i> 
+</I>&gt;<i> are the pcap-*.c files for various UN*Xes for the DAG API library for
+</I>&gt;<i> Endace capture cards on UN*X; the timeout value in pcap_open_live()
+</I>&gt;<i> is an integral number of milliseconds, but the calls to set the
+</I>&gt;<i> timeout in the underlying packet capture mechanism tend to take a
+</I>&gt;<i> &quot;struct timeval&quot; as an argument.  In that case, the &quot;struct timeval&quot;
+</I>&gt;<i> represents a relative time (time since the current read on the packet
+</I>&gt;<i> capture device was started, or time since the first packet arrived
+</I>&gt;<i> after that read started, depending on the OS), not an absolute time,
+</I>&gt;<i> so that's not directly relevant to what Marcel wants.
+</I>&gt;<i> 
+</I>&gt;<i> If you have the current time as a FileTime, i.e. a 64-bit value
+</I>&gt;<i> representing the number of 100-nanosecond intervals since January 1,
+</I>&gt;<i> 1601, 00:00:00 &quot;GMT&quot; (Microsoft says &quot;UTC&quot;, but not only didn't UTC
+</I>&gt;<i> exist in 1601, even GMT didn't), you'd convert that to a &quot;struct
+</I>&gt;<i> timeval&quot; by:
+</I>&gt;<i> 
+</I>&gt;<i> dividing it by 10000000 and saving both the quotient and the
+</I>&gt;<i> remainder, giving:
+</I>&gt;<i> 
+</I>&gt;<i> the number of 100-nanosecond intervals since the previous &quot;on a 1-
+</I>&gt;<i> second boundary&quot; instant (the remainder);
+</I>&gt;<i> 
+</I>&gt;<i> the number of seconds between January 1, 1601, 00:00:00 &quot;GMT&quot; and
+</I>&gt;<i> that instant (the quotient);
+</I>&gt;<i> 
+</I>&gt;<i> subtracting from the quotient the number of seconds between January
+</I>&gt;<i> 1, 1601, 00:00:00 &quot;GMT&quot; and January 1, 1970, 00:00:00 GMT (that's
+</I>&gt;<i> 11644473600), to give the number of seconds since January 1, 1970,
+</I>&gt;<i> 00:00:00 GMT, and using that for &quot;tv_sec&quot;;
+</I>&gt;<i> 
+</I>&gt;<i> dividing the remainder by 10 (or, to round it up, adding 5 and
+</I>&gt;<i> dividing by 10), to give the microseconds since the aforementioned
+</I>&gt;<i> instant, and using that for &quot;tv_usec&quot;.
+</I>&gt;<i> 
+</I>&gt;<i> Converting other time formats are left as an exercise for the reader.
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I></PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001119.html">[Winpcap-users] Re: header-&gt;ts.tv_usec
+</A></li>
+	<LI>Next message: <A HREF="001122.html">[Winpcap-users] Administrator privileges in order to use winpcap?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1120">[ date ]</a>
+              <a href="thread.html#1120">[ thread ]</a>
+              <a href="subject.html#1120">[ subject ]</a>
+              <a href="author.html#1120">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

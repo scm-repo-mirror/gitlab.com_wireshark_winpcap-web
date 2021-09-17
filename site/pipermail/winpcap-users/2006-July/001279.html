@@ -1,0 +1,125 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%0A%09the%09length/type%20field%20of%20mac%20frames&In-Reply-To=4261cf5b0607310006i1ea5db40qc7ce891ee31dcbe7%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001278.html">
+   <LINK REL="Next"  HREF="001283.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20with%20automatic%20modification%20of%0A%09the%09length/type%20field%20of%20mac%20frames&In-Reply-To=4261cf5b0607310006i1ea5db40qc7ce891ee31dcbe7%40mail.gmail.com"
+       TITLE="[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames">guy at alum.mit.edu
+       </A><BR>
+    <I>Mon Jul 31 09:39:09 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001278.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+        <LI>Next message: <A HREF="001283.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1279">[ date ]</a>
+              <a href="thread.html#1279">[ thread ]</a>
+              <a href="subject.html#1279">[ subject ]</a>
+              <a href="author.html#1279">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Eduardo Escudero S&#225;nchez wrote:
+&gt;<i> So then as far as i have understand is the operative system the one who 
+</I>&gt;<i> is modifying me the length field. I pass to PacketInitPacket the length 
+</I>&gt;<i> of all the MAC frame wgich includes: header with the source and 
+</I>&gt;<i> destination addresses(12 bytes), length /type field which are two bytes, 
+</I>&gt;<i> the data which i want to send (suppose three bytes) and the pad (43 
+</I>&gt;<i> bytes). In the length / type field i put a value of three (which is the 
+</I>&gt;<i> length of the data) but i pass to packetsendpacket a length value of 60 
+</I>&gt;<i> (the length of all the frame);
+</I>&gt;<i> If i have understand you you are saying me the i must not put the pad by 
+</I>&gt;<i> myself, i must put only the data and then the operative system will put 
+</I>&gt;<i> the pad for me.
+</I>
+Yes.
+
+And, in addition, when you tell packet.dll how much data you're 
+supplying, you tell it an amount that does *NOT* include the padding. 
+I.e., you do *NOT* pass a length value of 60 to PacketInitPacket(), you 
+pass a length value of 12+2+3 = 17.
+
+(At least in WinPcap 3.1 and 4.0alpha1, you don't pass *any* length 
+value to PacketSendPacket(), you just pass it an LPPACKET pointer to a 
+structure that's been initialized by PacketInitPacket(); that structure 
+presumably contains the length value provided to PacketInitPacket().)
+
+&gt;<i> I already have done that.
+</I>
+You've already passed a length value of 17, *NOT* 60, to 
+PacketInitPacket()?  (You're not passing *any* length value to 
+PacketSendPacket(), unless you're using a pre-3.1 version of WinPcap.)
+
+&gt;<i> But when the frame is received 
+</I>&gt;<i> in the other side its received also without pad. My application has to 
+</I>&gt;<i> analize the MAC frame received or sent and its interesant to ensure that 
+</I>&gt;<i> the pad field will be there in order to see when the pad needs to be 
+</I>&gt;<i> added and when not, do you understand me?
+</I>
+No.  I don't understand at all.
+
+For one thing, I don't understand what you mean by &quot;analyze&quot;.
+
+If this is a protocol that that the two processes on the two machines 
+are using, then presumably, if the process on the sending machine is 
+sending a packet with three bytes of data, three bytes of data are being 
+sent using the protocol, and therefore the receiving machine is being 
+sent three bytes to process, and should only process those three bytes.
+
+I.e., it should be irrelevant to the application whether there's padding 
+in the frame or not, as it will look only at the three bytes of data in 
+the packet.  Therefore, the padding doesn't have to be there in order 
+for the receiving process to be able to process the packet.
+
+So, if by &quot;analyze&quot; you mean &quot;process the packet for the protocol when 
+it's received&quot;, the padding doesn't need to be there in order to analyze 
+the packet.
+
+As for *sending* the packet, the sending process doesn't add the padding 
+- it supplies the packet, without padding, to WinPcap or to packet.dll, 
+and that supplies it to the WinPcap driver, and that supplies it to 
+NDIS, and that supplies it to the network adapter driver, and the 
+network adapter driver adds the padding.  Therefore, it doesn't need to 
+add the padding.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001278.html">[Winpcap-users] Problem with automatic modification of
+	the	length/type field of mac frames
+</A></li>
+	<LI>Next message: <A HREF="001283.html">[Winpcap-users] Problem with automatic modification of the
+	length/type field of mac frames
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1279">[ date ]</a>
+              <a href="thread.html#1279">[ thread ]</a>
+              <a href="subject.html#1279">[ subject ]</a>
+              <a href="author.html#1279">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

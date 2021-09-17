@@ -1,0 +1,137 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] problem using winpcap 3.1 with windows service
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20problem%20using%20winpcap%203.1%20with%20windows%20service&In-Reply-To=02a401c5b52f%24f7a76400%240614a8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000319.html">
+   <LINK REL="Next"  HREF="000311.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] problem using winpcap 3.1 with windows service</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20problem%20using%20winpcap%203.1%20with%20windows%20service&In-Reply-To=02a401c5b52f%24f7a76400%240614a8c0%40NELSON2"
+       TITLE="[Winpcap-users] problem using winpcap 3.1 with windows service">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Fri Sep  9 16:48:16 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000319.html">[Winpcap-users] problem using winpcap 3.1 with windows service
+</A></li>
+        <LI>Next message: <A HREF="000311.html">[Winpcap-users] problem using winpcap 3.1 with windows service
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#321">[ date ]</a>
+              <a href="thread.html#321">[ thread ]</a>
+              <a href="subject.html#321">[ subject ]</a>
+              <a href="author.html#321">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Fri, Sep 09, 2005 at 04:16:43AM -0700, Gianluca Varenni wrote:
+&gt;<i> Replies quoted with --GV--
+</I>&gt;<i> 
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Bryan Kadzban&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bryan at kadzban.is-a-geek.net</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Wednesday, September 07, 2005 3:18 PM
+</I>&gt;<i> Subject: Re: [Winpcap-users] problem using winpcap 3.1 with windows service
+</I>&gt;<i> 
+</I>&gt;<i> Michael Ryan wrote:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;I have a service that uses winpcap. The service is set to start
+</I>&gt;<i> &gt;automatically.
+</I>&gt;<i> 
+</I>&gt;<i> Have you tried to set the start type on the &quot;NetGroup Packet Filter&quot;
+</I>&gt;<i> driver to &quot;automatic&quot; or &quot;system&quot;?
+</I>&gt;<i> 
+</I>&gt;<i> --GV-- 
+</I>&gt;<i> This is not needed: the netgroup packet filter (NPF) is started on request 
+</I>&gt;<i> by packet.dll using OpenService/StartService.
+</I>&gt;<i> --GV--
+</I>&gt;<i> 
+</I>
+Yes, but on machine startup, it takes forever to start a service unless
+you're the OS.
+
+If you call OpenService/StartService, it will eventually succeed, but it
+usually takes upwards of 30 seconds (regardless of the service involved;
+this is just overhead waiting for the service control manager).  In the
+meantime, since Michael's service hasn't called
+StartServiceCtrlDispatcher (because packet.dll and/or wanpacket.dll are
+still executing their DllMain/PROCESS_ATTACH notifications; nothing in
+Michael's main() function has yet executed), the SCM says &quot;well, this
+service is taking too long to start&quot;, logs a message to that effect, and
+kills the service's process.
+
+&gt;<i> WinPcap's DLLs
+</I>&gt;<i> start NM for sure; I think they also start NPF but I'm not positive on
+</I>&gt;<i> that.
+</I>&gt;<i> 
+</I>&gt;<i> --GV--
+</I>&gt;<i> WinPcap starts NPF automatically, but not NM (it should be started 
+</I>&gt;<i> automatically by the MS NetMon COM component).
+</I>
+Right, that's what I meant; I should have been more specific.
+packet.dll loads wanpacket.dll (through an explicit dependency), which
+loads the Netmon DLL (using LoadLibrary; I don't think this is correct,
+but it usually works, so good enough), which starts the service.
+
+&gt;<i> It seems that the NetMon 
+</I>&gt;<i> driver (NM) has some bug (or similar) that causes it to take a *long* time 
+</I>&gt;<i> to load, causing all these problems. However, I'm still investigating the 
+</I>&gt;<i> problem.
+</I>&gt;<i> --GV--
+</I>
+Is this always the case?  I would think that it would only take a long
+time to load if it's being loaded during system startup (in effect,
+outside the SCM's service startup order, which is what causes it to take
+a long time -- the StartService call is likely waiting to lock some
+internal SCM structure or something).
+
+In short: I think the problem could be mitigated if Michael's service
+explicitly depends on the drivers that are required (npf and nm),
+so that the SCM starts them first, rather than trying to load them as
+needed.  Setting those drivers to &quot;system&quot; or &quot;boot&quot; is an alternative
+way to get them to start first, but a dependency is probably a better
+solution.
+
+This is not what's needed (or even necessarily wanted) for most programs
+that use WinPcap, but for services that load at startup, it definitely
+is.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20050909/645f4514/attachment.pgp">http://www.winpcap.org/pipermail/winpcap-users/attachments/20050909/645f4514/attachment.pgp</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000319.html">[Winpcap-users] problem using winpcap 3.1 with windows service
+</A></li>
+	<LI>Next message: <A HREF="000311.html">[Winpcap-users] problem using winpcap 3.1 with windows service
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#321">[ date ]</a>
+              <a href="thread.html#321">[ thread ]</a>
+              <a href="subject.html#321">[ subject ]</a>
+              <a href="author.html#321">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

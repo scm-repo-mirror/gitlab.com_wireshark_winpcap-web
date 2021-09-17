@@ -1,0 +1,816 @@
+From saso.piskar at dewesoft.si  Mon Oct  8 03:20:37 2012
+From: saso.piskar at dewesoft.si (=?UTF-8?B?U2HFoW8gUGlza2Fy?=)
+Date: Mon, 8 Oct 2012 12:20:37 +0200
+Subject: [Winpcap-users] Timestamping
+Message-ID: <CACrPQ=j+Wz=fPGwU97sDYD-gmLbr=XDtttv+hQFcvEt5=7e+Kg@mail.gmail.com>
+
+Hello,
+
+I am writing program to sniff ethernet packets.
+With "pcap_next_ex" I nomally get the timestamp of the packet.
+As I understand, timestamps are calculated with queryperformancecounter in
+the winpcap driver.
+
+I need to synchronize those packets to some other clock (external device)
+to fix time drift problem.
+If I just use timestamp of received packet, this is actually time when
+packet came to computer. I would also need to get current time (as precise
+as possible) in order to be able to synchronize packet timestamp with
+external clock.
+
+Is there any way to get current clock from winpcap driver?
+
+Best Regards,
+Sa?o
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/5b8b63aa/attachment.html>
+
+From Michael.Black2 at ngc.com  Mon Oct  8 05:46:36 2012
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Mon, 8 Oct 2012 12:46:36 +0000
+Subject: [Winpcap-users] Timestamping
+Message-ID: <EBC3E5C5B813D64186F74954243BB096184E43A9@XMBVAG73.northgrum.com>
+
+Somebody correct me if I'm wrong here....
+
+But I do believe your statement "time when packet came to computer" is wrong.  It's tagged with "time when packet came to winpcap".
+
+Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap retrieves from that and then tags.  So packets can queue up without being time tagged for a short while.
+
+What time drift are you trying to fix?  Does the computer you're running winpcap on have a problem?  Can't you just run NTP to fix that?  It automatically adjusts for drift on your computer clock.
+http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+
+NTP can usually achieve 1ms accuracy so you'll be left with some jitter for "time to winpcap" which should be notably sub 1ms but at least that jitter will not be drifiting on you.
+
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [saso.piskar at dewesoft.si]
+Sent: Monday, October 08, 2012 5:20 AM
+To: winpcap-users at winpcap.org
+Subject: EXT :[Winpcap-users] Timestamping
+
+Hello,
+
+I am writing program to sniff ethernet packets.
+With "pcap_next_ex" I nomally get the timestamp of the packet.
+As I understand, timestamps are calculated with queryperformancecounter in the winpcap driver.
+
+I need to synchronize those packets to some other clock (external device) to fix time drift problem.
+If I just use timestamp of received packet, this is actually time when packet came to computer. I would also need to get current time (as precise as possible) in order to be able to synchronize packet timestamp with external clock.
+
+Is there any way to get current clock from winpcap driver?
+
+Best Regards,
+Sa?o
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/57b441f0/attachment.html>
+
+From saso.piskar at dewesoft.si  Mon Oct  8 06:43:02 2012
+From: saso.piskar at dewesoft.si (=?UTF-8?B?U2HFoW8gUGlza2Fy?=)
+Date: Mon, 8 Oct 2012 15:43:02 +0200
+Subject: [Winpcap-users] Timestamping
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB096184E43A9@XMBVAG73.northgrum.com>
+References: <EBC3E5C5B813D64186F74954243BB096184E43A9@XMBVAG73.northgrum.com>
+Message-ID: <CACrPQ=jUXoEEpMye+NPAuZkj_XtjojYOdjDT8c8MrbVhAD9_QQ@mail.gmail.com>
+
+OK.. you are probably right - "time when packet came to winpcap". However -
+that should not make much difference.
+If packets are queued prior - I cannot affect that, and I will have to
+accept that jitter in timestamping process.
+
+What I would want to achieve is to get minimum offset/jitter from there on.
+
+I am trying to fix drift of two clocks...
+As you might have seen - many user complained about drifting of the packets
+compared to systemtime:
+for example:
+http://www.wireshark.org/lists/wireshark-users/201204/msg00038.html
+http://ask.wireshark.org/questions/3893/timestamps-drift-from-real-time
+
+Now I have external hadrware (lets say some AD time), which has its own
+clock source, which is totally independant from computer. That means that I
+always have clock drift.
+I use some procedure to synchronize both clock (basically that means to put
+both clocks on same time axis), but for that to work perfect, I need to
+read current time from device. In this case from AD card and from winpcap
+driver.
+
+Currently I use timestamp of packet that I read for synchronizing clocks,
+but that gives me additional offset (queue from winpcap driver to my
+reading of packets), which is not perfect and of course increases jitter...
+If I would have some mechanism to get current clock from winpcap driver (I
+would need to read same counter that is used for timestamping packets, but
+I would need to read that counter on demand) I would be able to synchronize
+both clocks very precisely and would avoid longterm drift.
+
+Best Regards,
+Sa?o Piskar
+
+On Mon, Oct 8, 2012 at 2:46 PM, Black, Michael (IS)
+<Michael.Black2 at ngc.com>wrote:
+
+>  Somebody correct me if I'm wrong here....
+>
+> But I do believe your statement "time when packet came to computer" is
+> wrong.  It's tagged with "time when packet came to winpcap".
+>
+> Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap
+> retrieves from that and then tags.  So packets can queue up without being
+> time tagged for a short while.
+>
+> What time drift are you trying to fix?  Does the computer you're running
+> winpcap on have a problem?  Can't you just run NTP to fix that?  It
+> automatically adjusts for drift on your computer clock.
+> http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+>
+> NTP can usually achieve 1ms accuracy so you'll be left with some jitter
+> for "time to winpcap" which should be notably sub 1ms but at least that
+> jitter will not be drifiting on you.
+>
+>
+>  Michael D. Black
+> Senior Scientist
+> Advanced Analytics Directorate
+> Advanced GEOINT Solutions Operating Unit
+> Northrop Grumman Information Systems
+>   ------------------------------
+> *From:* winpcap-users-bounces at winpcap.org [
+> winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [
+> saso.piskar at dewesoft.si]
+> *Sent:* Monday, October 08, 2012 5:20 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* EXT :[Winpcap-users] Timestamping
+>
+>  Hello,
+>
+>  I am writing program to sniff ethernet packets.
+> With "pcap_next_ex" I nomally get the timestamp of the packet.
+> As I understand, timestamps are calculated with queryperformancecounter in
+> the winpcap driver.
+>
+>  I need to synchronize those packets to some other clock (external
+> device) to fix time drift problem.
+> If I just use timestamp of received packet, this is actually time when
+> packet came to computer. I would also need to get current time (as precise
+> as possible) in order to be able to synchronize packet timestamp with
+> external clock.
+>
+>  Is there any way to get current clock from winpcap driver?
+>
+>  Best Regards,
+> Sa?o
+>
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+mail: saso.piskar at dewesoft.si
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/02b98fc3/attachment.html>
+
+From Michael.Black2 at ngc.com  Mon Oct  8 07:00:55 2012
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Mon, 8 Oct 2012 14:00:55 +0000
+Subject: [Winpcap-users] Timestamping
+Message-ID: <EBC3E5C5B813D64186F74954243BB096184E43F3@XMBVAG73.northgrum.com>
+
+And see if changing your power management helps.  I recently had some systems where NTP gave up to due to clock drift from power management and changing power management fixed the drift so NTP could synchronize.
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [saso.piskar at dewesoft.si]
+Sent: Monday, October 08, 2012 8:43 AM
+To: winpcap-users at winpcap.org
+Subject: EXT :Re: [Winpcap-users] Timestamping
+
+OK.. you are probably right - "time when packet came to winpcap". However - that should not make much difference.
+If packets are queued prior - I cannot affect that, and I will have to accept that jitter in timestamping process.
+
+What I would want to achieve is to get minimum offset/jitter from there on.
+
+I am trying to fix drift of two clocks...
+As you might have seen - many user complained about drifting of the packets compared to systemtime:
+for example:
+http://www.wireshark.org/lists/wireshark-users/201204/msg00038.html
+http://ask.wireshark.org/questions/3893/timestamps-drift-from-real-time
+
+Now I have external hadrware (lets say some AD time), which has its own clock source, which is totally independant from computer. That means that I always have clock drift.
+I use some procedure to synchronize both clock (basically that means to put both clocks on same time axis), but for that to work perfect, I need to read current time from device. In this case from AD card and from winpcap driver.
+
+Currently I use timestamp of packet that I read for synchronizing clocks, but that gives me additional offset (queue from winpcap driver to my reading of packets), which is not perfect and of course increases jitter...
+If I would have some mechanism to get current clock from winpcap driver (I would need to read same counter that is used for timestamping packets, but I would need to read that counter on demand) I would be able to synchronize both clocks very precisely and would avoid longterm drift.
+
+Best Regards,
+Sa?o Piskar
+
+On Mon, Oct 8, 2012 at 2:46 PM, Black, Michael (IS) <Michael.Black2 at ngc.com<mailto:Michael.Black2 at ngc.com>> wrote:
+Somebody correct me if I'm wrong here....
+
+But I do believe your statement "time when packet came to computer" is wrong.  It's tagged with "time when packet came to winpcap".
+
+Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap retrieves from that and then tags.  So packets can queue up without being time tagged for a short while.
+
+What time drift are you trying to fix?  Does the computer you're running winpcap on have a problem?  Can't you just run NTP to fix that?  It automatically adjusts for drift on your computer clock.
+http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+
+NTP can usually achieve 1ms accuracy so you'll be left with some jitter for "time to winpcap" which should be notably sub 1ms but at least that jitter will not be drifiting on you.
+
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org>] on behalf of Sa?o Piskar [saso.piskar at dewesoft.si<mailto:saso.piskar at dewesoft.si>]
+Sent: Monday, October 08, 2012 5:20 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: EXT :[Winpcap-users] Timestamping
+
+Hello,
+
+I am writing program to sniff ethernet packets.
+With "pcap_next_ex" I nomally get the timestamp of the packet.
+As I understand, timestamps are calculated with queryperformancecounter in the winpcap driver.
+
+I need to synchronize those packets to some other clock (external device) to fix time drift problem.
+If I just use timestamp of received packet, this is actually time when packet came to computer. I would also need to get current time (as precise as possible) in order to be able to synchronize packet timestamp with external clock.
+
+Is there any way to get current clock from winpcap driver?
+
+Best Regards,
+Sa?o
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+--
+mail: saso.piskar at dewesoft.si<mailto:saso.piskar at dewesoft.si>
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com<http://www.dewesoft.com>
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/e7dd5cd3/attachment-0001.html>
+
+From Michael.Black2 at ngc.com  Mon Oct  8 07:01:09 2012
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Mon, 8 Oct 2012 14:01:09 +0000
+Subject: [Winpcap-users] EXT :Re:  Timestamping
+In-Reply-To: <CACrPQ=jUXoEEpMye+NPAuZkj_XtjojYOdjDT8c8MrbVhAD9_QQ@mail.gmail.com>
+References: <EBC3E5C5B813D64186F74954243BB096184E43A9@XMBVAG73.northgrum.com>,
+ <CACrPQ=jUXoEEpMye+NPAuZkj_XtjojYOdjDT8c8MrbVhAD9_QQ@mail.gmail.com>
+Message-ID: <EBC3E5C5B813D64186F74954243BB096184E4400@XMBVAG73.northgrum.com>
+
+Oops...need a link for it:
+http://support.microsoft.com/kb/909944
+
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [saso.piskar at dewesoft.si]
+Sent: Monday, October 08, 2012 8:43 AM
+To: winpcap-users at winpcap.org
+Subject: EXT :Re: [Winpcap-users] Timestamping
+
+OK.. you are probably right - "time when packet came to winpcap". However - that should not make much difference.
+If packets are queued prior - I cannot affect that, and I will have to accept that jitter in timestamping process.
+
+What I would want to achieve is to get minimum offset/jitter from there on.
+
+I am trying to fix drift of two clocks...
+As you might have seen - many user complained about drifting of the packets compared to systemtime:
+for example:
+http://www.wireshark.org/lists/wireshark-users/201204/msg00038.html
+http://ask.wireshark.org/questions/3893/timestamps-drift-from-real-time
+
+Now I have external hadrware (lets say some AD time), which has its own clock source, which is totally independant from computer. That means that I always have clock drift.
+I use some procedure to synchronize both clock (basically that means to put both clocks on same time axis), but for that to work perfect, I need to read current time from device. In this case from AD card and from winpcap driver.
+
+Currently I use timestamp of packet that I read for synchronizing clocks, but that gives me additional offset (queue from winpcap driver to my reading of packets), which is not perfect and of course increases jitter...
+If I would have some mechanism to get current clock from winpcap driver (I would need to read same counter that is used for timestamping packets, but I would need to read that counter on demand) I would be able to synchronize both clocks very precisely and would avoid longterm drift.
+
+Best Regards,
+Sa?o Piskar
+
+On Mon, Oct 8, 2012 at 2:46 PM, Black, Michael (IS) <Michael.Black2 at ngc.com<mailto:Michael.Black2 at ngc.com>> wrote:
+Somebody correct me if I'm wrong here....
+
+But I do believe your statement "time when packet came to computer" is wrong.  It's tagged with "time when packet came to winpcap".
+
+Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap retrieves from that and then tags.  So packets can queue up without being time tagged for a short while.
+
+What time drift are you trying to fix?  Does the computer you're running winpcap on have a problem?  Can't you just run NTP to fix that?  It automatically adjusts for drift on your computer clock.
+http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+
+NTP can usually achieve 1ms accuracy so you'll be left with some jitter for "time to winpcap" which should be notably sub 1ms but at least that jitter will not be drifiting on you.
+
+
+
+Michael D. Black
+Senior Scientist
+Advanced Analytics Directorate
+Advanced GEOINT Solutions Operating Unit
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org>] on behalf of Sa?o Piskar [saso.piskar at dewesoft.si<mailto:saso.piskar at dewesoft.si>]
+Sent: Monday, October 08, 2012 5:20 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: EXT :[Winpcap-users] Timestamping
+
+Hello,
+
+I am writing program to sniff ethernet packets.
+With "pcap_next_ex" I nomally get the timestamp of the packet.
+As I understand, timestamps are calculated with queryperformancecounter in the winpcap driver.
+
+I need to synchronize those packets to some other clock (external device) to fix time drift problem.
+If I just use timestamp of received packet, this is actually time when packet came to computer. I would also need to get current time (as precise as possible) in order to be able to synchronize packet timestamp with external clock.
+
+Is there any way to get current clock from winpcap driver?
+
+Best Regards,
+Sa?o
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+--
+mail: saso.piskar at dewesoft.si<mailto:saso.piskar at dewesoft.si>
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com<http://www.dewesoft.com>
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/639d0ebc/attachment.html>
+
+From saso.piskar at dewesoft.si  Mon Oct  8 07:13:30 2012
+From: saso.piskar at dewesoft.si (=?UTF-8?B?U2HFoW8gUGlza2Fy?=)
+Date: Mon, 8 Oct 2012 16:13:30 +0200
+Subject: [Winpcap-users] Timestamping
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB096184E43F3@XMBVAG73.northgrum.com>
+References: <EBC3E5C5B813D64186F74954243BB096184E43F3@XMBVAG73.northgrum.com>
+Message-ID: <CACrPQ=g87oUy+tfWtSJpyruHEuATWy0wOBJBE+7sr_v=LLWdGA@mail.gmail.com>
+
+Dear Michael,
+
+I don't need NTP synchronization for my case... That won't do much good...
+As I have read how timestamping works in winpcap.
+When measurement is started, winpcap reads current systemtime to get start
+time. After that it uses queryperformancecounter and does not read computer
+RTC anymore.
+That is also fine with me, because I don't want it to jump in time when it
+synchronizes back to system time, if it was corrected with NTP. I need
+winpcap to be running continuously.
+
+All I need is to get current timestamp of winpcap driver to be able to
+synchronize its clock to my other clock.
+
+Best Regards,
+Sa?o
+
+On Mon, Oct 8, 2012 at 4:00 PM, Black, Michael (IS)
+<Michael.Black2 at ngc.com>wrote:
+
+>  And see if changing your power management helps.  I recently had some
+> systems where NTP gave up to due to clock drift from power management and
+> changing power management fixed the drift so NTP could synchronize.
+>
+>
+>  Michael D. Black
+> Senior Scientist
+> Advanced Analytics Directorate
+> Advanced GEOINT Solutions Operating Unit
+> Northrop Grumman Information Systems
+>   ------------------------------
+> *From:* winpcap-users-bounces at winpcap.org [
+> winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [
+> saso.piskar at dewesoft.si]
+> *Sent:* Monday, October 08, 2012 8:43 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* EXT :Re: [Winpcap-users] Timestamping
+>
+>   OK.. you are probably right - "time when packet came to winpcap".
+> However - that should not make much difference.
+> If packets are queued prior - I cannot affect that, and I will have to
+> accept that jitter in timestamping process.
+>
+>  What I would want to achieve is to get minimum offset/jitter from there
+> on.
+>
+>  I am trying to fix drift of two clocks...
+> As you might have seen - many user complained about drifting of the
+> packets compared to systemtime:
+> for example:
+> http://www.wireshark.org/lists/wireshark-users/201204/msg00038.html
+> http://ask.wireshark.org/questions/3893/timestamps-drift-from-real-time
+>
+>  Now I have external hadrware (lets say some AD time), which has its own
+> clock source, which is totally independant from computer. That means that I
+> always have clock drift.
+> I use some procedure to synchronize both clock (basically that means to
+> put both clocks on same time axis), but for that to work perfect, I need to
+> read current time from device. In this case from AD card and from winpcap
+> driver.
+>
+>  Currently I use timestamp of packet that I read for synchronizing
+> clocks, but that gives me additional offset (queue from winpcap driver to
+> my reading of packets), which is not perfect and of course increases
+> jitter...
+> If I would have some mechanism to get current clock from winpcap driver (I
+> would need to read same counter that is used for timestamping packets, but
+> I would need to read that counter on demand) I would be able to synchronize
+> both clocks very precisely and would avoid longterm drift.
+>
+>  Best Regards,
+> Sa?o Piskar
+>
+> On Mon, Oct 8, 2012 at 2:46 PM, Black, Michael (IS) <
+> Michael.Black2 at ngc.com> wrote:
+>
+>>  Somebody correct me if I'm wrong here....
+>>
+>> But I do believe your statement "time when packet came to computer" is
+>> wrong.  It's tagged with "time when packet came to winpcap".
+>>
+>> Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap
+>> retrieves from that and then tags.  So packets can queue up without being
+>> time tagged for a short while.
+>>
+>> What time drift are you trying to fix?  Does the computer you're running
+>> winpcap on have a problem?  Can't you just run NTP to fix that?  It
+>> automatically adjusts for drift on your computer clock.
+>> http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+>>
+>> NTP can usually achieve 1ms accuracy so you'll be left with some jitter
+>> for "time to winpcap" which should be notably sub 1ms but at least that
+>> jitter will not be drifiting on you.
+>>
+>>
+>>  Michael D. Black
+>> Senior Scientist
+>> Advanced Analytics Directorate
+>> Advanced GEOINT Solutions Operating Unit
+>> Northrop Grumman Information Systems
+>>   ------------------------------
+>> *From:* winpcap-users-bounces at winpcap.org [
+>> winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [
+>> saso.piskar at dewesoft.si]
+>> *Sent:* Monday, October 08, 2012 5:20 AM
+>> *To:* winpcap-users at winpcap.org
+>> *Subject:* EXT :[Winpcap-users] Timestamping
+>>
+>>   Hello,
+>>
+>>  I am writing program to sniff ethernet packets.
+>> With "pcap_next_ex" I nomally get the timestamp of the packet.
+>> As I understand, timestamps are calculated with queryperformancecounter
+>> in the winpcap driver.
+>>
+>>  I need to synchronize those packets to some other clock (external
+>> device) to fix time drift problem.
+>> If I just use timestamp of received packet, this is actually time when
+>> packet came to computer. I would also need to get current time (as precise
+>> as possible) in order to be able to synchronize packet timestamp with
+>> external clock.
+>>
+>>  Is there any way to get current clock from winpcap driver?
+>>
+>>  Best Regards,
+>> Sa?o
+>>
+>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+>
+>  --
+> mail: saso.piskar at dewesoft.si
+> phone: +386 59 07 16 49
+> DEWESoft - www.dewesoft.com
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+mail: saso.piskar at dewesoft.si
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121008/bca24bd5/attachment-0001.html>
+
+From saso.piskar at dewesoft.si  Tue Oct  9 00:17:16 2012
+From: saso.piskar at dewesoft.si (=?UTF-8?B?U2HFoW8gUGlza2Fy?=)
+Date: Tue, 9 Oct 2012 09:17:16 +0200
+Subject: [Winpcap-users] Timestamping
+In-Reply-To: <CACrPQ=g87oUy+tfWtSJpyruHEuATWy0wOBJBE+7sr_v=LLWdGA@mail.gmail.com>
+References: <EBC3E5C5B813D64186F74954243BB096184E43F3@XMBVAG73.northgrum.com>
+ <CACrPQ=g87oUy+tfWtSJpyruHEuATWy0wOBJBE+7sr_v=LLWdGA@mail.gmail.com>
+Message-ID: <CACrPQ=iYqdVYE74eaQjVzyjH9VHXHy_j12pDJhyihAM=RbBrzA@mail.gmail.com>
+
+Hm... now I have an idea, how to get current clock, but I am not 100% sure
+if this is correct... I would only need someones confirmation, that I am
+thinking in the right direction.
+
+Since winpcap remembers clock on start of acquisition (i.e. pcap_open_live)
+and then uses keQueryPerformanceCounter function for determining timestamp
+of packets on arrival, I can do the same (similar) thing on my side.
+If I remember clock when I call pcap_open_live with
+QueryPerformanceCounter(StartTime) and than check at some intervals
+"QueryPerformanceCounter(CurrentTime) - StartTime", I can get current clock
+of winpcap. Is this correct?
+I mean - this has to work if keQueryPerformanceCounter and
+QueryPerformanceCounter are same system functions.
+
+Best Regards,
+Sa?o
+
+On Mon, Oct 8, 2012 at 4:13 PM, Sa?o Piskar <saso.piskar at dewesoft.si> wrote:
+
+> Dear Michael,
+>
+> I don't need NTP synchronization for my case... That won't do much good...
+> As I have read how timestamping works in winpcap.
+> When measurement is started, winpcap reads current systemtime to get start
+> time. After that it uses queryperformancecounter and does not read computer
+> RTC anymore.
+> That is also fine with me, because I don't want it to jump in time when it
+> synchronizes back to system time, if it was corrected with NTP. I need
+> winpcap to be running continuously.
+>
+> All I need is to get current timestamp of winpcap driver to be able to
+> synchronize its clock to my other clock.
+>
+> Best Regards,
+> Sa?o
+>
+> On Mon, Oct 8, 2012 at 4:00 PM, Black, Michael (IS) <
+> Michael.Black2 at ngc.com> wrote:
+>
+>>  And see if changing your power management helps.  I recently had some
+>> systems where NTP gave up to due to clock drift from power management and
+>> changing power management fixed the drift so NTP could synchronize.
+>>
+>>
+>>  Michael D. Black
+>> Senior Scientist
+>> Advanced Analytics Directorate
+>> Advanced GEOINT Solutions Operating Unit
+>> Northrop Grumman Information Systems
+>>   ------------------------------
+>> *From:* winpcap-users-bounces at winpcap.org [
+>> winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [
+>> saso.piskar at dewesoft.si]
+>> *Sent:* Monday, October 08, 2012 8:43 AM
+>> *To:* winpcap-users at winpcap.org
+>> *Subject:* EXT :Re: [Winpcap-users] Timestamping
+>>
+>>   OK.. you are probably right - "time when packet came to winpcap".
+>> However - that should not make much difference.
+>> If packets are queued prior - I cannot affect that, and I will have to
+>> accept that jitter in timestamping process.
+>>
+>>  What I would want to achieve is to get minimum offset/jitter from there
+>> on.
+>>
+>>  I am trying to fix drift of two clocks...
+>> As you might have seen - many user complained about drifting of the
+>> packets compared to systemtime:
+>> for example:
+>> http://www.wireshark.org/lists/wireshark-users/201204/msg00038.html
+>> http://ask.wireshark.org/questions/3893/timestamps-drift-from-real-time
+>>
+>>  Now I have external hadrware (lets say some AD time), which has its own
+>> clock source, which is totally independant from computer. That means that I
+>> always have clock drift.
+>> I use some procedure to synchronize both clock (basically that means to
+>> put both clocks on same time axis), but for that to work perfect, I need to
+>> read current time from device. In this case from AD card and from winpcap
+>> driver.
+>>
+>>  Currently I use timestamp of packet that I read for synchronizing
+>> clocks, but that gives me additional offset (queue from winpcap driver to
+>> my reading of packets), which is not perfect and of course increases
+>> jitter...
+>> If I would have some mechanism to get current clock from winpcap driver
+>> (I would need to read same counter that is used for timestamping packets,
+>> but I would need to read that counter on demand) I would be able to
+>> synchronize both clocks very precisely and would avoid longterm drift.
+>>
+>>  Best Regards,
+>> Sa?o Piskar
+>>
+>> On Mon, Oct 8, 2012 at 2:46 PM, Black, Michael (IS) <
+>> Michael.Black2 at ngc.com> wrote:
+>>
+>>>  Somebody correct me if I'm wrong here....
+>>>
+>>> But I do believe your statement "time when packet came to computer" is
+>>> wrong.  It's tagged with "time when packet came to winpcap".
+>>>
+>>> Most OS's (all that I know of) have a TCP queue in the OS.  Winpcap
+>>> retrieves from that and then tags.  So packets can queue up without being
+>>> time tagged for a short while.
+>>>
+>>> What time drift are you trying to fix?  Does the computer you're running
+>>> winpcap on have a problem?  Can't you just run NTP to fix that?  It
+>>> automatically adjusts for drift on your computer clock.
+>>> http://www.meinberg.de/english/sw/ntp.htm#ntp_nt_stable
+>>>
+>>> NTP can usually achieve 1ms accuracy so you'll be left with some jitter
+>>> for "time to winpcap" which should be notably sub 1ms but at least that
+>>> jitter will not be drifiting on you.
+>>>
+>>>
+>>>  Michael D. Black
+>>> Senior Scientist
+>>> Advanced Analytics Directorate
+>>> Advanced GEOINT Solutions Operating Unit
+>>> Northrop Grumman Information Systems
+>>>   ------------------------------
+>>> *From:* winpcap-users-bounces at winpcap.org [
+>>> winpcap-users-bounces at winpcap.org] on behalf of Sa?o Piskar [
+>>> saso.piskar at dewesoft.si]
+>>> *Sent:* Monday, October 08, 2012 5:20 AM
+>>> *To:* winpcap-users at winpcap.org
+>>> *Subject:* EXT :[Winpcap-users] Timestamping
+>>>
+>>>   Hello,
+>>>
+>>>  I am writing program to sniff ethernet packets.
+>>> With "pcap_next_ex" I nomally get the timestamp of the packet.
+>>> As I understand, timestamps are calculated with queryperformancecounter
+>>> in the winpcap driver.
+>>>
+>>>  I need to synchronize those packets to some other clock (external
+>>> device) to fix time drift problem.
+>>> If I just use timestamp of received packet, this is actually time when
+>>> packet came to computer. I would also need to get current time (as precise
+>>> as possible) in order to be able to synchronize packet timestamp with
+>>> external clock.
+>>>
+>>>  Is there any way to get current clock from winpcap driver?
+>>>
+>>>  Best Regards,
+>>> Sa?o
+>>>
+>>>
+>>>
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>>>
+>>
+>>
+>>  --
+>> mail: saso.piskar at dewesoft.si
+>> phone: +386 59 07 16 49
+>> DEWESoft - www.dewesoft.com
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+>
+> --
+> mail: saso.piskar at dewesoft.si
+> phone: +386 59 07 16 49
+> DEWESoft - www.dewesoft.com
+>
+>
+
+
+-- 
+mail: saso.piskar at dewesoft.si
+phone: +386 59 07 16 49
+DEWESoft - www.dewesoft.com
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121009/e044d687/attachment.html>
+
+From jmegna at advancedacademics.com  Tue Oct 23 10:57:43 2012
+From: jmegna at advancedacademics.com (James Megna)
+Date: Tue, 23 Oct 2012 17:57:43 +0000
+Subject: [Winpcap-users] One-way captures on NLB nic
+Message-ID: <A3A8D4F589F26B4EB0B529444C2C0C8C03F762E9@OEX1.advancedacademics.com>
+
+Hi group.
+
+What issues are known concerning interoperability between WinPcap and Network Load Balancing in Windows?
+
+I occasionally perform a packet capture to troubleshoot client problems.  Noticed an anomaly with captures on Windows servers running Network Load Balancing. Here are my observations:
+
+The lab consists of the following:
+
+4 servers
+1 firewall appliance with 1:1 configured for the NLB IP address
+8 clients
+
+>From any server in this lab farm:
+Inbound traffic is captured correctly from the NLB NIC. I see all traffic inbound from clients to web apps hosted on these servers and know that traffic is going to the correct NIC.
+**Outbound traffic on the NLB NIC is not recorded. This holds true whether the capture is in promiscuous mode or not.**
+Inbound and outbound traffic are recorded normally on the dedicated NIC for each server as they communicate with each other behind the firewall.
+On the client side, a corresponding packet capture shows that clients see server traffic from the NLB IP address just fine.
+>From the firewall, I see inbound and outbound communication from each server's NLB NIC, which further suggests that traffic is passing normally.
+My web apps work normally, and affinity is being maintained.
+
+These observations hold true whether I am using Wireshark or WinDump, which is why I am asking the WinPcap group.
+
+My environment:
+
+WinPcap 4.1.2, as bundled with Wireshark 1.8.3
+Cisco ASA 5505 (meh, it's a lab.)
+4 HP ProLiant servers
+HP NC326i dual port adapter (Broadcom), tested driver versions are 14.2.0.5 from 2010 and 15.2.0.8 from 2012.
+Both a dedicated NIC and a clustered NIC are configured.
+NLB has the following attributes:
+*       Four servers converged
+*       Unicast mode
+*       Port rules defined for 80 and 443
+*       Multi host with Single affinity
+
+I searched known bugs / issues and probably missed a checkbox somewhere or something. Any thoughts? Multicast deal?
+
+Thanks,
+
+James
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20121023/9aaadf55/attachment.html>
+

@@ -1,0 +1,4234 @@
+From Bengt.Wersten at enea.com  Fri Jan  2 08:24:02 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Fri Jan  2 08:24:13 2009
+Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+In-Reply-To: <8790C44C2D664B1C90C033783DAAF237@nelson2>
+References: <DC6F86A94046A64094043D44A3A708F704065CBA@sestoex02.enea.se>
+	<8790C44C2D664B1C90C033783DAAF237@nelson2>
+Message-ID: <DC6F86A94046A64094043D44A3A708F70414A6F8@sestoex02.enea.se>
+
+Hi, 
+
+ 
+
+Thanks for the reply. I might have found a way around this but I'm not sure if it is a standardized behavior. By sending a message with WinPcap with the same source and destination MAC as the network card (adapter) I send it to it seems to never leave the card (no traffic on the cable) but rather bounce back to the Windows IP-stack. I have only tested with one adapter so far so I need to know if this is something to rely upon. Any ideas?
+
+ 
+
+Best regards,
+
+Bengt
+
+ 
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: den 21 december 2008 20:40
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+ 
+
+It's not possible with WinPcap. With WinPcap you can only send/receive packets to/from the lower layer i.e. usually the network card. In order to inject packets back to the IP stack you would probably need an NDIS intermediate (IM) driver, or a virtual miniport.
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Bengt Werst?n <mailto:Bengt.Wersten@enea.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Wednesday, December 17, 2008 5:50 AM
+
+	Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+	 
+
+	Hi,
+
+	 
+
+	I'm trying to replay messages from machines located on a VPN connection by spoofing their IP when sending the packages. It works fins because we send the packages to our self and the router/switch will return the message that we sent back to us. But I do not want to rely on this and some packages are of multicast type so other machines might get them and they have no valid route to the source IP. What I wonder is if it is possible to generate a package only to our local machine but instead create an incoming message instead of an outgoing. Is this possible? 
+
+	 
+
+	Best regards,
+
+	Bengt Werst?n
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090102/08b83367/attachment.htm
+From Bengt.Wersten at enea.com  Fri Jan  2 10:26:57 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Fri Jan  2 10:27:08 2009
+Subject: [Winpcap-users] Compile WinPcap and run in parallell
+Message-ID: <DC6F86A94046A64094043D44A3A708F70414A738@sestoex02.enea.se>
+
+Hi all,
+
+ 
+
+Is it possible to change the driver name and everything that makes it unique in the system and compile a new instance that can be run in parallel with the WinPcap driver? I would like to have only keep the packet send parts and distribute it with another application without interfering with other WinPcap applications such as Wireshark. If yes, what makes the driver unique (ie. what do I have to change)?
+
+ 
+
+Best regards,
+
+Bengt
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090102/91210405/attachment.htm
+From samudavid at hotmail.com  Mon Jan  5 01:35:41 2009
+From: samudavid at hotmail.com (samu)
+Date: Mon Jan  5 01:35:50 2009
+Subject: [Winpcap-users] Problem getting local MAC
+Message-ID: <BAY122-W31DF1EF93BD9C5B699DE69BBE10@phx.gbl>
+
+
+Hello everybody,
+
+Im using WPCAP to send and capture ethernet packets. My program is written in VS C 2003.
+
+I need to get my local MAC address to send ethernets frames with my MAC address in the source field. I was looking for it in the mail list and found the following example in the developers pack:
+Examples-Remote/PacketDriver/GetMacAdress
+
+The program works perfectly, but when i add the code to my program it stops working. I?ve comment 
+out all the things that i don?t need.
+
+When i run the program it fails (in run time) with an exception accesing a memory location. I?ve 
+checked that the array "AdapterList" stores the correct information.
+
+Thanks a lot to everybody, i hope that the problem is easy to be solved. 
+
+
+
+#define Max_Num_Adapter 10
+int CRSACOM::ObtenerMACLocal(int Open)
+{
+	
+char AdapterList[Max_Num_Adapter][1024];
+
+	LPADAPTER	lpAdapter = 0;
+	int			i;
+	DWORD		dwErrorCode;
+	char		AdapterName[8192];
+	char		*temp,*temp1;
+	int			AdapterNum=0;
+	ULONG		AdapterLength;
+	PPACKET_OID_DATA  OidData;
+	BOOLEAN		Status;
+	
+	
+
+
+
+	//
+	// Obtain the name of the adapters installed on this machine
+	//
+
+//	printf("Packet.dll test application. Library version:%s\n", PacketGetVersion());
+	
+	//printf("Adapters installed:\n");
+	i=0;	
+	
+	AdapterLength = sizeof(AdapterName);
+	
+	if(PacketGetAdapterNames(AdapterName,&AdapterLength)==FALSE){
+		//printf("Unable to retrieve the list of the adapters!\n");
+		return -1;
+	}
+	temp=AdapterName;
+	temp1=AdapterName;
+
+	while ((*temp!='\0')||(*(temp-1)!='\0'))
+	{
+		if (*temp=='\0') 
+		{
+			memcpy(AdapterList[i],temp1,temp-temp1);
+			temp1=temp+1;
+			i++;
+		}
+		temp++;
+	}
+		  
+	AdapterNum=i;
+	//for (i=0;i<AdapterNum;i++)
+	//	printf("\n%d- %s\n",i+1,AdapterList[i]);
+	//printf("\n");
+
+/*
+	do 
+	{
+		printf("Select the number of the adapter to open : ");
+		scanf("%d",&Open);
+		if (Open>AdapterNum) printf("\nThe number must be smaller than %d",AdapterNum); 
+	} while (Open>AdapterNum);
+	
+*/
+	//
+	// Open the selected adapter
+	//
+
+	lpAdapter =   PacketOpenAdapter(AdapterList[Open]);
+	
+	
+	if (!lpAdapter || (lpAdapter->hFile == INVALID_HANDLE_VALUE))
+	{
+		dwErrorCode=GetLastError();
+		//printf("Unable to open the adapter, Error Code : %lx\n",dwErrorCode); 
+
+		return -1;
+	}	
+
+	// 
+	// Allocate a buffer to get the MAC adress
+	//
+
+	
+	OidData = (PACKET_OID_DATA*)malloc(6 + sizeof(PACKET_OID_DATA));
+	if (OidData == NULL) 
+	{
+		//printf("error allocating memory!\n");
+		PacketCloseAdapter(lpAdapter);
+		return -1;
+	}
+
+	// 
+	// Retrieve the adapter MAC querying the NIC driver
+	//
+
+	OidData->Oid = OID_802_3_CURRENT_ADDRESS;
+
+	OidData->Length = 6;
+	ZeroMemory(OidData->Data, 6);
+	
+	Status = PacketRequest(lpAdapter, FALSE, OidData);
+
+
+	if(Status)
+	{
+
+		memcpy(MACLocal,OidData->Data,6);
+	/*	printf("The MAC address of the adapter is %.2x:%.2x:%.2x:%.2x:%.2x:%.2x\n",
+			(PCHAR)(OidData->Data)[0],
+			(PCHAR)(OidData->Data)[1],
+			(PCHAR)(OidData->Data)[2],
+			(PCHAR)(OidData->Data)[3],
+			(PCHAR)(OidData->Data)[4],
+			(PCHAR)(OidData->Data)[5]);*/
+	}
+	else
+	{
+		//printf("error retrieving the MAC address of the adapter!\n");
+	}
+
+	free(OidData);
+	PacketCloseAdapter(lpAdapter);
+	return (0);
+
+}
+
+_________________________________________________________________
+Comparte hasta 500 fotos en un solo email con Windows Live
+http://download.live.com/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090105/fce10b27/attachment.htm
+From coleman.brumley at jandasoft.biz  Tue Jan  6 21:47:00 2009
+From: coleman.brumley at jandasoft.biz (Coleman Brumley)
+Date: Tue Jan  6 21:47:12 2009
+Subject: [Winpcap-users] winpcap captures packet, but winsock doesn't see it
+Message-ID: <007a01c97048$506f7dd0$f14e7970$@brumley@jandasoft.biz>
+
+Hello all.
+
+I have a strange problem and I was hoping someone could point me in the
+right direction.
+
+I have an issue where 2 IP endpoints are configured as 138.67.19.10 and
+138.67.19.37 with subnet masks of 255.255.192.0.  They are connected via a
+switch.  I'm not sure of the switch manufacturer.
+
+Device A (a WinXP PC running a Winsock application) sends a UDP broadcast to
+138.67.63.255.  Device B (an embedded device) replies to that broadcast with
+another broadcast to 138.67.63.255.  Wireshark/Winpcap is running on the PC.
+Wireshark captures the reply, but the reply doesn't get to the Winsock app
+running on Device A.  It's like the app just never received the packet (i.e.
+recvfrom doesn't indicate that any data has been received).  
+
+I'm unable to duplicate this behavior in my similar environment, so
+something tells me it's the PC in question or some other hardware issue
+(something with the NIC driver?).  
+
+Regards,
+Coleman
+
+
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:19:13 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:19:33 2009
+Subject: [Winpcap-users] Fwd: An error in WinPcap 3.0
+References: <3dd4f8c40812232312u72abcaccm685fa7602370b35d@mail.gmail.com>
+	<3dd4f8c40812240001p248e4612q38fe56a72741705d@mail.gmail.com>
+Message-ID: <31F9C68C4AE84C70B1E2699665D56FE3@nelson2>
+
+WinPcap 3.0 is definitely too old, I strongly suggest you to migrate to WinPcap 4.x.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: joel zhang 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, December 24, 2008 12:01 AM
+  Subject: [Winpcap-users] Fwd: An error in WinPcap 3.0
+
+
+
+
+
+  ---------- Forwarded message ----------
+  From: joel zhang <joel.zhang.china@gmail.com>
+  Date: Wed, Dec 24, 2008 at 3:12 PM
+  Subject: An error in WinPcap 3.0
+  To: winpcap-users@winpcap.org
+
+
+
+  Hi,all:
+      I have a program  based on WinPcap 3.0. Days before, it runs happily. But now, when call the function pcap_open_live(a_net_interface, -1, 1,1, ebuf), the message "driver error: not enough memory to allocate the kernel buffer." will arise.
+      Any one give me some advice ?
+     My envirment:
+      Winpcap version:  3.0 
+      Operating system: windows server 2003
+      Server  Machine: HP  
+      Many thanks.
+     Joel
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090107/e7cef5f4/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:19:45 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:20:05 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+	<4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+Message-ID: <E81F41FD80D34401A00D03D434191254@nelson2>
+
+What is the exact error that you are encountering?
+
+GV
+  ----- Original Message ----- 
+  From: Clark Sheakley 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, December 26, 2008 5:10 PM
+  Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+
+
+    I am getting the Windows error screen that comes up when trying to insall WinPcap 4.1 beta4. I searched the archives, FAQs and the internet for a solution, but didn't find much.
+
+    I tried uniinstalling WinPCap but it does not show up in my add/remove programs list. I removed nsf.sys, packet.dll, and wpcap.dll. Still getting the problem.  I got the install error the first time I tried installing WinPcap.
+
+    I want to unistall WinPcap and install a clean copy without getting the failure.
+
+    Any help will be appreciated.
+
+    Thanks,
+
+    -- 
+    Clark
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090107/e6f97196/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:34:01 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:34:26 2009
+Subject: [Winpcap-users] about pcap_stat data fields
+References: <432049572A4F4A34A5A9FF5F55B59A00@home>
+Message-ID: <AF461CB473F941FE98D3FEE9DA317A3D@nelson2>
+
+
+----- Original Message ----- 
+From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+To: <winpcap-users@winpcap.org>
+Sent: Sunday, December 28, 2008 10:30 AM
+Subject: [Winpcap-users] about pcap_stat data fields
+
+
+> Hello all,
+>
+> I have some doubts about pcap_stat struct as follow:
+>
+> - Which kinds of packet drop 'ps_drop' counts? Packet discarded by filter 
+> (pcap_compiler), performance bottlenecks (full kernel buffer) or both?
+
+Dropped because the kernel buffer is full.
+
+>
+> - Is 'ps_capt' a simple difference between 'ps_recv' and 'ps_drop'? Why 
+> this field exists?
+
+ps_capt accounts for the number of packets that have been accepted by the 
+filter *and* processed by the application.
+ps_capt is always less or eual to ps_recv-ps_drop, since some packets can be 
+still stored in the internal buffer and not been delivered to the 
+application, yet.
+
+
+>
+> - Is 'ps_netdrop' field the total of packets lost before they reach the 
+> local NIC? How the system or winpcap could know this value?
+
+That counter makes sense only in the case of remote capture. When remote 
+capture is used and UDP is the chosen transport, this counter accounts for 
+the number of packets that were lost between the remote probe and the local 
+machine.
+
+
+>
+> - And, finaly, can I safely define HAVE_REMOTE to access the 'ps_capt' and 
+> 'ps_netdrop' fields?
+
+As I said, ps_netdrop is useful only in the case of remote capture. And yes, 
+you can safely define HAVE_REMOTE to access such fields.
+
+GV
+
+>
+> Could someone help me?
+>
+> Thanks,
+>
+> Renato A. Ferreira
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:35:00 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:35:27 2009
+Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+References: <DC6F86A94046A64094043D44A3A708F704065CBA@sestoex02.enea.se><8790C44C2D664B1C90C033783DAAF237@nelson2>
+	<DC6F86A94046A64094043D44A3A708F70414A6F8@sestoex02.enea.se>
+Message-ID: <BF525E99FC3B41099B2C47E13CCD1A28@nelson2>
+
+I'm not sure it's a standard behavior. It's possible that it's documented in the NDIS specifications, but I haven't checked yet.
+
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, January 02, 2009 12:24 AM
+  Subject: RE: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+
+  Hi, 
+
+   
+
+  Thanks for the reply. I might have found a way around this but I'm not sure if it is a standardized behavior. By sending a message with WinPcap with the same source and destination MAC as the network card (adapter) I send it to it seems to never leave the card (no traffic on the cable) but rather bounce back to the Windows IP-stack. I have only tested with one adapter so far so I need to know if this is something to rely upon. Any ideas?
+
+   
+
+  Best regards,
+
+  Bengt
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: den 21 december 2008 20:40
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+   
+
+  It's not possible with WinPcap. With WinPcap you can only send/receive packets to/from the lower layer i.e. usually the network card. In order to inject packets back to the IP stack you would probably need an NDIS intermediate (IM) driver, or a virtual miniport.
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Bengt Werst?n 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Wednesday, December 17, 2008 5:50 AM
+
+    Subject: [Winpcap-users] Sending packets upwards (to local IP stack)
+
+     
+
+    Hi,
+
+     
+
+    I'm trying to replay messages from machines located on a VPN connection by spoofing their IP when sending the packages. It works fins because we send the packages to our self and the router/switch will return the message that we sent back to us. But I do not want to rely on this and some packages are of multicast type so other machines might get them and they have no valid route to the source IP. What I wonder is if it is possible to generate a package only to our local machine but instead create an incoming message instead of an outgoing. Is this possible? 
+
+     
+
+    Best regards,
+
+    Bengt Werst?n
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090107/52bee180/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:37:34 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:37:54 2009
+Subject: [Winpcap-users] Compile WinPcap and run in parallell
+References: <DC6F86A94046A64094043D44A3A708F70414A738@sestoex02.enea.se>
+Message-ID: <D24999509A4A4942BBE0033E303D191B@nelson2>
+
+Yes, it's possible to change the name of everything and have two instances of WinPcap running in parallel.
+
+An incomplete list of them is the following one:
+- device prefixes
+- service names
+- DLL names
+
+This is one of the features of WinPcap Professional.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, January 02, 2009 2:26 AM
+  Subject: [Winpcap-users] Compile WinPcap and run in parallell
+
+
+  Hi all,
+
+   
+
+  Is it possible to change the driver name and everything that makes it unique in the system and compile a new instance that can be run in parallel with the WinPcap driver? I would like to have only keep the packet send parts and distribute it with another application without interfering with other WinPcap applications such as Wireshark. If yes, what makes the driver unique (ie. what do I have to change)?
+
+   
+
+  Best regards,
+
+  Bengt
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090107/22cf7d18/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:38:16 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:38:37 2009
+Subject: [Winpcap-users] Problem getting local MAC
+References: <BAY122-W31DF1EF93BD9C5B699DE69BBE10@phx.gbl>
+Message-ID: <0E4165A799E04F1AAD28B0AB4144DAA0@nelson2>
+
+Have you debugged your application? Where does it crash exactly? within your app code or within the winpcap dlls?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: samu 
+  To: winpcap-users@winpcap.org 
+  Sent: Sunday, January 04, 2009 5:35 PM
+  Subject: [Winpcap-users] Problem getting local MAC
+
+
+  Hello everybody,
+
+  Im using WPCAP to send and capture ethernet packets. My program is written in VS C 2003.
+
+  I need to get my local MAC address to send ethernets frames with my MAC address in the source field. I was looking for it in the mail list and found the following example in the developers pack:
+
+Examples-Remote/PacketDriver/GetMacAdressThe program works perfectly, but when i add the code to my program it stops working. I?ve comment out all the things that i don?t need.When i run the program it fails (in run time) with an exception accesing a memory location. I?ve checked that the array "AdapterList" stores the correct information.Thanks a lot to everybody, i hope that the problem is easy to be solved. #define Max_Num_Adapter 10int CRSACOM::ObtenerMACLocal(int Open){	char AdapterList[Max_Num_Adapter][1024];	LPADAPTER	lpAdapter = 0;	int			i;	DWORD		dwErrorCode;	char		AdapterName[8192];	char		*temp,*temp1;	int			AdapterNum=0;	ULONG		AdapterLength;	PPACKET_OID_DATA  OidData;	BOOLEAN		Status;			//	// Obtain the name of the adapters installed on this machine	////	printf("Packet.dll test application. Library version:%s\n", PacketGetVersion());		//printf("Adapters installed:\n");	i=0;			AdapterLength = sizeof(AdapterName);		if(PacketGetAdapterNames(AdapterName,&AdapterLength)==FALSE){		//printf("Unable to retrieve the list of the adapters!\n");		return -1;	}	temp=AdapterName;	temp1=AdapterName;	while ((*temp!='\0')||(*(temp-1)!='\0'))	{		if (*temp=='\0') 		{			memcpy(AdapterList[i],temp1,temp-temp1);			temp1=temp+1;			i++;		}		temp++;	}		  	AdapterNum=i;	//for (i=0;i<AdapterNum;i++)	//	printf("\n%d- %s\n",i+1,AdapterList[i]);	//printf("\n");/*	do 	{		printf("Select the number of the adapter to open : ");		scanf("%d",&Open);		if (Open>AdapterNum) printf("\nThe number must be smaller than %d",AdapterNum); 	} while (Open>AdapterNum);	*/	//	// Open the selected adapter	//	lpAdapter =   PacketOpenAdapter(AdapterList[Open]);			if (!lpAdapter || (lpAdapter->hFile == INVALID_HANDLE_VALUE))	{		dwErrorCode=GetLastError();		//printf("Unable to open the adapter, Error Code : %lx\n",dwErrorCode); 		return -1;	}		// 	// Allocate a buffer to get the MAC adress	//		OidData = (PACKET_OID_DATA*)malloc(6 + sizeof(PACKET_OID_DATA));	if (OidData == NULL) 	{		//printf("error allocating memory!\n");		PacketCloseAdapter(lpAdapter);		return -1;	}	// 	// Retrieve the adapter MAC querying the NIC driver	//	OidData->Oid = OID_802_3_CURRENT_ADDRESS;	OidData->Length = 6;	ZeroMemory(OidData->Data, 6);		Status = PacketRequest(lpAdapter, FALSE, OidData);	if(Status)	{		memcpy(MACLocal,OidData->Data,6);	/*	printf("The MAC address of the adapter is %.2x:%.2x:%.2x:%.2x:%.2x:%.2x\n",			(PCHAR)(OidData->Data)[0],			(PCHAR)(OidData->Data)[1],			(PCHAR)(OidData->Data)[2],			(PCHAR)(OidData->Data)[3],			(PCHAR)(OidData->Data)[4],			(PCHAR)(OidData->Data)[5]);*/	}	else	{		//printf("error retrieving the MAC address of the adapter!\n");	}	free(OidData);	PacketCloseAdapter(lpAdapter);	return (0);}
+
+------------------------------------------------------------------------------
+  ?Accede al correo desde el m?vil! ?Qu? opinas? 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090107/e5178e29/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan  7 19:41:59 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan  7 19:42:18 2009
+Subject: [Winpcap-users] winpcap captures packet,
+	but winsock doesn't see it
+References: <007a01c97048$506f7dd0$f14e7970$@brumley@jandasoft.biz>
+Message-ID: <3BB66EAB1705435BBE7C961AB5D050BF@nelson2>
+
+It's definitely not a NIC issue. The TCP/IP protocol driver is rejecting 
+that packet for some reason that doesn't come to my mind at the moment.
+
+What is the MAC src and destination addresses that you are using?
+
+GV
+
+----- Original Message ----- 
+From: "Coleman Brumley" <coleman.brumley@jandasoft.biz>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, January 06, 2009 1:47 PM
+Subject: [Winpcap-users] winpcap captures packet, but winsock doesn't see it
+
+
+> Hello all.
+>
+> I have a strange problem and I was hoping someone could point me in the
+> right direction.
+>
+> I have an issue where 2 IP endpoints are configured as 138.67.19.10 and
+> 138.67.19.37 with subnet masks of 255.255.192.0.  They are connected via a
+> switch.  I'm not sure of the switch manufacturer.
+>
+> Device A (a WinXP PC running a Winsock application) sends a UDP broadcast 
+> to
+> 138.67.63.255.  Device B (an embedded device) replies to that broadcast 
+> with
+> another broadcast to 138.67.63.255.  Wireshark/Winpcap is running on the 
+> PC.
+> Wireshark captures the reply, but the reply doesn't get to the Winsock app
+> running on Device A.  It's like the app just never received the packet 
+> (i.e.
+> recvfrom doesn't indicate that any data has been received).
+>
+> I'm unable to duplicate this behavior in my similar environment, so
+> something tells me it's the PC in question or some other hardware issue
+> (something with the NIC driver?).
+>
+> Regards,
+> Coleman
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From coleman.brumley at jandasoft.biz  Wed Jan  7 19:45:18 2009
+From: coleman.brumley at jandasoft.biz (Coleman Brumley)
+Date: Wed Jan  7 19:47:05 2009
+Subject: [Winpcap-users] winpcap captures packet,
+	but winsock doesn't see it
+In-Reply-To: <3BB66EAB1705435BBE7C961AB5D050BF@nelson2>
+References: <007a01c97048$506f7dd0$f14e7970$@brumley@jandasoft.biz>
+	<3BB66EAB1705435BBE7C961AB5D050BF@nelson2>
+Message-ID: <00f901c97100$78dc1e00$6a945a00$@brumley@jandasoft.biz>
+
+Thank you for your response.  
+
+It turns out it was a software firewall issue.  Very strange since the
+firewall claimed to "block UDP broadcasts", but *only* blocked them on the
+255.255.192.0 subnet.  If we changed the mask to 255.255.255.0, then it
+wasn't being blocked.  
+
+- Coleman
+
+
+> -----Original Message-----
+> From: Gianluca Varenni [mailto:gianluca.varenni@cacetech.com]
+> Sent: Wednesday, January 07, 2009 2:42 PM
+> To: coleman.brumley@jandasoft.biz; winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] winpcap captures packet, but winsock
+> doesn't see it
+> 
+> It's definitely not a NIC issue. The TCP/IP protocol driver is
+> rejecting
+> that packet for some reason that doesn't come to my mind at the moment.
+> 
+> What is the MAC src and destination addresses that you are using?
+> 
+> GV
+> 
+> ----- Original Message -----
+> From: "Coleman Brumley" <coleman.brumley@jandasoft.biz>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, January 06, 2009 1:47 PM
+> Subject: [Winpcap-users] winpcap captures packet, but winsock doesn't
+> see it
+> 
+> 
+> > Hello all.
+> >
+> > I have a strange problem and I was hoping someone could point me in
+> the
+> > right direction.
+> >
+> > I have an issue where 2 IP endpoints are configured as 138.67.19.10
+> and
+> > 138.67.19.37 with subnet masks of 255.255.192.0.  They are connected
+> via a
+> > switch.  I'm not sure of the switch manufacturer.
+> >
+> > Device A (a WinXP PC running a Winsock application) sends a UDP
+> broadcast
+> > to
+> > 138.67.63.255.  Device B (an embedded device) replies to that
+> broadcast
+> > with
+> > another broadcast to 138.67.63.255.  Wireshark/Winpcap is running on
+> the
+> > PC.
+> > Wireshark captures the reply, but the reply doesn't get to the
+> Winsock app
+> > running on Device A.  It's like the app just never received the
+> packet
+> > (i.e.
+> > recvfrom doesn't indicate that any data has been received).
+> >
+> > I'm unable to duplicate this behavior in my similar environment, so
+> > something tells me it's the PC in question or some other hardware
+> issue
+> > (something with the NIC driver?).
+> >
+> > Regards,
+> > Coleman
+> >
+> >
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From gianluca.varenni at cacetech.com  Thu Jan  8 21:18:09 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jan  8 21:18:35 2009
+Subject: [Winpcap-users] [ANNOUNCE] WinPcap 4.1 beta5 has been released
+Message-ID: <0CE667F78ABD4015BD5A56FF20513928@nelson2>
+
+As of today, WinPcap 4.1 beta5 is available in the download section of the
+WinPcap website, http://www.winpcap.org/install/ .
+
+This new build includes an x64 version of the user level libraries, so it's
+possible to create native x64 applications based on WinPcap. The x64
+libraries have been briefly tested with the x64 version of the samples, but
+not with any real-world application, as they currently do not exist, with
+the exception of an internal x64 build of WinDump.
+
+It also includes the latest available release of libpcap (1.0.0).
+
+Full details can be found in the change log attached at the end of this
+message.
+
+Being a beta release, as usual, we encourage people to test it and report
+any anomaly or strange behavior to the WinPcap mailing lists.
+
+Gianluca Varenni
+WinPcap Team
+
+
+
+Changelog from WinPcap 4.1 beta4
+================================
+
+- Starting from this build, WinPcap is completely compiled with Visual
+  Studio 2005 SP1 (in order to have a single build environment for x86
+  and x64) and WDK6000. While the projects for Visual Studio 6 are still
+  available in the source package, they are no longer maintained.
+
+- wpcap.dll has been updated to libpcap 1.0.0 from http://www.tcpdump.org.
+
+- The new VS2005 project files for wpcap.dll and packet.dll have been
+  simplified a lot (i.e. less configurations!).
+
+- Big parts of the installer have been rewritten and cleaned up to account
+  for the x64 binaries installation.
+
+- The old WanPacket DLL has been removed. The code has been merged into
+  packet.dll.
+
+- The developer's pack includes LIB files for both x86 and x64 (for Visual
+  Studio). At the moment we don't have the LIB files for Cygwin under x64.
+
+- The samples have been ported to Visual Studio 2005, and they compile for
+  both x86 and x64 architectures. The old Visual Studio 6 projects are
+  still available but not actively maintained.
+
+- Bug fixing:
+  + Fixed the remote code to make it compile properly on Linux.
+  + Fixed a problem with the icon in the windows control panel.
+  + Fixed an installation bug under x64 for rpcapd.exe. When installing
+    rpcapd on an x64 machine, the executable is located in c:\program files
+    (x86), not in c:\program files.
+  + Support an indefinite number of IP (v4 and v6) addresses associated with
+    an adapter.
+  + Check that IPv4 is bound to an adapter before getting the IPv4 addresses
+    from the registry.
+  + Fixed several compilation warnings in the samples.
+  + Exported pcap_hopen_offline.
+  + Added a missing definition of HAVE_UINT64 in the bittypes.h.
+  + Fixed a bug in the filtering code for TurboCap adapters. The snaplen was
+    completely ignored.
+
+
+
+
+From cagrawal at altasens.com  Thu Jan 15 01:40:28 2009
+From: cagrawal at altasens.com (Charu Agrawal)
+Date: Thu Jan 15 01:36:50 2009
+Subject: [Winpcap-users] winpcap performance
+Message-ID: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com>
+
+Hi,
+
+ 
+
+I am trying to get the best performance out of winpcap library.
+
+ 
+
+We are capturing huge frames(each frame is 30 MB) over the Ethernet
+interface using winpcap library.
+
+ 
+
+I need to apply filtering to capture only relevant frames. I use the
+following filter.
+
+ 
+
+"src  192.168.x.x"
+
+ 
+
+I am using a 1Gig dedicated Ethernet interface for the packet capture. 1
+frame comprises of nearly 22,330 packets ( for the 30MB frame).
+
+ 
+
+I am able to capture 1 frame in nearly 20s. If I remove the filtering
+time improves to 5s. But I need to use the filtering to get only
+specific packets.
+
+Is there an alternate way to do this ? is there some way I can improve
+the performance ?
+
+ 
+
+I greatly appreciate your help
+
+ 
+
+Thanks
+
+Charu Agrawal
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090115/d4d9a9ff/attachment.htm
+From prashantk at google.com  Thu Jan 15 18:48:18 2009
+From: prashantk at google.com (Prashant Kasal)
+Date: Thu Jan 15 18:48:29 2009
+Subject: [Winpcap-users] Command line winpcap installation...
+Message-ID: <892e86f40901151048l50b1e28u648a744fe7aa5676@mail.gmail.com>
+
+Hi,
+I want to install winpcap with the command-line on xp and vista. Is there a
+way to install winpcap with the command prompt?
+
+-- 
+
+Thanks & Regds
+Prashanth Kasal
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090115/5d95709c/attachment.htm
+From juha.yli-penttila at tut.fi  Fri Jan 16 14:13:11 2009
+From: juha.yli-penttila at tut.fi (Juha =?iso-8859-1?b?WWxpLVBlbnR0aWzk?=)
+Date: Fri Jan 16 14:13:22 2009
+Subject: [Winpcap-users] Problems with timestamps
+Message-ID: <20090116161311.64762y3b6b68dgqo@webmail.tut.fi>
+
+Hi all,
+
+I'm doing TCP RTT analysis for EGPRS connection. I have used Wireshark  
+1.5 + WinPcap 4.0.2 for capturing the logs files, but I encountered  
+some problems regarding timestamps. The problems seems to be in  
+timestamp resolution, that is, multiple packets are captured with the  
+same timestamp. An example:
+
+613	30.734375
+614	30.765625
+615	30.765625
+616	30.796875
+617	30.828125
+618	30.828125
+619	30.859375
+620	30.890625
+621	30.890625
+622	30.921875
+623	30.953125
+624	30.953125
+
+It seems that timestamps are somehow rounded to certain values. That  
+is a problem when calculating RTT estimates, because data segment and  
+acknowledgement may have the same timestamp. I am using Windows XP  
+SP2. As far as I know, the timestamps have been ok in some older  
+Windows OS (maybe 98 or 2000). The timestamps seem to be ok also in  
+Linux. So basically my question is: is there an easy way the change  
+timestamp resolutions in Windows XP? Also, can somebody tell if some  
+other Windows OS (or other WinPcap) version suits my needs better or  
+is the easiest way to just use Linux? Thanks in advance.
+
+PS. I am not so familiar with source code modifications or compiling  
+my own build, so by easy way I mean something else than those.  
+However, if source code modification is needed, instructions are  
+welcome.
+
+-- 
+Juha Yli-Penttil?
+
+
+From Bo.Wu at us.bosch.com  Fri Jan 16 19:22:40 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Fri Jan 16 19:22:53 2009
+Subject: [Winpcap-users] Question about licenses
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com>
+
+Hey, 
+
+Just a quick question, is this product freeware, and can I use it to
+develop commercial products?
+
+Thank you
+Bo Chen Wu
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/326385ba/attachment.htm
+From cagrawal at altasens.com  Fri Jan 16 20:16:36 2009
+From: cagrawal at altasens.com (Charu Agrawal)
+Date: Fri Jan 16 20:13:39 2009
+Subject: [Winpcap-users] Question about licenses
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com>
+Message-ID: <78DEC69A149F40449A5D87B322805CFFE346B9@ALT-MAIL.altasens.com>
+
+Yes. It is freeware and you can use it to develop commercial products
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Wu Bo
+(ST-VS/EAP2.3)
+Sent: Friday, January 16, 2009 11:23 AM
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] Question about licenses
+
+ 
+
+Hey, 
+
+Just a quick question, is this product freeware, and can I use it to
+develop commercial products? 
+
+Thank you 
+Bo Chen Wu 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/25cd16a4/attachment.htm
+From marina.peixe at terra.com.br  Fri Jan 16 20:54:45 2009
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Fri Jan 16 20:54:49 2009
+Subject: [Winpcap-users] Question about licenses
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com>
+Message-ID: <B7E3EC101A974BF69E0CA65981931D50@home>
+
+Question about licensesIf you use the OpenSource version you need to explicitly run their installer and if you use the Professional version you can copy the DLLs directly to your program directory.
+
+Renato A. Ferreira
+  ----- Original Message ----- 
+  From: Wu Bo (ST-VS/EAP2.3) 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, January 16, 2009 5:22 PM
+  Subject: [Winpcap-users] Question about licenses
+
+
+  Hey, 
+
+  Just a quick question, is this product freeware, and can I use it to develop commercial products? 
+
+  Thank you 
+  Bo Chen Wu 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/a9835134/attachment.htm
+From Bo.Wu at us.bosch.com  Fri Jan 16 21:23:49 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Fri Jan 16 21:24:01 2009
+Subject: [Winpcap-users] Question about licenses
+In-Reply-To: <B7E3EC101A974BF69E0CA65981931D50@home>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com>
+	<B7E3EC101A974BF69E0CA65981931D50@home>
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF01822F1C@sbdmail23.us.bosch.com>
+
+Thanks, I'm using the developer package.
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Renato Ara?jo Ferreira
+Sent: Friday, January 16, 2009 3:55 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Question about licenses
+
+
+If you use the OpenSource version you need to explicitly run their installer and if you use the Professional version you can copy the DLLs directly to your program directory.
+ 
+Renato A. Ferreira
+
+	----- Original Message ----- 
+	From: Wu Bo (ST-VS/EAP2.3) <mailto:Bo.Wu@us.bosch.com>  
+	To: winpcap-users@winpcap.org 
+	Sent: Friday, January 16, 2009 5:22 PM
+	Subject: [Winpcap-users] Question about licenses
+
+
+	Hey, 
+
+	Just a quick question, is this product freeware, and can I use it to develop commercial products? 
+
+	Thank you 
+	Bo Chen Wu 
+
+	
+________________________________
+
+
+	
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+	
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/eb7ffd3f/attachment.htm
+From Bo.Wu at us.bosch.com  Fri Jan 16 22:56:15 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Fri Jan 16 22:56:25 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+
+Hey Guys,
+
+I have a question about how to interperated the raw(hex) data. 
+1) I get data from wireshark and found out that first 14 bytes from
+pkt_data is about Ethernet II?
+2) next 20 bytes from pkt_data is Internet Protocol?
+3) What about the rest of the bytes, I know they represent some
+different data, such as ICMP, TCP, SSL, TLSV1, UDP, etc. How can we
+distinct the data between all these protocols? How do we know the data
+we received is TCP protocol, or ICMP protocol, or SSL protocol?
+4) How can we find out whether the data contains password and user name?
+I look at the wireshark's data and know that somethere it contains user
+name, and the password is decryted, anyone know where does these two
+located? 
+
+Thank you
+Bo Chen Wu
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/3dfc9d19/attachment-0001.htm
+From guy at alum.mit.edu  Fri Jan 16 23:14:00 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jan 16 23:14:10 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+Message-ID: <71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+
+
+On Jan 16, 2009, at 2:56 PM, Wu Bo (ST-VS/EAP2.3) wrote:
+> I have a question about how to interperated the raw(hex) data.
+> 1) I get data from wireshark and found out that first 14 bytes from  
+> pkt_data is about Ethernet II?
+>
+If the packet is an Ethernet packet (the link-layer type returned by  
+pcap_datalink() is DLT_EN10MB), then the first 14 bytes of the packet  
+are the Ethernet header.
+
+> 2) next 20 bytes from pkt_data is Internet Protocol?
+>
+If the packet is an IPv4 packet (for example, if it's an Ethernet  
+packet with a link-layer type of 0x0800), then the next 20 bytes are  
+the fixed-length portion of the IPv4 header.
+
+There might also be options, making the header longer than 20 bytes;  
+see RFC 791 for details:
+
+	http://tools.ietf.org/html/rfc791
+> 3) What about the rest of the bytes, I know they represent some  
+> different data, such as ICMP, TCP, SSL, TLSV1, UDP, etc. How can we  
+> distinct the data between all these protocols? How do we know the  
+> data we received is TCP protocol, or ICMP protocol, or SSL protocol?
+>
+SSL runs over TCP, so if the data is SSL the data received *is* TCP  
+data.
+
+ICMP, UDP, TCP, and some other protocols (such as SCTP) run on top of  
+IP.
+
+The IPv4 header has a "Protocol" field that indicates whether what  
+follows the IPv4 header is ICMP, UDP, TCP, etc..
+
+To determine whether a TCP packet is SSL/TLS, you can check whether  
+the source or destination port number is 443; if it is, the packet  
+probably contains SSL/TLS-over-TCP data.  SSL/TLS are used by other  
+protocols, however; for example, if SMTP (mail protocol) is being  
+carried over SSL/TLS, the only way to determine that is to see the  
+STARTTLS in the beginning of the connection.
+> 4) How can we find out whether the data contains password and user  
+> name? I look at the wireshark's data and know that somethere it  
+> contains user name, and the password is decryted, anyone know where  
+> does these two located?
+>
+That depends on the protocol being used.
+From xnih13 at gmail.com  Fri Jan 16 23:56:51 2009
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Fri Jan 16 23:56:56 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+Message-ID: <bda0f0a80901161556v7de8d81bi2233f4a21dcd2131@mail.gmail.com>
+
+A good place to start research on packets is at:
+http://www.networksorcery.com/enp/default1002.htm
+
+Long story short on all this, start processing the packet from the beginning
+and shove little pieces into headers as you go.  Determining if you have got
+it in the right place by verifying the data.
+
+I'm sure there are some ready made chunks of code out there for you on some
+of what you are looking for, but if you start from scratch you need to build
+headers for each of the protocols you want to play with and start plugging
+away.  Code snippets below are from pascal, convert as needed for c, c++,
+c#, etc.
+
+So to answer question #1
+So first you need to determine if it is Ethernet II or if it is Ethernet
+802.3.  Not sure the best way to do this, but as I'm looking at some code
+I've done in the past I check to see if eth_proto is <=$05DC
+
+Where this is what I had for headers:
+ EthernetII_Header = record
+   eth_dstmac    : array[0..5] of Byte;
+   eth_srcmac    : array[0..5] of Byte;
+   eth_proto     : Word;
+ end;
+
+ Ethernet8023_Header = record
+   eth_dstmac    : array[0..5] of Byte;
+   eth_srcmac    : array[0..5] of Byte;
+   eth_len       : Word;
+ end;
+
+6 bytes for dest mac address, 6 bytes for source mac address, and 2 bytes
+for what is either a protocol or a length, depending on what type of packet
+it is going to be.
+
+Assuming it was an IP packet (Ethernet II) instead of an IPX packet (802.3)
+then you'd start looking at what value is in eth_proto (byte 13 and 14).  If
+that value in byte 13 and 14 is less than or equal to $05DC, then it is
+Ethernet 802.3.
+
+Table here:
+http://www.iana.org/assignments/protocol-numbers/
+
+(you also need to check to see if it is a vlan, and if it is then do other
+things, but we'll assume it is not a vlan packet for now).
+
+So assume byte 13 and 14 is 0800, then we have an IP packet.
+Other values:
+0806 = arp
+872d = Cisco Wireless ALan context Control Protocol
+etc
+
+Question #2:
+Anyway, 0800, IP packet, next determine if it is TCP or UDP, for this you'd
+look at the ip_protocol section in the IP_header after you've shoved the
+next 20 bytes into this:
+
+ IP_Header = record
+   ip_verlen       : Byte;
+   ip_tos          : Byte;
+   ip_totallength  : Word;
+   ip_id           : Word;
+   ip_offset       : Word;
+   ip_ttl          : Byte;
+   ip_protocol     : Byte;
+   ip_checksum     : Word;
+   ip_srcaddr      : array[0..3] of Byte;
+   ip_dstaddr      : array[0..3] of Byte;
+ end;
+
+IP may not always be 20 bytes in length since it can have IP Options seen as
+optional in this pic:
+http://www.networksorcery.com/enp/protocol/ip.htm
+
+So this is something you need to determine based on processing ip_verlen.
+This field gives you both the version of IP and the length of the header as
+I recall (sorry been a long time since I worked on this chunk of code)
+
+Question #3 sorta:
+Now that we have ip_protocol, we need to look at its value
+0x11 = UDP
+0x59 = OSPF IGP
+0x06 = tcp
+
+You can look up others here:
+http://www.networksorcery.com/enp/protocol/ip.htm#Protocol
+
+Question #4:
+Depends on the type of packet you were working with:
+Telnet/FTP, get to the data section after you've parsed through EthernetII,
+IP, TCP and start looking for a key to go off of
+
+Ultimately look up the protocol you are interested in and parse little by
+little.
+
+There is an open source project out there at sourceforge, in C# that you may
+be able to look at and get some ideas.  Haven't ever looked specifically at
+its code, but it pulls some creds from different protocols:
+
+http://sourceforge.net/projects/networkminer/
+
+Eric
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090116/afcf6701/attachment.htm
+From Bo.Wu at us.bosch.com  Mon Jan 19 15:49:02 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Mon Jan 19 15:49:26 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+	<71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+
+Hey guys, 
+
+4) How can we find out whether the data contains password and user name?
+I look at the wireshark's data and know that somewhere it contains user
+name, and the password is decrypted, anyone know where does these two
+located?
+
+A: That depends on the protocol being used.
+
+Q: If I'm using either UDP or TCP, what bytes are containing these
+information?
+
+5) I'm curring using whether 100Mb and 1000Mb ethernet. If I called
+pcap_datalink(), does this function return DLT_EN10MB? 
+
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Guy Harris
+Sent: Friday, January 16, 2009 6:14 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Question about how to interpertate the
+pkt_data
+
+
+On Jan 16, 2009, at 2:56 PM, Wu Bo (ST-VS/EAP2.3) wrote:
+> I have a question about how to interperated the raw(hex) data.
+> 1) I get data from wireshark and found out that first 14 bytes from  
+> pkt_data is about Ethernet II?
+>
+If the packet is an Ethernet packet (the link-layer type returned by  
+pcap_datalink() is DLT_EN10MB), then the first 14 bytes of the packet  
+are the Ethernet header.
+
+> 2) next 20 bytes from pkt_data is Internet Protocol?
+>
+If the packet is an IPv4 packet (for example, if it's an Ethernet  
+packet with a link-layer type of 0x0800), then the next 20 bytes are  
+the fixed-length portion of the IPv4 header.
+
+There might also be options, making the header longer than 20 bytes;  
+see RFC 791 for details:
+
+	http://tools.ietf.org/html/rfc791
+> 3) What about the rest of the bytes, I know they represent some  
+> different data, such as ICMP, TCP, SSL, TLSV1, UDP, etc. How can we  
+> distinct the data between all these protocols? How do we know the  
+> data we received is TCP protocol, or ICMP protocol, or SSL protocol?
+>
+SSL runs over TCP, so if the data is SSL the data received *is* TCP  
+data.
+
+ICMP, UDP, TCP, and some other protocols (such as SCTP) run on top of  
+IP.
+
+The IPv4 header has a "Protocol" field that indicates whether what  
+follows the IPv4 header is ICMP, UDP, TCP, etc..
+
+To determine whether a TCP packet is SSL/TLS, you can check whether  
+the source or destination port number is 443; if it is, the packet  
+probably contains SSL/TLS-over-TCP data.  SSL/TLS are used by other  
+protocols, however; for example, if SMTP (mail protocol) is being  
+carried over SSL/TLS, the only way to determine that is to see the  
+STARTTLS in the beginning of the connection.
+> 4) How can we find out whether the data contains password and user  
+> name? I look at the wireshark's data and know that somethere it  
+> contains user name, and the password is decryted, anyone know where  
+> does these two located?
+>
+That depends on the protocol being used.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From piyushpanda82 at gmail.com  Thu Jan  8 23:47:35 2009
+From: piyushpanda82 at gmail.com (Piyush Panda)
+Date: Mon Jan 19 16:45:42 2009
+Subject: [Winpcap-users] Cain Error
+Message-ID: <2881389b0901081547i3e181b40o830168ce467c9242@mail.gmail.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: cain error.docx
+Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+Size: 99399 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20090108/825c1598/cainerror-0001.bin
+From xnih13 at gmail.com  Mon Jan 19 17:00:11 2009
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Mon Jan 19 17:00:15 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+	<71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+	<E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+Message-ID: <bda0f0a80901190900n7f48a85fn8383fcf1b8333da0@mail.gmail.com>
+
+> 4) How can we find out whether the data contains password and user name?
+> I look at the wireshark's data and know that somewhere it contains user
+> name, and the password is decrypted, anyone know where does these two
+> located?
+>
+> A: That depends on the protocol being used.
+>
+> Q: If I'm using either UDP or TCP, what bytes are containing these
+> information?
+>
+
+It won't be a specific set of bytes for each protocol.  For SMB (could be
+TCP or UDP) you can pull username and encrypted password, but you have to
+wander through the whole SMB packet.  For pop3, the easiest thing to do is
+actually look for the phrase 'pass' or 'password' (sorry been too long),
+then pull what is right after that since it is unencrypted.
+
+Long story short, you have to disect each packet, there is no "magic" place
+where it is going to show up in each one.
+
+
+> 5) I'm curring using whether 100Mb and 1000Mb ethernet. If I called
+> pcap_datalink(), does this function return DLT_EN10MB?
+>
+>
+I just implemented the pcap_datalink in my program last night and on my GB
+connection it returns 1, which if you use pcap_datalink_val_to_name returns
+EN10MB.
+
+So at least for me, it returns EN10MB regardless.
+
+My AirPCap adapter returns 127 which is IEEE802_11_Radio.
+
+Regardless, for me, i just check to see if datalinktype returns 1, if not I
+post a message back to the user that I only support EN10MB Data Link Types
+at this time.  Never knew about this call before this thread got started, so
+thanks!
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090119/1b51e51c/attachment.htm
+From bryan at kadzban.is-a-geek.net  Mon Jan 19 17:21:28 2009
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Mon Jan 19 17:21:45 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>	<71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+	<E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+Message-ID: <4974B698.1040201@kadzban.is-a-geek.net>
+
+Wu Bo (ST-VS/EAP2.3) wrote:
+> Hey guys,
+> 
+> 4) How can we find out whether the data contains password and user
+> name? I look at the wireshark's data and know that somewhere it
+> contains user name, and the password is decrypted, anyone know where
+> does these two located?
+> 
+> A: That depends on the protocol being used.
+> 
+> Q: If I'm using either UDP or TCP, what bytes are containing these 
+> information?
+
+Wrong layer.  TCP and UDP are transport layers.  The "bytes that contain
+this information" are going to depend principally on the application
+layer (one higher).
+
+But the specific bytes will also depend on the layers below, since each
+of those layers has ways to extend its header's length.  See the
+complicated process that several people responded to you with last time:
+you *MUST* parse from the beginning, one layer's header at a time.
+
+(For example: the 802.1q VLAN/QoS header is one extension of the normal
+link layer MAC header.  There are lots of IP options available at the
+network layer, and each of them will change the IP header's length.  TCP
+also has lots of ways to negotiate a change in header length at the
+transport layer, when the connection is set up.  It may have other extra
+options as well, I'm not sure.)
+
+And even after all of that, depending on which application layer
+protocol you're using, there may be things in there that move the
+username and password fields around.
+
+(And *then*, if the protocol is encrypted, then the only way you're
+going to find out is by being a man in the middle, which winpcap is the
+wrong tool for: convince the first endpoint to negotiate an encrypted
+tunnel with you, then negotiate your own with the second endpoint, and
+pass all the traffic back and forth.  Normal TCP is a much better tool
+for this, if combined with e.g. packet destination rewriting, or DNS or
+ARP poisoning.)
+
+> 5) I'm curring using whether 100Mb and 1000Mb ethernet. If I called 
+> pcap_datalink(), does this function return DLT_EN10MB?
+
+My understanding is yes, at least on 100baseT.  Unsure about gigabit,
+but I don't see why it would be different.
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20090119/7f4435c2/signature.pgp
+From guy at alum.mit.edu  Mon Jan 19 20:06:54 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Jan 19 20:07:00 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com>
+	<71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu>
+	<E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+Message-ID: <301F17E5-7E84-472E-ACAE-2A3DB1B910C6@alum.mit.edu>
+
+
+On Jan 19, 2009, at 7:49 AM, Wu Bo (ST-VS/EAP2.3) wrote:
+
+> Q: If I'm using either UDP or TCP, what bytes are containing these
+> information?
+
+As others have explained, that's the wrong protocol layer.  You need  
+to know what protocol is running *on top of* UDP or TCP, such as FTP,  
+HTTP, SMB, AFP, Telnet, etc..
+
+> 5) I'm curring using whether 100Mb and 1000Mb ethernet. If I called
+> pcap_datalink(), does this function return DLT_EN10MB?
+
+Yes.  DLT_EN10MB was given its name about 20 years ago; the original  
+developers of BPF seem to have picked ARP hardware address type values  
+as DLT_ values, and, as ARP was developed over 25 years ago, they  
+decided to assign one hardware type to the 10 megabit/second Ethernet  
+being used at the time and another one for the Xerox 3 megabit/second  
+experimental Ethernet that was the predecessor to the 10 Mb/s  
+Ethernet.  The DLT_ values were thus given the names DLT_EN10MB and  
+DLT_EN3MB to distinguish between the two different types of Ethernet.
+
+That distinction was important because 3 megabit Ethernet had, as far  
+as I know, a different packet format, including a different address  
+format.
+
+All subsequent versions of Ethernet have the same header format, so  
+the same ARP hardware type is used for all of them, and the same DLT_  
+value, DLT_EN10MB, is used for all of them, regardless of the speed.
+From Bo.Wu at us.bosch.com  Mon Jan 19 20:47:11 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Mon Jan 19 20:47:24 2009
+Subject: [Winpcap-users] Question about how to interpertate the pkt_data
+In-Reply-To: <bda0f0a80901190900n7f48a85fn8383fcf1b8333da0@mail.gmail.com>
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01823069@sbdmail23.us.bosch.com><71DB043A-604C-4BD5-88E0-EDC04B8CCB48@alum.mit.edu><E9564DE5B2A2C145AECBF2FD10F691AF018432AE@sbdmail23.us.bosch.com>
+	<bda0f0a80901190900n7f48a85fn8383fcf1b8333da0@mail.gmail.com>
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF01843916@sbdmail23.us.bosch.com>
+
+Thank you guys,
+ 
+What i did is convert whole package into string and search the whole
+string to see whether or not it contains user name and password. It is
+good enought for me to check my application.
+ 
+I tried on my pc with 100Mb enthernet, and it works fine and returns
+EN10MB.
+ 
+Thank you
+________________________________
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Eric Kollmann
+Sent: Monday, January 19, 2009 12:00 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Question about how to interpertate the
+pkt_data
+
+
+
+
+	4) How can we find out whether the data contains password and
+user name?
+	
+	I look at the wireshark's data and know that somewhere it
+contains user
+	name, and the password is decrypted, anyone know where does
+these two
+	located?
+	
+	A: That depends on the protocol being used.
+	
+	Q: If I'm using either UDP or TCP, what bytes are containing
+these
+	information?
+	
+
+
+It won't be a specific set of bytes for each protocol.  For SMB (could
+be TCP or UDP) you can pull username and encrypted password, but you
+have to wander through the whole SMB packet.  For pop3, the easiest
+thing to do is actually look for the phrase 'pass' or 'password' (sorry
+been too long), then pull what is right after that since it is
+unencrypted.
+
+Long story short, you have to disect each packet, there is no "magic"
+place where it is going to show up in each one.   
+
+
+
+
+	5) I'm curring using whether 100Mb and 1000Mb ethernet. If I
+called
+	pcap_datalink(), does this function return DLT_EN10MB?
+	
+
+
+
+I just implemented the pcap_datalink in my program last night and on my
+GB connection it returns 1, which if you use pcap_datalink_val_to_name
+returns EN10MB.
+
+So at least for me, it returns EN10MB regardless.
+
+My AirPCap adapter returns 127 which is IEEE802_11_Radio.
+
+Regardless, for me, i just check to see if datalinktype returns 1, if
+not I post a message back to the user that I only support EN10MB Data
+Link Types at this time.  Never knew about this call before this thread
+got started, so thanks!
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090119/be3499d4/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 01:07:29 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 01:07:32 2009
+Subject: [Winpcap-users] Command line winpcap installation...
+References: <892e86f40901151048l50b1e28u648a744fe7aa5676@mail.gmail.com>
+Message-ID: <6B72E60DFB9A4616968987191540B3DB@nelson2>
+
+No, we do not provide a silent installation option for WinPcap. Why do you want to install WinPcap from the command line?
+
+GV
+
+  ----- Original Message ----- 
+  From: Prashant Kasal 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 15, 2009 10:48 AM
+  Subject: [Winpcap-users] Command line winpcap installation...
+
+
+  Hi,
+
+
+  I want to install winpcap with the command-line on xp and vista. Is there a way to install winpcap with the command prompt?  
+-- Thanks & Regds
+  Prashanth Kasal
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/cf221f4a/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 01:16:26 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 01:16:31 2009
+Subject: [Winpcap-users] Problems with timestamps
+References: <20090116161311.64762y3b6b68dgqo@webmail.tut.fi>
+Message-ID: <24FBB6640BA746388706799C1821B3CF@nelson2>
+
+
+----- Original Message ----- 
+From: "Juha Yli-Penttil?" <juha.yli-penttila@tut.fi>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, January 16, 2009 6:13 AM
+Subject: [Winpcap-users] Problems with timestamps
+
+
+> Hi all,
+>
+> I'm doing TCP RTT analysis for EGPRS connection. I have used Wireshark 
+> 1.5 + WinPcap 4.0.2 for capturing the logs files, but I encountered  some 
+> problems regarding timestamps. The problems seems to be in  timestamp 
+> resolution, that is, multiple packets are captured with the  same 
+> timestamp. An example:
+>
+> 613 30.734375
+> 614 30.765625
+> 615 30.765625
+> 616 30.796875
+> 617 30.828125
+> 618 30.828125
+> 619 30.859375
+> 620 30.890625
+> 621 30.890625
+> 622 30.921875
+> 623 30.953125
+> 624 30.953125
+>
+> It seems that timestamps are somehow rounded to certain values. That  is a 
+> problem when calculating RTT estimates, because data segment and 
+> acknowledgement may have the same timestamp. I am using Windows XP  SP2. 
+> As far as I know, the timestamps have been ok in some older  Windows OS 
+> (maybe 98 or 2000). The timestamps seem to be ok also in  Linux. So 
+> basically my question is: is there an easy way the change  timestamp 
+> resolutions in Windows XP? Also, can somebody tell if some  other Windows 
+> OS (or other WinPcap) version suits my needs better or  is the easiest way 
+> to just use Linux? Thanks in advance.
+
+The problem affects sniffing all dialup/VPN connections. Packets are 
+actually captured by a Microsoft component (NetMon) and timestamped quite 
+late in the capture process. For the moment we use timestamps with a 
+precision in the order of 10-15ms. I need to look into it and see if it's 
+possible to use the native timestamps returned by NetMon.
+
+Have a nice day
+GV
+
+
+>
+> PS. I am not so familiar with source code modifications or compiling  my 
+> own build, so by easy way I mean something else than those.  However, if 
+> source code modification is needed, instructions are  welcome.
+>
+> -- 
+> Juha Yli-Penttil?
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Wed Jan 21 01:19:55 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 01:20:04 2009
+Subject: [Winpcap-users] Question about licenses
+References: <E9564DE5B2A2C145AECBF2FD10F691AF01822C3C@sbdmail23.us.bosch.com><B7E3EC101A974BF69E0CA65981931D50@home>
+	<E9564DE5B2A2C145AECBF2FD10F691AF01822F1C@sbdmail23.us.bosch.com>
+Message-ID: <D2293996490B4A85B2B7764A53D9A0C3@nelson2>
+
+Question about licensesyou can freely use winpcap to develop commercial applications. But in case of doubt I also suggest you (or your company lawyers) to read the WinPcap license, available here
+
+http://www.winpcap.org/misc/copyright.htm
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Wu Bo (ST-VS/EAP2.3) 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, January 16, 2009 1:23 PM
+  Subject: RE: [Winpcap-users] Question about licenses
+
+
+  Thanks, I'm using the developer package.
+
+
+
+------------------------------------------------------------------------------
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Renato Ara?jo Ferreira
+  Sent: Friday, January 16, 2009 3:55 PM
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Question about licenses
+
+
+  If you use the OpenSource version you need to explicitly run their installer and if you use the Professional version you can copy the DLLs directly to your program directory.
+
+  Renato A. Ferreira
+    ----- Original Message ----- 
+    From: Wu Bo (ST-VS/EAP2.3) 
+    To: winpcap-users@winpcap.org 
+    Sent: Friday, January 16, 2009 5:22 PM
+    Subject: [Winpcap-users] Question about licenses
+
+
+    Hey, 
+
+    Just a quick question, is this product freeware, and can I use it to develop commercial products? 
+
+    Thank you 
+    Bo Chen Wu 
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/5d8b1baf/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 01:21:05 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 01:21:08 2009
+Subject: [Winpcap-users] Cain Error
+References: <2881389b0901081547i3e181b40o830168ce467c9242@mail.gmail.com>
+Message-ID: <24B20384965F4190B625057721300DFA@nelson2>
+
+Have you asked the Cain developers about it?
+
+Can you please try using the latest beta version of WinPcap (4.1beta5) and see if that version works?
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Piyush Panda 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 08, 2009 3:47 PM
+  Subject: [Winpcap-users] Cain Error
+
+
+  Whenever I start using Cain, it gives me an error - "Error : PacketReceivePacket failed"
+  My computer is hp laptop, windows xp sp2..... i disable my antivirus - avast home edition 4.8 whenever i run this cain.exe, but still i get this error...i have installed winpcap 4.0.2 and wireshark 1.0.5
+  Wireshark is able to capture the packets, but then i dont know wat to do with them.....
+  we have our network with the http proxy 8000.......
+  please help me out....
+  i have attached the screenshot of the error also....
+  waiting for your reply..... 
+
+
+  Regards,
+  Piyush Panda
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/6c38360d/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 01:23:38 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 01:23:43 2009
+Subject: [Winpcap-users] winpcap performance
+References: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com>
+Message-ID: <16DC477A37C44228B2489393337A28CD@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Charu Agrawal 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, January 14, 2009 5:40 PM
+  Subject: [Winpcap-users] winpcap performance
+
+
+  Hi,
+
+   
+
+  I am trying to get the best performance out of winpcap library.
+
+   
+
+  We are capturing huge frames(each frame is 30 MB) over the Ethernet interface using winpcap library.
+
+
+
+What do you mean by "30MB frame"?? A frame over Ethernet has a maximum size of roughly 1500 bytes. Do you mean "conversation"?
+
+   
+
+  I need to apply filtering to capture only relevant frames. I use the following filter.
+
+   
+
+  "src  192.168.x.x"
+
+   
+
+  I am using a 1Gig dedicated Ethernet interface for the packet capture. 1 frame comprises of nearly 22,330 packets ( for the 30MB frame).
+
+   
+
+  I am able to capture 1 frame in nearly 20s. If I remove the filtering time improves to 5s. 
+
+
+
+What do you mean by that? Are all the frames IP frames? what's the L4 protocol?
+
+
+
+GV
+
+
+
+  But I need to use the filtering to get only specific packets.
+
+  Is there an alternate way to do this ? is there some way I can improve the performance ?
+
+
+
+  I greatly appreciate your help
+
+   
+
+  Thanks
+
+  Charu Agrawal
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/d128e2d8/attachment-0001.htm
+From cagrawal at altasens.com  Wed Jan 21 17:08:14 2009
+From: cagrawal at altasens.com (Charu Agrawal)
+Date: Wed Jan 21 17:04:35 2009
+Subject: [Winpcap-users] winpcap performance
+In-Reply-To: <16DC477A37C44228B2489393337A28CD@nelson2>
+References: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com>
+	<16DC477A37C44228B2489393337A28CD@nelson2>
+Message-ID: <78DEC69A149F40449A5D87B322805CFFE7B610@ALT-MAIL.altasens.com>
+
+Hello,
+
+ 
+
+I am sending 30MB frame in nearly 22000 packets.
+
+ 
+
+Yes. All frames are IP frames.
+
+I am trying to increase the efficiency of the system to like 2 frames
+per second. 
+
+Is there any way to do that ?
+
+ 
+
+Thanks
+
+Charu
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Tuesday, January 20, 2009 5:24 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] winpcap performance
+
+ 
+
+ 
+
+	----- Original Message ----- 
+
+	From: Charu Agrawal <mailto:cagrawal@altasens.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Wednesday, January 14, 2009 5:40 PM
+
+	Subject: [Winpcap-users] winpcap performance
+
+	 
+
+	Hi,
+
+	 
+
+	I am trying to get the best performance out of winpcap library.
+
+	 
+
+	We are capturing huge frames(each frame is 30 MB) over the
+Ethernet interface using winpcap library.
+
+	 
+
+What do you mean by "30MB frame"?? A frame over Ethernet has a maximum
+size of roughly 1500 bytes. Do you mean "conversation"?
+
+	 
+
+	I need to apply filtering to capture only relevant frames. I use
+the following filter.
+
+	 
+
+	"src  192.168.x.x"
+
+	 
+
+	I am using a 1Gig dedicated Ethernet interface for the packet
+capture. 1 frame comprises of nearly 22,330 packets ( for the 30MB
+frame).
+
+	 
+
+	I am able to capture 1 frame in nearly 20s. If I remove the
+filtering time improves to 5s. 
+
+	 
+
+What do you mean by that? Are all the frames IP frames? what's the L4
+protocol?
+
+ 
+
+GV
+
+	 
+
+	But I need to use the filtering to get only specific packets.
+
+	Is there an alternate way to do this ? is there some way I can
+improve the performance ?
+
+	 
+
+	I greatly appreciate your help
+
+	 
+
+	Thanks
+
+	Charu Agrawal
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/399ae7c7/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 19:27:25 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 19:27:48 2009
+Subject: [Winpcap-users] winpcap performance
+References: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com><16DC477A37C44228B2489393337A28CD@nelson2>
+	<78DEC69A149F40449A5D87B322805CFFE7B610@ALT-MAIL.altasens.com>
+Message-ID: <54AE01AA4EF84706BD65CED2F18C6E07@nelson2>
+
+I guess you are using a gigabit card, right?
+
+GV
+  ----- Original Message ----- 
+  From: Charu Agrawal 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, January 21, 2009 9:08 AM
+  Subject: RE: [Winpcap-users] winpcap performance
+
+
+  Hello,
+
+   
+
+  I am sending 30MB frame in nearly 22000 packets.
+
+   
+
+  Yes. All frames are IP frames.
+
+  I am trying to increase the efficiency of the system to like 2 frames per second. 
+
+  Is there any way to do that ?
+
+   
+
+  Thanks
+
+  Charu
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Tuesday, January 20, 2009 5:24 PM
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] winpcap performance
+
+   
+
+   
+
+    ----- Original Message ----- 
+
+    From: Charu Agrawal 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Wednesday, January 14, 2009 5:40 PM
+
+    Subject: [Winpcap-users] winpcap performance
+
+     
+
+    Hi,
+
+     
+
+    I am trying to get the best performance out of winpcap library.
+
+     
+
+    We are capturing huge frames(each frame is 30 MB) over the Ethernet interface using winpcap library.
+
+     
+
+  What do you mean by "30MB frame"?? A frame over Ethernet has a maximum size of roughly 1500 bytes. Do you mean "conversation"?
+
+     
+
+    I need to apply filtering to capture only relevant frames. I use the following filter.
+
+     
+
+    "src  192.168.x.x"
+
+     
+
+    I am using a 1Gig dedicated Ethernet interface for the packet capture. 1 frame comprises of nearly 22,330 packets ( for the 30MB frame).
+
+     
+
+    I am able to capture 1 frame in nearly 20s. If I remove the filtering time improves to 5s. 
+
+     
+
+  What do you mean by that? Are all the frames IP frames? what's the L4 protocol?
+
+   
+
+  GV
+
+     
+
+    But I need to use the filtering to get only specific packets.
+
+    Is there an alternate way to do this ? is there some way I can improve the performance ?
+
+     
+
+    I greatly appreciate your help
+
+     
+
+    Thanks
+
+    Charu Agrawal
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/89b6f82d/attachment.htm
+From cagrawal at altasens.com  Wed Jan 21 19:42:07 2009
+From: cagrawal at altasens.com (Charu Agrawal)
+Date: Wed Jan 21 19:38:21 2009
+Subject: [Winpcap-users] winpcap performance
+In-Reply-To: <54AE01AA4EF84706BD65CED2F18C6E07@nelson2>
+References: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com><16DC477A37C44228B2489393337A28CD@nelson2><78DEC69A149F40449A5D87B322805CFFE7B610@ALT-MAIL.altasens.com>
+	<54AE01AA4EF84706BD65CED2F18C6E07@nelson2>
+Message-ID: <78DEC69A149F40449A5D87B322805CFFE7B673@ALT-MAIL.altasens.com>
+
+yes
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, January 21, 2009 11:27 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] winpcap performance
+
+ 
+
+I guess you are using a gigabit card, right?
+
+ 
+
+GV
+
+	----- Original Message ----- 
+
+	From: Charu Agrawal <mailto:cagrawal@altasens.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Wednesday, January 21, 2009 9:08 AM
+
+	Subject: RE: [Winpcap-users] winpcap performance
+
+	 
+
+	Hello,
+
+	 
+
+	I am sending 30MB frame in nearly 22000 packets.
+
+	 
+
+	Yes. All frames are IP frames.
+
+	I am trying to increase the efficiency of the system to like 2
+frames per second. 
+
+	Is there any way to do that ?
+
+	 
+
+	Thanks
+
+	Charu
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: Tuesday, January 20, 2009 5:24 PM
+	To: winpcap-users@winpcap.org
+	Subject: Re: [Winpcap-users] winpcap performance
+
+	 
+
+	 
+
+		----- Original Message ----- 
+
+		From: Charu Agrawal <mailto:cagrawal@altasens.com>  
+
+		To: winpcap-users@winpcap.org 
+
+		Sent: Wednesday, January 14, 2009 5:40 PM
+
+		Subject: [Winpcap-users] winpcap performance
+
+		 
+
+		Hi,
+
+		 
+
+		I am trying to get the best performance out of winpcap
+library.
+
+		 
+
+		We are capturing huge frames(each frame is 30 MB) over
+the Ethernet interface using winpcap library.
+
+		 
+
+	What do you mean by "30MB frame"?? A frame over Ethernet has a
+maximum size of roughly 1500 bytes. Do you mean "conversation"?
+
+		 
+
+		I need to apply filtering to capture only relevant
+frames. I use the following filter.
+
+		 
+
+		"src  192.168.x.x"
+
+		 
+
+		I am using a 1Gig dedicated Ethernet interface for the
+packet capture. 1 frame comprises of nearly 22,330 packets ( for the
+30MB frame).
+
+		 
+
+		I am able to capture 1 frame in nearly 20s. If I remove
+the filtering time improves to 5s. 
+
+		 
+
+	What do you mean by that? Are all the frames IP frames? what's
+the L4 protocol?
+
+	 
+
+	GV
+
+		 
+
+		But I need to use the filtering to get only specific
+packets.
+
+		Is there an alternate way to do this ? is there some way
+I can improve the performance ?
+
+		 
+
+		I greatly appreciate your help
+
+		 
+
+		Thanks
+
+		Charu Agrawal
+
+		
+________________________________
+
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users@winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/1b469e75/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Wed Jan 21 20:42:30 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 21 20:42:58 2009
+Subject: [Winpcap-users] winpcap performance
+References: <78DEC69A149F40449A5D87B322805CFFE344E1@ALT-MAIL.altasens.com><16DC477A37C44228B2489393337A28CD@nelson2><78DEC69A149F40449A5D87B322805CFFE7B610@ALT-MAIL.altasens.com><54AE01AA4EF84706BD65CED2F18C6E07@nelson2>
+	<78DEC69A149F40449A5D87B322805CFFE7B673@ALT-MAIL.altasens.com>
+Message-ID: <7744E1AD9A38497FA3D0229A5FC262A0@nelson2>
+
+How are you processing the received frame? The first I would try is creating a minimal application that just counts the number of received packets and see how fast you can go. 
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+  From: Charu Agrawal 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, January 21, 2009 11:42 AM
+  Subject: RE: [Winpcap-users] winpcap performance
+
+
+  yes
+
+   
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Wednesday, January 21, 2009 11:27 AM
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] winpcap performance
+
+   
+
+  I guess you are using a gigabit card, right?
+
+   
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Charu Agrawal 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Wednesday, January 21, 2009 9:08 AM
+
+    Subject: RE: [Winpcap-users] winpcap performance
+
+     
+
+    Hello,
+
+     
+
+    I am sending 30MB frame in nearly 22000 packets.
+
+     
+
+    Yes. All frames are IP frames.
+
+    I am trying to increase the efficiency of the system to like 2 frames per second. 
+
+    Is there any way to do that ?
+
+     
+
+    Thanks
+
+    Charu
+
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: Tuesday, January 20, 2009 5:24 PM
+    To: winpcap-users@winpcap.org
+    Subject: Re: [Winpcap-users] winpcap performance
+
+     
+
+     
+
+      ----- Original Message ----- 
+
+      From: Charu Agrawal 
+
+      To: winpcap-users@winpcap.org 
+
+      Sent: Wednesday, January 14, 2009 5:40 PM
+
+      Subject: [Winpcap-users] winpcap performance
+
+       
+
+      Hi,
+
+       
+
+      I am trying to get the best performance out of winpcap library.
+
+       
+
+      We are capturing huge frames(each frame is 30 MB) over the Ethernet interface using winpcap library.
+
+       
+
+    What do you mean by "30MB frame"?? A frame over Ethernet has a maximum size of roughly 1500 bytes. Do you mean "conversation"?
+
+       
+
+      I need to apply filtering to capture only relevant frames. I use the following filter.
+
+       
+
+      "src  192.168.x.x"
+
+       
+
+      I am using a 1Gig dedicated Ethernet interface for the packet capture. 1 frame comprises of nearly 22,330 packets ( for the 30MB frame).
+
+       
+
+      I am able to capture 1 frame in nearly 20s. If I remove the filtering time improves to 5s. 
+
+       
+
+    What do you mean by that? Are all the frames IP frames? what's the L4 protocol?
+
+     
+
+    GV
+
+       
+
+      But I need to use the filtering to get only specific packets.
+
+      Is there an alternate way to do this ? is there some way I can improve the performance ?
+
+       
+
+      I greatly appreciate your help
+
+       
+
+      Thanks
+
+      Charu Agrawal
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090121/636a88fa/attachment.htm
+From sheakley at gmail.com  Sat Jan 24 22:13:29 2009
+From: sheakley at gmail.com (Clark Sheakley)
+Date: Sat Jan 24 22:13:34 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+In-Reply-To: <E81F41FD80D34401A00D03D434191254@nelson2>
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+	<4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+	<E81F41FD80D34401A00D03D434191254@nelson2>
+Message-ID: <4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+
+GV,
+Thank you for your response. I just tried installing 4.02. Any of the .flv
+grabbers I've installed require the winpcap s/w.
+
+See attached windows error log...
+
+Please let me know if there is anything else you need.
+
+On Wed, Jan 7, 2009 at 3:19 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  What is the exact error that you are encountering?
+>
+> GV
+>
+> ----- Original Message -----
+> *From:* Clark Sheakley <sheakley@gmail.com>
+> *To:* winpcap-users@winpcap.org
+> *Sent:* Friday, December 26, 2008 5:10 PM
+> *Subject:* [Winpcap-users] Re: Problem with 4.1 beta4 installer
+>
+>  I am getting the Windows error screen that comes up when trying to insall
+>> WinPcap 4.1 beta4. I searched the archives, FAQs and the internet for a
+>> solution, but didn't find much.
+>>
+>> I tried uniinstalling WinPCap but it does not show up in my add/remove
+>> programs list. I removed nsf.sys, packet.dll, and wpcap.dll. Still getting
+>> the problem.  I got the install error the first time I tried installing
+>> WinPcap.
+>>
+>> I want to unistall WinPcap and install a clean copy without getting the
+>> failure.
+>>
+>> Any help will be appreciated.
+>>
+>> Thanks,
+>>
+>> --
+>> Clark
+>>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+Clark Sheakley, PMP
+
+703-754-6693
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090124/1a20fe03/attachment.htm
+From accia77 at hotmail.com  Mon Jan 26 10:47:32 2009
+From: accia77 at hotmail.com (Franz P)
+Date: Mon Jan 26 10:47:44 2009
+Subject: [Winpcap-users] Strange packets timing
+Message-ID: <BLU146-W1115AE7D5E063A1198BD12A6CA0@phx.gbl>
+
+
+Hello everybody,
+i am using wireshark 1.0.5 to sniff some UDP traffic that i am generating from an application i'm developing: i am working on a windows xp pro based pc,using visual basic 6 and MS visual studio 6 as my development platform,and using a gigabit NIC (but working in a 100Mbps network).
+
+My application generates a UDP packet every 10ms:i monitor this timing from my application with an high resolution timer,so i am pretty sure about this timing datum.
+While sniffing the traffic,though,i can clearly see a smaller delta time between each packet (from about 7 to 9ms).
+
+Before posting i have read about wireshark timestamps,finding out they are taken from winpcap (from the wireshark wiki:"Wireshark just gets its timestamp from libpcap/WinPcap, and
+libpcap/WinPcap gets it from the packet capture mechanism it uses;
+Wireshark itself doesn't generate the timestamp so there's nothing
+Wireshark can do about it.").
+
+Besides,i have read the post at http://www.mail-archive.com/winpcap-users@winpcap.polito.it/msg02490.html ,which seems to be related to my problem.
+
+
+I just find it strange that i can see a smaller delta time....i wouldn't be surprised if that would be higher....
+Why does it happen?
+Thanks in advance!
+
+_________________________________________________________________
+Quante ne sai? Gioca con i 50 nuovi schemi di CrossWire!
+http://livesearch.games.msn.com/crosswire/play_it/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090126/ebcd4f83/attachment.htm
+From gianluca.varenni at cacetech.com  Mon Jan 26 22:26:19 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Jan 26 22:27:17 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org><4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com><E81F41FD80D34401A00D03D434191254@nelson2>
+	<4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+Message-ID: <0F1FB70B0C844CC3911CE773A9B8A269@nelson2>
+
+there is no attachment to this email. 
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Clark Sheakley 
+  To: winpcap-users@winpcap.org 
+  Sent: Saturday, January 24, 2009 2:13 PM
+  Subject: Re: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+
+
+  GV,
+  Thank you for your response. I just tried installing 4.02. Any of the .flv grabbers I've installed require the winpcap s/w.
+
+  See attached windows error log...
+
+  Please let me know if there is anything else you need.
+
+
+  On Wed, Jan 7, 2009 at 3:19 PM, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+
+    What is the exact error that you are encountering?
+
+    GV
+      ----- Original Message ----- 
+      From: Clark Sheakley 
+      To: winpcap-users@winpcap.org 
+      Sent: Friday, December 26, 2008 5:10 PM
+      Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+
+
+        I am getting the Windows error screen that comes up when trying to insall WinPcap 4.1 beta4. I searched the archives, FAQs and the internet for a solution, but didn't find much.
+
+        I tried uniinstalling WinPCap but it does not show up in my add/remove programs list. I removed nsf.sys, packet.dll, and wpcap.dll. Still getting the problem.  I got the install error the first time I tried installing WinPcap.
+
+        I want to unistall WinPcap and install a clean copy without getting the failure.
+
+        Any help will be appreciated.
+
+        Thanks,
+
+        -- 
+        Clark
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+  -- 
+  Clark Sheakley, PMP
+
+  703-754-6693
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090126/1723f74d/attachment.htm
+From brown at esteem.com  Tue Jan 27 18:35:55 2009
+From: brown at esteem.com (Tom Brown)
+Date: Tue Jan 27 18:36:06 2009
+Subject: [Winpcap-users] capture fails on vista
+Message-ID: <1233081355.24106.594.camel@brown.esteem.com>
+
+Hey all,
+
+WinPcap 4.0.2, Vista Home Premium.
+
+I have two applications that use winpcap. I run them on my Vista laptop
+and they capture fine. I am NOT running the NPF service. I can't find
+that it is even installed.
+
+I have a user who is also running Vista Home Premium. They are an
+administrator on their machine. When they run my two applications, the
+capture does not work. However, when they right click the icon and
+select "run as administrator", it works.
+
+Why would it work on my machine and not theirs?
+
+I searched the list and google. I keep running into the "start the NPF
+service" answer. Its not on my machine, so I must not need it.
+
+Any ideas?
+
+Thanks,
+Tom
+
+
+From brown at esteem.com  Wed Jan 28 01:37:18 2009
+From: brown at esteem.com (Tom Brown)
+Date: Wed Jan 28 01:37:27 2009
+Subject: [Winpcap-users] capture fails on vista
+In-Reply-To: <1233081355.24106.594.camel@brown.esteem.com>
+References: <1233081355.24106.594.camel@brown.esteem.com>
+Message-ID: <1233106638.24106.643.camel@brown.esteem.com>
+
+Ummm, is this just because UAC is enabled on his machine and not mine? I
+guess there is no way around the right-click, "run as administrator"
+routine when UAC is on... is there?
+
+Oh well, it'll go in our manual.
+
+Thanks,
+Tom
+
+On Tue, 2009-01-27 at 10:35 -0800, Tom Brown wrote:
+> Hey all,
+> 
+> WinPcap 4.0.2, Vista Home Premium.
+> 
+> I have two applications that use winpcap. I run them on my Vista laptop
+> and they capture fine. I am NOT running the NPF service. I can't find
+> that it is even installed.
+> 
+> I have a user who is also running Vista Home Premium. They are an
+> administrator on their machine. When they run my two applications, the
+> capture does not work. However, when they right click the icon and
+> select "run as administrator", it works.
+> 
+> Why would it work on my machine and not theirs?
+> 
+> I searched the list and google. I keep running into the "start the NPF
+> service" answer. Its not on my machine, so I must not need it.
+> 
+> Any ideas?
+> 
+> Thanks,
+> Tom
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From sheakley at gmail.com  Wed Jan 28 03:38:36 2009
+From: sheakley at gmail.com (Clark Sheakley)
+Date: Wed Jan 28 03:38:41 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+In-Reply-To: <0F1FB70B0C844CC3911CE773A9B8A269@nelson2>
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+	<4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+	<E81F41FD80D34401A00D03D434191254@nelson2>
+	<4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+	<0F1FB70B0C844CC3911CE773A9B8A269@nelson2>
+Message-ID: <4699fd770901271938t4066fc67y12575b2d22a5f1d8@mail.gmail.com>
+
+I recent the attachment. I got back a message from your website that said
+the size of the attachment requires moderator approval.
+
+On Mon, Jan 26, 2009 at 5:26 PM, Gianluca Varenni <
+gianluca.varenni@cacetech.com> wrote:
+
+>  there is no attachment to this email.
+>
+> Have a nice day
+> GV
+>
+>  ----- Original Message -----
+> *From:* Clark Sheakley <sheakley@gmail.com>
+> *To:* winpcap-users@winpcap.org
+>   *Sent:* Saturday, January 24, 2009 2:13 PM
+> *Subject:* Re: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+>
+> GV,
+> Thank you for your response. I just tried installing 4.02. Any of the .flv
+> grabbers I've installed require the winpcap s/w.
+>
+> See attached windows error log...
+>
+> Please let me know if there is anything else you need.
+>
+> On Wed, Jan 7, 2009 at 3:19 PM, Gianluca Varenni <
+> gianluca.varenni@cacetech.com> wrote:
+>
+>>  What is the exact error that you are encountering?
+>>
+>> GV
+>>
+>> ----- Original Message -----
+>> *From:* Clark Sheakley <sheakley@gmail.com>
+>> *To:* winpcap-users@winpcap.org
+>> *Sent:* Friday, December 26, 2008 5:10 PM
+>> *Subject:* [Winpcap-users] Re: Problem with 4.1 beta4 installer
+>>
+>>  I am getting the Windows error screen that comes up when trying to
+>>> insall WinPcap 4.1 beta4. I searched the archives, FAQs and the internet for
+>>> a solution, but didn't find much.
+>>>
+>>> I tried uniinstalling WinPCap but it does not show up in my add/remove
+>>> programs list. I removed nsf.sys, packet.dll, and wpcap.dll. Still getting
+>>> the problem.  I got the install error the first time I tried installing
+>>> WinPcap.
+>>>
+>>> I want to unistall WinPcap and install a clean copy without getting the
+>>> failure.
+>>>
+>>> Any help will be appreciated.
+>>>
+>>> Thanks,
+>>>
+>>> --
+>>> Clark
+>>>
+>>  ------------------------------
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+>
+> --
+> Clark Sheakley, PMP
+>
+> 703-754-6693
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+Clark Sheakley, PMP
+
+703-754-6693
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090128/afc31b38/attachment.htm
+From Bengt.Wersten at enea.com  Wed Jan 28 07:59:00 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Wed Jan 28 07:59:09 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+Message-ID: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se>
+
+Hi,
+
+ 
+
+Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+ 
+
+Regards,
+
+Bengt Werst?n 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090128/967ceded/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 28 20:53:19 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 28 20:54:08 2009
+Subject: [Winpcap-users] capture fails on vista
+References: <1233081355.24106.594.camel@brown.esteem.com>
+	<1233106638.24106.643.camel@brown.esteem.com>
+Message-ID: <6BE7A2FADB464FC1BFD3B3E451B6C60D@nelson2>
+
+The alternative is to modify the WinPcap kernel driver so that it starts on 
+boot. This is what Wireshark does (it's one of the options of the Wireshark 
+installer).
+
+http://www.winpcap.org/misc/faq.htm#Q-18
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Tom Brown" <brown@esteem.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, January 27, 2009 5:37 PM
+Subject: Re: [Winpcap-users] capture fails on vista
+
+
+> Ummm, is this just because UAC is enabled on his machine and not mine? I
+> guess there is no way around the right-click, "run as administrator"
+> routine when UAC is on... is there?
+>
+> Oh well, it'll go in our manual.
+>
+> Thanks,
+> Tom
+>
+> On Tue, 2009-01-27 at 10:35 -0800, Tom Brown wrote:
+>> Hey all,
+>>
+>> WinPcap 4.0.2, Vista Home Premium.
+>>
+>> I have two applications that use winpcap. I run them on my Vista laptop
+>> and they capture fine. I am NOT running the NPF service. I can't find
+>> that it is even installed.
+>>
+>> I have a user who is also running Vista Home Premium. They are an
+>> administrator on their machine. When they run my two applications, the
+>> capture does not work. However, when they right click the icon and
+>> select "run as administrator", it works.
+>>
+>> Why would it work on my machine and not theirs?
+>>
+>> I searched the list and google. I keep running into the "start the NPF
+>> service" answer. Its not on my machine, so I must not need it.
+>>
+>> Any ideas?
+>>
+>> Thanks,
+>> Tom
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From sheakley at gmail.com  Sat Jan 24 22:19:54 2009
+From: sheakley at gmail.com (Clark Sheakley)
+Date: Wed Jan 28 20:59:01 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+In-Reply-To: <4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+	<4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+	<E81F41FD80D34401A00D03D434191254@nelson2>
+	<4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+Message-ID: <4699fd770901241419p5b64015flf158bab50d9ba8ab@mail.gmail.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+?<?xml version="1.0" encoding="UTF-16"?>
+<DATABASE>
+<EXE NAME="WinPcap_4_0_2.exe" FILTER="GRABMI_FILTER_PRIVACY">
+    <MATCHING_FILE NAME="jdk-6u10-windows-i586-p.exe" SIZE="76502424" CHECKSUM="0x9F399EB7" MODULE_TYPE="WIN32" PE_CHECKSUM="0x48F728A" LINKER_VERSION="0x0" LINK_DATE="09/26/2008 13:14:45" UPTO_LINK_DATE="09/26/2008 13:14:45" />
+    <MATCHING_FILE NAME="msicuu2.exe" SIZE="359656" CHECKSUM="0x1313836F" BIN_FILE_VERSION="4.71.1015.0" BIN_PRODUCT_VERSION="4.71.1015.0" PRODUCT_VERSION="4.71.1015.0" FILE_DESCRIPTION="Win32 Cabinet Self-Extractor                                           " COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft(R) Windows NT(R) Operating System" FILE_VERSION="4.71.1015.0" ORIGINAL_FILENAME="WEXTRACT.EXE            " INTERNAL_NAME="Wextract                " LEGAL_COPYRIGHT="Copyright (C) Microsoft Corp. 1995" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x5D1F8" LINKER_VERSION="0x50000" UPTO_BIN_FILE_VERSION="4.71.1015.0" UPTO_BIN_PRODUCT_VERSION="4.71.1015.0" LINK_DATE="07/15/1997 11:48:12" UPTO_LINK_DATE="07/15/1997 11:48:12" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="QuickTimeInstaller.exe" SIZE="27288880" CHECKSUM="0x72EA796C" BIN_FILE_VERSION="7.55.90.70" BIN_PRODUCT_VERSION="7.55.90.70" PRODUCT_VERSION="7.55.90.70" FILE_DESCRIPTION="QuickTime Installer" COMPANY_NAME="Apple Inc." PRODUCT_NAME="QuickTime" FILE_VERSION="7.55.90.70" ORIGINAL_FILENAME="QuickTimeInstaller.exe" INTERNAL_NAME="QuickTimeInstaller" LEGAL_COPYRIGHT="Copyright Apple Inc. 1989-2008" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1A0B9E2" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="7.55.90.70" UPTO_BIN_PRODUCT_VERSION="7.55.90.70" LINK_DATE="09/06/2008 22:17:16" UPTO_LINK_DATE="09/06/2008 22:17:16" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="ta05dxdw.exe" SIZE="9167254" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT 2005" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta05va.exe" SIZE="899943" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT Virginia 2005" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta06dxdw.exe" SIZE="10302565" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT 2006" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta06va.exe" SIZE="974658" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT Virginia" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="WinPcap_4_0_2.exe" SIZE="550560" CHECKSUM="0x6FD9D1E8" BIN_FILE_VERSION="4.0.0.1040" BIN_PRODUCT_VERSION="4.0.0.1040" FILE_DESCRIPTION="WinPcap 4.0.2 installer" COMPANY_NAME="CACE Technologies" PRODUCT_NAME="WinPcap 4.0.2" FILE_VERSION="4.0.0.1040" LEGAL_COPYRIGHT="? 2005 - 2007 CACE Technologies" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x8D24C" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.0.1040" UPTO_BIN_PRODUCT_VERSION="4.0.0.1040" LINK_DATE="04/07/2006 17:59:42" UPTO_LINK_DATE="04/07/2006 17:59:42" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="WinPcap_4_1_beta5.exe" SIZE="919840" CHECKSUM="0x57B6D7A6" BIN_FILE_VERSION="4.1.0.1452" BIN_PRODUCT_VERSION="4.1.0.1452" FILE_DESCRIPTION="WinPcap 4.1 beta5 installer" COMPANY_NAME="CACE Technologies, Inc." PRODUCT_NAME="WinPcap 4.1 beta5" FILE_VERSION="4.1.0.1452" LEGAL_COPYRIGHT="? 2005 - 2008 CACE Technologies, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0xE14D3" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.1.0.1452" UPTO_BIN_PRODUCT_VERSION="4.1.0.1452" LINK_DATE="08/16/2008 20:26:20" UPTO_LINK_DATE="08/16/2008 20:26:20" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BBalloon.dll" SIZE="49152" CHECKSUM="0x3632BE29" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Balloon Tooltip Routine DLL" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="BtBalloon.dll" INTERNAL_NAME="btballoon" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:20:57" UPTO_LINK_DATE="05/12/2006 20:20:57" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BtSetup.dll" SIZE="163840" CHECKSUM="0x8285E6AB" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="BtSetup DLL" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="BtSetup.DLL" INTERNAL_NAME="BtSetup" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:28:09" UPTO_LINK_DATE="05/12/2006 20:28:09" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BTW.msi" SIZE="2465792" CHECKSUM="0x25A46237" />
+    <MATCHING_FILE NAME="bt Driver\btw_ci.dll" SIZE="77824" CHECKSUM="0x514C6CD0" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Class-Installer DLL for the Bluetooth Devices" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="btw_ci.dll" INTERNAL_NAME="btw_ci.dll" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:24:55" UPTO_LINK_DATE="05/12/2006 20:24:55" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\Inst.exe" SIZE="253952" CHECKSUM="0xA99D0676" BIN_FILE_VERSION="10.50.0.125" BIN_PRODUCT_VERSION="10.50.0.0" PRODUCT_VERSION="4.0.1" FILE_DESCRIPTION="Setup Launcher" COMPANY_NAME="                       " PRODUCT_NAME="Bluetooth Softwar" FILE_VERSION="4.0.1.350" ORIGINAL_FILENAME="Setup.exe" INTERNAL_NAME="Setup" LEGAL_COPYRIGHT="Copyright (C) 2004 Macrovision Corporation" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="10.50.0.125" UPTO_BIN_PRODUCT_VERSION="10.50.0.0" LINK_DATE="10/22/2004 08:17:54" UPTO_LINK_DATE="10/22/2004 08:17:54" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\instmsia.exe" SIZE="1708856" CHECKSUM="0xEA9F63D9" BIN_FILE_VERSION="12.0.2600.2" BIN_PRODUCT_VERSION="12.0.2600.2" PRODUCT_VERSION="2.0.2600.2" FILE_DESCRIPTION="Installer for the Windows Installer" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Windows Installer" FILE_VERSION="2.0.2600.2" ORIGINAL_FILENAME="Msi.dll,MsiHnd.dll,MsiExec.exe" INTERNAL_NAME="InstMsi.exe" LEGAL_COPYRIGHT="Copyright (c) Microsoft Corp. 2000" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1A7B56" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="12.0.2600.2" UPTO_BIN_PRODUCT_VERSION="12.0.2600.2" LINK_DATE="03/01/2001 21:56:32" UPTO_LINK_DATE="03/01/2001 21:56:32" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\instmsiw.exe" SIZE="1822520" CHECKSUM="0x9A4C6598" BIN_FILE_VERSION="6.0.2448.0" BIN_PRODUCT_VERSION="6.0.2448.0" PRODUCT_VERSION="2.0.2600.2" FILE_DESCRIPTION="Installer for the Windows Installer" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Windows Installer - Unicode" FILE_VERSION="2.0.2600.2" ORIGINAL_FILENAME="Msi.dll,MsiHnd.dll,MsiExec.exe" INTERNAL_NAME="InstMsi.exe" LEGAL_COPYRIGHT="Copyright (c) Microsoft Corp. 2000" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1C260A" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="6.0.2448.0" UPTO_BIN_PRODUCT_VERSION="6.0.2448.0" LINK_DATE="03/01/2001 21:56:32" UPTO_LINK_DATE="03/01/2001 21:56:32" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\MSVCP60.DLL" SIZE="401462" CHECKSUM="0x85A64797" BIN_FILE_VERSION="6.0.8972.0" BIN_PRODUCT_VERSION="6.0.8972.0" PRODUCT_VERSION="6.00.8972.0" FILE_DESCRIPTION="Microsoft (R) C++ Runtime Library" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft (R) Visual C++" FILE_VERSION="6.00.8972.0" ORIGINAL_FILENAME="MSVCP60.DLL" INTERNAL_NAME="MSVCP60.DLL" LEGAL_COPYRIGHT="Copyright (C) Microsoft Corp. 1981-1998" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x71093" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="6.0.8972.0" UPTO_BIN_PRODUCT_VERSION="6.0.8972.0" LINK_DATE="08/29/2000 10:19:12" UPTO_LINK_DATE="08/29/2000 10:19:12" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\setup.exe" SIZE="81920" CHECKSUM="0xEEA28AAD" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Setup.exe" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="Setup.exe" INTERNAL_NAME="Setup.exe" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:21:08" UPTO_LINK_DATE="05/12/2006 20:21:08" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\Spylite.exe" SIZE="360448" CHECKSUM="0x61A2B676" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="BTServer Spy" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="hcitest.EXE" INTERNAL_NAME="BTServer Spy" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:34:29" UPTO_LINK_DATE="05/12/2006 20:34:29" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="eclipse-java-ganymede-SR1-win32\eclipse\eclipse.exe" SIZE="57344" CHECKSUM="0x5BEC247B" MODULE_TYPE="WIN32" PE_CHECKSUM="0xF6A9" LINKER_VERSION="0x0" LINK_DATE="07/31/2008 18:26:45" UPTO_LINK_DATE="07/31/2008 18:26:45" />
+    <MATCHING_FILE NAME="eclipse-java-ganymede-SR1-win32\eclipse\eclipsec.exe" SIZE="28672" CHECKSUM="0xEAC6271C" MODULE_TYPE="WIN32" PE_CHECKSUM="0xCF53" LINKER_VERSION="0x0" LINK_DATE="07/31/2008 18:27:09" UPTO_LINK_DATE="07/31/2008 18:27:09" />
+</EXE>
+<EXE NAME="msvcrt.dll" FILTER="GRABMI_FILTER_THISFILEONLY">
+    <MATCHING_FILE NAME="msvcrt.dll" SIZE="343040" CHECKSUM="0x1BFAF375" BIN_FILE_VERSION="7.0.2600.2180" BIN_PRODUCT_VERSION="6.1.8638.2180" PRODUCT_VERSION="7.0.2600.2180" FILE_DESCRIPTION="Windows NT CRT DLL" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft? Windows? Operating System" FILE_VERSION="7.0.2600.2180 (xpsp_sp2_rtm.040803-2158)" ORIGINAL_FILENAME="msvcrt.dll" INTERNAL_NAME="msvcrt.dll" LEGAL_COPYRIGHT="? Microsoft Corporation. All rights reserved." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x57CD3" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="7.0.2600.2180" UPTO_BIN_PRODUCT_VERSION="6.1.8638.2180" LINK_DATE="08/04/2004 07:59:14" UPTO_LINK_DATE="08/04/2004 07:59:14" VER_LANGUAGE="English (United States) [0x409]" />
+</EXE>
+<EXE NAME="kernel32.dll" FILTER="GRABMI_FILTER_THISFILEONLY">
+    <MATCHING_FILE NAME="kernel32.dll" SIZE="984576" CHECKSUM="0xF0B331F6" BIN_FILE_VERSION="5.1.2600.3119" BIN_PRODUCT_VERSION="5.1.2600.3119" PRODUCT_VERSION="5.1.2600.3119" FILE_DESCRIPTION="Windows NT BASE API Client DLL" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft? Windows? Operating System" FILE_VERSION="5.1.2600.3119 (xpsp_sp2_gdr.070416-1301)" ORIGINAL_FILENAME="kernel32" INTERNAL_NAME="kernel32" LEGAL_COPYRIGHT="? Microsoft Corporation. All rights reserved." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0xF9293" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="5.1.2600.3119" UPTO_BIN_PRODUCT_VERSION="5.1.2600.3119" LINK_DATE="04/16/2007 15:52:53" UPTO_LINK_DATE="04/16/2007 15:52:53" VER_LANGUAGE="English (United States) [0x409]" />
+</EXE>
+</DATABASE>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: winpcap_error.jpg
+Type: image/jpeg
+Size: 29835 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20090124/6503c823/winpcap_error-0001.jpg
+From sheakley at gmail.com  Wed Jan 28 03:36:53 2009
+From: sheakley at gmail.com (Clark Sheakley)
+Date: Wed Jan 28 20:59:01 2009
+Subject: [Winpcap-users] Re: Problem with 4.1 beta4 installer
+In-Reply-To: <0F1FB70B0C844CC3911CE773A9B8A269@nelson2>
+References: <mailman.1653.1230339670.4859.winpcap-users@winpcap.org>
+	<4699fd770812261710k3dbc5499s8f9260e9c70c0213@mail.gmail.com>
+	<E81F41FD80D34401A00D03D434191254@nelson2>
+	<4699fd770901241413n782b45c3l4523fb4498dbf334@mail.gmail.com>
+	<0F1FB70B0C844CC3911CE773A9B8A269@nelson2>
+Message-ID: <4699fd770901271936m7f0597e7g3714304a2f87efee@mail.gmail.com>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+?<?xml version="1.0" encoding="UTF-16"?>
+<DATABASE>
+<EXE NAME="WinPcap_4_0_2.exe" FILTER="GRABMI_FILTER_PRIVACY">
+    <MATCHING_FILE NAME="jdk-6u10-windows-i586-p.exe" SIZE="76502424" CHECKSUM="0x9F399EB7" MODULE_TYPE="WIN32" PE_CHECKSUM="0x48F728A" LINKER_VERSION="0x0" LINK_DATE="09/26/2008 13:14:45" UPTO_LINK_DATE="09/26/2008 13:14:45" />
+    <MATCHING_FILE NAME="msicuu2.exe" SIZE="359656" CHECKSUM="0x1313836F" BIN_FILE_VERSION="4.71.1015.0" BIN_PRODUCT_VERSION="4.71.1015.0" PRODUCT_VERSION="4.71.1015.0" FILE_DESCRIPTION="Win32 Cabinet Self-Extractor                                           " COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft(R) Windows NT(R) Operating System" FILE_VERSION="4.71.1015.0" ORIGINAL_FILENAME="WEXTRACT.EXE            " INTERNAL_NAME="Wextract                " LEGAL_COPYRIGHT="Copyright (C) Microsoft Corp. 1995" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x5D1F8" LINKER_VERSION="0x50000" UPTO_BIN_FILE_VERSION="4.71.1015.0" UPTO_BIN_PRODUCT_VERSION="4.71.1015.0" LINK_DATE="07/15/1997 11:48:12" UPTO_LINK_DATE="07/15/1997 11:48:12" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="QuickTimeInstaller.exe" SIZE="27288880" CHECKSUM="0x72EA796C" BIN_FILE_VERSION="7.55.90.70" BIN_PRODUCT_VERSION="7.55.90.70" PRODUCT_VERSION="7.55.90.70" FILE_DESCRIPTION="QuickTime Installer" COMPANY_NAME="Apple Inc." PRODUCT_NAME="QuickTime" FILE_VERSION="7.55.90.70" ORIGINAL_FILENAME="QuickTimeInstaller.exe" INTERNAL_NAME="QuickTimeInstaller" LEGAL_COPYRIGHT="Copyright Apple Inc. 1989-2008" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1A0B9E2" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="7.55.90.70" UPTO_BIN_PRODUCT_VERSION="7.55.90.70" LINK_DATE="09/06/2008 22:17:16" UPTO_LINK_DATE="09/06/2008 22:17:16" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="ta05dxdw.exe" SIZE="9167254" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT 2005" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta05va.exe" SIZE="899943" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT Virginia 2005" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta06dxdw.exe" SIZE="10302565" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT 2006" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="ta06va.exe" SIZE="974658" CHECKSUM="0x633A5737" BIN_FILE_VERSION="1.0.0.0" BIN_PRODUCT_VERSION="1.0.0.0" FILE_DESCRIPTION="TaxACT Virginia" COMPANY_NAME="2nd Story Software, Inc." FILE_VERSION="" LEGAL_COPYRIGHT="2nd Story Software, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x10001" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x40000" UPTO_BIN_FILE_VERSION="1.0.0.0" UPTO_BIN_PRODUCT_VERSION="1.0.0.0" LINK_DATE="04/25/2000 14:37:12" UPTO_LINK_DATE="04/25/2000 14:37:12" />
+    <MATCHING_FILE NAME="WinPcap_4_0_2.exe" SIZE="550560" CHECKSUM="0x6FD9D1E8" BIN_FILE_VERSION="4.0.0.1040" BIN_PRODUCT_VERSION="4.0.0.1040" FILE_DESCRIPTION="WinPcap 4.0.2 installer" COMPANY_NAME="CACE Technologies" PRODUCT_NAME="WinPcap 4.0.2" FILE_VERSION="4.0.0.1040" LEGAL_COPYRIGHT="? 2005 - 2007 CACE Technologies" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x8D24C" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.0.1040" UPTO_BIN_PRODUCT_VERSION="4.0.0.1040" LINK_DATE="04/07/2006 17:59:42" UPTO_LINK_DATE="04/07/2006 17:59:42" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="WinPcap_4_1_beta5.exe" SIZE="919840" CHECKSUM="0x57B6D7A6" BIN_FILE_VERSION="4.1.0.1452" BIN_PRODUCT_VERSION="4.1.0.1452" FILE_DESCRIPTION="WinPcap 4.1 beta5 installer" COMPANY_NAME="CACE Technologies, Inc." PRODUCT_NAME="WinPcap 4.1 beta5" FILE_VERSION="4.1.0.1452" LEGAL_COPYRIGHT="? 2005 - 2008 CACE Technologies, Inc." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0xE14D3" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.1.0.1452" UPTO_BIN_PRODUCT_VERSION="4.1.0.1452" LINK_DATE="08/16/2008 20:26:20" UPTO_LINK_DATE="08/16/2008 20:26:20" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BBalloon.dll" SIZE="49152" CHECKSUM="0x3632BE29" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Balloon Tooltip Routine DLL" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="BtBalloon.dll" INTERNAL_NAME="btballoon" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:20:57" UPTO_LINK_DATE="05/12/2006 20:20:57" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BtSetup.dll" SIZE="163840" CHECKSUM="0x8285E6AB" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="BtSetup DLL" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="BtSetup.DLL" INTERNAL_NAME="BtSetup" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:28:09" UPTO_LINK_DATE="05/12/2006 20:28:09" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\BTW.msi" SIZE="2465792" CHECKSUM="0x25A46237" />
+    <MATCHING_FILE NAME="bt Driver\btw_ci.dll" SIZE="77824" CHECKSUM="0x514C6CD0" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Class-Installer DLL for the Bluetooth Devices" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="btw_ci.dll" INTERNAL_NAME="btw_ci.dll" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:24:55" UPTO_LINK_DATE="05/12/2006 20:24:55" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\Inst.exe" SIZE="253952" CHECKSUM="0xA99D0676" BIN_FILE_VERSION="10.50.0.125" BIN_PRODUCT_VERSION="10.50.0.0" PRODUCT_VERSION="4.0.1" FILE_DESCRIPTION="Setup Launcher" COMPANY_NAME="                       " PRODUCT_NAME="Bluetooth Softwar" FILE_VERSION="4.0.1.350" ORIGINAL_FILENAME="Setup.exe" INTERNAL_NAME="Setup" LEGAL_COPYRIGHT="Copyright (C) 2004 Macrovision Corporation" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="10.50.0.125" UPTO_BIN_PRODUCT_VERSION="10.50.0.0" LINK_DATE="10/22/2004 08:17:54" UPTO_LINK_DATE="10/22/2004 08:17:54" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\instmsia.exe" SIZE="1708856" CHECKSUM="0xEA9F63D9" BIN_FILE_VERSION="12.0.2600.2" BIN_PRODUCT_VERSION="12.0.2600.2" PRODUCT_VERSION="2.0.2600.2" FILE_DESCRIPTION="Installer for the Windows Installer" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Windows Installer" FILE_VERSION="2.0.2600.2" ORIGINAL_FILENAME="Msi.dll,MsiHnd.dll,MsiExec.exe" INTERNAL_NAME="InstMsi.exe" LEGAL_COPYRIGHT="Copyright (c) Microsoft Corp. 2000" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1A7B56" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="12.0.2600.2" UPTO_BIN_PRODUCT_VERSION="12.0.2600.2" LINK_DATE="03/01/2001 21:56:32" UPTO_LINK_DATE="03/01/2001 21:56:32" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\instmsiw.exe" SIZE="1822520" CHECKSUM="0x9A4C6598" BIN_FILE_VERSION="6.0.2448.0" BIN_PRODUCT_VERSION="6.0.2448.0" PRODUCT_VERSION="2.0.2600.2" FILE_DESCRIPTION="Installer for the Windows Installer" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Windows Installer - Unicode" FILE_VERSION="2.0.2600.2" ORIGINAL_FILENAME="Msi.dll,MsiHnd.dll,MsiExec.exe" INTERNAL_NAME="InstMsi.exe" LEGAL_COPYRIGHT="Copyright (c) Microsoft Corp. 2000" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x1C260A" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="6.0.2448.0" UPTO_BIN_PRODUCT_VERSION="6.0.2448.0" LINK_DATE="03/01/2001 21:56:32" UPTO_LINK_DATE="03/01/2001 21:56:32" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\MSVCP60.DLL" SIZE="401462" CHECKSUM="0x85A64797" BIN_FILE_VERSION="6.0.8972.0" BIN_PRODUCT_VERSION="6.0.8972.0" PRODUCT_VERSION="6.00.8972.0" FILE_DESCRIPTION="Microsoft (R) C++ Runtime Library" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft (R) Visual C++" FILE_VERSION="6.00.8972.0" ORIGINAL_FILENAME="MSVCP60.DLL" INTERNAL_NAME="MSVCP60.DLL" LEGAL_COPYRIGHT="Copyright (C) Microsoft Corp. 1981-1998" VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0x71093" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="6.0.8972.0" UPTO_BIN_PRODUCT_VERSION="6.0.8972.0" LINK_DATE="08/29/2000 10:19:12" UPTO_LINK_DATE="08/29/2000 10:19:12" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\setup.exe" SIZE="81920" CHECKSUM="0xEEA28AAD" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="Setup.exe" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="Setup.exe" INTERNAL_NAME="Setup.exe" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:21:08" UPTO_LINK_DATE="05/12/2006 20:21:08" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="bt Driver\Spylite.exe" SIZE="360448" CHECKSUM="0x61A2B676" BIN_FILE_VERSION="4.0.1.3500" BIN_PRODUCT_VERSION="4.0.1.3500" PRODUCT_VERSION="4.0.1.3500" FILE_DESCRIPTION="BTServer Spy" COMPANY_NAME="Broadcom Corporation." PRODUCT_NAME="Bluetooth Software 4.0.1.3500" FILE_VERSION="4.0.1.3500" ORIGINAL_FILENAME="hcitest.EXE" INTERNAL_NAME="BTServer Spy" LEGAL_COPYRIGHT="Copyright 2000-2006, Broadcom Corporation." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x4" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x0" LINKER_VERSION="0x0" UPTO_BIN_FILE_VERSION="4.0.1.3500" UPTO_BIN_PRODUCT_VERSION="4.0.1.3500" LINK_DATE="05/12/2006 20:34:29" UPTO_LINK_DATE="05/12/2006 20:34:29" VER_LANGUAGE="English (United States) [0x409]" />
+    <MATCHING_FILE NAME="eclipse-java-ganymede-SR1-win32\eclipse\eclipse.exe" SIZE="57344" CHECKSUM="0x5BEC247B" MODULE_TYPE="WIN32" PE_CHECKSUM="0xF6A9" LINKER_VERSION="0x0" LINK_DATE="07/31/2008 18:26:45" UPTO_LINK_DATE="07/31/2008 18:26:45" />
+    <MATCHING_FILE NAME="eclipse-java-ganymede-SR1-win32\eclipse\eclipsec.exe" SIZE="28672" CHECKSUM="0xEAC6271C" MODULE_TYPE="WIN32" PE_CHECKSUM="0xCF53" LINKER_VERSION="0x0" LINK_DATE="07/31/2008 18:27:09" UPTO_LINK_DATE="07/31/2008 18:27:09" />
+</EXE>
+<EXE NAME="msvcrt.dll" FILTER="GRABMI_FILTER_THISFILEONLY">
+    <MATCHING_FILE NAME="msvcrt.dll" SIZE="343040" CHECKSUM="0x1BFAF375" BIN_FILE_VERSION="7.0.2600.2180" BIN_PRODUCT_VERSION="6.1.8638.2180" PRODUCT_VERSION="7.0.2600.2180" FILE_DESCRIPTION="Windows NT CRT DLL" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft? Windows? Operating System" FILE_VERSION="7.0.2600.2180 (xpsp_sp2_rtm.040803-2158)" ORIGINAL_FILENAME="msvcrt.dll" INTERNAL_NAME="msvcrt.dll" LEGAL_COPYRIGHT="? Microsoft Corporation. All rights reserved." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x1" MODULE_TYPE="WIN32" PE_CHECKSUM="0x57CD3" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="7.0.2600.2180" UPTO_BIN_PRODUCT_VERSION="6.1.8638.2180" LINK_DATE="08/04/2004 07:59:14" UPTO_LINK_DATE="08/04/2004 07:59:14" VER_LANGUAGE="English (United States) [0x409]" />
+</EXE>
+<EXE NAME="kernel32.dll" FILTER="GRABMI_FILTER_THISFILEONLY">
+    <MATCHING_FILE NAME="kernel32.dll" SIZE="984576" CHECKSUM="0xF0B331F6" BIN_FILE_VERSION="5.1.2600.3119" BIN_PRODUCT_VERSION="5.1.2600.3119" PRODUCT_VERSION="5.1.2600.3119" FILE_DESCRIPTION="Windows NT BASE API Client DLL" COMPANY_NAME="Microsoft Corporation" PRODUCT_NAME="Microsoft? Windows? Operating System" FILE_VERSION="5.1.2600.3119 (xpsp_sp2_gdr.070416-1301)" ORIGINAL_FILENAME="kernel32" INTERNAL_NAME="kernel32" LEGAL_COPYRIGHT="? Microsoft Corporation. All rights reserved." VERFILEDATEHI="0x0" VERFILEDATELO="0x0" VERFILEOS="0x40004" VERFILETYPE="0x2" MODULE_TYPE="WIN32" PE_CHECKSUM="0xF9293" LINKER_VERSION="0x50001" UPTO_BIN_FILE_VERSION="5.1.2600.3119" UPTO_BIN_PRODUCT_VERSION="5.1.2600.3119" LINK_DATE="04/16/2007 15:52:53" UPTO_LINK_DATE="04/16/2007 15:52:53" VER_LANGUAGE="English (United States) [0x409]" />
+</EXE>
+</DATABASE>
+From gianluca.varenni at cacetech.com  Wed Jan 28 21:04:39 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 28 21:05:34 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+References: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se>
+Message-ID: <4AB108C8DAA04148985D41CB6B2F8959@nelson2>
+
+You can build the WinPcap DLLs or kernel driver on the OS of your choice, but there are different versions of the driver for x86, x64 and NT4. There are two versions of wpcap (x86 and x64) and a number of versions of packet.dll (NT4, 2000/XP/2003, Vista/2008, in the x86 and x64 version).
+
+What are you trying to do?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, January 27, 2009 11:59 PM
+  Subject: [Winpcap-users] Building Winpcap for Vista on XP
+
+
+  Hi,
+
+   
+
+  Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+   
+
+  Regards,
+
+  Bengt Werst?n 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090128/9d135c51/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Jan 28 21:07:21 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jan 28 21:08:12 2009
+Subject: [Winpcap-users] Strange packets timing
+References: <BLU146-W1115AE7D5E063A1198BD12A6CA0@phx.gbl>
+Message-ID: <E05749AB56FA479F9FC51CFB09DA01C4@nelson2>
+
+The capture mechanism certainly introduces a non-constant delay in the timestamps, but if you transmit at a fixed rate, you must see that fixed rate over time. So, if you are transmitting 1 packet every 10ms, in 10 seconds you should definitely see around 100 * 10 = 1000 packets. Have you made this experiment?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Franz P 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, January 26, 2009 2:47 AM
+  Subject: [Winpcap-users] Strange packets timing
+
+
+  Hello everybody,
+  i am using wireshark 1.0.5 to sniff some UDP traffic that i am generating from an application i'm developing: i am working on a windows xp pro based pc,using visual basic 6 and MS visual studio 6 as my development platform,and using a gigabit NIC (but working in a 100Mbps network).
+
+  My application generates a UDP packet every 10ms:i monitor this timing from my application with an high resolution timer,so i am pretty sure about this timing datum.
+  While sniffing the traffic,though,i can clearly see a smaller delta time between each packet (from about 7 to 9ms).
+
+  Before posting i have read about wireshark timestamps,finding out they are taken from winpcap (from the wireshark wiki:"Wireshark just gets its timestamp from libpcap/WinPcap, and libpcap/WinPcap gets it from the packet capture mechanism it uses; Wireshark itself doesn't generate the timestamp so there's nothing Wireshark can do about it.").
+
+  Besides,i have read the post at http://www.mail-archive.com/winpcap-users@winpcap.polito.it/msg02490.html ,which seems to be related to my problem.
+
+
+  I just find it strange that i can see a smaller delta time....i wouldn't be surprised if that would be higher....
+  Why does it happen?
+  Thanks in advance!
+
+
+------------------------------------------------------------------------------
+  Scoprilo con Typectionary! Sei bravo con l'italiano? 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090128/144bfbd8/attachment.htm
+From brown at esteem.com  Wed Jan 28 23:14:32 2009
+From: brown at esteem.com (Tom Brown)
+Date: Wed Jan 28 23:14:43 2009
+Subject: [Winpcap-users] capture fails on vista
+In-Reply-To: <6BE7A2FADB464FC1BFD3B3E451B6C60D@nelson2>
+References: <1233081355.24106.594.camel@brown.esteem.com>
+	<1233106638.24106.643.camel@brown.esteem.com>
+	<6BE7A2FADB464FC1BFD3B3E451B6C60D@nelson2>
+Message-ID: <1233184472.24106.682.camel@brown.esteem.com>
+
+Gianluca,
+
+This clears things up for me. I did some digging on my machine and found
+that the NPF service IS running. I thought it wasn't running because the
+service does not show up in:
+-the services management console
+-the task manager
+-the output of 'net start'
+
+I figured out it was running by executing
+
+net start "NetGroup Packet Filter Driver"
+
+which told me it was already running. That's fine. I know what to do
+now.
+
+Thanks!
+Tom
+
+On Wed, 2009-01-28 at 12:53 -0800, Gianluca Varenni wrote:
+> The alternative is to modify the WinPcap kernel driver so that it starts on 
+> boot. This is what Wireshark does (it's one of the options of the Wireshark 
+> installer).
+> 
+> http://www.winpcap.org/misc/faq.htm#Q-18
+> 
+> Have a nice day
+> GV
+> 
+> 
+> ----- Original Message ----- 
+> From: "Tom Brown" <brown@esteem.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, January 27, 2009 5:37 PM
+> Subject: Re: [Winpcap-users] capture fails on vista
+> 
+> 
+> > Ummm, is this just because UAC is enabled on his machine and not mine? I
+> > guess there is no way around the right-click, "run as administrator"
+> > routine when UAC is on... is there?
+> >
+> > Oh well, it'll go in our manual.
+> >
+> > Thanks,
+> > Tom
+> >
+> > On Tue, 2009-01-27 at 10:35 -0800, Tom Brown wrote:
+> >> Hey all,
+> >>
+> >> WinPcap 4.0.2, Vista Home Premium.
+> >>
+> >> I have two applications that use winpcap. I run them on my Vista laptop
+> >> and they capture fine. I am NOT running the NPF service. I can't find
+> >> that it is even installed.
+> >>
+> >> I have a user who is also running Vista Home Premium. They are an
+> >> administrator on their machine. When they run my two applications, the
+> >> capture does not work. However, when they right click the icon and
+> >> select "run as administrator", it works.
+> >>
+> >> Why would it work on my machine and not theirs?
+> >>
+> >> I searched the list and google. I keep running into the "start the NPF
+> >> service" answer. Its not on my machine, so I must not need it.
+> >>
+> >> Any ideas?
+> >>
+> >> Thanks,
+> >> Tom
+> >>
+> >>
+> >> _______________________________________________
+> >> Winpcap-users mailing list
+> >> Winpcap-users@winpcap.org
+> >> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> >
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+
+From bryan at kadzban.is-a-geek.net  Thu Jan 29 04:09:27 2009
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Thu Jan 29 04:09:51 2009
+Subject: [Winpcap-users] capture fails on vista
+In-Reply-To: <1233184472.24106.682.camel@brown.esteem.com>
+References: <1233081355.24106.594.camel@brown.esteem.com>	<1233106638.24106.643.camel@brown.esteem.com>	<6BE7A2FADB464FC1BFD3B3E451B6C60D@nelson2>
+	<1233184472.24106.682.camel@brown.esteem.com>
+Message-ID: <49812BF7.9060008@kadzban.is-a-geek.net>
+
+Tom Brown wrote:
+> This clears things up for me. I did some digging on my machine and
+> found that the NPF service IS running.
+
+Well, it's not a service, really.  It's a driver, it just uses the same
+service interfaces as real services (unsure why MS did this...).  It
+doesn't show up in the services MMC because that MMC filters out all
+drivers.  It doesn't show up in task manager because it isn't a process
+(no executable).  And I'm not sure why it doesn't show up in 'net
+start', but I suspect that does the same filtering as the services MMC.
+
+What does work is to dig through the registry, otherwise running:
+
+sc query
+
+should show it as well (sc is not supposed to filter by default, though
+you can tell it to).
+
+To set it to start at boot time:
+
+sc config npf start= auto
+
+(Note: there is also a "boot" value for start=, but that should probably
+not be used.  "boot" is before "auto", and is almost as early in the
+boot process as you can get.  You almost assuredly do not need it
+running this early.  If you only need it after logging in, then auto
+should be fine.)
+
+There should be KB articles on the sc tool, as well (it was part of the
+resource kit until XP, when it got moved into the base OS).
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 260 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/f91fb59c/signature.pgp
+From Bengt.Wersten at enea.com  Thu Jan 29 08:26:50 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Thu Jan 29 08:27:02 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+In-Reply-To: <4AB108C8DAA04148985D41CB6B2F8959@nelson2>
+References: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se>
+	<4AB108C8DAA04148985D41CB6B2F8959@nelson2>
+Message-ID: <DC6F86A94046A64094043D44A3A708F704519178@sestoex02.enea.se>
+
+Hi,
+
+ 
+
+I have modified it, new name to avoid collision of cource, to only support sending packages in an attempt to have one build usable on XP, Vista and Vista-x64. I have disabled WAN and almost every other feature define to make it small and handy. I can understand that I need two verions of the sys file for each architecture. It is howerver possible to use the same packet.dll on all systems even if I build everything on XP?
+
+ 
+
+To sum up, how many version of the files mynpf.sys, mypacket.dll and mywinpcap.dll do I need and how many different systems to have to use to build them on?
+
+ 
+
+Thanks,
+
+Bengt Werst?n
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: den 28 januari 2009 22:05
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+ 
+
+You can build the WinPcap DLLs or kernel driver on the OS of your choice, but there are different versions of the driver for x86, x64 and NT4. There are two versions of wpcap (x86 and x64) and a number of versions of packet.dll (NT4, 2000/XP/2003, Vista/2008, in the x86 and x64 version).
+
+ 
+
+What are you trying to do?
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Bengt Werst?n <mailto:Bengt.Wersten@enea.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Tuesday, January 27, 2009 11:59 PM
+
+	Subject: [Winpcap-users] Building Winpcap for Vista on XP
+
+	 
+
+	Hi,
+
+	 
+
+	Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+	 
+
+	Regards,
+
+	Bengt Werst?n 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/689a1dd5/attachment-0001.htm
+From Bengt.Wersten at enea.com  Thu Jan 29 11:06:39 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Thu Jan 29 11:06:52 2009
+Subject: [Winpcap-users] Running as non-admin
+Message-ID: <DC6F86A94046A64094043D44A3A708F7045193C3@sestoex02.enea.se>
+
+Hi,
+
+Stolen from FAQ:
+
+Q-7: Do I need to be Administrator in order to execute programs based on WinPcap on Windows NT/2000/XP?
+
+A: Yes/no. The security model of WinPcap is quite poor, and we plan to work on it in the future. At the moment, if you execute a WinPcap-based application for the first time since the last reboot, you must be administrator. At the first execution, the driver will be dynamically installed in the system, and from that moment every user will be able to use WinPcap to sniff the packets.
+
+I understand admin rights are required for the first run to install and start the NPF driver but why do you need admin again after a reboot? Is there any work around to only require admin at first run _ever_. That would help us out a lot.
+
+Regards,
+Bengt Werst?n
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/467d855f/attachment.htm
+From Bengt.Wersten at enea.com  Thu Jan 29 11:11:11 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Thu Jan 29 11:11:19 2009
+Subject: [Winpcap-users] Uninstall
+Message-ID: <DC6F86A94046A64094043D44A3A708F7045193D2@sestoex02.enea.se>
+
+Hi,
+
+Both install and uninstall is a little mystery but installing seems to work fine by only copy the driver to the system driver folder and the dlls to the application folder (or system32 folder). Uninstalling is however not a matter of removing the files as the service will be installed by the CreateService call. I'm not asking for you to release the installer script since I know the reasons why it is closed source but I need a safe way for us to remove it. Is it a good enough solution to stop the driver and then delete it using the Windows Service API and then remove the files?
+
+Regards,
+Bengt Werst?n
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/3a7a8b0c/attachment.htm
+From Bo.Wu at us.bosch.com  Thu Jan 29 16:08:55 2009
+From: Bo.Wu at us.bosch.com (Wu Bo (ST-VS/EAP2.3))
+Date: Thu Jan 29 16:09:07 2009
+Subject: [Winpcap-users] Question
+Message-ID: <E9564DE5B2A2C145AECBF2FD10F691AF0193D5A5@sbdmail23.us.bosch.com>
+
+A quick question, when we call pcap_loop for capturing the network package, and we call pcap_breakloop to stop pcap_loop, so fater the pcap_loop is stoped, do we have to call pcap_close to calose the handle?
+
+Best Regards / Mit freundlichen Gr??en / Met vriendelijke Groet / ????
+
+Bo Chen Wu
+
+Software Tester (ST-VS/EAP2.3)
+
+Bosch Security Systems, Inc.
+ST-VS Mechatronics Competency Center
+850 Greenfield Road, Lancaster, PA  17601 USA
+www.boschsecurity.us
+
+Tel:  1 (717) 735-6531
+Fax: 1 (717) 735-6569
+mailto:Bo.Wu@us.bosch.com
+
+P Before printing, think about your responsibility and commitment to the ENVIRONMENT
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/c99293b2/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Jan 29 18:28:32 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jan 29 18:29:21 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+References: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se><4AB108C8DAA04148985D41CB6B2F8959@nelson2>
+	<DC6F86A94046A64094043D44A3A708F704519178@sestoex02.enea.se>
+Message-ID: <FC83CFD76BE446C184257FBB6FA61A37@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 12:26 AM
+  Subject: RE: [Winpcap-users] Building Winpcap for Vista on XP
+
+
+  Hi,
+
+   
+
+  I have modified it, new name to avoid collision of cource, to only support sending packages in an attempt to have one build usable on XP, Vista and Vista-x64. I have disabled WAN and almost every other feature define to make it small and handy. I can understand that I need two verions of the sys file for each architecture. It is howerver possible to use the same packet.dll on all systems even if I build everything on XP?
+
+
+
+I hope you modified all the names and tested a standard winpcap installation running in parallel with yours :-)
+
+Regarding the build system, it really doesn't matter at all (except for the driver for NT4, for which you don't care). WinPcap is build completely on an XP machine (apart from the NT4 driver). If you have disabled support for wan, then the same version of packet.dll should work on all the windows NT flavours excluding NT4 (2000/xp/2003/vista/2008). There is just one important thing that you need to be aware of: the driver for x64 should be digitally signed in order for it to load on Vista/2008. This is a requirement from microsoft.
+
+   
+
+  To sum up, how many version of the files mynpf.sys, mypacket.dll and mywinpcap.dll do I need and how many different systems to have to use to build them on?
+
+
+
+mynpf.sys for x86 and x64 (excluding NT4)
+
+mypacket.dll (one for x86 and eventually one for x64)
+
+mywpcap.dll (one for x86 and eventually one for x64) 
+
+
+
+Only one build system.
+
+
+
+GV
+
+
+
+  Thanks,
+
+  Bengt Werst?n
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: den 28 januari 2009 22:05
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+   
+
+  You can build the WinPcap DLLs or kernel driver on the OS of your choice, but there are different versions of the driver for x86, x64 and NT4. There are two versions of wpcap (x86 and x64) and a number of versions of packet.dll (NT4, 2000/XP/2003, Vista/2008, in the x86 and x64 version).
+
+   
+
+  What are you trying to do?
+
+   
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Bengt Werst?n 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Tuesday, January 27, 2009 11:59 PM
+
+    Subject: [Winpcap-users] Building Winpcap for Vista on XP
+
+     
+
+    Hi,
+
+     
+
+    Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+     
+
+    Regards,
+
+    Bengt Werst?n 
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/59495ad8/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Jan 29 18:28:55 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jan 29 18:29:46 2009
+Subject: [Winpcap-users] Running as non-admin
+References: <DC6F86A94046A64094043D44A3A708F7045193C3@sestoex02.enea.se>
+Message-ID: <AADC6321678A406DB96D3B527557527C@nelson2>
+
+Admin rights are required to start the driver.
+
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 3:06 AM
+  Subject: [Winpcap-users] Running as non-admin
+
+
+  Hi,
+
+  Stolen from FAQ:
+
+  Q-7: Do I need to be Administrator in order to execute programs based on WinPcap on Windows NT/2000/XP?
+
+  A: Yes/no. The security model of WinPcap is quite poor, and we plan to work on it in the future. At the moment, if you execute a WinPcap-based application for the first time since the last reboot, you must be administrator. At the first execution, the driver will be dynamically installed in the system, and from that moment every user will be able to use WinPcap to sniff the packets.
+
+  I understand admin rights are required for the first run to install and start the NPF driver but why do you need admin again after a reboot? Is there any work around to only require admin at first run _ever_. That would help us out a lot.
+
+  Regards,
+  Bengt Werst?n
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/e5705f24/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Thu Jan 29 18:37:39 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jan 29 18:38:29 2009
+Subject: [Winpcap-users] Uninstall
+References: <DC6F86A94046A64094043D44A3A708F7045193D2@sestoex02.enea.se>
+Message-ID: <B0DA1CB9D6514D64866A3149CE28AB50@nelson2>
+
+yes
+
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 3:11 AM
+  Subject: [Winpcap-users] Uninstall
+
+
+  Hi,
+
+  Both install and uninstall is a little mystery but installing seems to work fine by only copy the driver to the system driver folder and the dlls to the application folder (or system32 folder). Uninstalling is however not a matter of removing the files as the service will be installed by the CreateService call. I'm not asking for you to release the installer script since I know the reasons why it is closed source but I need a safe way for us to remove it. Is it a good enough solution to stop the driver and then delete it using the Windows Service API and then remove the files?
+
+  Regards,
+  Bengt Werst?n
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/0dc97f9c/attachment.htm
+From gianluca.varenni at cacetech.com  Thu Jan 29 18:38:14 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Jan 29 18:39:00 2009
+Subject: [Winpcap-users] Question
+References: <E9564DE5B2A2C145AECBF2FD10F691AF0193D5A5@sbdmail23.us.bosch.com>
+Message-ID: <AAD06DD805DC49708C44F61DC7BBF68F@nelson2>
+
+QuestionYes, you have. break loop just stops the loop, it doesn't close the handle.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Wu Bo (ST-VS/EAP2.3) 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 8:08 AM
+  Subject: [Winpcap-users] Question
+
+
+  A quick question, when we call pcap_loop for capturing the network package, and we call pcap_breakloop to stop pcap_loop, so fater the pcap_loop is stoped, do we have to call pcap_close to calose the handle?
+
+  Best Regards / Mit freundlichen Gr??en / Met vriendelijke Groet / ???? 
+
+  Bo Chen Wu 
+
+  Software Tester (ST-VS/EAP2.3) 
+
+  Bosch Security Systems, Inc. 
+  ST-VS Mechatronics Competency Center 
+  850 Greenfield Road, Lancaster, PA  17601 USA 
+  www.boschsecurity.us 
+
+  Tel:  1 (717) 735-6531 
+  Fax: 1 (717) 735-6569 
+  mailto:Bo.Wu@us.bosch.com 
+
+  P Before printing, think about your responsibility and commitment to the ENVIRONMENT 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090129/fcca36d7/attachment.htm
+From Bengt.Wersten at enea.com  Fri Jan 30 07:46:32 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Fri Jan 30 07:46:44 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+In-Reply-To: <FC83CFD76BE446C184257FBB6FA61A37@nelson2>
+References: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se><4AB108C8DAA04148985D41CB6B2F8959@nelson2><DC6F86A94046A64094043D44A3A708F704519178@sestoex02.enea.se>
+	<FC83CFD76BE446C184257FBB6FA61A37@nelson2>
+Message-ID: <DC6F86A94046A64094043D44A3A708F704519A67@sestoex02.enea.se>
+
+Hi,
+
+ 
+
+Thanks a lot. If I understood it right we can run both 32-bits DLL's on a 64-bit machine. Only the driver has to be built for different architectures. 
+
+ 
+
+How do you sign the driver today? Is it a time consuming task to do (I guess M$ is involved some way)?
+
+ 
+
+Thanks,
+
+Bengt Werst?n
+
+ 
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: den 29 januari 2009 19:29
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+ 
+
+ 
+
+	----- Original Message ----- 
+
+	From: Bengt Werst?n <mailto:Bengt.Wersten@enea.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Thursday, January 29, 2009 12:26 AM
+
+	Subject: RE: [Winpcap-users] Building Winpcap for Vista on XP
+
+	 
+
+	Hi,
+
+	 
+
+	I have modified it, new name to avoid collision of cource, to only support sending packages in an attempt to have one build usable on XP, Vista and Vista-x64. I have disabled WAN and almost every other feature define to make it small and handy. I can understand that I need two verions of the sys file for each architecture. It is howerver possible to use the same packet.dll on all systems even if I build everything on XP?
+
+	 
+
+I hope you modified all the names and tested a standard winpcap installation running in parallel with yours :-)
+
+Regarding the build system, it really doesn't matter at all (except for the driver for NT4, for which you don't care). WinPcap is build completely on an XP machine (apart from the NT4 driver). If you have disabled support for wan, then the same version of packet.dll should work on all the windows NT flavours excluding NT4 (2000/xp/2003/vista/2008). There is just one important thing that you need to be aware of: the driver for x64 should be digitally signed in order for it to load on Vista/2008. This is a requirement from microsoft.
+
+	 
+
+	To sum up, how many version of the files mynpf.sys, mypacket.dll and mywinpcap.dll do I need and how many different systems to have to use to build them on?
+
+	 
+
+mynpf.sys for x86 and x64 (excluding NT4)
+
+mypacket.dll (one for x86 and eventually one for x64)
+
+mywpcap.dll (one for x86 and eventually one for x64) 
+
+ 
+
+Only one build system.
+
+ 
+
+GV
+
+	 
+
+	Thanks,
+
+	Bengt Werst?n
+
+	
+________________________________
+
+
+	From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: den 28 januari 2009 22:05
+	To: winpcap-users@winpcap.org
+	Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+	 
+
+	You can build the WinPcap DLLs or kernel driver on the OS of your choice, but there are different versions of the driver for x86, x64 and NT4. There are two versions of wpcap (x86 and x64) and a number of versions of packet.dll (NT4, 2000/XP/2003, Vista/2008, in the x86 and x64 version).
+
+	 
+
+	What are you trying to do?
+
+	 
+
+	Have a nice day
+
+	GV
+
+		----- Original Message ----- 
+
+		From: Bengt Werst?n <mailto:Bengt.Wersten@enea.com>  
+
+		To: winpcap-users@winpcap.org 
+
+		Sent: Tuesday, January 27, 2009 11:59 PM
+
+		Subject: [Winpcap-users] Building Winpcap for Vista on XP
+
+		 
+
+		Hi,
+
+		 
+
+		Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+		 
+
+		Regards,
+
+		Bengt Werst?n 
+
+		
+________________________________
+
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users@winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090130/f7d585ce/attachment-0001.htm
+From Bengt.Wersten at enea.com  Fri Jan 30 07:48:47 2009
+From: Bengt.Wersten at enea.com (=?iso-8859-1?Q?Bengt_Werst=E9n?=)
+Date: Fri Jan 30 07:48:56 2009
+Subject: [Winpcap-users] Running as non-admin
+In-Reply-To: <AADC6321678A406DB96D3B527557527C@nelson2>
+References: <DC6F86A94046A64094043D44A3A708F7045193C3@sestoex02.enea.se>
+	<AADC6321678A406DB96D3B527557527C@nelson2>
+Message-ID: <DC6F86A94046A64094043D44A3A708F704519A6D@sestoex02.enea.se>
+
+I know this but is it possible to start it automatically so it is possible for no-admin to reboot and use without admin privs.
+
+ 
+
+Thanks,
+
+Bengt Werst?n
+
+ 
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: den 29 januari 2009 19:29
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] Running as non-admin
+
+ 
+
+Admin rights are required to start the driver.
+
+ 
+
+GV
+
+	----- Original Message ----- 
+
+	From: Bengt Werst?n <mailto:Bengt.Wersten@enea.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Thursday, January 29, 2009 3:06 AM
+
+	Subject: [Winpcap-users] Running as non-admin
+
+	 
+
+	Hi,
+
+	Stolen from FAQ:
+
+	Q-7: Do I need to be Administrator in order to execute programs based on WinPcap on Windows NT/2000/XP?
+
+	A: Yes/no. The security model of WinPcap is quite poor, and we plan to work on it in the future. At the moment, if you execute a WinPcap-based application for the first time since the last reboot, you must be administrator. At the first execution, the driver will be dynamically installed in the system, and from that moment every user will be able to use WinPcap to sniff the packets.
+
+	I understand admin rights are required for the first run to install and start the NPF driver but why do you need admin again after a reboot? Is there any work around to only require admin at first run _ever_. That would help us out a lot.
+
+	Regards,
+	Bengt Werst?n
+
+	 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090130/3985b647/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Jan 30 16:01:30 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jan 30 16:02:14 2009
+Subject: [Winpcap-users] Building Winpcap for Vista on XP
+References: <DC6F86A94046A64094043D44A3A708F7044D4C56@sestoex02.enea.se><4AB108C8DAA04148985D41CB6B2F8959@nelson2><DC6F86A94046A64094043D44A3A708F704519178@sestoex02.enea.se><FC83CFD76BE446C184257FBB6FA61A37@nelson2>
+	<DC6F86A94046A64094043D44A3A708F704519A67@sestoex02.enea.se>
+Message-ID: <23E8A72642634E71AE705516EAE98DC0@nelson2>
+
+
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 11:46 PM
+  Subject: RE: [Winpcap-users] Building Winpcap for Vista on XP
+
+
+  Hi,
+
+   
+
+  Thanks a lot. If I understood it right we can run both 32-bits DLL's on a 64-bit machine. Only the driver has to be built for different architectures. 
+
+   
+
+  How do you sign the driver today? Is it a time consuming task to do (I guess M$ is involved some way)?
+
+
+
+You need to buy an x509 certificate from one of the blessed companies and then basically follow some of the instructions in the Kernel-Mode Code Signing Walkthrough white paper from Microsoft
+
+
+
+http://www.microsoft.com/whdc/winlogo/drvsign/kmcs_walkthrough.mspx
+
+
+
+Have a nice day
+
+GV
+
+
+
+   
+
+  Thanks,
+
+  Bengt Werst?n
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: den 29 januari 2009 19:29
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+   
+
+   
+
+    ----- Original Message ----- 
+
+    From: Bengt Werst?n 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Thursday, January 29, 2009 12:26 AM
+
+    Subject: RE: [Winpcap-users] Building Winpcap for Vista on XP
+
+     
+
+    Hi,
+
+     
+
+    I have modified it, new name to avoid collision of cource, to only support sending packages in an attempt to have one build usable on XP, Vista and Vista-x64. I have disabled WAN and almost every other feature define to make it small and handy. I can understand that I need two verions of the sys file for each architecture. It is howerver possible to use the same packet.dll on all systems even if I build everything on XP?
+
+     
+
+  I hope you modified all the names and tested a standard winpcap installation running in parallel with yours :-)
+
+  Regarding the build system, it really doesn't matter at all (except for the driver for NT4, for which you don't care). WinPcap is build completely on an XP machine (apart from the NT4 driver). If you have disabled support for wan, then the same version of packet.dll should work on all the windows NT flavours excluding NT4 (2000/xp/2003/vista/2008). There is just one important thing that you need to be aware of: the driver for x64 should be digitally signed in order for it to load on Vista/2008. This is a requirement from microsoft.
+
+     
+
+    To sum up, how many version of the files mynpf.sys, mypacket.dll and mywinpcap.dll do I need and how many different systems to have to use to build them on?
+
+     
+
+  mynpf.sys for x86 and x64 (excluding NT4)
+
+  mypacket.dll (one for x86 and eventually one for x64)
+
+  mywpcap.dll (one for x86 and eventually one for x64) 
+
+   
+
+  Only one build system.
+
+   
+
+  GV
+
+     
+
+    Thanks,
+
+    Bengt Werst?n
+
+
+----------------------------------------------------------------------------
+
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: den 28 januari 2009 22:05
+    To: winpcap-users@winpcap.org
+    Subject: Re: [Winpcap-users] Building Winpcap for Vista on XP
+
+     
+
+    You can build the WinPcap DLLs or kernel driver on the OS of your choice, but there are different versions of the driver for x86, x64 and NT4. There are two versions of wpcap (x86 and x64) and a number of versions of packet.dll (NT4, 2000/XP/2003, Vista/2008, in the x86 and x64 version).
+
+     
+
+    What are you trying to do?
+
+     
+
+    Have a nice day
+
+    GV
+
+      ----- Original Message ----- 
+
+      From: Bengt Werst?n 
+
+      To: winpcap-users@winpcap.org 
+
+      Sent: Tuesday, January 27, 2009 11:59 PM
+
+      Subject: [Winpcap-users] Building Winpcap for Vista on XP
+
+       
+
+      Hi,
+
+       
+
+      Can I use a winpcap built in a XP x86 environment on any of Vista x86 or Vista x64 or do you need to build it on every system? Please specify if this is true for either Packet.dll or the driver npf.sys.
+
+       
+
+      Regards,
+
+      Bengt Werst?n 
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090130/3d3e41d6/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Fri Jan 30 16:01:55 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jan 30 16:02:39 2009
+Subject: [Winpcap-users] Running as non-admin
+References: <DC6F86A94046A64094043D44A3A708F7045193C3@sestoex02.enea.se><AADC6321678A406DB96D3B527557527C@nelson2>
+	<DC6F86A94046A64094043D44A3A708F704519A6D@sestoex02.enea.se>
+Message-ID: <17D5DFCF963A462EADE4C762552A0AD3@nelson2>
+
+yes, set the service to be autostart.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Bengt Werst?n 
+  To: winpcap-users@winpcap.org 
+  Sent: Thursday, January 29, 2009 11:48 PM
+  Subject: RE: [Winpcap-users] Running as non-admin
+
+
+  I know this but is it possible to start it automatically so it is possible for no-admin to reboot and use without admin privs.
+
+   
+
+  Thanks,
+
+  Bengt Werst?n
+
+   
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: den 29 januari 2009 19:29
+  To: winpcap-users@winpcap.org
+  Subject: Re: [Winpcap-users] Running as non-admin
+
+   
+
+  Admin rights are required to start the driver.
+
+   
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Bengt Werst?n 
+
+    To: winpcap-users@winpcap.org 
+
+    Sent: Thursday, January 29, 2009 3:06 AM
+
+    Subject: [Winpcap-users] Running as non-admin
+
+     
+
+    Hi,
+
+    Stolen from FAQ:
+
+    Q-7: Do I need to be Administrator in order to execute programs based on WinPcap on Windows NT/2000/XP?
+
+    A: Yes/no. The security model of WinPcap is quite poor, and we plan to work on it in the future. At the moment, if you execute a WinPcap-based application for the first time since the last reboot, you must be administrator. At the first execution, the driver will be dynamically installed in the system, and from that moment every user will be able to use WinPcap to sniff the packets.
+
+    I understand admin rights are required for the first run to install and start the NPF driver but why do you need admin again after a reboot? Is there any work around to only require admin at first run _ever_. That would help us out a lot.
+
+    Regards,
+    Bengt Werst?n
+
+     
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090130/894a6bed/attachment.htm

@@ -1,0 +1,123 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Some perf test results on NTAR.
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Some%20perf%20test%20results%20on%20NTAR.&In-Reply-To=072201c586ab%246222bae0%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000089.html">
+   <LINK REL="Next"  HREF="000095.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Some perf test results on NTAR.</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Some%20perf%20test%20results%20on%20NTAR.&In-Reply-To=072201c586ab%246222bae0%241a4da8c0%40NELSON2"
+       TITLE="[ntar-workers] Some perf test results on NTAR.">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Jul 12 07:55:56 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000089.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+        <LI>Next message: <A HREF="000095.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#90">[ date ]</a>
+              <a href="thread.html#90">[ thread ]</a>
+              <a href="subject.html#90">[ subject ]</a>
+              <a href="author.html#90">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni wrote:
+
+&gt;<i> The read tests (test018) were run using the standard (vanilla) NTAR 
+</I>&gt;<i> library,
+</I>&gt;<i> and a modified one that does *not* use seeks to jump from a block to 
+</I>&gt;<i> another
+</I>&gt;<i> (instead, I read all the data from each block in a fake buffer).
+</I>
+The original AT&amp;T &quot;standard I/O library&quot; routines, at least in some 
+version of AT&amp;T UNIX, would, as I remember, discard all buffered 
+information on an fseek(), do an lseek(), and either fill the buffer or 
+rely on the next read to fill the buffer - it wouldn't check whether it 
+could seek within the buffer.
+
+It might be that the MSVC++ or GNU libc standard I/O library do the same 
+thing.  For long seeks, this would probably be more efficient, when 
+moving forward through the file, than just reading forward, as you don't 
+read all the intermediate data.  For *short* seeks, however, you might 
+be likely to be doing a seek within the buffer, in which case reading 
+forward means you just skip stuff in the buffer, while an fseek() will 
+throw out the buffered data and cause it to be re-read, causing extra I/Os.
+
+For applications that only need to access the capture file sequentially, 
+just using the &quot;standard I/O&quot; library (FILE *) routines is probably good 
+enough.
+
+For applications that don't, if there's a performance issue with random 
+access, the right answer would probably be to use custom accessors with 
+NTAR, and have the application do its own buffering and handle seeks 
+within the buffer sanely.  (For Ethereal, there are other reasons, such 
+as handling compressed data and handling seeks on a pipe so we can read 
+from a pipe - Ethereal's Wiretap library does seeks even when reading 
+sequentially, both to try to open files as various file types and to 
+implement various heuristics to, for example, handle various annoying 
+mutant libpcap formats that use the standard magic number but don't use 
+the standard record format - why we'd ultimately want to do that.)  That 
+does, of course, mean that the accessor routines would have to include a 
+seek routine.
+
+BTW, this brings to mind something I remember from my youth (when, for 
+fun, I'd order OS/360 manuals from IBM and read them).  OS/360's QSAM 
+(Queued Sequential Access Mechanism, which did buffered I/O, along the 
+lines of what you get with the FILE * routines, as I remember) had what 
+they called &quot;locate mode&quot; and &quot;move mode&quot;; in &quot;move mode&quot;, a read would 
+copy data from the QSAM buffer to the application's buffer, while, in 
+&quot;locate mode&quot;, a read would just return a pointer to the record in the 
+QSAM buffer.  (Records weren't split across blocks; block sizes are 
+variable on IBM's disks, although the count/key/data stuff might now be 
+implemented in disk controller firmware atop modern fixed-length-sector 
+disks.)
+
+If NTAR were to do its own buffering, it could, in theory, offer &quot;locate 
+mode&quot;, although for those records that were split across buffer blocks, 
+it'd have to reassemble the record in its own buffer and supply a 
+pointer to it in that buffer.  I don't know whether this would be worth 
+doing; the buffer would probably have to be big enough to hold several 
+records to make it worth doing (so that the chances of a record being 
+split across a buffer block are low enough that a significant number of 
+reads require no data copying).
+</PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000089.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+	<LI>Next message: <A HREF="000095.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#90">[ date ]</a>
+              <a href="thread.html#90">[ thread ]</a>
+              <a href="subject.html#90">[ subject ]</a>
+              <a href="author.html#90">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

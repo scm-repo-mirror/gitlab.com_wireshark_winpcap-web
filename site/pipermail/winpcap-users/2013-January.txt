@@ -1,0 +1,1735 @@
+From malka.patrick at gmail.com  Thu Jan 17 18:15:21 2013
+From: malka.patrick at gmail.com (Patrick Malka)
+Date: Thu, 17 Jan 2013 21:15:21 -0500
+Subject: [Winpcap-users] Generic packet questions
+Message-ID: <CAHk4v+QQYsvQwm1nSvAMBmPxVG9s04rzCwepNb_f4ZdTZC2mrA@mail.gmail.com>
+
+*Hello, I have some generic IP related questions that I thought some of the
+people on this list might be able to answer since this product is very
+similar in functionality to what we are doing.*
+*
+
+In Windows, we are using the fwps* family of driver functions to filter IP
+packets. The filter mechanism is not important, but rather what happens
+during the callback functions for packets that match the filter.
+
+In these callbacks, we wish to alter the data, and have the reverse
+operation performed on the receiving end. Our goal is to perform encryption
+and tamper detection.
+
+Encryption is fairly easy to do as it does not alter the size of the (IP)
+packet, but tamper detection is proving to be harder due to the need to
+send extra data in addition to the payload in order to be able to detect
+tampering.
+
+In this light, my questions are:
+
+   - If I reinject (FwpsInjectNetwork*Async0) an IP packet that is larger
+   than the ethernet MTU, what will happen? Will it be rejected or fragmented?
+   Does the answer depend on the specific environment?
+   - If I fragment an IP packet explicitly before reinjecting it, will the
+   fragments then be filtered again?
+   - If I want to send a packet larger than the ethernet MTU, must I
+   fragment it myself or will Windows do it for me after reinjection.
+   - If I fragment an IP packet during a send, will my receiving IP filter
+   see the fragment packets or the assembled packet? Where does reassembly
+   occur, before or after the various Windows driver filters.
+   - Is there a way to safely process a maximum size IP packet (one that
+   will just fit into an ethernet frame) such that tamper detection can be
+   performed on the receiving end without having to expand and fragment the
+   packet?
+   - If I take an IP packet and add an IP option to the header, does that
+   count as increasing the packet size? (I think the answer is yes, I just
+   thought I would get confirmation).
+
+
+Thanks for any help anyone can provide.
+*
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130117/bcfc6d2f/attachment.html>
+
+From alimjankuramshin at gmail.com  Fri Jan 18 05:07:10 2013
+From: alimjankuramshin at gmail.com (=?UTF-8?B?0JDQu9C40LzQttCw0L0g0JrRg9GA0LDQvNGI0LjQvQ==?=)
+Date: Fri, 18 Jan 2013 17:07:10 +0400
+Subject: [Winpcap-users] Generic packet questions
+In-Reply-To: <CAHk4v+QQYsvQwm1nSvAMBmPxVG9s04rzCwepNb_f4ZdTZC2mrA@mail.gmail.com>
+References: <CAHk4v+QQYsvQwm1nSvAMBmPxVG9s04rzCwepNb_f4ZdTZC2mrA@mail.gmail.com>
+Message-ID: <CACS+ZOTj0EoO6zp3rbk+tWrjZX2KOxN7pcrs6Jre9YT5OX6YpQ@mail.gmail.com>
+
+Questoin to the nowere.. Project is dead. Pay your attention at
+http://www.rawether.net/ Bye.
+
+2013/1/18 Patrick Malka <malka.patrick at gmail.com>
+
+> *Hello, I have some generic IP related questions that I thought some of
+> the people on this list might be able to answer since this product is very
+> similar in functionality to what we are doing.*
+> *
+>
+> In Windows, we are using the fwps* family of driver functions to filter IP
+> packets. The filter mechanism is not important, but rather what happens
+> during the callback functions for packets that match the filter.
+>
+> In these callbacks, we wish to alter the data, and have the reverse
+> operation performed on the receiving end. Our goal is to perform encryption
+> and tamper detection.
+>
+> Encryption is fairly easy to do as it does not alter the size of the (IP)
+> packet, but tamper detection is proving to be harder due to the need to
+> send extra data in addition to the payload in order to be able to detect
+> tampering.
+>
+> In this light, my questions are:
+>
+>    - If I reinject (FwpsInjectNetwork*Async0) an IP packet that is larger
+>    than the ethernet MTU, what will happen? Will it be rejected or fragmented?
+>    Does the answer depend on the specific environment?
+>    - If I fragment an IP packet explicitly before reinjecting it, will
+>    the fragments then be filtered again?
+>    - If I want to send a packet larger than the ethernet MTU, must I
+>    fragment it myself or will Windows do it for me after reinjection.
+>    - If I fragment an IP packet during a send, will my receiving IP
+>    filter see the fragment packets or the assembled packet? Where does
+>    reassembly occur, before or after the various Windows driver filters.
+>    - Is there a way to safely process a maximum size IP packet (one that
+>    will just fit into an ethernet frame) such that tamper detection can be
+>    performed on the receiving end without having to expand and fragment the
+>    packet?
+>    - If I take an IP packet and add an IP option to the header, does that
+>    count as increasing the packet size? (I think the answer is yes, I just
+>    thought I would get confirmation).
+>
+>
+> Thanks for any help anyone can provide.
+> *
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130118/9123293e/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Fri Jan 18 11:15:22 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 18 Jan 2013 19:15:22 +0000
+Subject: [Winpcap-users] Generic packet questions
+In-Reply-To: <CAHk4v+QQYsvQwm1nSvAMBmPxVG9s04rzCwepNb_f4ZdTZC2mrA@mail.gmail.com>
+References: <CAHk4v+QQYsvQwm1nSvAMBmPxVG9s04rzCwepNb_f4ZdTZC2mrA@mail.gmail.com>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73E628B1@365EXCH-MBX-P3.nbttech.com>
+
+Patrick,
+
+WinPcap uses a protocol driver for capturing packets, I?m not too familiar with the fwps framework (I guess it?s probably one of the intermediate driver technology, like NDIS-intermediate of lightweight IP filtering). Have you tried asking to a NT driver specific mailing list like ntdev?
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Patrick Malka
+Sent: Thursday, January 17, 2013 6:15 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Generic packet questions
+
+Hello, I have some generic IP related questions that I thought some of the people on this list might be able to answer since this product is very similar in functionality to what we are doing.
+
+In Windows, we are using the fwps* family of driver functions to filter IP packets. The filter mechanism is not important, but rather what happens during the callback functions for packets that match the filter.
+
+In these callbacks, we wish to alter the data, and have the reverse operation performed on the receiving end. Our goal is to perform encryption and tamper detection.
+
+Encryption is fairly easy to do as it does not alter the size of the (IP) packet, but tamper detection is proving to be harder due to the need to send extra data in addition to the payload in order to be able to detect tampering.
+
+In this light, my questions are:
+?  If I reinject (FwpsInjectNetwork*Async0) an IP packet that is larger than the ethernet MTU, what will happen? Will it be rejected or fragmented? Does the answer depend on the specific environment?
+?  If I fragment an IP packet explicitly before reinjecting it, will the fragments then be filtered again?
+?  If I want to send a packet larger than the ethernet MTU, must I fragment it myself or will Windows do it for me after reinjection.
+?  If I fragment an IP packet during a send, will my receiving IP filter see the fragment packets or the assembled packet? Where does reassembly occur, before or after the various Windows driver filters.
+?  Is there a way to safely process a maximum size IP packet (one that will just fit into an ethernet frame) such that tamper detection can be performed on the receiving end without having to expand and fragment the packet?
+?  If I take an IP packet and add an IP option to the header, does that count as increasing the packet size? (I think the answer is yes, I just thought I would get confirmation).
+
+Thanks for any help anyone can provide.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130118/e164fb76/attachment-0001.html>
+
+From kobe24.bs at gmail.com  Fri Jan 18 12:40:11 2013
+From: kobe24.bs at gmail.com (Brian Serrano)
+Date: Fri, 18 Jan 2013 14:40:11 -0600
+Subject: [Winpcap-users] Installer Error
+Message-ID: <CALVFzxoApHzE26QDeMeYi6yTJpxeeant6AyhtjjfbMCkOpEy8g@mail.gmail.com>
+
+Hello,
+
+I downloaded wireshark for class, and when it went to download winpcap it
+told me I had a older version on my computer. I never downloaded it before
+so I know I don't have it unless it downloaded with another program I
+installed a long time ago. I want to know how I can delete the older
+version so I can install the new version of Winpcap.
+
+Thank You,
+
+Brian
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130118/4f36d3e2/attachment.html>
+
+From joereichman at optonline.net  Fri Jan 18 12:52:59 2013
+From: joereichman at optonline.net (Joe Reichman)
+Date: Fri, 18 Jan 2013 15:52:59 -0500
+Subject: [Winpcap-users] Atheros AR9002WB-1NG
+Message-ID: <3B437737-1569-44EB-A69D-D7BE4BC601FD@optonline.net>
+
+Hi
+
+Does anyone know if the above mentioned wireless adapter works
+With Winpcap
+
+
+Thanks in advance
+
+Sent from my iPhone
+
+From guy at alum.mit.edu  Fri Jan 18 13:27:32 2013
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 18 Jan 2013 13:27:32 -0800
+Subject: [Winpcap-users] Installer Error
+In-Reply-To: <CALVFzxoApHzE26QDeMeYi6yTJpxeeant6AyhtjjfbMCkOpEy8g@mail.gmail.com>
+References: <CALVFzxoApHzE26QDeMeYi6yTJpxeeant6AyhtjjfbMCkOpEy8g@mail.gmail.com>
+Message-ID: <61F8873E-892E-4481-BE72-D5DAD3CED648@alum.mit.edu>
+
+
+On Jan 18, 2013, at 12:40 PM, Brian Serrano <kobe24.bs at gmail.com> wrote:
+
+> I downloaded wireshark for class, and when it went to download winpcap it told me I had a older version on my computer. I never downloaded it before so I know I don't have it unless it downloaded with another program I installed a long time ago. I want to know how I can delete the older version so I can install the new version of Winpcap.
+
+What happens if you go to "Add or Remove Programs" in Control Panel on Windows XP, "Programs and Features" in Control Panel on Windows 7, or whatever it's called in other versions of Windows?  Does it show WinPcap?  If so, try un-installing it from there.
+
+
+From blibbet at gmail.com  Fri Jan 18 13:36:12 2013
+From: blibbet at gmail.com (Lee Fisher)
+Date: Fri, 18 Jan 2013 13:36:12 -0800
+Subject: [Winpcap-users] Installer Error
+In-Reply-To: <CALVFzxoApHzE26QDeMeYi6yTJpxeeant6AyhtjjfbMCkOpEy8g@mail.gmail.com>
+References: <CALVFzxoApHzE26QDeMeYi6yTJpxeeant6AyhtjjfbMCkOpEy8g@mail.gmail.com>
+Message-ID: <50F9C04C.2040604@gmail.com>
+
+ > I downloaded wireshark for class, and when it went to download winpcap it
+ > told me I had a older version on my computer. I never downloaded it 
+before
+ > so I know I don't have it unless it downloaded with another program I
+ > installed a long time ago. I want to know how I can delete the older
+ > version so I can install the new version of Winpcap.
+
+If the CACE installer isn't working, or Microsoft-supplied tools don't 
+help locate the driver, maybe OSR's DriverTree might help find it.
+
+Process Explorer and Process Hacker also might help show the process 
+that is using it. If not obvious there, try an IRP-based tool, like 
+Process Monitor or IRP Tracker or FileSpy, to search for who is opening 
+the WinPCap device.
+
+Unlocatable strangely-installed sofware sounds to me like malware. If 
+you don't know what is on your box, reformat and reinstall Windows, and 
+pay attention next time. :-)
+
+Please speak up if/when you find the software that is installing this 
+driver in a nonstandard way. Someone asked a similar question a few 
+months ago.
+
+http://www.osronline.com/article.cfm?article=97
+http://technet.microsoft.com/en-us/sysinternals/bb896645.aspx
+http://technet.microsoft.com/en-us/sysinternals/bb896653
+http://www.osronline.com/article.cfm?article=199
+http://www.osronline.com/article.cfm?article=370
+http://www.zezula.net/en/fstools/filespy.html
+http://processhacker.sourceforge.net/
+
+HTH.
+
+From p.bussmann at acontis.com  Mon Jan 21 07:46:33 2013
+From: p.bussmann at acontis.com (=?iso-8859-1?Q?Paul_Bu=DFmann?=)
+Date: Mon, 21 Jan 2013 16:46:33 +0100
+Subject: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work on
+	Windows 8
+Message-ID: <C4163460EC1FE24BBB78277113DDE9D02FC17E@at-srv-1.ACONTIS.local>
+
+Hello,
+
+ 
+
+I am running Winpcap 4.1.2 on Windows 8 and it seems as if PCAP_OPENFLAG_NOCAPTURE_LOCAL is not working. I still see all the traffic to the adapter. The program runs fine for Win XP and Windows 7?
+
+ 
+
+I searched for this issue (especially with term "Windows 8"), but got no results.
+
+ 
+
+What can cause this? Any help is appreciated!
+
+ 
+
+Best regards,
+
+Paul
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130121/e7a354e1/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Mon Jan 21 09:17:09 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Mon, 21 Jan 2013 17:17:09 +0000
+Subject: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work
+ on	Windows 8
+In-Reply-To: <C4163460EC1FE24BBB78277113DDE9D02FC17E@at-srv-1.ACONTIS.local>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC17E@at-srv-1.ACONTIS.local>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73E63AD9@365EXCH-MBX-P3.nbttech.com>
+
+WinPcap 4.1.2 is not officially supported on Windows 8 (in fact the installer should fail on it).
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Monday, January 21, 2013 7:47 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work on Windows 8
+
+Hello,
+
+I am running Winpcap 4.1.2 on Windows 8 and it seems as if PCAP_OPENFLAG_NOCAPTURE_LOCAL is not working. I still see all the traffic to the adapter. The program runs fine for Win XP and Windows 7?
+
+I searched for this issue (especially with term "Windows 8"), but got no results.
+
+What can cause this? Any help is appreciated!
+
+Best regards,
+Paul
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130121/326aaaf6/attachment.html>
+
+From joereichman at optonline.net  Mon Jan 21 22:34:37 2013
+From: joereichman at optonline.net (Joe Reichman)
+Date: Tue, 22 Jan 2013 01:34:37 -0500
+Subject: [Winpcap-users] Wireless adapters with WinPcap
+Message-ID: <57E2E6E6-8358-4ABF-BF8C-EC8A693E6849@optonline.net>
+
+Hi,
+
+As I understand it winPcap only works
+With Ethernet adapters
+
+If I want to achieve the same functionality with wireless adapters is 
+Airplane the solution
+
+
+Thanks
+
+Sent from my iPhone
+
+From p.bussmann at acontis.com  Mon Jan 21 23:25:51 2013
+From: p.bussmann at acontis.com (=?iso-8859-1?Q?Paul_Bu=DFmann?=)
+Date: Tue, 22 Jan 2013 08:25:51 +0100
+Subject: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work
+	on	Windows 8
+In-Reply-To: <8A9226C4990BF648BD21174A6F44BDFD73E63AD9@365EXCH-MBX-P3.nbttech.com>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC17E@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E63AD9@365EXCH-MBX-P3.nbttech.com>
+Message-ID: <C4163460EC1FE24BBB78277113DDE9D02FC190@at-srv-1.ACONTIS.local>
+
+Hi Gianluca,
+
+ 
+
+thank you for your prompt reply!
+
+ 
+
+Is there a way to get an alpha or beta version (not officially supported) that could do the trick?
+
+ 
+
+Best regards,
+
+Paul
+
+ 
+
+Von: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] Im Auftrag von Gianluca Varenni
+Gesendet: Montag, 21. Januar 2013 18:17
+An: winpcap-users at winpcap.org
+Betreff: Re: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work on Windows 8
+
+ 
+
+WinPcap 4.1.2 is not officially supported on Windows 8 (in fact the installer should fail on it).
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Monday, January 21, 2013 7:47 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] PCAP_OPENFLAG_NOCAPTURE_LOCAL seems to not work on Windows 8
+
+ 
+
+Hello,
+
+ 
+
+I am running Winpcap 4.1.2 on Windows 8 and it seems as if PCAP_OPENFLAG_NOCAPTURE_LOCAL is not working. I still see all the traffic to the adapter. The program runs fine for Win XP and Windows 7?
+
+ 
+
+I searched for this issue (especially with term "Windows 8"), but got no results.
+
+ 
+
+What can cause this? Any help is appreciated!
+
+ 
+
+Best regards,
+
+Paul
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130122/5b6cae64/attachment.html>
+
+From guy at alum.mit.edu  Tue Jan 22 01:26:42 2013
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 22 Jan 2013 01:26:42 -0800
+Subject: [Winpcap-users] Wireless adapters with WinPcap
+In-Reply-To: <57E2E6E6-8358-4ABF-BF8C-EC8A693E6849@optonline.net>
+References: <57E2E6E6-8358-4ABF-BF8C-EC8A693E6849@optonline.net>
+Message-ID: <56890DD7-CC99-4C75-9586-2F976509BAD1@alum.mit.edu>
+
+
+On Jan 21, 2013, at 10:34 PM, Joe Reichman <joereichman at optonline.net> wrote:
+
+> As I understand it winPcap only works With Ethernet adapters
+
+In principle, it's not restricted to Ethernet adapters, but, in practice:
+
+	1) it's a lot less useful with Wi-Fi adapters (it should be able to capture traffic in non-promiscuous mode on a Wi-Fi adapter, but promiscuous mode doesn't work due to driver and/or hardware limitations, with the driver limitations perhaps *required* by Microsoft, and it doesn't support monitor mode at all);
+
+	2) it doesn't handle PPP (dial-up, VPN, mobile phone data service, etc.) adapters on many versions of Windows;
+
+	3) it should in theory be able to handle Token Ring and various other types, but I don't know whether it's ever been tried with them, and they're probably not of very great interest these days.
+
+So, while there are some cases where it's useful on Wi-Fi adapters, there are a lot of cases where it's not.
+
+> If I want to achieve the same functionality with wireless adapters is 
+> Airplane the solution
+
+I've never heard of Airplane in this context, and, as one might expect, Google searches such as
+
+	Airplane windows
+
+and
+
+	Airplane wi-fi
+
+produce a ton of chaff having nothing to do with hardware or software for capturing Wi-Fi traffic, so I don't know whether it's the solution or not
+
+Did you mean AirPcap?  If so, then *if* you want to use WinPcap, whether in your own application or an existing application such as WinDump or Wireshark, to capture Wi-Fi traffic, it's the only solution I know of.
+
+If you just want an existing application that can capture on Wi-Fi on Windows, there are other alternatives; Microsoft Network Monitor:
+
+	http://www.microsoft.com/en-us/download/details.aspx?id=4865
+
+has its own capture mechanism (which *does* support NDIS 6, so, on versions of Windows that support NDIS 6, i.e. Windows Vista and later, it can capture in monitor mode on Wi-Fi interfaces *if the driver supports it correctly*, but there are people who claim that rather a lot of drivers don't), and it's free (unlike an AirPcap adapter), and there are commercial applications, such as CommView for Wi-Fi:
+
+	https://www.tamos.com/products/commwifi/
+
+which include their own drivers, and thus may not support as many adapters *but* may be more likely to work correctly with those adapters.
+
+Note that Wireshark can read captures from both Network Monitor and CommView.
+
+
+From joereichman at optonline.net  Tue Jan 22 09:05:21 2013
+From: joereichman at optonline.net (Joe Reichman)
+Date: Tue, 22 Jan 2013 12:05:21 -0500
+Subject: [Winpcap-users] Wireless adapters with WinPcap
+In-Reply-To: <56890DD7-CC99-4C75-9586-2F976509BAD1@alum.mit.edu>
+References: <57E2E6E6-8358-4ABF-BF8C-EC8A693E6849@optonline.net>
+ <56890DD7-CC99-4C75-9586-2F976509BAD1@alum.mit.edu>
+Message-ID: <006901cdf8c2$aa268f10$fe73ad30$@optonline.net>
+
+Hi,
+
+Thanks for catching my typo I was referring to AIRCAP
+
+I have code that works with  winpcap and  a Ethernet connection if airpcap
+is the answer 
+To making it work with a wireless connection Then that's what I am looking
+for 
+
+thanks 
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Tuesday, January 22, 2013 4:27 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Wireless adapters with WinPcap
+
+
+On Jan 21, 2013, at 10:34 PM, Joe Reichman <joereichman at optonline.net>
+wrote:
+
+> As I understand it winPcap only works With Ethernet adapters
+
+In principle, it's not restricted to Ethernet adapters, but, in practice:
+
+	1) it's a lot less useful with Wi-Fi adapters (it should be able to
+capture traffic in non-promiscuous mode on a Wi-Fi adapter, but promiscuous
+mode doesn't work due to driver and/or hardware limitations, with the driver
+limitations perhaps *required* by Microsoft, and it doesn't support monitor
+mode at all);
+
+	2) it doesn't handle PPP (dial-up, VPN, mobile phone data service,
+etc.) adapters on many versions of Windows;
+
+	3) it should in theory be able to handle Token Ring and various
+other types, but I don't know whether it's ever been tried with them, and
+they're probably not of very great interest these days.
+
+So, while there are some cases where it's useful on Wi-Fi adapters, there
+are a lot of cases where it's not.
+
+> If I want to achieve the same functionality with wireless adapters is 
+> Airplane the solution
+
+I've never heard of Airplane in this context, and, as one might expect,
+Google searches such as
+
+	Airplane windows
+
+and
+
+	Airplane wi-fi
+
+produce a ton of chaff having nothing to do with hardware or software for
+capturing Wi-Fi traffic, so I don't know whether it's the solution or not
+
+Did you mean AirPcap?  If so, then *if* you want to use WinPcap, whether in
+your own application or an existing application such as WinDump or
+Wireshark, to capture Wi-Fi traffic, it's the only solution I know of.
+
+If you just want an existing application that can capture on Wi-Fi on
+Windows, there are other alternatives; Microsoft Network Monitor:
+
+	http://www.microsoft.com/en-us/download/details.aspx?id=4865
+
+has its own capture mechanism (which *does* support NDIS 6, so, on versions
+of Windows that support NDIS 6, i.e. Windows Vista and later, it can capture
+in monitor mode on Wi-Fi interfaces *if the driver supports it correctly*,
+but there are people who claim that rather a lot of drivers don't), and it's
+free (unlike an AirPcap adapter), and there are commercial applications,
+such as CommView for Wi-Fi:
+
+	https://www.tamos.com/products/commwifi/
+
+which include their own drivers, and thus may not support as many adapters
+*but* may be more likely to work correctly with those adapters.
+
+Note that Wireshark can read captures from both Network Monitor and
+CommView.
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From joereichman at optonline.net  Tue Jan 22 10:56:45 2013
+From: joereichman at optonline.net (Joe Reichman)
+Date: Tue, 22 Jan 2013 13:56:45 -0500
+Subject: [Winpcap-users] Sorry about typo iPhone chafes words
+Message-ID: <EEFE250E-1D5E-4249-85CE-0B28BE3F4901@optonline.net>
+
+The iPhone changes words aircap 
+To airplane ill do a better job checking
+
+
+Thanks 
+
+Sent from my iPhone
+
+From p.bussmann at acontis.com  Wed Jan 23 04:50:48 2013
+From: p.bussmann at acontis.com (=?iso-8859-1?Q?Paul_Bu=DFmann?=)
+Date: Wed, 23 Jan 2013 13:50:48 +0100
+Subject: [Winpcap-users] Windows 8
+Message-ID: <C4163460EC1FE24BBB78277113DDE9D02FC1E9@at-srv-1.ACONTIS.local>
+
+Hello,
+
+ 
+
+I found this question already in the archive: http://www.winpcap.org/pipermail/winpcap-users/2012-July/004629.html although it seems to be unanswered since six months.
+
+ 
+
+Unfortunately I didn't find a roadmap on winpcap's website.
+
+ 
+
+I'd like to push this thread, because I need to know "Is there going to be a new version of WinPCap that installs on Windows 8?".
+
+ 
+
+Best regards,
+
+Paul
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130123/a302371f/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 23 11:48:29 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 23 Jan 2013 19:48:29 +0000
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <C4163460EC1FE24BBB78277113DDE9D02FC1E9@at-srv-1.ACONTIS.local>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC1E9@at-srv-1.ACONTIS.local>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73E9C1D2@365EXCH-MBX-P3.nbttech.com>
+
+There will be, most probably by mid/end February.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Wednesday, January 23, 2013 4:51 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Windows 8
+
+Hello,
+
+I found this question already in the archive: http://www.winpcap.org/pipermail/winpcap-users/2012-July/004629.html although it seems to be unanswered since six months.
+
+Unfortunately I didn't find a roadmap on winpcap's website.
+
+I'd like to push this thread, because I need to know "Is there going to be a new version of WinPCap that installs on Windows 8?".
+
+Best regards,
+Paul
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130123/c684e62c/attachment.html>
+
+From p.bussmann at acontis.com  Thu Jan 24 01:19:16 2013
+From: p.bussmann at acontis.com (=?iso-8859-1?Q?Paul_Bu=DFmann?=)
+Date: Thu, 24 Jan 2013 10:19:16 +0100
+Subject: [Winpcap-users] Windows 8
+Message-ID: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+
+Thank you very much for this information!
+
+Do you think that PCAP_OPENFLAG_NOCAPTURE_LOCAL will be supported on Windows 8?
+
+ 
+
+Von: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] Im Auftrag von Gianluca Varenni
+Gesendet: Mittwoch, 23. Januar 2013 20:48
+An: winpcap-users at winpcap.org
+Betreff: Re: [Winpcap-users] Windows 8
+
+ 
+
+There will be, most probably by mid/end February.
+
+ 
+
+GV
+
+ 
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Wednesday, January 23, 2013 4:51 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Windows 8
+
+ 
+
+Hello,
+
+ 
+
+I found this question already in the archive: http://www.winpcap.org/pipermail/winpcap-users/2012-July/004629.html although it seems to be unanswered since six months.
+
+ 
+
+Unfortunately I didn't find a roadmap on winpcap's website.
+
+ 
+
+I'd like to push this thread, because I need to know "Is there going to be a new version of WinPCap that installs on Windows 8?".
+
+ 
+
+Best regards,
+
+Paul
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130124/f12ed58a/attachment.html>
+
+From billy.volta at gmail.com  Thu Jan 24 05:15:48 2013
+From: billy.volta at gmail.com (Billy Volta)
+Date: Thu, 24 Jan 2013 08:15:48 -0500
+Subject: [Winpcap-users] (no subject)
+Message-ID: <CAK-TF6dWokOFfLMGKXNY+uRMrJ8ZU6V4Vkb6Z31rBnZzGxnVyg@mail.gmail.com>
+
+http://mirfield-church.org.uk/resources/yahool321.php
+
+From Gianluca.Varenni at riverbed.com  Thu Jan 24 10:35:22 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Thu, 24 Jan 2013 18:35:22 +0000
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+
+Not sure. I need to understand why it's not working properly on Win8.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Thursday, January 24, 2013 1:19 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+
+Thank you very much for this information!
+Do you think that PCAP_OPENFLAG_NOCAPTURE_LOCAL will be supported on Windows 8?
+
+Von: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] Im Auftrag von Gianluca Varenni
+Gesendet: Mittwoch, 23. Januar 2013 20:48
+An: winpcap-users at winpcap.org
+Betreff: Re: [Winpcap-users] Windows 8
+
+There will be, most probably by mid/end February.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Paul Bu?mann
+Sent: Wednesday, January 23, 2013 4:51 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Windows 8
+
+Hello,
+
+I found this question already in the archive: http://www.winpcap.org/pipermail/winpcap-users/2012-July/004629.html although it seems to be unanswered since six months.
+
+Unfortunately I didn't find a roadmap on winpcap's website.
+
+I'd like to push this thread, because I need to know "Is there going to be a new version of WinPCap that installs on Windows 8?".
+
+Best regards,
+Paul
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130124/2c1b3238/attachment.html>
+
+From belinea123 at gmx.de  Wed Jan 30 01:57:34 2013
+From: belinea123 at gmx.de (belinea123 at gmx.de)
+Date: Wed, 30 Jan 2013 10:57:34 +0100
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+Message-ID: <20130130095734.289420@gmx.net>
+
+
+> There will be, most probably by mid/end February.
+> 
+> GV
+> 
+
+
+Do you have plans to make a NDIS 6 version?
+
+According to the following link, NDIS 6 offers different possibilities for performance optimization and other features. NDIS 6 is required in order to obtain a WHQL certification.
+http://www.osronline.com/showthread.cfm?link=220627
+
+According to this link, NDIS 6 is required if you want the driver to run on Windows RT:
+http://www.osronline.com/showThread.cfm?link=237365
+
+AFAIK the NDIS 6 driver won't run on Windows XP. But Windows XP will stop receiving security updates in 2013, so the old NDIS 5 driver will not have to be maintained for a long time.
+
+
+Regards
+Chris Troester
+
+From xfma at fiberhome.com.cn  Wed Jan 30 06:51:38 2013
+From: xfma at fiberhome.com.cn (=?gb2312?B?wu3P/rfJ?=)
+Date: Wed, 30 Jan 2013 22:51:38 +0800
+Subject: [Winpcap-users] question about the api  'PacketSendPacket'
+Message-ID: <201301302251380463193@fiberhome.com.cn>
+
+
+
+
+
+hi,
+I used to send packet length larger than ethernet mtu 1500 with the api 'PacketSendPacket ', and return error. So I want to know how to do it sussessfully. 
+
+Thanks!!!
+
+2013-01-30
+
+
+
+???
+?????02759100279
+???15071274654 
+?????????IP???
+xfma at fiberhome.com.cn
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0001.html>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: spacer.gif
+Type: image/gif
+Size: 43 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0001.gif>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: bg.jpg
+Type: image/jpeg
+Size: 947 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0006.jpg>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: t_bg.jpg
+Type: image/jpeg
+Size: 801 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0007.jpg>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: tr.jpg
+Type: image/jpeg
+Size: 8539 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0008.jpg>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: m_tr.jpg
+Type: image/jpeg
+Size: 2501 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0009.jpg>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: m_dr.jpg
+Type: image/jpeg
+Size: 1805 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0010.jpg>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: dr.jpg
+Type: image/jpeg
+Size: 2872 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/3e754468/attachment-0011.jpg>
+
+From rchomiczewski at gmail.com  Wed Jan 30 13:12:02 2013
+From: rchomiczewski at gmail.com (Rich Chomiczewski)
+Date: Wed, 30 Jan 2013 16:12:02 -0500
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID: <CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw@mail.gmail.com>
+
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+pcap_start_oem() is no longer exported from wpcap.dll.
+
+What was the original purpose of that API?
+
+Why was it removed?
+
+-- 
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/aa0db18a/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 30 14:01:52 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 30 Jan 2013 22:01:52 +0000
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+In-Reply-To: <CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw@mail.gmail.com>
+References: <CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw@mail.gmail.com>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA1E6A@365EXCH-MBX-P3.nbttech.com>
+
+That API is not part of the standard WinPcap library. It was part of WinPcap Professional, which is no longer on sale.
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Rich Chomiczewski
+Sent: Wednesday, January 30, 2013 1:12 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that pcap_start_oem() is no longer exported from wpcap.dll.
+
+What was the original purpose of that API?
+
+Why was it removed?
+
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/eb75bc25/attachment.html>
+
+From rchomiczewski at gmail.com  Wed Jan 30 14:08:24 2013
+From: rchomiczewski at gmail.com (Rich Chomiczewski)
+Date: Wed, 30 Jan 2013 17:08:24 -0500
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+In-Reply-To: <8A9226C4990BF648BD21174A6F44BDFD73EA1E6A@365EXCH-MBX-P3.nbttech.com>
+References: <CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw@mail.gmail.com>
+ <8A9226C4990BF648BD21174A6F44BDFD73EA1E6A@365EXCH-MBX-P3.nbttech.com>
+Message-ID: <CAF2XbyVorSPRtt_iRKPCvWP3S8k1S-YZ+YNsSQ2BZWmo083vig@mail.gmail.com>
+
+What functionality have we lost with its removal?
+
+On Wed, Jan 30, 2013 at 5:01 PM, Gianluca Varenni <
+Gianluca.Varenni at riverbed.com> wrote:
+
+>  That API is not part of the standard WinPcap library. It was part of
+> WinPcap Professional, which is no longer on sale.****
+>
+> ** **
+>
+> Have a nice day****
+>
+> GV****
+>
+> ** **
+>
+> *From:* winpcap-users-bounces at winpcap.org [mailto:
+> winpcap-users-bounces at winpcap.org] *On Behalf Of *Rich Chomiczewski
+> *Sent:* Wednesday, January 30, 2013 1:12 PM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Missing pcap_start_oem()?****
+>
+> ** **
+>
+> I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+> pcap_start_oem() is no longer exported from wpcap.dll.****
+>
+> ** **
+>
+> What was the original purpose of that API?****
+>
+> ** **
+>
+> Why was it removed?****
+>
+> ** **
+>
+> --
+> Rich****
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/27254071/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 30 14:12:24 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 30 Jan 2013 22:12:24 +0000
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <20130130095734.289420@gmx.net>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+ <20130130095734.289420@gmx.net>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA1E97@365EXCH-MBX-P3.nbttech.com>
+
+Chris,
+
+I've been thinking about it, but it's a major effort (read it as "rewrite a good chunk of the kernel capture driver"). WHQL certification has not that important so far (we don't certify the driver, we just sign it), we install the driver in such a way that doesn't require WHQL certification.
+
+Regarding XP, there is still a big community using it in corporate and non-corporate environments, so dropping support for it is definitely not an option. 
+
+The advantages of migrating to NDIS6 would be
+- probably better performance (but it's not guaranteed) and in general avoiding to go thru the thunking layer between NDIS5 (what we currently use) and NDIS6
+- support for RT (although I'm not sure if just supporting NDIS6 would be enough)
+- cleanup of the driver sources
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of belinea123 at gmx.de
+Sent: Wednesday, January 30, 2013 1:58 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+
+
+> There will be, most probably by mid/end February.
+> 
+> GV
+> 
+
+
+Do you have plans to make a NDIS 6 version?
+
+According to the following link, NDIS 6 offers different possibilities for performance optimization and other features. NDIS 6 is required in order to obtain a WHQL certification.
+http://www.osronline.com/showthread.cfm?link=220627
+
+According to this link, NDIS 6 is required if you want the driver to run on Windows RT:
+http://www.osronline.com/showThread.cfm?link=237365
+
+AFAIK the NDIS 6 driver won't run on Windows XP. But Windows XP will stop receiving security updates in 2013, so the old NDIS 5 driver will not have to be maintained for a long time.
+
+
+Regards
+Chris Troester
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 30 14:15:25 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 30 Jan 2013 22:15:25 +0000
+Subject: [Winpcap-users] question about the api  'PacketSendPacket'
+In-Reply-To: <201301302251380463193@fiberhome.com.cn>
+References: <201301302251380463193@fiberhome.com.cn>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA1EB7@365EXCH-MBX-P3.nbttech.com>
+
+The limit comes directly from the underlying NIC driver.
+
+Are you trying to transmit on a 1G/10G Ethernet port? Did you enable support for jumbo frames in your NIC properties?
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of ???
+Sent: Wednesday, January 30, 2013 6:52 AM
+To: winpcap-users
+Subject: [Winpcap-users] question about the api 'PacketSendPacket'
+
+[cid:image001.png at 01CDFEF4.3F0CC810]
+
+
+[cid:image002.png at 01CDFEF4.3F0CC810]
+
+
+hi,
+I used to send packet length larger than ethernet mtu 1500 with the api 'PacketSendPacket ', and return error. So I want to know how to do it sussessfully.
+
+Thanks!!!
+
+2013-01-30
+________________________________
+???
+?????02759100279
+???15071274654
+?????????IP???
+xfma at fiberhome.com.cn<mailto:xfma at fiberhome.com.cn>
+
+
+
+[cid:image003.png at 01CDFEF4.3F0CC810]
+
+
+[cid:image001.png at 01CDFEF4.3F0CC810]
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0001.html>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image001.png
+Type: image/png
+Size: 183 bytes
+Desc: image001.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0003.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image002.png
+Type: image/png
+Size: 183 bytes
+Desc: image002.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0004.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image003.png
+Type: image/png
+Size: 183 bytes
+Desc: image003.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0005.png>
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 30 14:16:35 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 30 Jan 2013 22:16:35 +0000
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+In-Reply-To: <CAF2XbyVorSPRtt_iRKPCvWP3S8k1S-YZ+YNsSQ2BZWmo083vig@mail.gmail.com>
+References: <CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw@mail.gmail.com>
+ <8A9226C4990BF648BD21174A6F44BDFD73EA1E6A@365EXCH-MBX-P3.nbttech.com>
+ <CAF2XbyVorSPRtt_iRKPCvWP3S8k1S-YZ+YNsSQ2BZWmo083vig@mail.gmail.com>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA1ECB@365EXCH-MBX-P3.nbttech.com>
+
+The function was just needed to dynamically load WinPcap Professional.
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Rich Chomiczewski
+Sent: Wednesday, January 30, 2013 2:08 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Missing pcap_start_oem()?
+
+What functionality have we lost with its removal?
+On Wed, Jan 30, 2013 at 5:01 PM, Gianluca Varenni <Gianluca.Varenni at riverbed.com<mailto:Gianluca.Varenni at riverbed.com>> wrote:
+That API is not part of the standard WinPcap library. It was part of WinPcap Professional, which is no longer on sale.
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org>] On Behalf Of Rich Chomiczewski
+Sent: Wednesday, January 30, 2013 1:12 PM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that pcap_start_oem() is no longer exported from wpcap.dll.
+
+What was the original purpose of that API?
+
+Why was it removed?
+
+--
+Rich
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/2fd62990/attachment.html>
+
+From guy at alum.mit.edu  Wed Jan 30 14:38:34 2013
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 30 Jan 2013 14:38:34 -0800
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <8A9226C4990BF648BD21174A6F44BDFD73EA1E97@365EXCH-MBX-P3.nbttech.com>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+ <20130130095734.289420@gmx.net>
+ <8A9226C4990BF648BD21174A6F44BDFD73EA1E97@365EXCH-MBX-P3.nbttech.com>
+Message-ID: <E2B4CDDB-C233-4B52-9200-866D307EAC87@alum.mit.edu>
+
+
+On Jan 30, 2013, at 2:12 PM, Gianluca Varenni <Gianluca.Varenni at riverbed.com> wrote:
+
+> The advantages of migrating to NDIS6 would be
+> - probably better performance (but it's not guaranteed) and in general avoiding to go thru the thunking layer between NDIS5 (what we currently use) and NDIS6
+> - support for RT (although I'm not sure if just supporting NDIS6 would be enough)
+> - cleanup of the driver sources
+
+-acting as a lightweight filter driver, which might (again) allow capturing on PPP devices and might avoid the weirdness where the vendor description of some devices is the vendor description of some intermediate driver (e.g., "Microsoft" or "Sun" being the name of the device)?  The NetMon driver in NT 6.x is, I think, a lightweight filter driver.
+
+From Gianluca.Varenni at riverbed.com  Wed Jan 30 16:38:30 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Thu, 31 Jan 2013 00:38:30 +0000
+Subject: [Winpcap-users] Windows 8
+In-Reply-To: <E2B4CDDB-C233-4B52-9200-866D307EAC87@alum.mit.edu>
+References: <C4163460EC1FE24BBB78277113DDE9D02FC22A@at-srv-1.ACONTIS.local>
+ <8A9226C4990BF648BD21174A6F44BDFD73E9DE40@365EXCH-MBX-P3.nbttech.com>
+ <20130130095734.289420@gmx.net>
+ <8A9226C4990BF648BD21174A6F44BDFD73EA1E97@365EXCH-MBX-P3.nbttech.com>
+ <E2B4CDDB-C233-4B52-9200-866D307EAC87@alum.mit.edu>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA2180@365EXCH-MBX-P3.nbttech.com>
+
+There are advantages and disadvantages in using a filter driver, one of them is that all of a sudden we become an inline driver (=if something gets broken, you might lose network connectivity), and I'm not 100% that using a lightweight driver will all of a sudden solve all the other problems (I haven't experimented too much with that).
+
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Wednesday, January 30, 2013 2:39 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+
+
+On Jan 30, 2013, at 2:12 PM, Gianluca Varenni <Gianluca.Varenni at riverbed.com> wrote:
+
+> The advantages of migrating to NDIS6 would be
+> - probably better performance (but it's not guaranteed) and in general avoiding to go thru the thunking layer between NDIS5 (what we currently use) and NDIS6
+> - support for RT (although I'm not sure if just supporting NDIS6 would be enough)
+> - cleanup of the driver sources
+
+-acting as a lightweight filter driver, which might (again) allow capturing on PPP devices and might avoid the weirdness where the vendor description of some devices is the vendor description of some intermediate driver (e.g., "Microsoft" or "Sun" being the name of the device)?  The NetMon driver in NT 6.x is, I think, a lightweight filter driver.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From xfma at fiberhome.com.cn  Wed Jan 30 18:51:07 2013
+From: xfma at fiberhome.com.cn (=?gb2312?B?wu3P/rfJ?=)
+Date: Thu, 31 Jan 2013 10:51:07 +0800
+Subject: [Winpcap-users] Message: 5 question about the api
+	'PacketSendPacket'
+Message-ID: <201301311051076711991@fiberhome.com.cn>
+
+Hi, GV 
+I try to send jumbo packet through windows xp's loopback interface.
+Does it support the way I do?
+If not, could I try the 1G ethernet interface and enable the jumbo capability? 
+
+Regards. 
+
+xfma
+
+
+
+2013-01-31 
+
+
+
+???
+?????02759100279
+???15071274654 
+?????????IP???
+xfma at fiberhome.com.cn
+
+
+
+
+???? winpcap-users-request at winpcap.org 
+????? 2013-01-31  06:17:44 
+???? winpcap-users at winpcap.org 
+??? 
+??? Winpcap-users Digest, Vol 94, Issue 8 
+ 
+Send Winpcap-users mailing list submissions to
+winpcap-users at winpcap.org
+To subscribe or unsubscribe via the World Wide Web, visit
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+or, via email, send a message with subject or body 'help' to
+winpcap-users-request at winpcap.org
+You can reach the person managing the list at
+winpcap-users-owner at winpcap.org
+When replying, please edit your Subject line so it is more specific
+than "Re: Contents of Winpcap-users digest..."
+Today's Topics:
+   1. Missing pcap_start_oem()? (Rich Chomiczewski)
+   2. Re: Missing pcap_start_oem()? (Gianluca Varenni)
+   3. Re: Missing pcap_start_oem()? (Rich Chomiczewski)
+   4. Re: Windows 8 (Gianluca Varenni)
+   5. Re: question about the api  'PacketSendPacket' (Gianluca Varenni)
+----------------------------------------------------------------------
+Message: 1
+Date: Wed, 30 Jan 2013 16:12:02 -0500
+From: Rich Chomiczewski <rchomiczewski at gmail.com>
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+pcap_start_oem() is no longer exported from wpcap.dll.
+What was the original purpose of that API?
+Why was it removed?
+-- 
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/aa0db18a/attachment-0001.html>
+------------------------------
+Message: 2
+Date: Wed, 30 Jan 2013 22:01:52 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1E6A at 365EXCH-MBX-P3.nbttech.com>
+Content-Type: text/plain; charset="us-ascii"
+That API is not part of the standard WinPcap library. It was part of WinPcap Professional, which is no longer on sale.
+Have a nice day
+GV
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Rich Chomiczewski
+Sent: Wednesday, January 30, 2013 1:12 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that pcap_start_oem() is no longer exported from wpcap.dll.
+What was the original purpose of that API?
+Why was it removed?
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/eb75bc25/attachment-0001.html>
+------------------------------
+Message: 3
+Date: Wed, 30 Jan 2013 17:08:24 -0500
+From: Rich Chomiczewski <rchomiczewski at gmail.com>
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<CAF2XbyVorSPRtt_iRKPCvWP3S8k1S-YZ+YNsSQ2BZWmo083vig at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+What functionality have we lost with its removal?
+On Wed, Jan 30, 2013 at 5:01 PM, Gianluca Varenni <
+Gianluca.Varenni at riverbed.com> wrote:
+>  That API is not part of the standard WinPcap library. It was part of
+> WinPcap Professional, which is no longer on sale.****
+>
+> ** **
+>
+> Have a nice day****
+>
+> GV****
+>
+> ** **
+>
+> *From:* winpcap-users-bounces at winpcap.org [mailto:
+> winpcap-users-bounces at winpcap.org] *On Behalf Of *Rich Chomiczewski
+> *Sent:* Wednesday, January 30, 2013 1:12 PM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Missing pcap_start_oem()?****
+>
+> ** **
+>
+> I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+> pcap_start_oem() is no longer exported from wpcap.dll.****
+>
+> ** **
+>
+> What was the original purpose of that API?****
+>
+> ** **
+>
+> Why was it removed?****
+>
+> ** **
+>
+> --
+> Rich****
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-- 
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/27254071/attachment-0001.html>
+------------------------------
+Message: 4
+Date: Wed, 30 Jan 2013 22:12:24 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Windows 8
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1E97 at 365EXCH-MBX-P3.nbttech.com>
+Content-Type: text/plain; charset="us-ascii"
+Chris,
+I've been thinking about it, but it's a major effort (read it as "rewrite a good chunk of the kernel capture driver"). WHQL certification has not that important so far (we don't certify the driver, we just sign it), we install the driver in such a way that doesn't require WHQL certification.
+Regarding XP, there is still a big community using it in corporate and non-corporate environments, so dropping support for it is definitely not an option. 
+The advantages of migrating to NDIS6 would be
+- probably better performance (but it's not guaranteed) and in general avoiding to go thru the thunking layer between NDIS5 (what we currently use) and NDIS6
+- support for RT (although I'm not sure if just supporting NDIS6 would be enough)
+- cleanup of the driver sources
+Have a nice day
+GV
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of belinea123 at gmx.de
+Sent: Wednesday, January 30, 2013 1:58 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+> There will be, most probably by mid/end February.
+> 
+> GV
+> 
+Do you have plans to make a NDIS 6 version?
+According to the following link, NDIS 6 offers different possibilities for performance optimization and other features. NDIS 6 is required in order to obtain a WHQL certification.
+http://www.osronline.com/showthread.cfm?link=220627
+According to this link, NDIS 6 is required if you want the driver to run on Windows RT:
+http://www.osronline.com/showThread.cfm?link=237365
+AFAIK the NDIS 6 driver won't run on Windows XP. But Windows XP will stop receiving security updates in 2013, so the old NDIS 5 driver will not have to be maintained for a long time.
+Regards
+Chris Troester
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+------------------------------
+Message: 5
+Date: Wed, 30 Jan 2013 22:15:25 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] question about the api
+'PacketSendPacket'
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1EB7 at 365EXCH-MBX-P3.nbttech.com>
+Content-Type: text/plain; charset="gb2312"
+The limit comes directly from the underlying NIC driver.
+Are you trying to transmit on a 1G/10G Ethernet port? Did you enable support for jumbo frames in your NIC properties?
+Have a nice day
+GV
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of ???
+Sent: Wednesday, January 30, 2013 6:52 AM
+To: winpcap-users
+Subject: [Winpcap-users] question about the api 'PacketSendPacket'
+[cid:image001.png at 01CDFEF4.3F0CC810]
+[cid:image002.png at 01CDFEF4.3F0CC810]
+hi,
+I used to send packet length larger than ethernet mtu 1500 with the api 'PacketSendPacket ', and return error. So I want to know how to do it sussessfully.
+Thanks!!!
+2013-01-30
+________________________________
+???
+?????02759100279
+???15071274654
+?????????IP???
+xfma at fiberhome.com.cn<mailto:xfma at fiberhome.com.cn>
+[cid:image003.png at 01CDFEF4.3F0CC810]
+[cid:image001.png at 01CDFEF4.3F0CC810]
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment.html>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image001.png
+Type: image/png
+Size: 183 bytes
+Desc: image001.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image002.png
+Type: image/png
+Size: 183 bytes
+Desc: image002.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0001.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image003.png
+Type: image/png
+Size: 183 bytes
+Desc: image003.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0002.png>
+------------------------------
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+End of Winpcap-users Digest, Vol 94, Issue 8
+********************************************
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130131/5ad829e6/attachment-0001.html>
+
+From Gianluca.Varenni at riverbed.com  Thu Jan 31 11:09:21 2013
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Thu, 31 Jan 2013 19:09:21 +0000
+Subject: [Winpcap-users] Message: 5 question about the
+	api	'PacketSendPacket'
+In-Reply-To: <201301311051076711991@fiberhome.com.cn>
+References: <201301311051076711991@fiberhome.com.cn>
+Message-ID: <8A9226C4990BF648BD21174A6F44BDFD73EA2E2B@365EXCH-MBX-P3.nbttech.com>
+
+I?ve never tested the loopback interface, it?s possible that it doesn?t support jumbo frames. Depending on the specific 1G NIC you use, you should be able to transmit jumbo frames (probably up to ~9k on 1G)
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of ???
+Sent: Wednesday, January 30, 2013 6:51 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Message: 5 question about the api 'PacketSendPacket'
+
+Hi, GV
+I try to send jumbo packet through windows xp's loopback interface.
+Does it support the way I do?
+If not, could I try the 1G ethernet interface and enable the jumbo capability?
+
+Regards.
+
+xfma
+
+
+
+2013-01-31
+________________________________
+???
+?????02759100279
+???15071274654
+?????????IP???
+xfma at fiberhome.com.cn<mailto:xfma at fiberhome.com.cn>
+
+________________________________
+???? winpcap-users-request at winpcap.org<mailto:winpcap-users-request at winpcap.org>
+????? 2013-01-31  06:17:44
+???? winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+???
+??? Winpcap-users Digest, Vol 94, Issue 8
+Send Winpcap-users mailing list submissions to
+winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+To subscribe or unsubscribe via the World Wide Web, visit
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+or, via email, send a message with subject or body 'help' to
+winpcap-users-request at winpcap.org<mailto:winpcap-users-request at winpcap.org>
+You can reach the person managing the list at
+winpcap-users-owner at winpcap.org<mailto:winpcap-users-owner at winpcap.org>
+When replying, please edit your Subject line so it is more specific
+than "Re: Contents of Winpcap-users digest..."
+Today's Topics:
+   1. Missing pcap_start_oem()? (Rich Chomiczewski)
+   2. Re: Missing pcap_start_oem()? (Gianluca Varenni)
+   3. Re: Missing pcap_start_oem()? (Rich Chomiczewski)
+   4. Re: Windows 8 (Gianluca Varenni)
+   5. Re: question about the api  'PacketSendPacket' (Gianluca Varenni)
+----------------------------------------------------------------------
+Message: 1
+Date: Wed, 30 Jan 2013 16:12:02 -0500
+From: Rich Chomiczewski <rchomiczewski at gmail.com>
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<CAF2XbyXkgckBKCSVUhgS9vMRH5pqB+68_6TAZSbfd5NWiNiiBw at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+pcap_start_oem() is no longer exported from wpcap.dll.
+What was the original purpose of that API?
+Why was it removed?
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/aa0db18a/attachment-0001.html>
+------------------------------
+Message: 2
+Date: Wed, 30 Jan 2013 22:01:52 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com<mailto:Gianluca.Varenni at riverbed.com>>
+To: "winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>" <winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>>
+Subject: Re: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1E6A at 365EXCH-MBX-P3.nbttech.com<mailto:8A9226C4990BF648BD21174A6F44BDFD73EA1E6A at 365EXCH-MBX-P3.nbttech.com>>
+Content-Type: text/plain; charset="us-ascii"
+That API is not part of the standard WinPcap library. It was part of WinPcap Professional, which is no longer on sale.
+Have a nice day
+GV
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Rich Chomiczewski
+Sent: Wednesday, January 30, 2013 1:12 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Missing pcap_start_oem()?
+I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that pcap_start_oem() is no longer exported from wpcap.dll.
+What was the original purpose of that API?
+Why was it removed?
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/eb75bc25/attachment-0001.html>
+------------------------------
+Message: 3
+Date: Wed, 30 Jan 2013 17:08:24 -0500
+From: Rich Chomiczewski <rchomiczewski at gmail.com>
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Missing pcap_start_oem()?
+Message-ID:
+<CAF2XbyVorSPRtt_iRKPCvWP3S8k1S-YZ+YNsSQ2BZWmo083vig at mail.gmail.com>
+Content-Type: text/plain; charset="iso-8859-1"
+What functionality have we lost with its removal?
+On Wed, Jan 30, 2013 at 5:01 PM, Gianluca Varenni <
+Gianluca.Varenni at riverbed.com> wrote:
+>  That API is not part of the standard WinPcap library. It was part of
+> WinPcap Professional, which is no longer on sale.****
+>
+> ** **
+>
+> Have a nice day****
+>
+> GV****
+>
+> ** **
+>
+> *From:* winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:
+> winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org>] *On Behalf Of *Rich Chomiczewski
+> *Sent:* Wednesday, January 30, 2013 1:12 PM
+> *To:* winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+> *Subject:* [Winpcap-users] Missing pcap_start_oem()?****
+>
+> ** **
+>
+> I'm working on upgrading from 4.0.2 to 4.1.2 and noticed that
+> pcap_start_oem() is no longer exported from wpcap.dll.****
+>
+> ** **
+>
+> What was the original purpose of that API?****
+>
+> ** **
+>
+> Why was it removed?****
+>
+> ** **
+>
+> --
+> Rich****
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+--
+Rich
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/27254071/attachment-0001.html>
+------------------------------
+Message: 4
+Date: Wed, 30 Jan 2013 22:12:24 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Windows 8
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1E97 at 365EXCH-MBX-P3.nbttech.com>
+Content-Type: text/plain; charset="us-ascii"
+Chris,
+I've been thinking about it, but it's a major effort (read it as "rewrite a good chunk of the kernel capture driver"). WHQL certification has not that important so far (we don't certify the driver, we just sign it), we install the driver in such a way that doesn't require WHQL certification.
+Regarding XP, there is still a big community using it in corporate and non-corporate environments, so dropping support for it is definitely not an option.
+The advantages of migrating to NDIS6 would be
+- probably better performance (but it's not guaranteed) and in general avoiding to go thru the thunking layer between NDIS5 (what we currently use) and NDIS6
+- support for RT (although I'm not sure if just supporting NDIS6 would be enough)
+- cleanup of the driver sources
+Have a nice day
+GV
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of belinea123 at gmx.de
+Sent: Wednesday, January 30, 2013 1:58 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Windows 8
+> There will be, most probably by mid/end February.
+>
+> GV
+>
+Do you have plans to make a NDIS 6 version?
+According to the following link, NDIS 6 offers different possibilities for performance optimization and other features. NDIS 6 is required in order to obtain a WHQL certification.
+http://www.osronline.com/showthread.cfm?link=220627
+According to this link, NDIS 6 is required if you want the driver to run on Windows RT:
+http://www.osronline.com/showThread.cfm?link=237365
+AFAIK the NDIS 6 driver won't run on Windows XP. But Windows XP will stop receiving security updates in 2013, so the old NDIS 5 driver will not have to be maintained for a long time.
+Regards
+Chris Troester
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+------------------------------
+Message: 5
+Date: Wed, 30 Jan 2013 22:15:25 +0000
+From: Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+To: "winpcap-users at winpcap.org" <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] question about the api
+'PacketSendPacket'
+Message-ID:
+<8A9226C4990BF648BD21174A6F44BDFD73EA1EB7 at 365EXCH-MBX-P3.nbttech.com>
+Content-Type: text/plain; charset="gb2312"
+The limit comes directly from the underlying NIC driver.
+Are you trying to transmit on a 1G/10G Ethernet port? Did you enable support for jumbo frames in your NIC properties?
+Have a nice day
+GV
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of ???
+Sent: Wednesday, January 30, 2013 6:52 AM
+To: winpcap-users
+Subject: [Winpcap-users] question about the api 'PacketSendPacket'
+[cid:image001.png at 01CDFEF4.3F0CC810]
+[cid:image002.png at 01CDFEF4.3F0CC810]
+hi,
+I used to send packet length larger than ethernet mtu 1500 with the api 'PacketSendPacket ', and return error. So I want to know how to do it sussessfully.
+Thanks!!!
+2013-01-30
+________________________________
+???
+?????02759100279
+???15071274654
+?????????IP???
+xfma at fiberhome.com.cn<mailto:xfma at fiberhome.com.cn<mailto:xfma at fiberhome.com.cn%3cmailto:xfma at fiberhome.com.cn>>
+[cid:image003.png at 01CDFEF4.3F0CC810]<mailto:[cid:image003.png at 01CDFEF4.3F0CC810]>
+[cid:image001.png at 01CDFEF4.3F0CC810]<mailto:[cid:image001.png at 01CDFEF4.3F0CC810]>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment.html>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image001.png
+Type: image/png
+Size: 183 bytes
+Desc: image001.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image002.png
+Type: image/png
+Size: 183 bytes
+Desc: image002.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0001.png>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image003.png
+Type: image/png
+Size: 183 bytes
+Desc: image003.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130130/e387e70b/attachment-0002.png>
+------------------------------
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+End of Winpcap-users Digest, Vol 94, Issue 8
+********************************************
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20130131/3577dc9b/attachment-0001.html>
+

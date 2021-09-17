@@ -1,0 +1,1178 @@
+From Gianluca.Varenni at riverbed.com  Wed Dec  1 08:47:08 2010
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 1 Dec 2010 08:47:08 -0800
+Subject: [Winpcap-users] About the packet drops and use
+	of	pcap_stats_ex()
+In-Reply-To: <4CF5F53A.1020009@itec-audio.com>
+References: <-3903147086001883442@unknownmsgid>
+	<4CF5F53A.1020009@itec-audio.com>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B012@MAILBOXES2.nbttech.com>
+
+This is wrong. If your application is not fast enough at processing packets, it does not drop them (in order to drop packets, you need to see the packets and make the choice to drop them). The drop gets pushed all the way down to the driver (and you will see ps_drop > 0).
+
+If you detect missing packets (by looking at sequence numbers in the packets) but ps_drop is zero, then the reasons can be
+
+1.       Packets are dropped directly by the NIC card or NIC driver for lack of resources (where resources can be a variety of things, including memory descriptors and bandwidth on the PCI/PCIe/USB bus)
+
+2.       Packets are dropped by the NIC card because they have the wrong FCS (e.g. interference on the Ethernet cable?)
+
+3.       Packets are dropped by the NIC because the NIC sucks and cannot keep up
+
+I would definitely try with a good NIC (e.g. some intel PCIe one) and see if anything changes.
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Helmut Vaupotitsch
+Sent: Tuesday, November 30, 2010 11:12 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] About the packet drops and use of pcap_stats_ex()
+
+if ps_drop=0, then the *driver* hasn?t lost packets (see Re: [Winpcap-users] Question about the struct type pcap_t. from 28.10!)
+Most likely your app looses packets...
+...try to implement a ringbuffer in the following way: one thread just fills the pre-allocated FIFO, another thread processes the buffer
+
+Regards
+Helmut
+
+yulou liu schrieb:
+
+
+
+I have made these experiments :
+
+PC captures data packets  from a FPGA board.
+
+1,  I made a Loop back test that can verify there is no packet drops  between  FPGA TO FPGA.
+
+2Each data packets from FPGA board has a sequence number. Then PC can figure  that there  are  packets drops. (the packets number that pc gets does not match the sequence of the packets).
+
+3,  call the pcap_stats_ex() , the result  is : ps_drop=0 .  That means  there is no packets drops between the kernel buffer to  user buffer.
+
+
+According  to above ,   Packet drops  could occur in  the  system netcard to winPcap kernel driver.      Is this conclusion right ?
+Is it is right ,  what is the suggestion ?    Can it be improved to use a more professional net card  ?
+
+
+
+
+
+Liuyulou
+
+
+
+________________________________
+
+
+
+_______________________________________________
+
+Winpcap-users mailing list
+
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+--
+
+----------------------------------------------------------------
+
+Ing. Helmut Vaupotitsch        Phone:  +43 (0)3133 3780 16
+
+ITEC Tontechnik und            Fax:    +43 (0)3133 3780 9
+
+Industrieelektronik GmbH       E-mail: hv at itec-audio.com<mailto:hv at itec-audio.com>
+
+A-8200 Lassnitzthal 300        URL:    http://www.itec-audio.com
+
+----------------------------------------------------------------
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101201/2dec6a17/attachment-0001.htm 
+
+From Gianluca.Varenni at riverbed.com  Wed Dec  1 13:55:45 2010
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 1 Dec 2010 13:55:45 -0800
+Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of Carlos G
+	Mendioroz]
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+
+[On behalf of Carlos G Mendioroz, for some unknown reason his messages don't get thru our mailing list server]
+
+I've run into a strange issue: soon after loading a program that 
+uses pcap, the three interfaces I was trying to attach to reported 
+"cable disconnected".
+
+I thought it was a parameters issue, but I've found that whatever 
+went wrong, it has been made persistent at the hardware level! :(
+
+I.e. the interfaces htat I was trying to use do not get link up now 
+even as the machine is doint POST. I've 1 atheros gigabit if, and 4 
+intel pro/100 ifs. The other 2 intel ports run fine.
+
+So question: what can possibly a program do using pcap that can 
+force an interface to stay link down (i.e. no carrier) that is saved 
+to the firmware ?
+
+If it matters, the client is qemu 0.11.0 with juniper patch, which 
+adds pcap support.
+
+Any pointer is more than welcome!
+Thanks in advance,
+Carlos G Mendioroz
+
+From Gianluca.Varenni at riverbed.com  Wed Dec  1 14:06:05 2010
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 1 Dec 2010 14:06:05 -0800
+Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of
+ Carlos G	Mendioroz]
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+References: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B632@MAILBOXES2.nbttech.com>
+
+WinPcap works on top of the network card drivers and does not have any control over the hardware itself. 
+
+
+From tron at huapi.ba.ar  Wed Dec  1 14:24:43 2010
+From: tron at huapi.ba.ar (Carlos G Mendioroz)
+Date: Wed, 01 Dec 2010 19:24:43 -0300
+Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of
+ Carlos G	Mendioroz]
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B632@MAILBOXES2.nbttech.com>
+References: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B632@MAILBOXES2.nbttech.com>
+Message-ID: <4CF6CB2B.8080302@huapi.ba.ar>
+
+Gianluca Varenni @ 1/12/2010 19:06 -0300 dixit:
+> WinPcap works on top of the network card drivers and does not have any control 
+ > over the hardware itself.
+
+I presumed that, but what is very strange is that the same behaviour 
+happened at the same time on two different drivers!
+
+> 
+> From what you say, you are running WinPcap in a QEMU virtual machine 
+ >(which I've never tested. I've extensively used WinPcap from within 
+vmware).
+ >I don't know what the "juniper patch" is.
+
+I don't think my explanation was clear enough. My host is a windows 2003 
+server machine with many network cards.
+I was using qemu to host an IPS image (cisco 4215) for training. I was
+trying to let the guest (IPS) access 3 of my interfaces using winpcap.
+
+Qemu does not support pcap based nic attachments. The "juniper pacth" 
+adds a couple of features including pcap NICs. (Used to run so called
+Olives, i.e., Juniper router code inside an emulated hardware)
+
+> 
+> What other networking software do you have in this virtual machine? 
+ > Do you have some VPN/firewall or similar software installed?
+ > Which version of Windows? Which version of WinPcap?
+
+As explained, the host is not a VM, the guest is AFAIK irrelevant ? But
+it is cisco IPS 6.0.1. No firewall at the host. Winpcap 4.0.2.
+
+The quad PRO/100 has direct links to a cisco 2950, the affected ports do 
+not link up now (nor the atheros) even while the machine is under BIOS
+control after cold reboot. So whatever it is, is kind of permanent.
+
+I was guessing some media type change would do that, but I don't know
+if this is even supported... I'm at loss :(
+
+> 
+> Have a nice day
+> GV
+
+Hardly for the time being. Thanks for the repost!
+-Carlos
+> 
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Wednesday, December 01, 2010 1:56 PM
+> To: winpcap-users at winpcap.org
+> Cc: tron at acm.org
+> Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of Carlos G Mendioroz]
+> 
+> [On behalf of Carlos G Mendioroz, for some unknown reason his messages don't get thru our mailing list server]
+> 
+> I've run into a strange issue: soon after loading a program that uses pcap, the three interfaces I was trying to attach to reported "cable disconnected".
+> 
+> I thought it was a parameters issue, but I've found that whatever went wrong, it has been made persistent at the hardware level! :(
+> 
+> I.e. the interfaces htat I was trying to use do not get link up now even as the machine is doint POST. I've 1 atheros gigabit if, and 4 intel pro/100 ifs. The other 2 intel ports run fine.
+> 
+> So question: what can possibly a program do using pcap that can force an interface to stay link down (i.e. no carrier) that is saved to the firmware ?
+> 
+> If it matters, the client is qemu 0.11.0 with juniper patch, which adds pcap support.
+> 
+> Any pointer is more than welcome!
+> Thanks in advance,
+> Carlos G Mendioroz
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-- 
+Carlos G Mendioroz  <tron at huapi.ba.ar>  LW7 EQI  Argentina
+
+From tron at huapi.ba.ar  Wed Dec  1 04:09:43 2010
+From: tron at huapi.ba.ar (Carlos G Mendioroz)
+Date: Wed, 01 Dec 2010 09:09:43 -0300
+Subject: [Winpcap-users] winpcap nuked my interfaces ?
+Message-ID: <4CF63B07.3000302@huapi.ba.ar>
+
+Hi,
+I've run into a strange issue: soon after loading a program
+that uses pcap, the three interfaces I was trying to attach to
+reported "cable disconnected".
+
+I thought it was a parameters issue, but I've found that whatever went 
+wrong, it has been made persistent at the hardware level! :(
+
+I.e. the interfaces htat I was trying to use do not get link up now
+even as the machine is doint POST. I've 1 atheros gigabit if, and 4 
+intel pro/100 ifs. The other 2 intel ports run fine.
+
+So question: what can possibly a program do using pcap that can force
+an interface to stay link down (i.e. no carrier) that is saved to the
+firmware ?
+
+If it matters, the client is qemu 0.11.0 with juniper patch, which adds 
+pcap support.
+
+Any pointer is more than welcome!
+Thanks in advance,
+-- 
+Carlos G Mendioroz  <tron at huapi.ba.ar>  LW7 EQI  Argentina
+
+From Gianluca.Varenni at riverbed.com  Wed Dec  1 14:32:01 2010
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 1 Dec 2010 14:32:01 -0800
+Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of
+ Carlos G	Mendioroz]
+In-Reply-To: <4CF6CB2B.8080302@huapi.ba.ar>
+References: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B632@MAILBOXES2.nbttech.com>
+	<4CF6CB2B.8080302@huapi.ba.ar>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B6B0@MAILBOXES2.nbttech.com>
+
+I've seen something similar once on a machine with Intel cards, and the solution was to reinstall the Intel drivers through the intel driver CD. I never discovered what caused that. 
+
+Have a nice day
+GV 
+
+-----Original Message-----
+From: Carlos G Mendioroz [mailto:tron at huapi.ba.ar] 
+Sent: Wednesday, December 01, 2010 2:25 PM
+To: Gianluca Varenni
+Cc: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] winpcap nuked my interface ? [on behalf of Carlos G Mendioroz]
+
+Gianluca Varenni @ 1/12/2010 19:06 -0300 dixit:
+> WinPcap works on top of the network card drivers and does not have any 
+> control
+ > over the hardware itself.
+
+I presumed that, but what is very strange is that the same behaviour happened at the same time on two different drivers!
+
+> 
+> From what you say, you are running WinPcap in a QEMU virtual machine
+ >(which I've never tested. I've extensively used WinPcap from within vmware).
+ >I don't know what the "juniper patch" is.
+
+I don't think my explanation was clear enough. My host is a windows 2003 server machine with many network cards.
+I was using qemu to host an IPS image (cisco 4215) for training. I was trying to let the guest (IPS) access 3 of my interfaces using winpcap.
+
+Qemu does not support pcap based nic attachments. The "juniper pacth" 
+adds a couple of features including pcap NICs. (Used to run so called Olives, i.e., Juniper router code inside an emulated hardware)
+
+> 
+> What other networking software do you have in this virtual machine? 
+ > Do you have some VPN/firewall or similar software installed?
+ > Which version of Windows? Which version of WinPcap?
+
+As explained, the host is not a VM, the guest is AFAIK irrelevant ? But it is cisco IPS 6.0.1. No firewall at the host. Winpcap 4.0.2.
+
+The quad PRO/100 has direct links to a cisco 2950, the affected ports do not link up now (nor the atheros) even while the machine is under BIOS control after cold reboot. So whatever it is, is kind of permanent.
+
+I was guessing some media type change would do that, but I don't know if this is even supported... I'm at loss :(
+
+> 
+> Have a nice day
+> GV
+
+Hardly for the time being. Thanks for the repost!
+-Carlos
+> 
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org 
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca 
+> Varenni
+> Sent: Wednesday, December 01, 2010 1:56 PM
+> To: winpcap-users at winpcap.org
+> Cc: tron at acm.org
+> Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of 
+> Carlos G Mendioroz]
+> 
+> [On behalf of Carlos G Mendioroz, for some unknown reason his messages 
+> don't get thru our mailing list server]
+> 
+> I've run into a strange issue: soon after loading a program that uses pcap, the three interfaces I was trying to attach to reported "cable disconnected".
+> 
+> I thought it was a parameters issue, but I've found that whatever went 
+> wrong, it has been made persistent at the hardware level! :(
+> 
+> I.e. the interfaces htat I was trying to use do not get link up now even as the machine is doint POST. I've 1 atheros gigabit if, and 4 intel pro/100 ifs. The other 2 intel ports run fine.
+> 
+> So question: what can possibly a program do using pcap that can force an interface to stay link down (i.e. no carrier) that is saved to the firmware ?
+> 
+> If it matters, the client is qemu 0.11.0 with juniper patch, which adds pcap support.
+> 
+> Any pointer is more than welcome!
+> Thanks in advance,
+> Carlos G Mendioroz
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+--
+Carlos G Mendioroz  <tron at huapi.ba.ar>  LW7 EQI  Argentina
+
+From levin_oleg at yahoo.com  Thu Dec  2 05:52:39 2010
+From: levin_oleg at yahoo.com (oleg levin)
+Date: Thu, 2 Dec 2010 05:52:39 -0800 (PST)
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+Message-ID: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+
+Hello,
+?
+We use WinPcap 4.1.2 library on Windows 7 and have a problem in pcap_findalldevs 
+function call.
+The function returns 0 (success), but interfaces list is empty (equels to 0):
+?
+int main(int argc,char*argv[])
+{
+??? pcap_if_t *pcap_ifs = NULL;
+??? char pcap_error_buf[PCAP_ERRBUF_SIZE];
+???? 
+??? if(pcap_findalldevs(&pcap_ifs, pcap_error_buf)<0) 
+????????? fprintf(stderr,"Error:pcap_findalldevs failed.\n");
+??? else if (!pcap_ifs)
+????????? fprintf(stderr,"Error:failed to fetch network interfaces list.\n");
+?? return 0; 
+}
+?
+C:\>PcapTest.exe
+Error: failed to fetch network interface list.
+?
+Can you please help to solve this issue?? 
+?
+Thanks,
+Oleg Levin
+Software engineer
+Correlsense
+IT Reliability? through Transaction Management
+
+
+      
+
+From mabra at manfbraun.de  Mon Dec  6 12:55:35 2010
+From: mabra at manfbraun.de (mabra at manfbraun.de)
+Date: Mon, 6 Dec 2010 21:55:35 +0100
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de>
+
+Hello !
+
+I want to use SharpPcap - so the underlying WinPcap - on
+a Windows Server 2008 R2 machine. I installed it successfully,
+but it looks not working. Regard, all "R2" versions exists
+as x64 versions only and additionally, on the server, there
+is no way to use an unsigned driver. Wether my testprogram
+nor Wirheshark x64 version offer me to capture packets from
+the driver.
+
+I think, the reason is, the driver is not loaded, because
+it is not signed. I found no clean statement on this problem
+in the docs and in the mailing list.
+
+Is possibly someone able to point this out exactly?
+
+Thanks a lot!
+
+br++mabra
+
+
+
+From Gianluca.Varenni at riverbed.com  Mon Dec  6 13:01:07 2010
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Mon, 6 Dec 2010 13:01:07 -0800
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07125513A1@MAILBOXES2.nbttech.com>
+
+The WinPcap driver is signed and should load no problem on a Windows Server 2008 R2 machine. 
+
+What happens if you try "net start npf" from a command prompt?
+
+Have a nice day
+GV
+
+________________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] On Behalf Of mabra at manfbraun.de [mabra at manfbraun.de]
+Sent: Monday, December 06, 2010 12:55 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+Hello !
+
+I want to use SharpPcap - so the underlying WinPcap - on
+a Windows Server 2008 R2 machine. I installed it successfully,
+but it looks not working. Regard, all "R2" versions exists
+as x64 versions only and additionally, on the server, there
+is no way to use an unsigned driver. Wether my testprogram
+nor Wirheshark x64 version offer me to capture packets from
+the driver.
+
+I think, the reason is, the driver is not loaded, because
+it is not signed. I found no clean statement on this problem
+in the docs and in the mailing list.
+
+Is possibly someone able to point this out exactly?
+
+Thanks a lot!
+
+br++mabra
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From mabra at manfbraun.de  Tue Dec  7 08:59:30 2010
+From: mabra at manfbraun.de (mabra at manfbraun.de)
+Date: Tue, 7 Dec 2010 17:59:30 +0100
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07125513A1@MAILBOXES2.nbttech.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC07125513A1@MAILBOXES2.nbttech.com>
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAGuOZ+DnYxRCjxfcSCpuuWsBAAAAAA==@manfbraun.de>
+
+Hello !
+
+Much thanks for your answer!
+
+Since I have Server 2008, my knowledge is - sad to say - not on top :-(
+A "net start ..." tells me, that the driver is "already running" ...!
+So the driver is surely signed [BTW:A great thing for Open Source!!!].
+
+So, I seem to not understand the parts of the problems ;-)
+In Wireshark, I made the very wrong assumption, "to see winpcap"
+somewhere, but I consider this now as my last bullsh.... On the
+other hand:I have "NetworkMiner" [hosted on SourceForge], which
+watches for my network and inside this program, I can select
+"Winpcap" like a network interface [what I originally have
+expected] and it captures really fine.
+
+So I have no idea, whats happening. Looks like, I am missing
+some knowledge .... But the sample, I tried from ShapPacp,
+looks very simple .... [I tried the same on my 32 bit debian,
+but it eben there, it does not work, because it misses a DLL].
+
+Any tips, hints or pointer to further information would be
+very great for me!!
+
+br++mabra
+
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Monday, December 06, 2010 10:01 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+The WinPcap driver is signed and should load no problem on a Windows Server
+2008 R2 machine. 
+
+What happens if you try "net start npf" from a command prompt?
+
+Have a nice day
+GV
+
+________________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org]
+On Behalf Of mabra at manfbraun.de [mabra at manfbraun.de]
+Sent: Monday, December 06, 2010 12:55 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+Hello !
+
+I want to use SharpPcap - so the underlying WinPcap - on
+a Windows Server 2008 R2 machine. I installed it successfully,
+but it looks not working. Regard, all "R2" versions exists
+as x64 versions only and additionally, on the server, there
+is no way to use an unsigned driver. Wether my testprogram
+nor Wirheshark x64 version offer me to capture packets from
+the driver.
+
+I think, the reason is, the driver is not loaded, because
+it is not signed. I found no clean statement on this problem
+in the docs and in the mailing list.
+
+Is possibly someone able to point this out exactly?
+
+Thanks a lot!
+
+br++mabra
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From wizardpoibe at gmail.com  Tue Dec  7 16:19:59 2010
+From: wizardpoibe at gmail.com (nina)
+Date: Wed, 8 Dec 2010 09:19:59 +0900
+Subject: [Winpcap-users] Ethernet Frame error? packet?
+Message-ID: <AANLkTim8SnXtRnNRSLzEQJdA8SO1Xj0O56A2HLRGfD6J@mail.gmail.com>
+
+Hi.
+
+I capture some pcap dump file.
+This pcap dump's SRC MAC Address and Ethertype is strange.
+
+pcap dump is attached.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: Invalid_Ethernet.pcap
+Type: application/octet-stream
+Size: 192 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20101208/c0ef56ff/attachment.obj 
+
+From gianluca.varenni at riverbed.com  Wed Dec  8 08:51:53 2010
+From: gianluca.varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 8 Dec 2010 08:51:53 -0800
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAGuOZ+DnYxRCjxfcSCpuuWsBAAAAAA==@manfbraun.de>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de><6A8F2E88CFF83C43A6AFF7FAC775B9FC07125513A1@MAILBOXES2.nbttech.com>
+	<!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAGuOZ+DnYxRCjxfcSCpuuWsBAAAAAA==@manfbraun.de>
+Message-ID: <32E44130C01C47FBBD56569D9AB17855@NELSON3>
+
+Try running Wireshark with elevated privileges (right click and "run as 
+administrator"). Are the devices listed in this case?
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: <mabra at manfbraun.de>
+Sent: Tuesday, December 07, 2010 8:59 AM
+To: <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+> Hello !
+>
+> Much thanks for your answer!
+>
+> Since I have Server 2008, my knowledge is - sad to say - not on top :-(
+> A "net start ..." tells me, that the driver is "already running" ...!
+> So the driver is surely signed [BTW:A great thing for Open Source!!!].
+>
+> So, I seem to not understand the parts of the problems ;-)
+> In Wireshark, I made the very wrong assumption, "to see winpcap"
+> somewhere, but I consider this now as my last bullsh.... On the
+> other hand:I have "NetworkMiner" [hosted on SourceForge], which
+> watches for my network and inside this program, I can select
+> "Winpcap" like a network interface [what I originally have
+> expected] and it captures really fine.
+>
+> So I have no idea, whats happening. Looks like, I am missing
+> some knowledge .... But the sample, I tried from ShapPacp,
+> looks very simple .... [I tried the same on my 32 bit debian,
+> but it eben there, it does not work, because it misses a DLL].
+>
+> Any tips, hints or pointer to further information would be
+> very great for me!!
+>
+> br++mabra
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Monday, December 06, 2010 10:01 PM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+>
+> The WinPcap driver is signed and should load no problem on a Windows 
+> Server
+> 2008 R2 machine.
+>
+> What happens if you try "net start npf" from a command prompt?
+>
+> Have a nice day
+> GV
+>
+> ________________________________________
+> From: winpcap-users-bounces at winpcap.org 
+> [winpcap-users-bounces at winpcap.org]
+> On Behalf Of mabra at manfbraun.de [mabra at manfbraun.de]
+> Sent: Monday, December 06, 2010 12:55 PM
+> To: winpcap-users at winpcap.org
+> Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+>
+> Hello !
+>
+> I want to use SharpPcap - so the underlying WinPcap - on
+> a Windows Server 2008 R2 machine. I installed it successfully,
+> but it looks not working. Regard, all "R2" versions exists
+> as x64 versions only and additionally, on the server, there
+> is no way to use an unsigned driver. Wether my testprogram
+> nor Wirheshark x64 version offer me to capture packets from
+> the driver.
+>
+> I think, the reason is, the driver is not loaded, because
+> it is not signed. I found no clean statement on this problem
+> in the docs and in the mailing list.
+>
+> Is possibly someone able to point this out exactly?
+>
+> Thanks a lot!
+>
+> br++mabra
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at riverbed.com  Wed Dec  8 09:01:55 2010
+From: gianluca.varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 8 Dec 2010 09:01:55 -0800
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+In-Reply-To: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+References: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+Message-ID: <AA846607F2404E4E92D87CEC818CBCA5@NELSON3>
+
+Are the devices listed by Wireshark?
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: "oleg levin" <levin_oleg at yahoo.com>
+Sent: Thursday, December 02, 2010 5:52 AM
+To: <winpcap-users at winpcap.org>
+Cc: <alonbl at correlsense.com>
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+
+> Hello,
+>
+> We use WinPcap 4.1.2 library on Windows 7 and have a problem in 
+> pcap_findalldevs
+> function call.
+> The function returns 0 (success), but interfaces list is empty (equels to 
+> 0):
+>
+> int main(int argc,char*argv[])
+> {
+>     pcap_if_t *pcap_ifs = NULL;
+>     char pcap_error_buf[PCAP_ERRBUF_SIZE];
+>
+>     if(pcap_findalldevs(&pcap_ifs, pcap_error_buf)<0)
+>           fprintf(stderr,"Error:pcap_findalldevs failed.\n");
+>     else if (!pcap_ifs)
+>           fprintf(stderr,"Error:failed to fetch network interfaces 
+> list.\n");
+>    return 0;
+> }
+>
+> C:\>PcapTest.exe
+> Error: failed to fetch network interface list.
+>
+> Can you please help to solve this issue?
+>
+> Thanks,
+> Oleg Levin
+> Software engineer
+> Correlsense
+> IT Reliability? through Transaction Management
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From miniscalope at gmail.com  Wed Dec  8 10:15:58 2010
+From: miniscalope at gmail.com (Kodjo Suprem)
+Date: Wed, 8 Dec 2010 19:15:58 +0100
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+In-Reply-To: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+References: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+Message-ID: <AANLkTin-_DwvP9w3onAnfKkLUBJkjqBeuq-g4hJjqw-4@mail.gmail.com>
+
+All i can say is it's not a Win7 problem because WinPcap works fine on my
+win7 system.
+Maybe it's a problem of admin rights. My device list is empty if i don't run
+my program as root on linux.
+
+
+2010/12/2 oleg levin <levin_oleg at yahoo.com>
+
+> Hello,
+>
+> We use WinPcap 4.1.2 library on Windows 7 and have a problem in
+> pcap_findalldevs
+> function call.
+> The function returns 0 (success), but interfaces list is empty (equels to
+> 0):
+>
+> int main(int argc,char*argv[])
+> {
+>     pcap_if_t *pcap_ifs = NULL;
+>     char pcap_error_buf[PCAP_ERRBUF_SIZE];
+>
+>     if(pcap_findalldevs(&pcap_ifs, pcap_error_buf)<0)
+>           fprintf(stderr,"Error:pcap_findalldevs failed.\n");
+>     else if (!pcap_ifs)
+>           fprintf(stderr,"Error:failed to fetch network interfaces
+> list.\n");
+>    return 0;
+> }
+>
+> C:\>PcapTest.exe
+> Error: failed to fetch network interface list.
+>
+> Can you please help to solve this issue?
+>
+> Thanks,
+> Oleg Levin
+> Software engineer
+> Correlsense
+> IT Reliability? through Transaction Management
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20101208/4b3a032f/attachment.htm 
+
+From mabra at manfbraun.de  Wed Dec  8 22:59:59 2010
+From: mabra at manfbraun.de (mabra at manfbraun.de)
+Date: Thu, 9 Dec 2010 07:59:59 +0100
+Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+In-Reply-To: <32E44130C01C47FBBD56569D9AB17855@NELSON3>
+References: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAKF0VIXU2GlOs41MdGhHBwQBAAAAAA==@manfbraun.de><6A8F2E88CFF83C43A6AFF7FAC775B9FC07125513A1@MAILBOXES2.nbttech.com><!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAGuOZ+DnYxRCjxfcSCpuuWsBAAAAAA==@manfbraun.de>
+	<32E44130C01C47FBBD56569D9AB17855@NELSON3>
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAAOb5xiPoTM8RjQUAgEiElinCgAAAEAAAAIijcNwZX9VGlADNRg9stiABAAAAAA==@manfbraun.de>
+
+Hi !
+
+Thanks, I'am too stupid to SEE all things right ...
+It is saying "Realtek xyz on NPF-{guid}", so all
+is right ;-)
+
+It's just, that Wireshark says that explicitely,
+while NetworkMiner do.
+
+My programming related issues are definitively
+inside the libraryies!
+
+Thanks!
+
+br++mabra
+
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, December 08, 2010 5:52 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+Try running Wireshark with elevated privileges (right click and "run as 
+administrator"). Are the devices listed in this case?
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: <mabra at manfbraun.de>
+Sent: Tuesday, December 07, 2010 8:59 AM
+To: <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+
+> Hello !
+>
+> Much thanks for your answer!
+>
+> Since I have Server 2008, my knowledge is - sad to say - not on top :-(
+> A "net start ..." tells me, that the driver is "already running" ...!
+> So the driver is surely signed [BTW:A great thing for Open Source!!!].
+>
+> So, I seem to not understand the parts of the problems ;-)
+> In Wireshark, I made the very wrong assumption, "to see winpcap"
+> somewhere, but I consider this now as my last bullsh.... On the
+> other hand:I have "NetworkMiner" [hosted on SourceForge], which
+> watches for my network and inside this program, I can select
+> "Winpcap" like a network interface [what I originally have
+> expected] and it captures really fine.
+>
+> So I have no idea, whats happening. Looks like, I am missing
+> some knowledge .... But the sample, I tried from ShapPacp,
+> looks very simple .... [I tried the same on my 32 bit debian,
+> but it eben there, it does not work, because it misses a DLL].
+>
+> Any tips, hints or pointer to further information would be
+> very great for me!!
+>
+> br++mabra
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Monday, December 06, 2010 10:01 PM
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+>
+> The WinPcap driver is signed and should load no problem on a Windows 
+> Server
+> 2008 R2 machine.
+>
+> What happens if you try "net start npf" from a command prompt?
+>
+> Have a nice day
+> GV
+>
+> ________________________________________
+> From: winpcap-users-bounces at winpcap.org 
+> [winpcap-users-bounces at winpcap.org]
+> On Behalf Of mabra at manfbraun.de [mabra at manfbraun.de]
+> Sent: Monday, December 06, 2010 12:55 PM
+> To: winpcap-users at winpcap.org
+> Subject: [Winpcap-users] Winpcap 4.1.2 on Server 2008 R2 (x64)
+>
+> Hello !
+>
+> I want to use SharpPcap - so the underlying WinPcap - on
+> a Windows Server 2008 R2 machine. I installed it successfully,
+> but it looks not working. Regard, all "R2" versions exists
+> as x64 versions only and additionally, on the server, there
+> is no way to use an unsigned driver. Wether my testprogram
+> nor Wirheshark x64 version offer me to capture packets from
+> the driver.
+>
+> I think, the reason is, the driver is not loaded, because
+> it is not signed. I found no clean statement on this problem
+> in the docs and in the mailing list.
+>
+> Is possibly someone able to point this out exactly?
+>
+> Thanks a lot!
+>
+> br++mabra
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From levin_oleg at yahoo.com  Sun Dec 12 04:19:43 2010
+From: levin_oleg at yahoo.com (oleg levin)
+Date: Sun, 12 Dec 2010 04:19:43 -0800 (PST)
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+In-Reply-To: <AA846607F2404E4E92D87CEC818CBCA5@NELSON3>
+References: <684465.14498.qm@web65706.mail.ac4.yahoo.com>
+	<AA846607F2404E4E92D87CEC818CBCA5@NELSON3>
+Message-ID: <594057.76076.qm@web65703.mail.ac4.yahoo.com>
+
+OK,
+It was something wrong in my npf driver installation. I reinstalled WinPcap, 
+started npf service and everything works fine now.
+
+Thank you,
+Oleg
+
+
+
+----- Original Message ----
+From: Gianluca Varenni <gianluca.varenni at riverbed.com>
+To: winpcap-users at winpcap.org
+Cc: alonbl at correlsense.com
+Sent: Wed, December 8, 2010 7:01:55 PM
+Subject: Re: [Winpcap-users] pcap_findalldevs on Windows 7
+
+Are the devices listed by Wireshark?
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: "oleg levin" <levin_oleg at yahoo.com>
+Sent: Thursday, December 02, 2010 5:52 AM
+To: <winpcap-users at winpcap.org>
+Cc: <alonbl at correlsense.com>
+Subject: [Winpcap-users] pcap_findalldevs on Windows 7
+
+> Hello,
+>
+> We use WinPcap 4.1.2 library on Windows 7 and have a problem in 
+> pcap_findalldevs
+> function call.
+> The function returns 0 (success), but interfaces list is empty (equels to 
+> 0):
+>
+> int main(int argc,char*argv[])
+> {
+>? ? pcap_if_t *pcap_ifs = NULL;
+>? ? char pcap_error_buf[PCAP_ERRBUF_SIZE];
+>
+>? ? if(pcap_findalldevs(&pcap_ifs, pcap_error_buf)<0)
+>? ? ? ? ? fprintf(stderr,"Error:pcap_findalldevs failed.\n");
+>? ? else if (!pcap_ifs)
+>? ? ? ? ? fprintf(stderr,"Error:failed to fetch network interfaces 
+> list.\n");
+>? ? return 0;
+> }
+>
+> C:\>PcapTest.exe
+> Error: failed to fetch network interface list.
+>
+> Can you please help to solve this issue?
+>
+> Thanks,
+> Oleg Levin
+> Software engineer
+> Correlsense
+> IT Reliability? through Transaction Management
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+      
+
+From tron at huapi.ba.ar  Sun Dec 12 04:52:22 2010
+From: tron at huapi.ba.ar (Carlos G Mendioroz)
+Date: Sun, 12 Dec 2010 09:52:22 -0300
+Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of
+ Carlos G	Mendioroz]
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B6B0@MAILBOXES2.nbttech.com>
+References: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B5FA@MAILBOXES2.nbttech.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B632@MAILBOXES2.nbttech.com>
+	<4CF6CB2B.8080302@huapi.ba.ar>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071299B6B0@MAILBOXES2.nbttech.com>
+Message-ID: <4D04C586.8010608@huapi.ba.ar>
+
+To close the issue (FTR), the thing was not persistent on the host side!
+The issue was caused by somehow short circuiting the three interfaces 
+involved (i.e. packets arriving on one interface were copied to the 
+other two). This was perceived by the 2950 that in turn disabled them.
+
+I should have spotted this, but I did not :(
+
+-Carlos
+
+Gianluca Varenni wrote:
+> I've seen something similar once on a machine with Intel cards, and the solution was to reinstall the Intel drivers through the intel driver CD. I never discovered what caused that. 
+> 
+> Have a nice day
+> GV 
+> 
+> -----Original Message-----
+> From: Carlos G Mendioroz [mailto:tron at huapi.ba.ar] 
+> Sent: Wednesday, December 01, 2010 2:25 PM
+> To: Gianluca Varenni
+> Cc: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] winpcap nuked my interface ? [on behalf of Carlos G Mendioroz]
+> 
+> Gianluca Varenni @ 1/12/2010 19:06 -0300 dixit:
+>> WinPcap works on top of the network card drivers and does not have any 
+>> control
+>  > over the hardware itself.
+> 
+> I presumed that, but what is very strange is that the same behaviour happened at the same time on two different drivers!
+> 
+>> From what you say, you are running WinPcap in a QEMU virtual machine
+>  >(which I've never tested. I've extensively used WinPcap from within vmware).
+>  >I don't know what the "juniper patch" is.
+> 
+> I don't think my explanation was clear enough. My host is a windows 2003 server machine with many network cards.
+> I was using qemu to host an IPS image (cisco 4215) for training. I was trying to let the guest (IPS) access 3 of my interfaces using winpcap.
+> 
+> Qemu does not support pcap based nic attachments. The "juniper pacth" 
+> adds a couple of features including pcap NICs. (Used to run so called Olives, i.e., Juniper router code inside an emulated hardware)
+> 
+>> What other networking software do you have in this virtual machine? 
+>  > Do you have some VPN/firewall or similar software installed?
+>  > Which version of Windows? Which version of WinPcap?
+> 
+> As explained, the host is not a VM, the guest is AFAIK irrelevant ? But it is cisco IPS 6.0.1. No firewall at the host. Winpcap 4.0.2.
+> 
+> The quad PRO/100 has direct links to a cisco 2950, the affected ports do not link up now (nor the atheros) even while the machine is under BIOS control after cold reboot. So whatever it is, is kind of permanent.
+> 
+> I was guessing some media type change would do that, but I don't know if this is even supported... I'm at loss :(
+> 
+>> Have a nice day
+>> GV
+> 
+> Hardly for the time being. Thanks for the repost!
+> -Carlos
+>> -----Original Message-----
+>> From: winpcap-users-bounces at winpcap.org 
+>> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca 
+>> Varenni
+>> Sent: Wednesday, December 01, 2010 1:56 PM
+>> To: winpcap-users at winpcap.org
+>> Cc: tron at acm.org
+>> Subject: [Winpcap-users] winpcap nuked my interface ? [on behalf of 
+>> Carlos G Mendioroz]
+>>
+>> [On behalf of Carlos G Mendioroz, for some unknown reason his messages 
+>> don't get thru our mailing list server]
+>>
+>> I've run into a strange issue: soon after loading a program that uses pcap, the three interfaces I was trying to attach to reported "cable disconnected".
+>>
+>> I thought it was a parameters issue, but I've found that whatever went 
+>> wrong, it has been made persistent at the hardware level! :(
+>>
+>> I.e. the interfaces htat I was trying to use do not get link up now even as the machine is doint POST. I've 1 atheros gigabit if, and 4 intel pro/100 ifs. The other 2 intel ports run fine.
+>>
+>> So question: what can possibly a program do using pcap that can force an interface to stay link down (i.e. no carrier) that is saved to the firmware ?
+>>
+>> If it matters, the client is qemu 0.11.0 with juniper patch, which adds pcap support.
+>>
+>> Any pointer is more than welcome!
+>> Thanks in advance,
+>> Carlos G Mendioroz
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+> --
+> Carlos G Mendioroz  <tron at huapi.ba.ar>  LW7 EQI  Argentina
+
+-- 
+Carlos G Mendioroz  <tron at huapi.ba.ar>  LW7 EQI  Argentina
+
+From lazna at volny.cz  Wed Dec 29 03:07:04 2010
+From: lazna at volny.cz (=?windows-1250?Q?Petr_L=E1z=F2ovsk=FD?=)
+Date: Wed, 29 Dec 2010 12:07:04 +0100
+Subject: [Winpcap-users] Not enough memory
+Message-ID: <12610687466.20101229120704@volny.cz>
+
+Hi, strange behaviour on Windows 2003:
+
+
+c:\>c:\windows\system32\WinDump.exe
+c:\windows\system32\WinDump.exe: listening on \Device\NPF_GenericDialupAdapter
+
+
+c:\>WinDump.exe -i %eth0%
+c:\windows\system32\WinDump.exe: listening on \Device\NPF_{5BC47D2B-E6DE-4719-884B-C3F85D7CC974}
+c:\windows\system32\WinDump.exe: driver error: not enough memory to allocate the kernel buffer
+
+
+c:\>windump -h
+windump version 3.9.5, based on tcpdump version 3.9.5
+WinPcap version 4.1.2 (packet.dll version 4.1.0.2001), based on libpcap version 1.0 branch 1_0_rel0b (20091008)
+
+
+System have 4G of total memory, only about 2G memory is occupied.
+
+any ideas?
+
+L.
+
+
+
+From tfcrowe at eircom.net  Tue Dec 21 08:11:10 2010
+From: tfcrowe at eircom.net (tfcrowe at eircom.net)
+Date: Tue, 21 Dec 2010 16:11:10 -0000
+Subject: [Winpcap-users] wireshark timing issue on server side
+Message-ID: <21379368.10296.1292947863979.JavaMail.root@webmailbox303.eircom.net>
+
+Can anyone shed some light on why I'm getting these timestamps which don't seem to make sense ...
+
+Scenario: Client and server windows boxes. Latest wireshark installed on each. Tried simple file upload using filezilla from client to server. Server is a hosted box (probably virtualized environment) but I have taken account of this fix http://www.winpcap.org/pipermail/winpcap-bugs/2010-January/001153.html. Client connection goes out over office lan so I'm assuming wired connection all the way to the server.
+
+Issue: During the FTP setup protocol, the PORT request received on the server has the same timestamp as the previous ftp request ("TYPE A"). How could this be?
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: WiresharkServerTiming.jpg
+Type: image/jpeg
+Size: 139702 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20101221/beac5bef/attachment-0001.jpg>
+

@@ -1,0 +1,5245 @@
+From ryan.fowler at thomsonreuters.com  Tue Jul  1 13:47:35 2008
+From: ryan.fowler at thomsonreuters.com (Ryan Fowler)
+Date: Tue Jul  1 13:48:03 2008
+Subject: [Winpcap-users] pcap_next_ex() not receiving packets
+Message-ID: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>
+
+Hi,
+
+ 
+
+I am trying to receive packets using pcap_next_ex(), but for some reason
+I keep getting a timeout.  I know that packets are coming into the
+machine because I can see them via WinDump.  The odd part is that when I
+run WinDump concurrently with my test application, I start to see
+packets in the test app (as well as in WinDump).  But without WinDump, I
+get no packets on the test app at all.
+
+ 
+
+I am guessing that there is something I need to do to "start" the packet
+driver capturing, although I thought that's what pcap_open_live does, so
+I'm not quite sure on that.
+
+ 
+
+My code so far is a fairly liberal sampling of the pktdump_ex example:
+
+ 
+
+      /* Open the adapter */
+
+      if ((m_pSessionHandle = pcap_open_live(m_pReceiveDevice->name,
+// name of the device
+
+                                    65536,      // 65536 means the whole
+packet will be captured.
+
+                                    0,    // non promiscuous mode
+(nonzero means promiscuous)
+
+                                    1000,       // read timeout
+
+                                    errbuf      // error buffer)) ==
+NULL)
+
+                  {
+
+                        // Error code
+
+                  }
+
+ 
+
+      std::cout << "Filter: " << m_strFilter << std::endl;
+
+      if ( !m_strFilter.empty() )
+
+      {
+
+            bpf_u_int32 NetMask = 0;
+
+            struct bpf_program fcode;
+
+ 
+
+            //compile the filter
+
+            if(pcap_compile(m_pSessionHandle, &fcode,
+const_cast<char*>(m_strFilter.c_str()), 1, NetMask) < 0)
+
+            {
+
+                  // Error code
+
+            }
+
+ 
+
+            //set the filter
+
+            if(pcap_setfilter(m_pSessionHandle, &fcode)<0)
+
+            {
+
+                  // Error code
+
+            }
+
+      }
+
+ 
+
+      /* At this point, we don't need the device list any more. Free it
+*/
+
+      pcap_freealldevs(alldevs);
+
+ 
+
+And later on:
+
+ 
+
+      while((res = pcap_next_ex( m_pSessionHandle, &header, &pkt_data))
+>= 0)
+
+      {
+
+            if(res == 0)
+
+            {
+
+                  /* Timeout elapsed */
+
+                  OutputDebugString(L"No packets!\n");
+
+                  continue;
+
+            }
+
+//...
+
+      }
+
+ 
+
+ 
+
+Ryan Fowler
+Software Engineer
+
+Thomson Reuters 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080701/227fc148/attachment.htm
+From gianluca.varenni at cacetech.com  Tue Jul  1 16:43:48 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul  1 16:44:32 2008
+Subject: [Winpcap-users] pcap_next_ex() not receiving packets
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>
+Message-ID: <03b601c8db99$a3647c50$1a4da8c0@NELSON2>
+
+Which capture filter do you use? Also, do you capture any packet if you set promiscuous mode on (setting the promiscuous parameter of pcap_open_live to 1)?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Ryan Fowler 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, July 01, 2008 6:47 AM
+  Subject: [Winpcap-users] pcap_next_ex() not receiving packets
+
+
+  Hi,
+
+   
+
+  I am trying to receive packets using pcap_next_ex(), but for some reason I keep getting a timeout.  I know that packets are coming into the machine because I can see them via WinDump.  The odd part is that when I run WinDump concurrently with my test application, I start to see packets in the test app (as well as in WinDump).  But without WinDump, I get no packets on the test app at all.
+
+   
+
+  I am guessing that there is something I need to do to "start" the packet driver capturing, although I thought that's what pcap_open_live does, so I'm not quite sure on that.
+
+   
+
+  My code so far is a fairly liberal sampling of the pktdump_ex example:
+
+   
+
+        /* Open the adapter */
+
+        if ((m_pSessionHandle = pcap_open_live(m_pReceiveDevice->name,    // name of the device
+
+                                      65536,      // 65536 means the whole packet will be captured.
+
+                                      0,    // non promiscuous mode (nonzero means promiscuous)
+
+                                      1000,       // read timeout
+
+                                      errbuf      // error buffer)) == NULL)
+
+                    {
+
+                          // Error code
+
+                    }
+
+   
+
+        std::cout << "Filter: " << m_strFilter << std::endl;
+
+        if ( !m_strFilter.empty() )
+
+        {
+
+              bpf_u_int32 NetMask = 0;
+
+              struct bpf_program fcode;
+
+   
+
+              //compile the filter
+
+              if(pcap_compile(m_pSessionHandle, &fcode, const_cast<char*>(m_strFilter.c_str()), 1, NetMask) < 0)
+
+              {
+
+                    // Error code
+
+              }
+
+   
+
+              //set the filter
+
+              if(pcap_setfilter(m_pSessionHandle, &fcode)<0)
+
+              {
+
+                    // Error code
+
+              }
+
+        }
+
+   
+
+        /* At this point, we don't need the device list any more. Free it */
+
+        pcap_freealldevs(alldevs);
+
+   
+
+  And later on:
+
+   
+
+        while((res = pcap_next_ex( m_pSessionHandle, &header, &pkt_data)) >= 0)
+
+        {
+
+              if(res == 0)
+
+              {
+
+                    /* Timeout elapsed */
+
+                    OutputDebugString(L"No packets!\n");
+
+                    continue;
+
+              }
+
+  //.
+
+        }
+
+   
+
+   
+
+  Ryan Fowler
+  Software Engineer
+
+  Thomson Reuters 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080701/779699f9/attachment-0001.htm
+From ryan.fowler at thomsonreuters.com  Wed Jul  2 07:14:15 2008
+From: ryan.fowler at thomsonreuters.com (Ryan Fowler)
+Date: Wed Jul  2 07:14:33 2008
+Subject: [Winpcap-users] pcap_next_ex() not receiving packets
+In-Reply-To: <03b601c8db99$a3647c50$1a4da8c0@NELSON2>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>
+	<03b601c8db99$a3647c50$1a4da8c0@NELSON2>
+Message-ID: <9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>
+
+The filter is "ether dst FF:02:FF:FF:FF:FF".  But setting to promiscuous
+mode solved it.
+
+ 
+
+Thanks,
+
+Ryan
+
+ 
+
+PS. Now I just need to read more about promiscuous mode so I don't make
+that mistake again...
+
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: 01 July 2008 17:44
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_next_ex() not receiving packets
+
+ 
+
+Which capture filter do you use? Also, do you capture any packet if you
+set promiscuous mode on (setting the promiscuous parameter of
+pcap_open_live to 1)?
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Ryan Fowler <mailto:ryan.fowler@thomsonreuters.com>  
+
+	To: winpcap-users@winpcap.org 
+
+	Sent: Tuesday, July 01, 2008 6:47 AM
+
+	Subject: [Winpcap-users] pcap_next_ex() not receiving packets
+
+	 
+
+	Hi,
+
+	 
+
+	I am trying to receive packets using pcap_next_ex(), but for
+some reason I keep getting a timeout.  I know that packets are coming
+into the machine because I can see them via WinDump.  The odd part is
+that when I run WinDump concurrently with my test application, I start
+to see packets in the test app (as well as in WinDump).  But without
+WinDump, I get no packets on the test app at all.
+
+	 
+
+	I am guessing that there is something I need to do to "start"
+the packet driver capturing, although I thought that's what
+pcap_open_live does, so I'm not quite sure on that.
+
+	 
+
+	My code so far is a fairly liberal sampling of the pktdump_ex
+example:
+
+	 
+
+	      /* Open the adapter */
+
+	      if ((m_pSessionHandle =
+pcap_open_live(m_pReceiveDevice->name,    // name of the device
+
+	                                    65536,      // 65536 means
+the whole packet will be captured.
+
+	                                    0,    // non promiscuous
+mode (nonzero means promiscuous)
+
+	                                    1000,       // read timeout
+
+	                                    errbuf      // error
+buffer)) == NULL)
+
+	                  {
+
+	                        // Error code
+
+	                  }
+
+	 
+
+	      std::cout << "Filter: " << m_strFilter << std::endl;
+
+	      if ( !m_strFilter.empty() )
+
+	      {
+
+	            bpf_u_int32 NetMask = 0;
+
+	            struct bpf_program fcode;
+
+	 
+
+	            //compile the filter
+
+	            if(pcap_compile(m_pSessionHandle, &fcode,
+const_cast<char*>(m_strFilter.c_str()), 1, NetMask) < 0)
+
+	            {
+
+	                  // Error code
+
+	            }
+
+	 
+
+	            //set the filter
+
+	            if(pcap_setfilter(m_pSessionHandle, &fcode)<0)
+
+	            {
+
+	                  // Error code
+
+	            }
+
+	      }
+
+	 
+
+	      /* At this point, we don't need the device list any more.
+Free it */
+
+	      pcap_freealldevs(alldevs);
+
+	 
+
+	And later on:
+
+	 
+
+	      while((res = pcap_next_ex( m_pSessionHandle, &header,
+&pkt_data)) >= 0)
+
+	      {
+
+	            if(res == 0)
+
+	            {
+
+	                  /* Timeout elapsed */
+
+	                  OutputDebugString(L"No packets!\n");
+
+	                  continue;
+
+	            }
+
+	//...
+
+	      }
+
+	 
+
+	 
+
+	Ryan Fowler
+	Software Engineer
+
+	Thomson Reuters 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users@winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080702/51272ac1/attachment-0001.htm
+From sunil.d at redpinesignals.com  Wed Jul  2 13:11:03 2008
+From: sunil.d at redpinesignals.com (Sunil Dutt)
+Date: Wed Jul  2 11:59:27 2008
+Subject: [Winpcap-users] Ping works only when ethereal is ON
+In-Reply-To: <9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2>
+	<9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>
+Message-ID: <486B7E67.6050107@redpinesignals.com>
+
+Hi,
+  We are working on  USB based WinXP network WLAN station driver.
+We are facing an issue with the ICMP(the association to the AP is done).
+We do a ping request to the AP and also get the reply from the AP.We 
+also indicate the received reply to the TCP/IP stack but the successive 
+pings do not take place.
+The same happens when the ethereal(packet sniffer ) is on.
+When we close the sniffer the successive pings do not happen.
+We could not find any relation between indication of the received packet 
+to the TCP/IP stack and the ethereal.
+The firewall in the case of WINDOWS is TURNED OFF.
+Can anyone comment on this.
+
+Thanks in Advance
+sunil
+
+From winpcap at zestysoft.com  Wed Jul  2 20:45:13 2008
+From: winpcap at zestysoft.com (Ian)
+Date: Wed Jul  2 20:45:23 2008
+Subject: [Winpcap-users] windump / tcpdump question (offtopic)
+Message-ID: <4293397512c01232e33df4590765f016@127.0.0.1>
+
+Hey guys, I need to apologize for asking this question here since I know
+this is just the winpcap lib users group and wouldn't normally deal with
+questions from applications that use the lib, but I thought I'd ask in the
+slight chance that someone could help point me in the right direction as I
+wasn't able to find a users malling list for either windump or tcpdump.
+
+I think my question is a easy one...  decoding SMB traffic on port 445. 
+I'm able to capture traffic on port 445 and save it to disk using a command
+like this:
+
+windump -i2 -s 0 -w output.dmp port 225
+
+if I later attempt to decode it using a command like this:
+
+windump -r output.dmp -vv
+
+I'm only seeing the standard IP header information:
+
+12:57:24.392407 IP (tos 0x0, ttl 128, id 58636, offset 0, flags [DF], proto
+TCP (6), length 40) x.x.x.x.1085 > x.x.x.x.445: ., cksum 0x6a37 (correct),
+5166:5166(0) ack 5566 win 64198
+
+
+Yet if I open up the same dump file in ethereal / wireshark it correctly
+decodes the traffic.  Is there a way to force tcpdump / windump into
+decoding the information in the dump file or does ethereal / wireshark
+simply have more functionality at its' disposal to decode packets?  If
+that's true, is there a way to call wireshark or ethereal from the cli?
+From winpcap at zestysoft.com  Wed Jul  2 21:01:38 2008
+From: winpcap at zestysoft.com (Ian)
+Date: Wed Jul  2 21:01:47 2008
+Subject: [Winpcap-users] windump / tcpdump question (offtopic)
+In-Reply-To: <4293397512c01232e33df4590765f016@127.0.0.1>
+References: <4293397512c01232e33df4590765f016@127.0.0.1>
+Message-ID: <9ad3c156b7819128ecf63d3f33f0a0ab@127.0.0.1>
+
+I just discovered Tshark which does exactly what I need.  Thanks anyway!
+
+
+On Wed, 02 Jul 2008 13:45:13 -0700, Ian <winpcap@zestysoft.com> wrote:
+> Hey guys, I need to apologize for asking this question here since I know
+> this is just the winpcap lib users group and wouldn't normally deal with
+> questions from applications that use the lib, but I thought I'd ask in
+the
+> slight chance that someone could help point me in the right direction as
+I
+> wasn't able to find a users malling list for either windump or tcpdump.
+> 
+> I think my question is a easy one...  decoding SMB traffic on port 445. 
+> I'm able to capture traffic on port 445 and save it to disk using a
+> command
+> like this:
+> 
+> windump -i2 -s 0 -w output.dmp port 225
+> 
+> if I later attempt to decode it using a command like this:
+> 
+> windump -r output.dmp -vv
+> 
+> I'm only seeing the standard IP header information:
+> 
+> 12:57:24.392407 IP (tos 0x0, ttl 128, id 58636, offset 0, flags [DF],
+> proto
+> TCP (6), length 40) x.x.x.x.1085 > x.x.x.x.445: ., cksum 0x6a37
+(correct),
+> 5166:5166(0) ack 5566 win 64198
+> 
+> 
+> Yet if I open up the same dump file in ethereal / wireshark it correctly
+> decodes the traffic.  Is there a way to force tcpdump / windump into
+> decoding the information in the dump file or does ethereal / wireshark
+> simply have more functionality at its' disposal to decode packets?  If
+> that's true, is there a way to call wireshark or ethereal from the cli?
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+From dustin.johnson at cacetech.com  Wed Jul  2 21:26:49 2008
+From: dustin.johnson at cacetech.com (Dustin Johnson)
+Date: Wed Jul  2 21:27:34 2008
+Subject: [Winpcap-users] windump / tcpdump question (offtopic)
+In-Reply-To: <4293397512c01232e33df4590765f016@127.0.0.1>
+References: <4293397512c01232e33df4590765f016@127.0.0.1>
+Message-ID: <486BF299.3080105@cacetech.com>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080702/be4f924b/attachment.htm
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 3359 bytes
+Desc: S/MIME Cryptographic Signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080702/be4f924b/smime.bin
+From USahoo at ixiacom.com  Mon Jul  7 13:44:45 2008
+From: USahoo at ixiacom.com (Umesh Chandra Sahoo)
+Date: Mon Jul  7 13:43:20 2008
+Subject: [Winpcap-users] only when ethereal is ON
+In-Reply-To: <486B7E67.6050107@redpinesignals.com>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>
+	<486B7E67.6050107@redpinesignals.com>
+Message-ID: <4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com>
+
+Hi,
+Can any one tell me how to clear the memory taken by pcap_next_ex().
+--> What is the lifespan of that variable
+lifespan of that variable
+
+
+--> Is that ponter automaticallyreleases?
+
+Regards
+Umesh
+
+
+
+From gianluca.varenni at cacetech.com  Mon Jul  7 15:48:59 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Jul  7 15:49:33 2008
+Subject: [Winpcap-users] only when ethereal is ON
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com><486B7E67.6050107@redpinesignals.com>
+	<4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com>
+Message-ID: <069501c8e048$f9344a80$1a4da8c0@NELSON2>
+
+Hi,
+
+the pointers returned by pcap_next_ex must NOT be released, and they are 
+valid until
+- the next call to pcap_next_ex/pcap_loop/pcap_dispatch
+- you close the capture instance of pcap_close
+
+(whatever happens first)
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 6:44 AM
+Subject: [Winpcap-users] only when ethereal is ON
+
+
+> Hi,
+> Can any one tell me how to clear the memory taken by pcap_next_ex().
+> --> What is the lifespan of that variable
+> lifespan of that variable
+>
+>
+> --> Is that ponter automaticallyreleases?
+>
+> Regards
+> Umesh
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Mon Jul  7 15:55:15 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Jul  7 15:55:48 2008
+Subject: [Winpcap-users] Ping works only when ethereal is ON
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>
+	<486B7E67.6050107@redpinesignals.com>
+Message-ID: <069a01c8e049$d98f49e0$1a4da8c0@NELSON2>
+
+My bet is that your miniport is not managing OID_GEN_CURRENT_PACKET_FILTER 
+correctly. When you start ethereal or any other winpcap based application 
+and you use it in promiscuous mode, the WinPcap protocol driver sets the 
+PACKET_FILTER to NDIS_PACKET_TYPE_PROMISCUOUS. Otherwise it uses 
+NDIS_PACKET_TYPE_ALL_LOCAL.
+
+Do all the ICMP echo requests get "discarded" by the TCP/IP stack when 
+ethereal is off, or just some of them?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Sunil Dutt" <sunil.d@redpinesignals.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, July 02, 2008 6:11 AM
+Subject: [Winpcap-users] Ping works only when ethereal is ON
+
+
+> Hi,
+>  We are working on  USB based WinXP network WLAN station driver.
+> We are facing an issue with the ICMP(the association to the AP is done).
+> We do a ping request to the AP and also get the reply from the AP.We also 
+> indicate the received reply to the TCP/IP stack but the successive pings 
+> do not take place.
+> The same happens when the ethereal(packet sniffer ) is on.
+> When we close the sniffer the successive pings do not happen.
+> We could not find any relation between indication of the received packet 
+> to the TCP/IP stack and the ethereal.
+> The firewall in the case of WINDOWS is TURNED OFF.
+> Can anyone comment on this.
+>
+> Thanks in Advance
+> sunil
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From marina.peixe at terra.com.br  Mon Jul  7 22:40:09 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Mon Jul  7 22:40:02 2008
+Subject: [Winpcap-users] TurboCap device
+Message-ID: <020c01c8e082$698a22d0$01fea8c0@home>
+
+Hello, all...
+
+I'd like to know how turbocap device works. If it's looks like as a very 
+large OS level buffer to avoid the packets of being droped in high 
+throughputs, and if I need to change one implementation that already work 
+with winpcap with common network devices.
+
+Thanks..
+
+Renato A. Ferreira 
+
+From sunil.d at redpinesignals.com  Tue Jul  8 05:36:08 2008
+From: sunil.d at redpinesignals.com (Sunil)
+Date: Tue Jul  8 04:21:01 2008
+Subject: [Winpcap-users] Ping works only when ethereal is ON
+In-Reply-To: <069a01c8e049$d98f49e0$1a4da8c0@NELSON2>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>	<486B7E67.6050107@redpinesignals.com>
+	<069a01c8e049$d98f49e0$1a4da8c0@NELSON2>
+Message-ID: <4872FCC8.70208@redpinesignals.com>
+
+Hi,
+Thanks for the mail.
+The issue was something to do with the build environment with which the 
+driver was compiled in the WINDOWS environment.We have changed the build 
+environment(built with a working one) and we could see ICMP echoes when 
+the PROMISCUOUS mode is turned OFF.
+We did not go in to the details of build environment.
+Regards,
+Sunil
+
+Gianluca Varenni wrote:
+> My bet is that your miniport is not managing 
+> OID_GEN_CURRENT_PACKET_FILTER correctly. When you start ethereal or 
+> any other winpcap based application and you use it in promiscuous 
+> mode, the WinPcap protocol driver sets the PACKET_FILTER to 
+> NDIS_PACKET_TYPE_PROMISCUOUS. Otherwise it uses 
+> NDIS_PACKET_TYPE_ALL_LOCAL.
+>
+> Do all the ICMP echo requests get "discarded" by the TCP/IP stack when 
+> ethereal is off, or just some of them?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- From: "Sunil Dutt" 
+> <sunil.d@redpinesignals.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Wednesday, July 02, 2008 6:11 AM
+> Subject: [Winpcap-users] Ping works only when ethereal is ON
+>
+>
+>> Hi,
+>>  We are working on  USB based WinXP network WLAN station driver.
+>> We are facing an issue with the ICMP(the association to the AP is done).
+>> We do a ping request to the AP and also get the reply from the AP.We 
+>> also indicate the received reply to the TCP/IP stack but the 
+>> successive pings do not take place.
+>> The same happens when the ethereal(packet sniffer ) is on.
+>> When we close the sniffer the successive pings do not happen.
+>> We could not find any relation between indication of the received 
+>> packet to the TCP/IP stack and the ethereal.
+>> The firewall in the case of WINDOWS is TURNED OFF.
+>> Can anyone comment on this.
+>>
+>> Thanks in Advance
+>> sunil
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+
+From USahoo at ixiacom.com  Tue Jul  8 05:49:41 2008
+From: USahoo at ixiacom.com (Umesh Chandra Sahoo)
+Date: Tue Jul  8 05:48:41 2008
+Subject: [Winpcap-users] only when ethereal is ON
+In-Reply-To: <069501c8e048$f9344a80$1a4da8c0@NELSON2>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com><486B7E67.6050107@redpinesignals.com><4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com>
+	<069501c8e048$f9344a80$1a4da8c0@NELSON2>
+Message-ID: <4C3C777A1128A74BA27FECF4E421BCBE02BAF33C@IXCA-EXCHANGE.ixiacom.com>
+
+Hi Gianluca,
+Thanks for your reply. 
+Can you tell me who releases that pointer?
+Is that the programmer's responsibility or is that released by the
+winpcap library itself?
+
+Can I get any sample code or documentation to test this.
+
+Regards,
+Umesh
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Monday, July 07, 2008 9:19 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] only when ethereal is ON
+
+Hi,
+
+the pointers returned by pcap_next_ex must NOT be released, and they are
+
+valid until
+- the next call to pcap_next_ex/pcap_loop/pcap_dispatch
+- you close the capture instance of pcap_close
+
+(whatever happens first)
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 6:44 AM
+Subject: [Winpcap-users] only when ethereal is ON
+
+
+> Hi,
+> Can any one tell me how to clear the memory taken by pcap_next_ex().
+> --> What is the lifespan of that variable
+> lifespan of that variable
+>
+>
+> --> Is that ponter automaticallyreleases?
+>
+> Regards
+> Umesh
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From fish at infidels.org  Tue Jul  8 08:26:18 2008
+From: fish at infidels.org (Fish)
+Date: Tue Jul  8 08:27:41 2008
+Subject: [Winpcap-users] FCS validation? How?!
+Message-ID: <AKEJIBFKNDDGJNADIGBDCELEHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Hello.
+
+I hope there's an expert out there that can help me. :)
+
+We've written a DLL that acts as the intermediary between our virtual
+machine[1] and the real Windows network (via WinPcap).
+
+The virtual machine writes packets (Ethernet frames) to what it
+thinks is a real network adapter and our DLL then asks WinPcap to
+write them to the real Windows adapter.[2]
+
+The frames are not modified in any way and are written [to WinPcap]
+AS IS (i.e. they are written exactly as they were given to us by the
+virtual machine).
+
+Using Packetyzer (and recently Wireshark) to sniff local network
+traffic recently, I was surprised to see that each and every packet
+coming FROM any of the virtual machines had an invalid Frame Check
+Sequence! (FCS).
+
+The question of course is why.
+
+I suspect the virtual machine is, for whatever reason, appending its
+own FCS to each frame it writes (to what it THINKS is a real network
+adapter[3]) even though as I understand it, it shouldn't actually
+need to (since as I understand it that's the responsibility of the
+hardware device and not the networking stack software).
+
+My question is simple: how can one manually calculate the FCS for a
+given, arbitrary, Ethernet frame?!
+
+I know the algorithm (CRC-32) but what I *don't* know is, how big the
+Ethernet frame is.
+
+Oh sure! For IP frames it's easy (just as it is for other well known
+protocols such as ARP, RARP, etc), but since the old "frame length"
+field is now simply a "protocol" field for Ethernet II, it seems the
+only way to know how big a given frame is, is by adding support for
+every possible protocol that exists! (which is of course nuts!)
+
+How does WinPcap do it?
+
+Or am I asking this question on the wrong list?
+
+What I'd like to do is make a change to our DLL (that receives these
+packets from the virtual machine) that validates the FCS before
+they're passed on to WinPcap (or for that matter to verify the frames
+even HAVE fcs's, valid or not!), and possibly "fixes them" if they're
+wrong.[4]
+
+But how do I do that?!
+
+How do I determine where the frame ends (how long it is?) and thus
+where the FCS is supposed to be?!
+
+HELP!
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+[1] An IBM mainframe emulator called Hercules:
+http://www.hercules-390.org.
+
+[2] The reverse is also true as well. Packets (Ethernet frames) that
+WinPcap captures from the real network (Windows's adapter) are passed
+back to the virtual machine, but this of course isn't relevant to our
+issue.
+
+[3] Not actually true but close enough. The actual piece of hardware
+we're emulating is an IBM "LCS" device (Lan Channel Station) -- a
+piece of mainframe networking hardware that connects a mainframe to
+an Ethernet network.
+
+[4] It's another question entirely as to WHY they're wrong in the
+first place. It could well be that this particular piece of mainframe
+hardware doesn't use CRC-32 FCS's for some reason, and instead relies
+on the software to calculate some sort of non-standard checksum or
+something. <shrug> I don't know. It's something I need to look into.
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSHMkqUj11/TE7j4qEQJuIQCfdhidLmAVpKO8Bs1SiIL/qc9rMVAAoOD+
+uH6T+Lgdme0F3PzCdfQyU8zL
+=kyKK
+-----END PGP SIGNATURE-----
+
+From epriggin at us.ibm.com  Tue Jul  8 14:01:41 2008
+From: epriggin at us.ibm.com (Betsy Riggins)
+Date: Tue Jul  8 14:02:10 2008
+Subject: [Winpcap-users] Betsy Riggins is out of the office.
+Message-ID: <OF6A0F694C.AB2332E0-ON87257480.004D0EF4-87257480.004D0EF5@us.ibm.com>
+
+
+I will be out of the office starting  07/04/2008 and will not return until
+07/13/2008.
+
+I will respond to your message when I return.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080708/48d07335/attachment.htm
+From USahoo at ixiacom.com  Tue Jul  8 14:26:49 2008
+From: USahoo at ixiacom.com (Umesh Chandra Sahoo)
+Date: Tue Jul  8 14:25:22 2008
+Subject: [Winpcap-users] only when ethereal is ON
+In-Reply-To: <069501c8e048$f9344a80$1a4da8c0@NELSON2>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com><486B7E67.6050107@redpinesignals.com><4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com>
+	<069501c8e048$f9344a80$1a4da8c0@NELSON2>
+Message-ID: <4C3C777A1128A74BA27FECF4E421BCBE02C635CA@IXCA-EXCHANGE.ixiacom.com>
+
+Hi Gianluca
+
+I tried some experiment to validate your told things.
+
+In my module I inserted below lines for testing.
+
+
+
+
+unsigned char *packet_data[4];
+int ctr = 0;
+while(((res = pcap_next_ex( fp, &header, &packet_data[ctr])) >= 0) &
+(ctr < 4)){
+	printf("\n\n @#@#@#@# [%d].Umesh DBG pkt_data_addr[%u] ,
+pkt_data_value[%c] \n", ctr, packet_data[0], 
+		 packet_data[0][0]);
+	ctr++;
+}
+pcap_close(fp);
+printf("\n\n AFTER PCAP CLOSE.Umesh DBG pkt_data_addr[%u],
+pkt_data_value[%c] \n", 
+	   packet_data[0], packet_data[0][0]); 
+
+
+-->In the while loop I called pcap_next_ex() 4 times. So my expectation
+is:- packet_data[0] will show different value once since the previous
+memory for packet_data[0] was freed while calling the wile loop for
+second time. 
+
+--> but I am getting the same address value.
+--> If that memory freed and also by chance it shows the same memory
+allocated then the value of the packet_data (i.e. packet_data[0][0])
+should have some unpredictable value.
+--> But I got the same value for packet_data(i.e packet_data[0][0])
+
+--> But the print after the pcap_close(fp) shows some unpredictable
+value for packet_data(i.e packet_data[0][0]). 
+
+So I got confirmation upon your second point. 
+
+Dear can you give me any example which can proof your 1st time.
+I am asking for the proof since I need to convince all my management
+group.
+
+
+Waitin 4 ur reply
+Umesh
+
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Monday, July 07, 2008 9:19 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] only when ethereal is ON
+
+Hi,
+
+the pointers returned by pcap_next_ex must NOT be released, and they are
+
+valid until
+- the next call to pcap_next_ex/pcap_loop/pcap_dispatch
+- you close the capture instance of pcap_close
+
+(whatever happens first)
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 6:44 AM
+Subject: [Winpcap-users] only when ethereal is ON
+
+
+> Hi,
+> Can any one tell me how to clear the memory taken by pcap_next_ex().
+> --> What is the lifespan of that variable
+> lifespan of that variable
+>
+>
+> --> Is that ponter automaticallyreleases?
+>
+> Regards
+> Umesh
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gianluca.varenni at cacetech.com  Tue Jul  8 16:05:35 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul  8 16:06:04 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home>
+Message-ID: <094c01c8e114$758efdc0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 3:40 PM
+Subject: [Winpcap-users] TurboCap device
+
+
+> Hello, all...
+>
+> I'd like to know how turbocap device works. If it's looks like as a very 
+> large OS level buffer to avoid the packets of being droped in high 
+> throughputs, and if I need to change one implementation that already work 
+> with winpcap with common network devices.
+
+I'm not sure if I understood your questions completely. However, this is a 
+very brief explanation of how TurboCap works and how it differs from the 
+standard WinPcap driver.
+
+In the normal WinPcap case, the driver stack used to receive packets is 
+composed by
+- a NIC miniport (written by the NIC manufactor) that deals with the 
+hardware and exports a standard windows interface to deliver packets to the 
+upper layers
+- zero or more IM drivers (written by 3rd parties) that can 
+analyze/monitor/block packets. Personal firewalls and QoS packet scheduler 
+are IM drivers.
+- the WinPcap protocol driver (npf.sys) which receives the packets from the 
+underlying layer(s) (i.e. NIC miniport or the IM drivers) and delivers them 
+to user level.
+
+This stack architecture uses a framework provided by MS called NDIS (it's 
+not 100% true as NDIS was designed in conjuction with other companies, if i 
+remember well before even Windows, there was some NDIS stuff for DOS or 
+similar). The NDIS framework was not designed with packet capture in mind, 
+although it definitely allows you to create network sniffers.
+
+TurboCap instead is a monolitic driver that talks directly with a specific 
+NIC card (based on an Intel chipset), buffers the packets in the driver and 
+delivers them to user mode applications.
+
+If you use a TurboCap board and have a WinPcap based application, the 
+TurboCap board is accessible directly through the WinPcap interface 
+(although some features might not be available) or rewrite the capture part 
+of your application using the TurboCap native API.
+
+Let me know if this answers your question.
+
+Have a nice day
+GV
+
+>
+> Thanks..
+>
+> Renato A. Ferreira
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Jul  8 16:12:26 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul  8 16:12:39 2008
+Subject: [Winpcap-users] only when ethereal is ON
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com><486B7E67.6050107@redpinesignals.com><4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com><069501c8e048$f9344a80$1a4da8c0@NELSON2>
+	<4C3C777A1128A74BA27FECF4E421BCBE02BAF33C@IXCA-EXCHANGE.ixiacom.com>
+Message-ID: <095801c8e115$69c52630$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 10:49 PM
+Subject: RE: [Winpcap-users] only when ethereal is ON
+
+
+> Hi Gianluca,
+> Thanks for your reply. 
+> Can you tell me who releases that pointer?
+> Is that the programmer's responsibility or is that released by the
+> winpcap library itself?
+> 
+
+It's released by the library.
+
+GV
+
+> Can I get any sample code or documentation to test this.
+> 
+> Regards,
+> Umesh
+> 
+> 
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Monday, July 07, 2008 9:19 PM
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] only when ethereal is ON
+> 
+> Hi,
+> 
+> the pointers returned by pcap_next_ex must NOT be released, and they are
+> 
+> valid until
+> - the next call to pcap_next_ex/pcap_loop/pcap_dispatch
+> - you close the capture instance of pcap_close
+> 
+> (whatever happens first)
+> 
+> Have a nice day
+> GV
+> 
+> ----- Original Message ----- 
+> From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, July 07, 2008 6:44 AM
+> Subject: [Winpcap-users] only when ethereal is ON
+> 
+> 
+>> Hi,
+>> Can any one tell me how to clear the memory taken by pcap_next_ex().
+>> --> What is the lifespan of that variable
+>> lifespan of that variable
+>>
+>>
+>> --> Is that ponter automaticallyreleases?
+>>
+>> Regards
+>> Umesh
+>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+From gianluca.varenni at cacetech.com  Tue Jul  8 16:12:01 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul  8 16:12:44 2008
+Subject: [Winpcap-users] Ping works only when ethereal is ON
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com>	<486B7E67.6050107@redpinesignals.com><069a01c8e049$d98f49e0$1a4da8c0@NELSON2>
+	<4872FCC8.70208@redpinesignals.com>
+Message-ID: <095101c8e115$5b9fa0d0$1a4da8c0@NELSON2>
+
+Out of curiosity, were you using some home made build process using Visual 
+Studio, instead of using the build environment provided by the WDK/DDK?
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: "Sunil" <sunil.d@redpinesignals.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 07, 2008 10:36 PM
+Subject: Re: [Winpcap-users] Ping works only when ethereal is ON
+
+
+> Hi,
+> Thanks for the mail.
+> The issue was something to do with the build environment with which the 
+> driver was compiled in the WINDOWS environment.We have changed the build 
+> environment(built with a working one) and we could see ICMP echoes when 
+> the PROMISCUOUS mode is turned OFF.
+> We did not go in to the details of build environment.
+> Regards,
+> Sunil
+>
+> Gianluca Varenni wrote:
+>> My bet is that your miniport is not managing 
+>> OID_GEN_CURRENT_PACKET_FILTER correctly. When you start ethereal or any 
+>> other winpcap based application and you use it in promiscuous mode, the 
+>> WinPcap protocol driver sets the PACKET_FILTER to 
+>> NDIS_PACKET_TYPE_PROMISCUOUS. Otherwise it uses 
+>> NDIS_PACKET_TYPE_ALL_LOCAL.
+>>
+>> Do all the ICMP echo requests get "discarded" by the TCP/IP stack when 
+>> ethereal is off, or just some of them?
+>>
+>> Have a nice day
+>> GV
+>>
+>> ----- Original Message ----- From: "Sunil Dutt" 
+>> <sunil.d@redpinesignals.com>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Wednesday, July 02, 2008 6:11 AM
+>> Subject: [Winpcap-users] Ping works only when ethereal is ON
+>>
+>>
+>>> Hi,
+>>>  We are working on  USB based WinXP network WLAN station driver.
+>>> We are facing an issue with the ICMP(the association to the AP is done).
+>>> We do a ping request to the AP and also get the reply from the AP.We 
+>>> also indicate the received reply to the TCP/IP stack but the successive 
+>>> pings do not take place.
+>>> The same happens when the ethereal(packet sniffer ) is on.
+>>> When we close the sniffer the successive pings do not happen.
+>>> We could not find any relation between indication of the received packet 
+>>> to the TCP/IP stack and the ethereal.
+>>> The firewall in the case of WINDOWS is TURNED OFF.
+>>> Can anyone comment on this.
+>>>
+>>> Thanks in Advance
+>>> sunil
+>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Tue Jul  8 16:21:15 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul  8 16:21:50 2008
+Subject: [Winpcap-users] only when ethereal is ON
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>	<03b601c8db99$a3647c50$1a4da8c0@NELSON2><9903BB1610F93040B9B9C70E2A099BE7044E667E@LONSMSXM03.emea.ime.reuters.com><486B7E67.6050107@redpinesignals.com><4C3C777A1128A74BA27FECF4E421BCBE02BAEFA8@IXCA-EXCHANGE.ixiacom.com><069501c8e048$f9344a80$1a4da8c0@NELSON2>
+	<4C3C777A1128A74BA27FECF4E421BCBE02C635CA@IXCA-EXCHANGE.ixiacom.com>
+Message-ID: <097001c8e116$a5d551d0$1a4da8c0@NELSON2>
+
+winpcap uses an internal buffer (within the pcap_t structure) where packets 
+are stored. This buffer is reused throughout the capture process. So you 
+might see the same pointer returned by pcap_next_ex over time. There's no 
+sample that shows that, it's implementation specific inside the WinPcap 
+library. What you need to know is that you do NOT need to release the 
+pointers returned by pcap_next_ex. That's basically why packetdata[0][0] 
+shows the same value for the first 4 packets (the internal buffer used by 
+WinPcap holds several packets, not just one).
+
+Let me know if this answers your question.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 08, 2008 7:26 AM
+Subject: RE: [Winpcap-users] only when ethereal is ON
+
+
+> Hi Gianluca
+>
+> I tried some experiment to validate your told things.
+>
+> In my module I inserted below lines for testing.
+>
+>
+>
+>
+> unsigned char *packet_data[4];
+> int ctr = 0;
+> while(((res = pcap_next_ex( fp, &header, &packet_data[ctr])) >= 0) &
+> (ctr < 4)){
+> printf("\n\n @#@#@#@# [%d].Umesh DBG pkt_data_addr[%u] ,
+> pkt_data_value[%c] \n", ctr, packet_data[0],
+> packet_data[0][0]);
+> ctr++;
+> }
+> pcap_close(fp);
+> printf("\n\n AFTER PCAP CLOSE.Umesh DBG pkt_data_addr[%u],
+> pkt_data_value[%c] \n",
+>    packet_data[0], packet_data[0][0]);
+>
+>
+> -->In the while loop I called pcap_next_ex() 4 times. So my expectation
+> is:- packet_data[0] will show different value once since the previous
+> memory for packet_data[0] was freed while calling the wile loop for
+> second time.
+>
+> --> but I am getting the same address value.
+> --> If that memory freed and also by chance it shows the same memory
+> allocated then the value of the packet_data (i.e. packet_data[0][0])
+> should have some unpredictable value.
+> --> But I got the same value for packet_data(i.e packet_data[0][0])
+>
+> --> But the print after the pcap_close(fp) shows some unpredictable
+> value for packet_data(i.e packet_data[0][0]).
+>
+> So I got confirmation upon your second point.
+>
+> Dear can you give me any example which can proof your 1st time.
+> I am asking for the proof since I need to convince all my management
+> group.
+>
+>
+> Waitin 4 ur reply
+> Umesh
+>
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Monday, July 07, 2008 9:19 PM
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] only when ethereal is ON
+>
+> Hi,
+>
+> the pointers returned by pcap_next_ex must NOT be released, and they are
+>
+> valid until
+> - the next call to pcap_next_ex/pcap_loop/pcap_dispatch
+> - you close the capture instance of pcap_close
+>
+> (whatever happens first)
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message ----- 
+> From: "Umesh Chandra Sahoo" <USahoo@ixiacom.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, July 07, 2008 6:44 AM
+> Subject: [Winpcap-users] only when ethereal is ON
+>
+>
+>> Hi,
+>> Can any one tell me how to clear the memory taken by pcap_next_ex().
+>> --> What is the lifespan of that variable
+>> lifespan of that variable
+>>
+>>
+>> --> Is that ponter automaticallyreleases?
+>>
+>> Regards
+>> Umesh
+>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From bryan at kadzban.is-a-geek.net  Tue Jul  8 16:46:23 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Tue Jul  8 16:46:36 2008
+Subject: [Winpcap-users] only when ethereal is ON
+In-Reply-To: <095801c8e115$69c52630$1a4da8c0@NELSON2>
+References: <9903BB1610F93040B9B9C70E2A099BE7044E667D@LONSMSXM03.emea.ime.reuters.com>
+	<4C3C777A1128A74BA27FECF4E421BCBE02BAF33C@IXCA-EXCHANGE.ixiacom.com>
+	<095801c8e115$69c52630$1a4da8c0@NELSON2>
+Message-ID: <20080708164623.GA4598@kadzban.is-a-geek.net>
+
+On Tue, Jul 08, 2008 at 09:12:26AM -0700, Gianluca Varenni wrote:
+> >Can you tell me who releases that pointer?
+> >Is that the programmer's responsibility or is that released by the
+> >winpcap library itself?
+> >
+> 
+> It's released by the library.
+
+...But it's *not* released immediately.  It can be released at any time
+(it will probably happen when you call pcap_close, but that's not part
+of the API contract either).
+
+The same buffer can be reused and returned later; that's why you keep
+getting the same pointer value, and it's also why the buffer is only
+valid until the next call to pcap_next_ex (according to the docs).
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080708/fc9136e7/attachment-0001.pgp
+From marina.peixe at terra.com.br  Wed Jul  9 12:50:56 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Wed Jul  9 12:51:02 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home>
+	<094c01c8e114$758efdc0$1a4da8c0@NELSON2>
+Message-ID: <003c01c8e1c2$6e8f28c0$01fea8c0@home>
+
+The main issue of packet based analisys is that the reliability of data 
+decreases while the throughput increases. I think that, and I'm looking for 
+it, the main purpose of these capture devices is deliver a hardware and 
+software solution that solves this question, like endace promises with your 
+DAG card. Turbocap device, and it's software driver/API working together 
+provide a mechanism to avoid the packet losses and the CPU overload?? If 
+yes, will a normal implementation of winpcac using pcap_findalldevs, 
+pcap_setfilter, pcap_open_live, etc takes advantage of these 
+characteristics??
+
+Thanks,
+
+Renato A. Ferreira
+
+----- Original Message ----- 
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 08, 2008 1:05 PM
+Subject: Re: [Winpcap-users] TurboCap device
+
+
+>
+> ----- Original Message ----- 
+> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, July 07, 2008 3:40 PM
+> Subject: [Winpcap-users] TurboCap device
+>
+>
+>> Hello, all...
+>>
+>> I'd like to know how turbocap device works. If it's looks like as a very 
+>> large OS level buffer to avoid the packets of being droped in high 
+>> throughputs, and if I need to change one implementation that already work 
+>> with winpcap with common network devices.
+>
+> I'm not sure if I understood your questions completely. However, this is a 
+> very brief explanation of how TurboCap works and how it differs from the 
+> standard WinPcap driver.
+>
+> In the normal WinPcap case, the driver stack used to receive packets is 
+> composed by
+> - a NIC miniport (written by the NIC manufactor) that deals with the 
+> hardware and exports a standard windows interface to deliver packets to 
+> the upper layers
+> - zero or more IM drivers (written by 3rd parties) that can 
+> analyze/monitor/block packets. Personal firewalls and QoS packet scheduler 
+> are IM drivers.
+> - the WinPcap protocol driver (npf.sys) which receives the packets from 
+> the underlying layer(s) (i.e. NIC miniport or the IM drivers) and delivers 
+> them to user level.
+>
+> This stack architecture uses a framework provided by MS called NDIS (it's 
+> not 100% true as NDIS was designed in conjuction with other companies, if 
+> i remember well before even Windows, there was some NDIS stuff for DOS or 
+> similar). The NDIS framework was not designed with packet capture in mind, 
+> although it definitely allows you to create network sniffers.
+>
+> TurboCap instead is a monolitic driver that talks directly with a specific 
+> NIC card (based on an Intel chipset), buffers the packets in the driver 
+> and delivers them to user mode applications.
+>
+> If you use a TurboCap board and have a WinPcap based application, the 
+> TurboCap board is accessible directly through the WinPcap interface 
+> (although some features might not be available) or rewrite the capture 
+> part of your application using the TurboCap native API.
+>
+> Let me know if this answers your question.
+>
+> Have a nice day
+> GV
+>
+>>
+>> Thanks..
+>>
+>> Renato A. Ferreira
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From loris.degioanni at cacetech.com  Wed Jul  9 20:15:35 2008
+From: loris.degioanni at cacetech.com (Loris Degioanni)
+Date: Wed Jul  9 20:16:21 2008
+Subject: [Winpcap-users] TurboCap device
+In-Reply-To: <003c01c8e1c2$6e8f28c0$01fea8c0@home>
+References: <020c01c8e082$698a22d0$01fea8c0@home>	<094c01c8e114$758efdc0$1a4da8c0@NELSON2>
+	<003c01c8e1c2$6e8f28c0$01fea8c0@home>
+Message-ID: <48751C67.6010001@cacetech.com>
+
+Renato Ara?jo Ferreira wrote:
+
+> The main issue of packet based analisys is that the reliability of data 
+> decreases while the throughput increases. I think that, and I'm looking 
+> for it, the main purpose of these capture devices is deliver a hardware 
+> and software solution that solves this question, like endace promises 
+> with your DAG card. Turbocap device, and it's software driver/API 
+> working together provide a mechanism to avoid the packet losses and the 
+> CPU overload?? 
+
+Yes, and that's exactly the main goal of turbocap. In addition, it 
+offers some features that the standard network card doesn't have, like 
+port aggregation and pass-through mode.
+
+> If yes, will a normal implementation of winpcac using 
+> pcap_findalldevs, pcap_setfilter, pcap_open_live, etc takes advantage of 
+> these characteristics??
+
+Yes it will.
+
+Loris
+
+
+> Thanks,
+> 
+> Renato A. Ferreira
+> 
+> ----- Original Message ----- From: "Gianluca Varenni" 
+> <gianluca.varenni@cacetech.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, July 08, 2008 1:05 PM
+> Subject: Re: [Winpcap-users] TurboCap device
+> 
+> 
+>>
+>> ----- Original Message ----- From: "Renato Ara?jo Ferreira" 
+>> <marina.peixe@terra.com.br>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, July 07, 2008 3:40 PM
+>> Subject: [Winpcap-users] TurboCap device
+>>
+>>
+>>> Hello, all...
+>>>
+>>> I'd like to know how turbocap device works. If it's looks like as a 
+>>> very large OS level buffer to avoid the packets of being droped in 
+>>> high throughputs, and if I need to change one implementation that 
+>>> already work with winpcap with common network devices.
+>>
+>> I'm not sure if I understood your questions completely. However, this 
+>> is a very brief explanation of how TurboCap works and how it differs 
+>> from the standard WinPcap driver.
+>>
+>> In the normal WinPcap case, the driver stack used to receive packets 
+>> is composed by
+>> - a NIC miniport (written by the NIC manufactor) that deals with the 
+>> hardware and exports a standard windows interface to deliver packets 
+>> to the upper layers
+>> - zero or more IM drivers (written by 3rd parties) that can 
+>> analyze/monitor/block packets. Personal firewalls and QoS packet 
+>> scheduler are IM drivers.
+>> - the WinPcap protocol driver (npf.sys) which receives the packets 
+>> from the underlying layer(s) (i.e. NIC miniport or the IM drivers) and 
+>> delivers them to user level.
+>>
+>> This stack architecture uses a framework provided by MS called NDIS 
+>> (it's not 100% true as NDIS was designed in conjuction with other 
+>> companies, if i remember well before even Windows, there was some NDIS 
+>> stuff for DOS or similar). The NDIS framework was not designed with 
+>> packet capture in mind, although it definitely allows you to create 
+>> network sniffers.
+>>
+>> TurboCap instead is a monolitic driver that talks directly with a 
+>> specific NIC card (based on an Intel chipset), buffers the packets in 
+>> the driver and delivers them to user mode applications.
+>>
+>> If you use a TurboCap board and have a WinPcap based application, the 
+>> TurboCap board is accessible directly through the WinPcap interface 
+>> (although some features might not be available) or rewrite the capture 
+>> part of your application using the TurboCap native API.
+>>
+>> Let me know if this answers your question.
+>>
+>> Have a nice day
+>> GV
+>>
+>>>
+>>> Thanks..
+>>>
+>>> Renato A. Ferreira
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+From zsavas at aselsan.com.tr  Wed Jul  9 15:54:44 2008
+From: zsavas at aselsan.com.tr (Zafer SAVAS)
+Date: Thu Jul 10 05:43:28 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home><094c01c8e114$758efdc0$1a4da8c0@NELSON2>
+	<003c01c8e1c2$6e8f28c0$01fea8c0@home>
+Message-ID: <E482E638BD98E04AA638047D4369872C11A26D@POSTA.aselsan.com.tr>
+
+Hi all,
+I have been trying the performance of winpcap for a while. 
+My aim was to record (save to disk) high throughput gigabit ethernet (like 120MBytes/sec data flowing)
+
+My hardware configuration is :
+- onboard gigabit ethernet card with PCI-express (x1) bus
+- 4 Gigs of RAM
+- Quad Xeon CPUs
+- SAS (Serial Attached SCSI->375MBytes/sec) hard disk
+
+I was never able to achive to record without any packet loss. I can record %95 of all packet which makes about 114MBytes/sec.
+
+According to my observations, to record without any packet loss;
+- You must allocate large amounts of user RAM for the stored packets (1GByte)
+- You must allocate large amounts of kernel buffer for winpcap (100M)
+- You must use a Ring Buffer to store 
+- you must implement to threads; first one for copying packets from driver to ring buffer, second one for reading from ring buffer and save to harddisk.
+- The threads must be assigned different cpu affinities i.e : thread#1 working on CPU-1/2 and thread#2 on CPU-3/4. 
+- The threads must have TIME_CRITICAL priorities.
+Because without implementing these maximum I can achieve is %60 performace.
+
+Is there anybody else trying to achieve the performance of Turbocap with winpcap or is it just a dream?
+
+Regards
+
+Zafer SAVAS
+Senior Expert Test Engineer
+Aselsan Inc.
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org on behalf of Renato Ara?jo Ferreira
+Sent: Wed 09.07.2008 15:50
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] TurboCap device
+ 
+The main issue of packet based analisys is that the reliability of data 
+decreases while the throughput increases. I think that, and I'm looking for 
+it, the main purpose of these capture devices is deliver a hardware and 
+software solution that solves this question, like endace promises with your 
+DAG card. Turbocap device, and it's software driver/API working together 
+provide a mechanism to avoid the packet losses and the CPU overload?? If 
+yes, will a normal implementation of winpcac using pcap_findalldevs, 
+pcap_setfilter, pcap_open_live, etc takes advantage of these 
+characteristics??
+
+Thanks,
+
+Renato A. Ferreira
+
+----- Original Message ----- 
+From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 08, 2008 1:05 PM
+Subject: Re: [Winpcap-users] TurboCap device
+
+
+>
+> ----- Original Message ----- 
+> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+> To: <winpcap-users@winpcap.org>
+> Sent: Monday, July 07, 2008 3:40 PM
+> Subject: [Winpcap-users] TurboCap device
+>
+>
+>> Hello, all...
+>>
+>> I'd like to know how turbocap device works. If it's looks like as a very 
+>> large OS level buffer to avoid the packets of being droped in high 
+>> throughputs, and if I need to change one implementation that already work 
+>> with winpcap with common network devices.
+>
+> I'm not sure if I understood your questions completely. However, this is a 
+> very brief explanation of how TurboCap works and how it differs from the 
+> standard WinPcap driver.
+>
+> In the normal WinPcap case, the driver stack used to receive packets is 
+> composed by
+> - a NIC miniport (written by the NIC manufactor) that deals with the 
+> hardware and exports a standard windows interface to deliver packets to 
+> the upper layers
+> - zero or more IM drivers (written by 3rd parties) that can 
+> analyze/monitor/block packets. Personal firewalls and QoS packet scheduler 
+> are IM drivers.
+> - the WinPcap protocol driver (npf.sys) which receives the packets from 
+> the underlying layer(s) (i.e. NIC miniport or the IM drivers) and delivers 
+> them to user level.
+>
+> This stack architecture uses a framework provided by MS called NDIS (it's 
+> not 100% true as NDIS was designed in conjuction with other companies, if 
+> i remember well before even Windows, there was some NDIS stuff for DOS or 
+> similar). The NDIS framework was not designed with packet capture in mind, 
+> although it definitely allows you to create network sniffers.
+>
+> TurboCap instead is a monolitic driver that talks directly with a specific 
+> NIC card (based on an Intel chipset), buffers the packets in the driver 
+> and delivers them to user mode applications.
+>
+> If you use a TurboCap board and have a WinPcap based application, the 
+> TurboCap board is accessible directly through the WinPcap interface 
+> (although some features might not be available) or rewrite the capture 
+> part of your application using the TurboCap native API.
+>
+> Let me know if this answers your question.
+>
+> Have a nice day
+> GV
+>
+>>
+>> Thanks..
+>>
+>> Renato A. Ferreira
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+######################################################################
+Dikkat:
+
+Bu elektronik posta mesaji kisisel ve ozeldir. Eger size 
+gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz. 
+Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte, 
+guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki 
+gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi 
+gorusu olmak zorunda degildir.
+
+######################################################################
+Attention: 
+
+This e-mail message is privileged and confidential. If you are 
+not the intended recipient please delete the message and notify 
+the sender. E-mails to and from the company are monitored for 
+operational reasons and in accordance with lawful business practices. 
+Any views or opinions presented are solely those of the author and 
+do not necessarily represent the views of the company.
+
+######################################################################
+
+From marina.peixe at terra.com.br  Fri Jul 11 05:23:50 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Fri Jul 11 05:23:51 2008
+Subject: [Winpcap-users] setmintocopy and to_ms combination
+Message-ID: <020001c8e316$4dad0730$01fea8c0@home>
+
+Hello,
+
+Set a value to pcap pcap_setmintocopy() makes the pcap_next_ex() wait to the 
+amount of data be available forever or it will read any ammount of data on 
+timeout of to_ms of pcap_open_live()?
+
+Thanks...
+
+Renato A. Ferreira 
+
+From marina.peixe at terra.com.br  Fri Jul 11 05:46:48 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Fri Jul 11 05:46:48 2008
+Subject: [Winpcap-users] setmintocopy and to_ms combination
+References: <020001c8e316$4dad0730$01fea8c0@home>
+Message-ID: <023e01c8e319$82f8cc50$01fea8c0@home>
+
+Ok, i tried and it does not wait forever, but I didn't understand the 
+difference between using or not a setmintocopy value... Has it a default 
+value when is not explicity defined?
+
+----- Original Message ----- 
+From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, July 11, 2008 2:23 AM
+Subject: [Winpcap-users] setmintocopy and to_ms combination
+
+
+> Hello,
+>
+> Set a value to pcap pcap_setmintocopy() makes the pcap_next_ex() wait to 
+> the amount of data be available forever or it will read any ammount of 
+> data on timeout of to_ms of pcap_open_live()?
+>
+> Thanks...
+>
+> Renato A. Ferreira
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From marina.peixe at terra.com.br  Fri Jul 11 06:05:51 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Fri Jul 11 06:05:53 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home><094c01c8e114$758efdc0$1a4da8c0@NELSON2><003c01c8e1c2$6e8f28c0$01fea8c0@home>
+	<E482E638BD98E04AA638047D4369872C11A26D@POSTA.aselsan.com.tr>
+Message-ID: <000c01c8e31c$2c2b3e00$01fea8c0@home>
+
+But the performance of disk I/O makes the process fills all buffers to start 
+drops packets?? Or are you saying that packets are droped in high throughput 
+even when you have space in buffers and the cpu is not overloaded??
+
+I didn't understand the advantage of set processor affinities when you have 
+more cpu than threads. I'm not using ring buffer (the kernel buffer already 
+uses it) because the job of control the memory blocks leaves me in doubt 
+about the performance against a individual heap space with low-fragmentation 
+heap sorted by a std::list. I?m using LFH to main process heap and small 
+block heap (threshold 128) too. But I never tested in a large throughput 
+before like you and It's job is not save entire the data to disk...
+
+Thanks...
+
+Renato A. Ferreira
+
+----- Original Message ----- 
+From: "Zafer SAVAS" <zsavas@aselsan.com.tr>
+To: <winpcap-users@winpcap.org>; <winpcap-users@winpcap.org>
+Sent: Wednesday, July 09, 2008 12:54 PM
+Subject: RE: [Winpcap-users] TurboCap device
+
+
+> Hi all,
+> I have been trying the performance of winpcap for a while.
+> My aim was to record (save to disk) high throughput gigabit ethernet (like 
+> 120MBytes/sec data flowing)
+>
+> My hardware configuration is :
+> - onboard gigabit ethernet card with PCI-express (x1) bus
+> - 4 Gigs of RAM
+> - Quad Xeon CPUs
+> - SAS (Serial Attached SCSI->375MBytes/sec) hard disk
+>
+> I was never able to achive to record without any packet loss. I can record 
+> %95 of all packet which makes about 114MBytes/sec.
+>
+> According to my observations, to record without any packet loss;
+> - You must allocate large amounts of user RAM for the stored packets 
+> (1GByte)
+> - You must allocate large amounts of kernel buffer for winpcap (100M)
+> - You must use a Ring Buffer to store
+> - you must implement to threads; first one for copying packets from driver 
+> to ring buffer, second one for reading from ring buffer and save to 
+> harddisk.
+> - The threads must be assigned different cpu affinities i.e : thread#1 
+> working on CPU-1/2 and thread#2 on CPU-3/4.
+> - The threads must have TIME_CRITICAL priorities.
+> Because without implementing these maximum I can achieve is %60 
+> performace.
+>
+> Is there anybody else trying to achieve the performance of Turbocap with 
+> winpcap or is it just a dream?
+>
+> Regards
+>
+> Zafer SAVAS
+> Senior Expert Test Engineer
+> Aselsan Inc.
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org on behalf of Renato Ara?jo 
+> Ferreira
+> Sent: Wed 09.07.2008 15:50
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+> The main issue of packet based analisys is that the reliability of data
+> decreases while the throughput increases. I think that, and I'm looking 
+> for
+> it, the main purpose of these capture devices is deliver a hardware and
+> software solution that solves this question, like endace promises with 
+> your
+> DAG card. Turbocap device, and it's software driver/API working together
+> provide a mechanism to avoid the packet losses and the CPU overload?? If
+> yes, will a normal implementation of winpcac using pcap_findalldevs,
+> pcap_setfilter, pcap_open_live, etc takes advantage of these
+> characteristics??
+>
+> Thanks,
+>
+> Renato A. Ferreira
+>
+> ----- Original Message ----- 
+> From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, July 08, 2008 1:05 PM
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+>
+>>
+>> ----- Original Message ----- 
+>> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, July 07, 2008 3:40 PM
+>> Subject: [Winpcap-users] TurboCap device
+>>
+>>
+>>> Hello, all...
+>>>
+>>> I'd like to know how turbocap device works. If it's looks like as a very
+>>> large OS level buffer to avoid the packets of being droped in high
+>>> throughputs, and if I need to change one implementation that already 
+>>> work
+>>> with winpcap with common network devices.
+>>
+>> I'm not sure if I understood your questions completely. However, this is 
+>> a
+>> very brief explanation of how TurboCap works and how it differs from the
+>> standard WinPcap driver.
+>>
+>> In the normal WinPcap case, the driver stack used to receive packets is
+>> composed by
+>> - a NIC miniport (written by the NIC manufactor) that deals with the
+>> hardware and exports a standard windows interface to deliver packets to
+>> the upper layers
+>> - zero or more IM drivers (written by 3rd parties) that can
+>> analyze/monitor/block packets. Personal firewalls and QoS packet 
+>> scheduler
+>> are IM drivers.
+>> - the WinPcap protocol driver (npf.sys) which receives the packets from
+>> the underlying layer(s) (i.e. NIC miniport or the IM drivers) and 
+>> delivers
+>> them to user level.
+>>
+>> This stack architecture uses a framework provided by MS called NDIS (it's
+>> not 100% true as NDIS was designed in conjuction with other companies, if
+>> i remember well before even Windows, there was some NDIS stuff for DOS or
+>> similar). The NDIS framework was not designed with packet capture in 
+>> mind,
+>> although it definitely allows you to create network sniffers.
+>>
+>> TurboCap instead is a monolitic driver that talks directly with a 
+>> specific
+>> NIC card (based on an Intel chipset), buffers the packets in the driver
+>> and delivers them to user mode applications.
+>>
+>> If you use a TurboCap board and have a WinPcap based application, the
+>> TurboCap board is accessible directly through the WinPcap interface
+>> (although some features might not be available) or rewrite the capture
+>> part of your application using the TurboCap native API.
+>>
+>> Let me know if this answers your question.
+>>
+>> Have a nice day
+>> GV
+>>
+>>>
+>>> Thanks..
+>>>
+>>> Renato A. Ferreira
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ######################################################################
+> Dikkat:
+>
+> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+> gorusu olmak zorunda degildir.
+>
+> ######################################################################
+> Attention:
+>
+> This e-mail message is privileged and confidential. If you are
+> not the intended recipient please delete the message and notify
+> the sender. E-mails to and from the company are monitored for
+> operational reasons and in accordance with lawful business practices.
+> Any views or opinions presented are solely those of the author and
+> do not necessarily represent the views of the company.
+>
+> ######################################################################
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From marco.perrando at gmail.com  Fri Jul 11 12:25:34 2008
+From: marco.perrando at gmail.com (Marco Perrando)
+Date: Fri Jul 11 12:25:42 2008
+Subject: [Winpcap-users] [4.0.2]pcap_handler calling convention
+Message-ID: <388f11c20807110525k700c492fp320506b6feb83187@mail.gmail.com>
+
+Hi!
+I am working on a piece of software that uses the winpcap dlls.
+I was having some troubles. In short words, these were related to the
+calling convention of the pcap_handler callback.
+
+This callback uses the __cdecl calling convention (the default for c code).
+
+Now I have overcome the problem by declaring in my framework the
+callback with the __cdecl calling convention, but IMHO it should be
+annotated with the c-macro CALLBACK (that implies the __stdcall)
+because it is visible to the dll users.
+
+Regards,
+
+Marco.
+From gianluca.varenni at cacetech.com  Fri Jul 11 15:45:42 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jul 11 15:46:38 2008
+Subject: [Winpcap-users] setmintocopy and to_ms combination
+References: <020001c8e316$4dad0730$01fea8c0@home>
+	<023e01c8e319$82f8cc50$01fea8c0@home>
+Message-ID: <036e01c8e36d$2d2578b0$1a4da8c0@NELSON2>
+
+The default value is 16000 bytes.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, July 10, 2008 10:46 PM
+Subject: Re: [Winpcap-users] setmintocopy and to_ms combination
+
+
+> Ok, i tried and it does not wait forever, but I didn't understand the 
+> difference between using or not a setmintocopy value... Has it a default 
+> value when is not explicity defined?
+>
+> ----- Original Message ----- 
+> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+> To: <winpcap-users@winpcap.org>
+> Sent: Friday, July 11, 2008 2:23 AM
+> Subject: [Winpcap-users] setmintocopy and to_ms combination
+>
+>
+>> Hello,
+>>
+>> Set a value to pcap pcap_setmintocopy() makes the pcap_next_ex() wait to 
+>> the amount of data be available forever or it will read any ammount of 
+>> data on timeout of to_ms of pcap_open_live()?
+>>
+>> Thanks...
+>>
+>> Renato A. Ferreira
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Fri Jul 11 15:48:02 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jul 11 15:48:45 2008
+Subject: [Winpcap-users] [4.0.2]pcap_handler calling convention
+References: <388f11c20807110525k700c492fp320506b6feb83187@mail.gmail.com>
+Message-ID: <037501c8e36d$80a3ad90$1a4da8c0@NELSON2>
+
+More than changing the calling convention from __cdecl to __stdcall (which 
+is a breaking change), it should be documented somewhere that the callback 
+must use the __cdecl calling convention. Or maybe providing a macro like 
+PCAP_CALLBACK_CALLCONV.
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Marco Perrando" <marco.perrando@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, July 11, 2008 5:25 AM
+Subject: [Winpcap-users] [4.0.2]pcap_handler calling convention
+
+
+> Hi!
+> I am working on a piece of software that uses the winpcap dlls.
+> I was having some troubles. In short words, these were related to the
+> calling convention of the pcap_handler callback.
+>
+> This callback uses the __cdecl calling convention (the default for c 
+> code).
+>
+> Now I have overcome the problem by declaring in my framework the
+> callback with the __cdecl calling convention, but IMHO it should be
+> annotated with the c-macro CALLBACK (that implies the __stdcall)
+> because it is visible to the dll users.
+>
+> Regards,
+>
+> Marco.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Fri Jul 11 15:54:18 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jul 11 15:55:05 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home><094c01c8e114$758efdc0$1a4da8c0@NELSON2><003c01c8e1c2$6e8f28c0$01fea8c0@home>
+	<E482E638BD98E04AA638047D4369872C11A26D@POSTA.aselsan.com.tr>
+Message-ID: <038201c8e36e$61011df0$1a4da8c0@NELSON2>
+
+Out of curiosity, were you dumping to disk using the normal pcap functions, 
+or you wrote some custom code to dump to disk?
+
+Consider that sometimes just optimizing the code to dump to disk (e.g. using 
+overlapped I/O and disabling FS file caching) can make a big difference. For 
+example, the utility provided with TurboCap to dump on disk doesn't make use 
+of multiple threads or a huge amount of memory, but it can dump full rate 
+Gigabit.
+
+Hope it helps
+GV
+
+----- Original Message ----- 
+From: "Zafer SAVAS" <zsavas@aselsan.com.tr>
+To: <winpcap-users@winpcap.org>; <winpcap-users@winpcap.org>
+Sent: Wednesday, July 09, 2008 8:54 AM
+Subject: RE: [Winpcap-users] TurboCap device
+
+
+> Hi all,
+> I have been trying the performance of winpcap for a while.
+> My aim was to record (save to disk) high throughput gigabit ethernet (like 
+> 120MBytes/sec data flowing)
+>
+> My hardware configuration is :
+> - onboard gigabit ethernet card with PCI-express (x1) bus
+> - 4 Gigs of RAM
+> - Quad Xeon CPUs
+> - SAS (Serial Attached SCSI->375MBytes/sec) hard disk
+>
+> I was never able to achive to record without any packet loss. I can record 
+> %95 of all packet which makes about 114MBytes/sec.
+>
+> According to my observations, to record without any packet loss;
+> - You must allocate large amounts of user RAM for the stored packets 
+> (1GByte)
+> - You must allocate large amounts of kernel buffer for winpcap (100M)
+> - You must use a Ring Buffer to store
+> - you must implement to threads; first one for copying packets from driver 
+> to ring buffer, second one for reading from ring buffer and save to 
+> harddisk.
+> - The threads must be assigned different cpu affinities i.e : thread#1 
+> working on CPU-1/2 and thread#2 on CPU-3/4.
+> - The threads must have TIME_CRITICAL priorities.
+> Because without implementing these maximum I can achieve is %60 
+> performace.
+>
+> Is there anybody else trying to achieve the performance of Turbocap with 
+> winpcap or is it just a dream?
+>
+> Regards
+>
+> Zafer SAVAS
+> Senior Expert Test Engineer
+> Aselsan Inc.
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org on behalf of Renato Ara?jo 
+> Ferreira
+> Sent: Wed 09.07.2008 15:50
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+> The main issue of packet based analisys is that the reliability of data
+> decreases while the throughput increases. I think that, and I'm looking 
+> for
+> it, the main purpose of these capture devices is deliver a hardware and
+> software solution that solves this question, like endace promises with 
+> your
+> DAG card. Turbocap device, and it's software driver/API working together
+> provide a mechanism to avoid the packet losses and the CPU overload?? If
+> yes, will a normal implementation of winpcac using pcap_findalldevs,
+> pcap_setfilter, pcap_open_live, etc takes advantage of these
+> characteristics??
+>
+> Thanks,
+>
+> Renato A. Ferreira
+>
+> ----- Original Message ----- 
+> From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, July 08, 2008 1:05 PM
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+>
+>>
+>> ----- Original Message ----- 
+>> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, July 07, 2008 3:40 PM
+>> Subject: [Winpcap-users] TurboCap device
+>>
+>>
+>>> Hello, all...
+>>>
+>>> I'd like to know how turbocap device works. If it's looks like as a very
+>>> large OS level buffer to avoid the packets of being droped in high
+>>> throughputs, and if I need to change one implementation that already 
+>>> work
+>>> with winpcap with common network devices.
+>>
+>> I'm not sure if I understood your questions completely. However, this is 
+>> a
+>> very brief explanation of how TurboCap works and how it differs from the
+>> standard WinPcap driver.
+>>
+>> In the normal WinPcap case, the driver stack used to receive packets is
+>> composed by
+>> - a NIC miniport (written by the NIC manufactor) that deals with the
+>> hardware and exports a standard windows interface to deliver packets to
+>> the upper layers
+>> - zero or more IM drivers (written by 3rd parties) that can
+>> analyze/monitor/block packets. Personal firewalls and QoS packet 
+>> scheduler
+>> are IM drivers.
+>> - the WinPcap protocol driver (npf.sys) which receives the packets from
+>> the underlying layer(s) (i.e. NIC miniport or the IM drivers) and 
+>> delivers
+>> them to user level.
+>>
+>> This stack architecture uses a framework provided by MS called NDIS (it's
+>> not 100% true as NDIS was designed in conjuction with other companies, if
+>> i remember well before even Windows, there was some NDIS stuff for DOS or
+>> similar). The NDIS framework was not designed with packet capture in 
+>> mind,
+>> although it definitely allows you to create network sniffers.
+>>
+>> TurboCap instead is a monolitic driver that talks directly with a 
+>> specific
+>> NIC card (based on an Intel chipset), buffers the packets in the driver
+>> and delivers them to user mode applications.
+>>
+>> If you use a TurboCap board and have a WinPcap based application, the
+>> TurboCap board is accessible directly through the WinPcap interface
+>> (although some features might not be available) or rewrite the capture
+>> part of your application using the TurboCap native API.
+>>
+>> Let me know if this answers your question.
+>>
+>> Have a nice day
+>> GV
+>>
+>>>
+>>> Thanks..
+>>>
+>>> Renato A. Ferreira
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ######################################################################
+> Dikkat:
+>
+> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+> gorusu olmak zorunda degildir.
+>
+> ######################################################################
+> Attention:
+>
+> This e-mail message is privileged and confidential. If you are
+> not the intended recipient please delete the message and notify
+> the sender. E-mails to and from the company are monitored for
+> operational reasons and in accordance with lawful business practices.
+> Any views or opinions presented are solely those of the author and
+> do not necessarily represent the views of the company.
+>
+> ######################################################################
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From zsavas at aselsan.com.tr  Tue Jul 15 18:07:22 2008
+From: zsavas at aselsan.com.tr (Zafer SAVAS)
+Date: Tue Jul 15 18:07:37 2008
+Subject: [Winpcap-users] TurboCap device
+References: <020c01c8e082$698a22d0$01fea8c0@home><094c01c8e114$758efdc0$1a4da8c0@NELSON2><003c01c8e1c2$6e8f28c0$01fea8c0@home><E482E638BD98E04AA638047D4369872C11A26D@POSTA.aselsan.com.tr>
+	<038201c8e36e$61011df0$1a4da8c0@NELSON2>
+Message-ID: <E482E638BD98E04AA638047D4369872C11A270@POSTA.aselsan.com.tr>
+
+No, I am dumping using the winpcap function "pcap_dump". 
+I am using "pcap_next" function in a while loop and after packets arrive I am copying to the RAM.
+Another thread observes this user-RAM area and if there are packets it copies them to harddisk using "pcap_dump".
+
+So, I can definitely say that If you dont use two threads
+Thread#1 : copying from kernel to user RAM
+Thread#2 : copying from user-RAM to Hard drive
+Then the number dropped packets increase.
+
+P.S : My hard-disk is not RAID or JBOD. It is a single SCSI hardrive so I have to use two threads, I think.
+
+Zafer SAVAS
+Senior Expert Test Engineer
+Aselsan Inc.
+
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org on behalf of Gianluca Varenni
+Sent: Fri 11.07.2008 18:54
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] TurboCap device
+ 
+Out of curiosity, were you dumping to disk using the normal pcap functions, 
+or you wrote some custom code to dump to disk?
+
+Consider that sometimes just optimizing the code to dump to disk (e.g. using 
+overlapped I/O and disabling FS file caching) can make a big difference. For 
+example, the utility provided with TurboCap to dump on disk doesn't make use 
+of multiple threads or a huge amount of memory, but it can dump full rate 
+Gigabit.
+
+Hope it helps
+GV
+
+----- Original Message ----- 
+From: "Zafer SAVAS" <zsavas@aselsan.com.tr>
+To: <winpcap-users@winpcap.org>; <winpcap-users@winpcap.org>
+Sent: Wednesday, July 09, 2008 8:54 AM
+Subject: RE: [Winpcap-users] TurboCap device
+
+
+> Hi all,
+> I have been trying the performance of winpcap for a while.
+> My aim was to record (save to disk) high throughput gigabit ethernet (like 
+> 120MBytes/sec data flowing)
+>
+> My hardware configuration is :
+> - onboard gigabit ethernet card with PCI-express (x1) bus
+> - 4 Gigs of RAM
+> - Quad Xeon CPUs
+> - SAS (Serial Attached SCSI->375MBytes/sec) hard disk
+>
+> I was never able to achive to record without any packet loss. I can record 
+> %95 of all packet which makes about 114MBytes/sec.
+>
+> According to my observations, to record without any packet loss;
+> - You must allocate large amounts of user RAM for the stored packets 
+> (1GByte)
+> - You must allocate large amounts of kernel buffer for winpcap (100M)
+> - You must use a Ring Buffer to store
+> - you must implement to threads; first one for copying packets from driver 
+> to ring buffer, second one for reading from ring buffer and save to 
+> harddisk.
+> - The threads must be assigned different cpu affinities i.e : thread#1 
+> working on CPU-1/2 and thread#2 on CPU-3/4.
+> - The threads must have TIME_CRITICAL priorities.
+> Because without implementing these maximum I can achieve is %60 
+> performace.
+>
+> Is there anybody else trying to achieve the performance of Turbocap with 
+> winpcap or is it just a dream?
+>
+> Regards
+>
+> Zafer SAVAS
+> Senior Expert Test Engineer
+> Aselsan Inc.
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org on behalf of Renato Ara?jo 
+> Ferreira
+> Sent: Wed 09.07.2008 15:50
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+> The main issue of packet based analisys is that the reliability of data
+> decreases while the throughput increases. I think that, and I'm looking 
+> for
+> it, the main purpose of these capture devices is deliver a hardware and
+> software solution that solves this question, like endace promises with 
+> your
+> DAG card. Turbocap device, and it's software driver/API working together
+> provide a mechanism to avoid the packet losses and the CPU overload?? If
+> yes, will a normal implementation of winpcac using pcap_findalldevs,
+> pcap_setfilter, pcap_open_live, etc takes advantage of these
+> characteristics??
+>
+> Thanks,
+>
+> Renato A. Ferreira
+>
+> ----- Original Message ----- 
+> From: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, July 08, 2008 1:05 PM
+> Subject: Re: [Winpcap-users] TurboCap device
+>
+>
+>>
+>> ----- Original Message ----- 
+>> From: "Renato Ara?jo Ferreira" <marina.peixe@terra.com.br>
+>> To: <winpcap-users@winpcap.org>
+>> Sent: Monday, July 07, 2008 3:40 PM
+>> Subject: [Winpcap-users] TurboCap device
+>>
+>>
+>>> Hello, all...
+>>>
+>>> I'd like to know how turbocap device works. If it's looks like as a very
+>>> large OS level buffer to avoid the packets of being droped in high
+>>> throughputs, and if I need to change one implementation that already 
+>>> work
+>>> with winpcap with common network devices.
+>>
+>> I'm not sure if I understood your questions completely. However, this is 
+>> a
+>> very brief explanation of how TurboCap works and how it differs from the
+>> standard WinPcap driver.
+>>
+>> In the normal WinPcap case, the driver stack used to receive packets is
+>> composed by
+>> - a NIC miniport (written by the NIC manufactor) that deals with the
+>> hardware and exports a standard windows interface to deliver packets to
+>> the upper layers
+>> - zero or more IM drivers (written by 3rd parties) that can
+>> analyze/monitor/block packets. Personal firewalls and QoS packet 
+>> scheduler
+>> are IM drivers.
+>> - the WinPcap protocol driver (npf.sys) which receives the packets from
+>> the underlying layer(s) (i.e. NIC miniport or the IM drivers) and 
+>> delivers
+>> them to user level.
+>>
+>> This stack architecture uses a framework provided by MS called NDIS (it's
+>> not 100% true as NDIS was designed in conjuction with other companies, if
+>> i remember well before even Windows, there was some NDIS stuff for DOS or
+>> similar). The NDIS framework was not designed with packet capture in 
+>> mind,
+>> although it definitely allows you to create network sniffers.
+>>
+>> TurboCap instead is a monolitic driver that talks directly with a 
+>> specific
+>> NIC card (based on an Intel chipset), buffers the packets in the driver
+>> and delivers them to user mode applications.
+>>
+>> If you use a TurboCap board and have a WinPcap based application, the
+>> TurboCap board is accessible directly through the WinPcap interface
+>> (although some features might not be available) or rewrite the capture
+>> part of your application using the TurboCap native API.
+>>
+>> Let me know if this answers your question.
+>>
+>> Have a nice day
+>> GV
+>>
+>>>
+>>> Thanks..
+>>>
+>>> Renato A. Ferreira
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users@winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ######################################################################
+> Dikkat:
+>
+> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+> gorusu olmak zorunda degildir.
+>
+> ######################################################################
+> Attention:
+>
+> This e-mail message is privileged and confidential. If you are
+> not the intended recipient please delete the message and notify
+> the sender. E-mails to and from the company are monitored for
+> operational reasons and in accordance with lawful business practices.
+> Any views or opinions presented are solely those of the author and
+> do not necessarily represent the views of the company.
+>
+> ######################################################################
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+######################################################################
+Dikkat:
+
+Bu elektronik posta mesaji kisisel ve ozeldir. Eger size 
+gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz. 
+Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte, 
+guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki 
+gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi 
+gorusu olmak zorunda degildir.
+
+######################################################################
+Attention: 
+
+This e-mail message is privileged and confidential. If you are 
+not the intended recipient please delete the message and notify 
+the sender. E-mails to and from the company are monitored for 
+operational reasons and in accordance with lawful business practices. 
+Any views or opinions presented are solely those of the author and 
+do not necessarily represent the views of the company.
+
+######################################################################
+
+From fish at infidels.org  Wed Jul 16 08:31:09 2008
+From: fish at infidels.org (Fish)
+Date: Wed Jul 16 08:31:46 2008
+Subject: [Winpcap-users] (RESOLVED) FCS validation? How?!
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDCELEHFAA.fish@infidels.org>
+Message-ID: <AKEJIBFKNDDGJNADIGBDKENCHFAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+To make a long story short it turns out it was actually a bug in our
+emulator wherein it was calculating the size of the Ethernet packet
+incorrectly.  <%(
+
+Briefly, all Ethernet packets coming into our emulator from the guest
+virtual machine are coming to us in "batches". (This because the
+device the guest is writing its packets to is not a true network
+adapter device but is instead an IBM "LCS" (Lan Channel Station)
+device, which our emulator provides emulation of)
+
+Each Ethernet packet in the batch is preceded by a control header,
+and the entire batch is terminated by a 2-byte "EOF" marker. During
+the calculation of the size of the Ethernet packet to be written to
+WinPcap, we were inadvertently forgetting to compensate for the
+2-byte end-of-batch terminator. As a result, the Ethernet packets we
+were writing to WinPcap (and thus out on the wire) were always
+2-bytes longer than they should have been.
+
+Wireshark (or Packetyzer, etc -- pick the Network Analyzer / packet
+sniffer of your choice) would then notice the packet was longer than
+it should have been and incorrectly(?) presumed there was a Frame
+Check Sequence (FCS) following it that, not unexpectedly, was
+incorrect given the frame it was for.
+
+My apologies for bothering the group with this issue but I was at the
+time honestly stumped and simply ASS-U-MEd it was the guest that was
+appending an FCS. (Oops!)
+
+So problem solved. It's working great now. Thanks anyway.
+
+We now return you to your regularly scheduled program already in
+progress. :)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSH2xzEj11/TE7j4qEQK4CQCg6SVv/KVb91j4sE3XmeqR2kcLrnMAnRR7
+2+6zOP9QSQEK1bJ+PWY/x9ai
+=WNvj
+-----END PGP SIGNATURE-----
+
+From lamhong.bac at gmail.com  Wed Jul 16 10:31:00 2008
+From: lamhong.bac at gmail.com (Lam Hong Bac)
+Date: Wed Jul 16 10:31:10 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send over
+	NIC
+Message-ID: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+
+Dear All,
+
+I am new with winpcap. I am studying if we can use winpcap lib to capture
+packet send over NIC then filter (port, protocol) and parse it into SQL
+command
+
+The purpose is I want to write a tool SQL audit use winpCap lib
+
+is it possible?, and how /where do i begin with?
+
+Thanks for your help
+Bac
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080716/de85d0bb/attachment.htm
+From guy at alum.mit.edu  Wed Jul 16 18:15:03 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Jul 16 18:15:13 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over NIC
+In-Reply-To: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+Message-ID: <4158153C-4100-439B-9BF6-6C73701F4BAD@alum.mit.edu>
+
+
+On Jul 16, 2008, at 3:31 AM, Lam Hong Bac wrote:
+
+> I am new with winpcap. I am studying if we can use winpcap lib to  
+> capture packet send over NIC
+
+You can use WinPcap to do that.
+
+> then filter (port, protocol)
+
+You can filter on TCP or UDP port numbers with WinPcap.
+
+> and parse it into SQL command
+
+WinPcap will not do that for you; you will have to write your own code  
+to parse SQL packets (in whatever format they're in - I think there  
+are at least two different protocols, one used by Oracle and one used  
+by Sybase/Microsoft).
+From Keith at jcc.com  Wed Jul 16 20:37:05 2008
+From: Keith at jcc.com (Keith W. Hare)
+Date: Wed Jul 16 20:37:12 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command
+	sendover NIC
+Message-ID: <b9b72967986404cbcbeb87e4486dbfff487e5bf0@jcc.com>
+
+
+>-----Original Message-----
+>From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Guy Harris
+>Sent: Wednesday, July 16, 2008 2:15 PM
+>To: winpcap-users@winpcap.org
+>Subject: Re: [Winpcap-users] How to use WinpCap to capture SQL command
+sendover NIC
+
+>...
+
+>> and parse it into SQL command
+
+>WinPcap will not do that for you; you will have to write your own code
+
+>to parse SQL packets (in whatever format they're in - I think there  
+>are at least two different protocols, one used by Oracle and one used  
+>by Sybase/Microsoft).
+
+There are a lot more than two different protocols.  There is no standard
+for the SQL communications protocol.  The Microsoft ODBC and SUN JDBC
+specifications specify the client interface, not the communications
+protocol. This is why you need ODBC and JDBC client drivers specific to
+the target database.  And, in addition to ODBC & JDBC, there are other
+database specific interfaces such as Oracle's OCI.
+
+So, yes, it should be possible to parse the SQL packets, but it may be
+difficult to generalize.
+
+(In the 1990's, there was an attempt to create a standard communications
+protocol for SQL, but it was never particularly successful, for a
+variety of long and tedious reasons.)
+
+Keith
+
+
+______________________________________________________________
+ 
+Keith W. Hare                     JCC Consulting, Inc.
+keith@jcc.com                     600 Newark Road
+Phone: 740-587-0157               P.O. Box 381
+Fax: 740-587-0163                 Granville, Ohio 43023
+http://www.jcc.com                USA
+______________________________________________________________
+ 
+
+
+
+
+
+From richard.horton at solstans.co.uk  Wed Jul 16 20:39:07 2008
+From: richard.horton at solstans.co.uk (Richard Horton)
+Date: Wed Jul 16 20:39:39 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over NIC
+In-Reply-To: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+Message-ID: <56378e320807161339q1d8c6ab9sac05db83c5c5462e@mail.gmail.com>
+
+2008/7/16 Lam Hong Bac <lamhong.bac@gmail.com>:
+> Dear All,
+>
+> I am new with winpcap. I am studying if we can use winpcap lib to capture
+> packet send over NIC then filter (port, protocol) and parse it into SQL
+> command
+>
+
+You can easily do that - however I can't help wondering why... could
+you just turn on SQL logging on the server to capture the SQL requests
+sent to the server?
+
+Or for the client end, assuming a windows shop, turn odbc logging on?
+
+WinPCAP though will do the job  - you'll just need to write your own
+parser to turn the raw packets back into SQL commands (which might
+include having to reassemble the tcp/upd fragements to get the whole
+packet)...
+
+
+
+-- 
+Richard Horton
+Users are like a virus: Each causing a thousand tiny crises until the
+host finally dies.
+http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian Forest Cats
+http://www.pbase.com/arimus - My online photogallery
+From marina.peixe at terra.com.br  Mon Jul 21 22:24:43 2008
+From: marina.peixe at terra.com.br (=?iso-8859-1?Q?Renato_Ara=FAjo_Ferreira?=)
+Date: Mon Jul 21 22:24:40 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over	NIC
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+Message-ID: <003101c8eb80$935b13e0$01fea8c0@home>
+
+What are you trying to do? Detect the queries transactions or fetch your 
+content?
+
+I'm saying it because i'm working in a application that analyze traffic 
+normally like NTOP, but permit the user to add some protocols transaction 
+signature to be searched inside packets payload to determine the amount of 
+requests and it's response times. It runs as windows service, has a web 
+interface in asp.net to run in IIS and a XML interface to permit the user to 
+programatically acces the reports to use in another applications. I didn't 
+release it's binaries or source code yet, but I started it a lot of months 
+ago and it's already usable. If you want to try (and, sure, help me to build 
+a better application), i can send you a copy and help you to install.
+
+You can see a screenshot of measurements of HTTP requests to 
+www.google.com.br at http://img329.imageshack.us/img329/8085/tsssmp3.gif .
+
+But if you're trying to fetch the queries content, good luck in your job.
+
+Thanks,
+
+Renato A. Ferreira
+
+----- Original Message ----- 
+From: Lam Hong Bac
+To: Winpcap-users@winpcap.org
+Sent: Wednesday, July 16, 2008 7:31 AM
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send over 
+NIC
+
+
+Dear All,
+
+I am new with winpcap. I am studying if we can use winpcap lib to capture 
+packet send over NIC then filter (port, protocol) and parse it into SQL 
+command
+
+The purpose is I want to write a tool SQL audit use winpCap lib
+
+is it possible?, and how /where do i begin with?
+
+Thanks for your help
+Bac
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From lamhong.bac at gmail.com  Tue Jul 22 07:11:24 2008
+From: lamhong.bac at gmail.com (Lam Hong Bac)
+Date: Tue Jul 22 07:11:31 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over NIC
+In-Reply-To: <56378e320807161339q1d8c6ab9sac05db83c5c5462e@mail.gmail.com>
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+	<56378e320807161339q1d8c6ab9sac05db83c5c5462e@mail.gmail.com>
+Message-ID: <ab3fd01f0807220011k5e3e4b47g7684ce6835a4ac59@mail.gmail.com>
+
+Dear all,
+
+I can capture the packet ( I found some demo in net)
+but still not find the way to translate the packet into ms-sql command
+the reason i need to do with winpcap is my subject is writing a tool to do
+audit mssql without slow-down sql performance, means i need to capture all
+message send to SQL server by using a tool to capture packet...not use SQL
+internal audit features
+
+if there is any document help me to do that please advise
+
+Thank a lot
+Bac
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080722/088a6138/attachment.htm
+From richard.horton at solstans.co.uk  Tue Jul 22 07:58:49 2008
+From: richard.horton at solstans.co.uk (Richard Horton)
+Date: Tue Jul 22 07:59:04 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over NIC
+In-Reply-To: <ab3fd01f0807220011k5e3e4b47g7684ce6835a4ac59@mail.gmail.com>
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+	<56378e320807161339q1d8c6ab9sac05db83c5c5462e@mail.gmail.com>
+	<ab3fd01f0807220011k5e3e4b47g7684ce6835a4ac59@mail.gmail.com>
+Message-ID: <56378e320807220058h4bc31837qa0657273d67ae80a@mail.gmail.com>
+
+2008/7/22 Lam Hong Bac <lamhong.bac@gmail.com>:
+> Dear all,
+>
+> I can capture the packet ( I found some demo in net)
+> but still not find the way to translate the packet into ms-sql command
+> the reason i need to do with winpcap is my subject is writing a tool to do
+> audit mssql without slow-down sql performance, means i need to capture all
+> message send to SQL server by using a tool to capture packet...not use SQL
+> internal audit features
+>
+> if there is any document help me to do that please advise
+>
+
+
+Microsoft SQL (you may already know this so sorry if I'm teaching you
+to suck eggs) uses a protocol called Tabular Data Service for
+communications between the client and database server(s) [originally
+used by Sybase until they came up with something better and then MS
+picked up the pieces].  MS have expanded the original Sybase
+implementation with their own APIs.
+
+Unfortunately for you both variants of the protocol are propitiatory
+and so have not been published. There is a LGPL variant called
+Free-TDS but how close it is to the MS variant I can not tell.
+
+
+If you are purely interested in the number of SELECT, UPDATE, INSERT,
+DELETE type commands and the response times you might as suggested be
+able to work out the packet signature for each operation and then use
+that alone to work out the rest.
+
+Fragmented packets will need reassembly prior to decoding the TDS
+stream if you are after full auditing.
+
+
+
+
+-- 
+Richard Horton
+Users are like a virus: Each causing a thousand tiny crises until the
+host finally dies.
+http://www.solstans.co.uk - Solstans Japanese Bobtails and Norwegian Forest Cats
+http://www.pbase.com/arimus - My online photogallery
+From lamhong.bac at gmail.com  Tue Jul 22 12:28:29 2008
+From: lamhong.bac at gmail.com (Lam Hong Bac)
+Date: Tue Jul 22 12:28:38 2008
+Subject: [Winpcap-users] How to use WinpCap to capture SQL command send
+	over NIC
+In-Reply-To: <56378e320807220058h4bc31837qa0657273d67ae80a@mail.gmail.com>
+References: <ab3fd01f0807160331i60d54d90k407082a40293c04f@mail.gmail.com>
+	<56378e320807161339q1d8c6ab9sac05db83c5c5462e@mail.gmail.com>
+	<ab3fd01f0807220011k5e3e4b47g7684ce6835a4ac59@mail.gmail.com>
+	<56378e320807220058h4bc31837qa0657273d67ae80a@mail.gmail.com>
+Message-ID: <ab3fd01f0807220528q6553f80h508f698290d91c7a@mail.gmail.com>
+
+Thanks Richard,
+
+I know MS-SQL (2000) use TDS protocol, I found a document say about this (i
+dont know if this is correct or not) if someone has other document about tds
+packet or and a sample code to reassembly packet (thank a lot), please share
+it. Hopefully, I can do my task. I post here the document of tds packet if
+someone need it.
+
+.............. we know MS SQL 2000 uses TDS 8.0 in its package. The packet
+format is list as following:
+--------------------------------------------------------
+| TDS package header(8bytes) |    TDS payload         |
+------------------------------------------------------
+TDS package header:
+-------------------------------------------------------------------
+| TOKEN | STATUS | LENGTH | SIGNED NUM | PACKET NUM | WINDOW SIZE |
+-------------------------------------------------------------------
+The field TOKEN is one byte, which shows packet type. In this article, it is
+0x12, which shows the request of ConnectionPreLogin to get some values, such
+as the version of SQL Server. When SQL Server receives these kinds of
+package, it will pass the package to function in SSlibnet.dll.
+The STATUS field has one byte, 0x01 means it is last packet in the TDS
+session.
+The LENGTH field has two bytes, which is the length of TDS package include
+the length of TDS header.
+The SIGNED NUM field has two bytes, which is reserved now.
+The PACKET NUM filed has one byte, which shows the sequence number in the
+current TDS operation.
+The WINDOW SIZE filed has one byte,which is reserved now.
+When the TOKEN filed is 0x12, the format is:
+----------------------------------------------------------------
+| TDS package Header (8bytes) |Field Indicator Header| Information |
+----------------------------------------------------------------
+Field indicator Header is a table whose length is not fixed, each item
+indicate the information of offset or length. General there are four filed
+in MS SQL 2000, the structure of Field Indicator Header is list as
+following:
+{
+    BYTE CNETLIBVERNO;
+    WORD CNETLIBVEROFFSET;
+    WORD CNETLIBVERLEN;
+    BYTE CENYFLAGNO;
+    WORD CENYFLAGOFFSET;
+    WORD CENYFLAGLEN;
+    BYTE SINSTNAMENO;
+    WORD SINSTNAMEOFFSET;
+    WORD SINSTNAMELEN;
+    BYTE CTHREADIDNO;
+    WORD CTHREADIDOFFSET;
+    WORD CTHREADIDLEN;
+    BYTE FILEDEND;
+}
+The structure of information is list as following:
+{
+    BYTE CNETLIBVER[CNETLIBVERLEN]
+    BYTE CENYFLAG[CENYFLAGLEN];
+    BYTE SINSTNAME[SINSTNAMELEN]
+    DWORD CTHREADID[CTHREADIDLEN];
+}
+Field:
+CNETLIBVERNO
+Offset:0
+Length: 1
+Meanings: The number about Version of NETLIB in client
+Description:None
+Remark:The value is 0x00 fixed
+
+CNETLIBVEROFFSET
+Offset:1
+Length:2
+Meanings:The Offset of NETLIB Version in client
+Description:Network Byte Order
+Remark:
+
+CNETLIBVERLEN
+Offset:3
+Length:2
+Meanings:The length of information about the version of NETLIB in client
+Description:Network Byte Order
+Remark:The value is 0x06 fixed
+
+CENYFLAGNO
+Offset:5
+Length:1
+Meanings:The number about flag of client encryption.
+Description:
+Remark:The value is 0x01 fixed
+
+CENYFLAGOFFSET
+Offset:6
+Length:2
+Meanings:The offset of flag of client encryption.
+Description:Network Byte Order
+Remark:
+
+CENYFLAGLEN
+Offset:8
+Length:2
+Meanings:The length of flag of client encryption.
+Description:Network Byte Order
+Remark:The value is 0x01 fixed
+
+SINSTNAMENO
+Offset:0XA
+Length:1
+Meanings:The number of server's instance name.
+Description:
+Remark: The value is 2 fixed.
+
+SINSTNAMEOFFSET
+Offset:0XB
+Length:2
+Meanings:The offset of of server's instance name.
+Description:Network Byte Order
+Remark:
+
+SINSTNAMELEN
+Offset:0XD
+Length:2
+Meanings: The length of server's instance name.
+Description: Network Byte Order
+Remark:
+
+CTHREADIDNO
+Offset:0XF
+Length:1
+Meanings:The number of the client's process.
+Description:
+Remark: The value is 3 Fixed
+
+CTHREADIDOFFSET
+Offset:0X10
+Length: 2
+Meanings: The offset of the client's process.
+Description:Network Byte Order
+Remark:
+
+CTHREADIDLEN
+Offset:0X12
+Length:2
+Meanings: The length of the client's process.
+Description: Network Byte Order
+Remark: The value is 4 fixed.
+
+FILEDEND
+Offset:0X14
+Length:1
+Meanings: This show that the Field Indicator Header is over,and the next is
+the information
+Description:The sign is 0XFF
+Remark:
+
+CNETLIBVER
+Offset:0X15
+Length:6
+Meanings: The version of NETLIB
+Description: The version of DBNETLIB.DLL
+Remark: The format is Network Byte Order,For example,if the version is
+80.528.00,then the fild is
+    08 00 02 10 00 00
+
+CENYFLAG
+Offset:0X1B
+Length:1
+Meanings: The flag of Client encryption.
+Description:0 encrypt ,1 don't  encrypt
+Remark:
+
+SINSTNAME
+Offset:0X1C
+Length:SINSTNAMELEN
+Meanings: The instance name asked by client.
+Description:
+Remark:default is MSSQLserver
+
+CTHREADID
+Offset:0X1C+SINSTNAMELEN
+Length:4
+Meanings:The ID of client's process
+Description: host Byte Order
+
+............
+
+Thanks
+Bac
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080722/781ef9ca/attachment.htm
+From Marcin.Okraszewski at pl.compuware.com  Tue Jul 22 15:36:35 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Tue Jul 22 15:38:06 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp>
+
+Hi,
+
+I wanted to use pcap_fopen_offline which is mentioned in documentation
+as well as available in pcap.h. Unfortunately this function is not
+exported by both 4.0.2 and 4.1 beta 4. Is it on purpose or some
+oversight? 
+
+ 
+
+Thank you,
+
+Marcin
+The contents of this e-mail are intended for the named addressee only. It contains information that may be confidential. Unless you are the named addressee or an authorized designee, you may not copy or use it, or disclose it to anyone else. If you received it in error please notify us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company registered in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080722/a6f1edfb/attachment.htm
+From guy at alum.mit.edu  Wed Jul 23 01:54:40 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Jul 23 01:54:48 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp>
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu>
+
+
+On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+
+> I wanted to use pcap_fopen_offline which is mentioned in  
+> documentation as well as available in pcap.h. Unfortunately this  
+> function is not exported by both 4.0.2 and 4.1 beta 4. Is it on  
+> purpose or some oversight?
+
+Probably an oversight.  The .def files weren't updated when the  
+libpcap base of WinPcap was updated to a version that includes  
+pcap_fopen_offline(); the release notes for libpcap release that first  
+included them might not have mentioned that routine.
+
+(So what exactly *are* the benefits of requiring a .def file when you  
+build a dynamically-linked library?  No UN*X that I know of requires  
+that the exported functions be explicitly declared when you build a  
+dynamically-linked shared library....)
+From gianluca.varenni at cacetech.com  Wed Jul 23 05:43:31 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jul 23 05:43:40 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp>
+	<A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu>
+Message-ID: <020301c8ec87$0b2b3420$1a4da8c0@NELSON2>
+
+Actually, the function has not been exported because as far as I remember it 
+doesn't work on Windows. The reason is the usual one with MS C RunTimes 
+(CRTs): you cannot pass FILE* handlers between modules compiled with 
+different versions of the CRT.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 22, 2008 6:54 PM
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+>
+> On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+>
+>> I wanted to use pcap_fopen_offline which is mentioned in  documentation 
+>> as well as available in pcap.h. Unfortunately this  function is not 
+>> exported by both 4.0.2 and 4.1 beta 4. Is it on  purpose or some 
+>> oversight?
+>
+> Probably an oversight.  The .def files weren't updated when the  libpcap 
+> base of WinPcap was updated to a version that includes 
+> pcap_fopen_offline(); the release notes for libpcap release that first 
+> included them might not have mentioned that routine.
+>
+> (So what exactly *are* the benefits of requiring a .def file when you 
+> build a dynamically-linked library?  No UN*X that I know of requires  that 
+> the exported functions be explicitly declared when you build a 
+> dynamically-linked shared library....)
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From Marcin.Okraszewski at pl.compuware.com  Wed Jul 23 09:07:37 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Wed Jul 23 09:09:09 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <020301c8ec87$0b2b3420$1a4da8c0@NELSON2>
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp><A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu>
+	<020301c8ec87$0b2b3420$1a4da8c0@NELSON2>
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+
+Right ... this might be a problem in deed :( But if I recompile winpcap
+with the same compiler as rest of the project it seems it should work.
+
+Maybe Winpcap could export an alternative function which would work on
+file descriptor? This shouldn't have the CRT compatibility issues. It
+could look like this:
+
+pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+    FILE *file = _fdopen(fd, "rb");
+    if ( file == NULL ) {
+        strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+        return NULL;
+    } 
+    return pcap_fopen_offline(file, errorbuf);
+}
+
+Then also it could override pcap_fopen_offline calls with a macro:
+
+#define pcap_fopen_offline(file, errorbuf) \
+    pcap_fdopen_offline(_fileno(file), errorbuf)
+
+This together would make it compatible with libpcap.
+
+Thanks a lot for answers!
+Marcin
+
+
+The contents of this e-mail are intended for the named addressee only. It contains information that may be confidential. Unless you are the named addressee or an authorized designee, you may not copy or use it, or disclose it to anyone else. If you received it in error please notify us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company registered in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920 
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, July 23, 2008 7:44 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+Actually, the function has not been exported because as far as I
+remember it 
+doesn't work on Windows. The reason is the usual one with MS C RunTimes 
+(CRTs): you cannot pass FILE* handlers between modules compiled with 
+different versions of the CRT.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 22, 2008 6:54 PM
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+>
+> On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+>
+>> I wanted to use pcap_fopen_offline which is mentioned in
+documentation 
+>> as well as available in pcap.h. Unfortunately this  function is not 
+>> exported by both 4.0.2 and 4.1 beta 4. Is it on  purpose or some 
+>> oversight?
+>
+> Probably an oversight.  The .def files weren't updated when the
+libpcap 
+> base of WinPcap was updated to a version that includes 
+> pcap_fopen_offline(); the release notes for libpcap release that first
+
+> included them might not have mentioned that routine.
+>
+> (So what exactly *are* the benefits of requiring a .def file when you 
+> build a dynamically-linked library?  No UN*X that I know of requires
+that 
+> the exported functions be explicitly declared when you build a 
+> dynamically-linked shared library....)
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From Marcin.Okraszewski at pl.compuware.com  Wed Jul 23 14:48:04 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Wed Jul 23 14:49:42 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp><A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu><020301c8ec87$0b2b3420$1a4da8c0@NELSON2>
+	<FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A947CE@emea-gdn-ex001.emea.cpwr.corp>
+
+Seems it was naive assumption that the incompatibility is in real FILE
+structure. Passing file descriptor seems to expose the same problem.
+
+Marcin
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Okraszewski,
+Marcin
+Sent: Wednesday, July 23, 2008 11:08 AM
+To: winpcap-users@winpcap.org
+Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+
+Right ... this might be a problem in deed :( But if I recompile winpcap
+with the same compiler as rest of the project it seems it should work.
+
+Maybe Winpcap could export an alternative function which would work on
+file descriptor? This shouldn't have the CRT compatibility issues. It
+could look like this:
+
+pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+    FILE *file = _fdopen(fd, "rb");
+    if ( file == NULL ) {
+        strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+        return NULL;
+    } 
+    return pcap_fopen_offline(file, errorbuf);
+}
+
+Then also it could override pcap_fopen_offline calls with a macro:
+
+#define pcap_fopen_offline(file, errorbuf) \
+    pcap_fdopen_offline(_fileno(file), errorbuf)
+
+This together would make it compatible with libpcap.
+
+Thanks a lot for answers!
+Marcin
+
+
+The contents of this e-mail are intended for the named addressee only.
+It contains information that may be confidential. Unless you are the
+named addressee or an authorized designee, you may not copy or use it,
+or disclose it to anyone else. If you received it in error please notify
+us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company
+registered in Poland whose registered office is at Ul. Dmowskiego
+12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego
+Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy
+1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920 
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, July 23, 2008 7:44 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+Actually, the function has not been exported because as far as I
+remember it 
+doesn't work on Windows. The reason is the usual one with MS C RunTimes 
+(CRTs): you cannot pass FILE* handlers between modules compiled with 
+different versions of the CRT.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Tuesday, July 22, 2008 6:54 PM
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+>
+> On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+>
+>> I wanted to use pcap_fopen_offline which is mentioned in
+documentation 
+>> as well as available in pcap.h. Unfortunately this  function is not 
+>> exported by both 4.0.2 and 4.1 beta 4. Is it on  purpose or some 
+>> oversight?
+>
+> Probably an oversight.  The .def files weren't updated when the
+libpcap 
+> base of WinPcap was updated to a version that includes 
+> pcap_fopen_offline(); the release notes for libpcap release that first
+
+> included them might not have mentioned that routine.
+>
+> (So what exactly *are* the benefits of requiring a .def file when you 
+> build a dynamically-linked library?  No UN*X that I know of requires
+that 
+> the exported functions be explicitly declared when you build a 
+> dynamically-linked shared library....)
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From gianluca.varenni at cacetech.com  Wed Jul 23 19:42:46 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Jul 23 19:42:56 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp><A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu><020301c8ec87$0b2b3420$1a4da8c0@NELSON2><FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+	<FACCB9FE12A7B14B97384601B88FBD3701A947CE@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <047b01c8ecfc$48d3c150$1a4da8c0@NELSON2>
+
+I'm not surprised about that.
+
+The reason is that on Unix systems, a file descriptor is a "native" concept 
+of the OS, i.e. the system calls (like read or write) work with file 
+descriptors.
+
+On Windows, file descriptors (and the related functions read/write and such) 
+are just a shim over the native Win32 file handles i.e. HANDLE and the 
+system calls like ReadFile/WriteFile.
+The CRT maintains a table of some sort managing the correspondence between 
+the "unix-like" file descriptors and HANDLEs. If you use the same file 
+descriptor with two different versions of the CRT in your process, you are 
+in trouble.
+
+Even without this limitation, the transformation file descriptor <--> FILE* 
+is dangerous. Usually the functions working on FILE handles provide some 
+sort of internal buffering (unless you disable it), so what you have written 
+with fwrite is not what got written on disk or with the file descriptor and 
+write(). Same for read operations.
+
+Hope it helps
+GV
+
+----- Original Message ----- 
+From: "Okraszewski, Marcin" <Marcin.Okraszewski@pl.compuware.com>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, July 23, 2008 7:48 AM
+Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+> Seems it was naive assumption that the incompatibility is in real FILE
+> structure. Passing file descriptor seems to expose the same problem.
+>
+> Marcin
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Okraszewski,
+> Marcin
+> Sent: Wednesday, July 23, 2008 11:08 AM
+> To: winpcap-users@winpcap.org
+> Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+>
+> Right ... this might be a problem in deed :( But if I recompile winpcap
+> with the same compiler as rest of the project it seems it should work.
+>
+> Maybe Winpcap could export an alternative function which would work on
+> file descriptor? This shouldn't have the CRT compatibility issues. It
+> could look like this:
+>
+> pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+>    FILE *file = _fdopen(fd, "rb");
+>    if ( file == NULL ) {
+>        strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+>        return NULL;
+>    }
+>    return pcap_fopen_offline(file, errorbuf);
+> }
+>
+> Then also it could override pcap_fopen_offline calls with a macro:
+>
+> #define pcap_fopen_offline(file, errorbuf) \
+>    pcap_fdopen_offline(_fileno(file), errorbuf)
+>
+> This together would make it compatible with libpcap.
+>
+> Thanks a lot for answers!
+> Marcin
+>
+>
+> The contents of this e-mail are intended for the named addressee only.
+> It contains information that may be confidential. Unless you are the
+> named addressee or an authorized designee, you may not copy or use it,
+> or disclose it to anyone else. If you received it in error please notify
+> us immediately and then destroy it.
+>
+>
+> Compuware sp. z o.o. (registration number KRS 595) is a company
+> registered in Poland whose registered office is at Ul. Dmowskiego
+> 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego
+> Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy
+> 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920
+>
+>
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: Wednesday, July 23, 2008 7:44 AM
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+>
+> Actually, the function has not been exported because as far as I
+> remember it
+> doesn't work on Windows. The reason is the usual one with MS C RunTimes
+> (CRTs): you cannot pass FILE* handlers between modules compiled with
+> different versions of the CRT.
+>
+> Have a nice day
+> GV
+>
+>
+> ----- Original Message ----- 
+> From: "Guy Harris" <guy@alum.mit.edu>
+> To: <winpcap-users@winpcap.org>
+> Sent: Tuesday, July 22, 2008 6:54 PM
+> Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+>
+>
+>>
+>> On Jul 22, 2008, at 8:36 AM, Okraszewski, Marcin wrote:
+>>
+>>> I wanted to use pcap_fopen_offline which is mentioned in
+> documentation
+>>> as well as available in pcap.h. Unfortunately this  function is not
+>>> exported by both 4.0.2 and 4.1 beta 4. Is it on  purpose or some
+>>> oversight?
+>>
+>> Probably an oversight.  The .def files weren't updated when the
+> libpcap
+>> base of WinPcap was updated to a version that includes
+>> pcap_fopen_offline(); the release notes for libpcap release that first
+>
+>> included them might not have mentioned that routine.
+>>
+>> (So what exactly *are* the benefits of requiring a .def file when you
+>> build a dynamically-linked library?  No UN*X that I know of requires
+> that
+>> the exported functions be explicitly declared when you build a
+>> dynamically-linked shared library....)
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From guy at alum.mit.edu  Thu Jul 24 04:11:03 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Jul 24 04:11:17 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <047b01c8ecfc$48d3c150$1a4da8c0@NELSON2>
+References: <FACCB9FE12A7B14B97384601B88FBD3701A946D3@emea-gdn-ex001.emea.cpwr.corp>
+	<A4BBA477-2F8A-400F-B330-2C52E627F5D5@alum.mit.edu>
+	<020301c8ec87$0b2b3420$1a4da8c0@NELSON2>
+	<FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+	<FACCB9FE12A7B14B97384601B88FBD3701A947CE@emea-gdn-ex001.emea.cpwr.corp>
+	<047b01c8ecfc$48d3c150$1a4da8c0@NELSON2>
+Message-ID: <93820642-84CD-4B0C-9428-11C9F30A6740@alum.mit.edu>
+
+
+On Jul 23, 2008, at 12:42 PM, Gianluca Varenni wrote:
+
+> Even without this limitation, the transformation file descriptor <-- 
+> > FILE* is dangerous. Usually the functions working on FILE handles  
+> provide some sort of internal buffering (unless you disable it), so  
+> what you have written with fwrite is not what got written on disk or  
+> with the file descriptor and write().
+
+That's what fflush() is for.  (Of course, that doesn't guarantee that  
+it really gets written to *disk* on UN*X and I don't think it  
+guarantees that on Windows, either; for that, you need fsync() or  
+FlushFileBuffers().)
+
+> Same for read operations.
+
+If the file isn't being written to by other processes, that won't  
+matter.
+From fish at infidels.org  Thu Jul 24 16:36:00 2008
+From: fish at infidels.org (Fish)
+Date: Thu Jul 24 16:39:56 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <FACCB9FE12A7B14B97384601B88FBD3701A94732@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <AKEJIBFKNDDGJNADIGBDGEAGHGAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Okraszewski,Marcin wrote:
+
+[...]
+> Maybe Winpcap could export an alternative function which
+> would work on file descriptor?
+
+No. Use Win32 HANDLEs instead, not CRT file descriptors.
+
+
+> This shouldn't have the CRT compatibility issues. It
+> could look like this:
+
+Actually it will. :(
+
+
+> pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+>     FILE *file = _fdopen(fd, "rb");
+>     if ( file == NULL ) {
+>         strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+>         return NULL;
+>     } 
+>     return pcap_fopen_offline(file, errorbuf);
+> }
+> 
+> Then also it could override pcap_fopen_offline calls with a macro:
+> 
+> #define pcap_fopen_offline(file, errorbuf) \
+>     pcap_fdopen_offline(_fileno(file), errorbuf)
+> 
+> This together would make it compatible with libpcap.
+
+Actually it won't, but you're on the right track.
+
+Try this instead:
+
+
+  pcap_t* pcap_openw32_offline(HANDLE h, char *errorbuf) {
+    int fd = _open_osfhandle(h);
+    FILE *file = _fdopen(fd, "rb");
+    if ( file == NULL ) {
+      strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+      return NULL;
+    } 
+    return pcap_fopen_offline(file, errorbuf);
+  }
+
+
+(p.s. the're also "_get_osfhandle" too in case you need it)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIivb0j11/TE7j4qEQKxGwCg9vkWlLjLy7+uAZc4I+9qCq5DCEQAoPBf
+bdpgKPjKLjBYI09Id3hyr4cN
+=EzOh
+-----END PGP SIGNATURE-----
+
+From gianluca.varenni at cacetech.com  Fri Jul 25 22:27:29 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Jul 25 22:27:49 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <AKEJIBFKNDDGJNADIGBDGEAGHGAA.fish@infidels.org>
+Message-ID: <006401c8eea5$9fc19e60$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Fish" <fish@infidels.org>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, July 24, 2008 9:36 AM
+Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+>
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+>
+> Okraszewski,Marcin wrote:
+>
+> [...]
+>> Maybe Winpcap could export an alternative function which
+>> would work on file descriptor?
+>
+> No. Use Win32 HANDLEs instead, not CRT file descriptors.
+>
+>
+>> This shouldn't have the CRT compatibility issues. It
+>> could look like this:
+>
+> Actually it will. :(
+>
+>
+>> pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+>>     FILE *file = _fdopen(fd, "rb");
+>>     if ( file == NULL ) {
+>>         strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+>>         return NULL;
+>>     }
+>>     return pcap_fopen_offline(file, errorbuf);
+>> }
+>>
+>> Then also it could override pcap_fopen_offline calls with a macro:
+>>
+>> #define pcap_fopen_offline(file, errorbuf) \
+>>     pcap_fdopen_offline(_fileno(file), errorbuf)
+>>
+>> This together would make it compatible with libpcap.
+>
+> Actually it won't, but you're on the right track.
+>
+> Try this instead:
+>
+>
+>  pcap_t* pcap_openw32_offline(HANDLE h, char *errorbuf) {
+>    int fd = _open_osfhandle(h);
+>    FILE *file = _fdopen(fd, "rb");
+>    if ( file == NULL ) {
+>      strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+>      return NULL;
+>    }
+>    return pcap_fopen_offline(file, errorbuf);
+>  }
+>
+>
+> (p.s. the're also "_get_osfhandle" too in case you need it)
+>
+
+this could work as long as you can get a FILE* handle out of a win32 HANDLE. 
+I've never tried myself, it looks a bit scary to me...
+
+Have a nice day
+GV
+
+> - -- 
+> "Fish" (David B. Trout) - fish(at)infidels.org
+> Fight Spam! Join CAUCE! <http://www.cauce.org/>
+> (Any HTML email received will be deleted unread)
+> PGP key fingerprints:
+> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: PGP 8.1
+>
+> iQA/AwUBSIivb0j11/TE7j4qEQKxGwCg9vkWlLjLy7+uAZc4I+9qCq5DCEQAoPBf
+> bdpgKPjKLjBYI09Id3hyr4cN
+> =EzOh
+> -----END PGP SIGNATURE-----
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From guy at alum.mit.edu  Fri Jul 25 22:59:41 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jul 25 22:59:55 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <006401c8eea5$9fc19e60$1a4da8c0@NELSON2>
+References: <AKEJIBFKNDDGJNADIGBDGEAGHGAA.fish@infidels.org>
+	<006401c8eea5$9fc19e60$1a4da8c0@NELSON2>
+Message-ID: <17429294-1ADB-40EE-8D12-E966CAB12A4E@alum.mit.edu>
+
+
+On Jul 25, 2008, at 3:27 PM, Gianluca Varenni wrote:
+
+> this could work as long as you can get a FILE* handle out of a win32  
+> HANDLE. I've never tried myself, it looks a bit scary to me...
+
+I don't know whether you can do so in one step, but the  
+_open_osfhandle() documentation seems to imply that you can get a C  
+run-time library file descriptor give "an existing operating-system  
+file handle" and the _fdopen() documentation indicates that you can  
+get a FILE * from a C run-time library file descriptor.
+
+The knowledgebase article Q99173:
+
+	http://support.microsoft.com/kb/q99173/
+
+also indicates that _open_osfhandle() can be used on a HANDLE,  
+although it also indicates that you shouldn't use the HANDLE directly  
+after that, as you might get it out of sync with the C run-time  
+library FD:
+
+	It is also possible to construct a C Run-time unbuffered file I/O  
+handle from an operating system handle [a CreateFile() handle] with  
+the _open_osfhandle() C Run-time API. In this case, the C Run-time  
+uses the existing operating system handle that you pass in rather than  
+opening the file itself. It is possible to use the original operating  
+system handle to read or write to the file, but it is very important  
+that you use only the original handle or the returned C Run-time  
+handle to access the file, but not both, because the C Run-time  
+maintains state information that will not be updated if you use the  
+operating system handle to read or write to the file.
+
+(BTW, KB article 139801:
+
+	http://support.microsoft.com/kb/139801
+
+seems to indicate that
+
+	1) you can get socket handles (although whether they're HANDLEs is  
+another matter)
+
+and
+
+	2) you can hand them to _open_osfhandle() on Windows NT (including,  
+presumably, NT 5 and NT 6)
+
+so that NT's sockets are UN*Xy enough that they can be used  
+interchangeably with file descriptors to some degree (well, TCP  
+sockets, at least, which are the ones where you are most likely to  
+want to use a socket as if it were an FD).
+
+The Winsock 2 programming documentation says the same thing:
+
+	Socket Handles
+	A socket handle can optionally be a file handle in Windows Sockets 2.  
+A socket handle from a Winsock provider can be used with other non- 
+Winsock functions such as ReadFile,WriteFile, ReadFileEx, and  
+WriteFileEx.
+
+	The XP1_IFS_HANDLES member in the protocol information structure for  
+a provider determines whether a socket handle from a provider is an  
+Installable File System (IFS) handle. Socket handles that are IFS  
+handles can be used without a performance penalty with other non- 
+Winsock functions (ReadFile and WriteFile, for example). Any non-IFS  
+socket handles when used with non-Winsock functions (ReadFile and  
+WriteFile, for example) result in interactions between the provider  
+and the file system where extra processing overhead is involved that  
+can result in a significant performance penalty. When using socket  
+handles with non-Winsock functions, the error codes propagated from  
+the base file system are not always mapped to Winsock error codes.  
+Consequently, it is recommended that socket handles be used only with  
+Winsock functions.
+
+	A socket handle should not be used with the DuplicateHandle function.  
+The presence of layered service providers (LSPs) can cause this to  
+fail and there is no way for the destination process to import the  
+socket handle.
+
+	Windows Sockets 2 has expanded certain functions that transfer data  
+between sockets using handles. The functions offer advantages specific  
+to sockets for transferring data and include WSARecv, WSASend, and  
+WSADuplicateSocket.
+
+although they're not UN*Xy enough to allow what appears to be the  
+equivalent of dup()/dup2() to work....)
+From fish at infidels.org  Sat Jul 26 02:46:46 2008
+From: fish at infidels.org (Fish)
+Date: Sat Jul 26 02:47:00 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <006401c8eea5$9fc19e60$1a4da8c0@NELSON2>
+Message-ID: <AKEJIBFKNDDGJNADIGBDIEBCHGAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Gianluca Varenni wrote:
+
+[...]
+> this could work as long as you can get a FILE* handle out
+> of a win32 HANDLE.
+
+   int fd = _open_osfhandle(h);
+   FILE *file = _fdopen(fd, "rb");
+
+
+> I've never tried myself,
+
+I have. Works great.
+
+
+> it looks a bit scary to me...
+
+Why?
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIqQFUj11/TE7j4qEQJnogCeNStOKGGjmE9rmys3xT2R1dyBZCAAoIc0
+3+hx7pLMdXvXexJFhEWeoiGv
+=vE49
+-----END PGP SIGNATURE-----
+
+From fish at infidels.org  Sat Jul 26 03:16:46 2008
+From: fish at infidels.org (Fish)
+Date: Sat Jul 26 03:17:25 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <17429294-1ADB-40EE-8D12-E966CAB12A4E@alum.mit.edu>
+Message-ID: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Guy Harris wrote:
+
+> On Jul 25, 2008, at 3:27 PM, Gianluca Varenni wrote:
+> 
+> > this could work as long as you can get a FILE* handle out
+> > of a win32 HANDLE. I've never tried myself, it looks a bit
+> > scary to me...
+> 
+> I don't know whether you can do so in one step, but the  
+> _open_osfhandle() documentation seems to imply that you can
+> get a C run-time library file descriptor give "an existing
+> operating-system file handle" and the _fdopen() documentation
+> indicates that you can get a FILE * from a C run-time library
+> file descriptor.
+
+Right!
+
+
+> The knowledgebase article Q99173:
+> 
+> 	http://support.microsoft.com/kb/q99173/
+> 
+> also indicates that _open_osfhandle() can be used on a HANDLE,  
+> although it also indicates that you shouldn't use the HANDLE
+> directly   after that, as you might get it out of sync with the C
+> run-time  
+> library FD:
+<snip>
+
+Quite right. But you're not doing that, are you?
+
+
+> (BTW, KB article 139801:
+> 
+> 	http://support.microsoft.com/kb/139801
+> 
+> seems to indicate that
+> 
+> 	1) you can get socket handles (although whether they're HANDLEs
+> is another matter)
+<snip>
+
+Um, does open_offline need to support socket handles too? If so that
+could be a problem. I hadn't considered that.
+
+But the point is, the exported function's prototype could include
+either a regular file descriptions (int fd) or a Win32 HANDLE that
+the caller would presumably have already opened, and then WinPcap
+could then safely read/write to/from the file for itself using its
+own C++ Runtime (CRT) functions if it wanted.
+
+... AS LONG AS ...
+
+As long as the caller knows not to ALSO read/write to/from the file
+in question at the same time.
+
+That is to say, one module CAN open the file and then pass the opened
+file handle across module (DLL) boundaries to another module
+responsible for actually read/writing to the file, but you must still
+be careful not to have two different modules reading/writing to the
+same CRT file.
+
+Now of course if both modules were instead always using the Win32
+file HANDLES to do all their file accessing with (and NOT the C/C++
+Runtime handle), then again there would NOT be any problem.
+
+The only time a problem comes into play is when two different C/C++
+Runtimes try accessing the same underlying Win32 File object at the
+same time using their own CRT file descriptions or buffered FILE*
+pointers. THAT is the only thing that is dangerous.
+
+But as long as only ONE module is ultimately responsible for doing
+ALL of the read/writing, then there's nothing preventing you from
+simply changing the prototype of the exported function's parameters
+to use 'int fd' or HANDLE instead of the existing/dangerous FILE*
+pointer.
+
+If you do that though (pass the "file handle" as an 'int fd' or
+HANDLE), then you're safe.
+
+<shrug>
+
+Just trying to help.
+
+(and FWIW, we do it with our product (Hercules[1]) and it works just
+fine)
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIqXHkj11/TE7j4qEQKjUACffyaifUhWkebn9581g3MXXt1sWksAniCP
+3FWuLKdtgIoXTiEaMYhk7tmK
+=ioQu
+-----END PGP SIGNATURE-----
+
+From fish at infidels.org  Sat Jul 26 03:19:08 2008
+From: fish at infidels.org (Fish)
+Date: Sat Jul 26 03:19:21 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+Message-ID: <AKEJIBFKNDDGJNADIGBDEEBDHGAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+> (and FWIW, we do it with our product (Hercules[1])
+> and it works just fine)
+
+[1] http://www.hercules-390.org
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIqXrEj11/TE7j4qEQIeFQCfUaEq5xxwXZz1PTa+mF/u58x7Ma4AoKrJ
+HFm6D0MllmANPzjKCCSakLKT
+=T9qn
+-----END PGP SIGNATURE-----
+
+From bryan at kadzban.is-a-geek.net  Sat Jul 26 13:06:24 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Sat Jul 26 13:07:38 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+Message-ID: <488B2150.6070607@kadzban.is-a-geek.net>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+Fish wrote:
+> But the point is, the exported function's prototype could include 
+> either a regular file descriptions (int fd) or a Win32 HANDLE
+
+HANDLE, yes.  File descriptor, no; an integer file descriptor is a CRT
+library construction on win32 (likely an index into a table of HANDLEs,
+possibly plus a few other things, that's private to the run-time
+library), and therefore can't be passed from one CRT to another.  At
+best, it'll return errors when you try to use it (it may also crash); at
+worst, it'll perform operations on some completely unrelated file.
+
+> but you must still be careful not to have two different modules
+> reading/writing to the same CRT file.
+
+Not just the same CRT file.  You can't use the HANDLE that you passed
+in to _open_osfhandle() *at all*, according to the docs that Guy Harris
+just posted.  Operations like changing the file pointer that's held in
+that HANDLE will break the assumptions made by the CRT's file operation
+functions.
+
+> Now of course if both modules were instead always using the Win32 
+> file HANDLES to do all their file accessing with (and NOT the C/C++ 
+> Runtime handle), then again there would NOT be any problem.
+
+I don't know that for sure.  If you opened a file twice, and got two
+HANDLEs to it, then you would probably be correct.  If you opened the
+file once, passed the HANDLE off to other code, and both pieces of code
+used it (directly), I think the bits of code would probably step on each
+other.  Because I believe the file pointer is held in the HANDLE -- at
+least unless you're doing overlapped I/O.  That *might* be safe, because
+the file position pointers are held in the OVERLAPPED struct.  But there
+may be other bits of information that are held in the HANDLE that can't
+be shared between two pieces of code.
+
+But using DuplicateHandle (on a normal file, not a socket) should be fine.
+
+> The only time a problem comes into play is when two different C/C++ 
+> Runtimes try accessing the same underlying Win32 File object at the 
+> same time using their own CRT file descriptions or buffered FILE* 
+> pointers. THAT is the only thing that is dangerous.
+
+Not using overlapped I/O on a normal Win32 HANDLE is dangerous as well.
+So is using the HANDLE at the same time as a FILE* or a file descriptor
+that was opened from that HANDLE.  This is not an exhaustive list,
+either; there may be other unsafe operations.
+
+> But as long as only ONE module is ultimately responsible for doing 
+> ALL of the read/writing, then there's nothing preventing you from 
+> simply changing the prototype of the exported function's parameters 
+> to use 'int fd' or HANDLE instead of the existing/dangerous FILE* 
+> pointer.
+
+HANDLE, yes.  'int fd', no; see the first paragraph.  ;-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+
+iD8DBQFIiyFPS5vET1Wea5wRAxKqAJ4pavkGgwZaxI2bmOafQ89x2k5AzgCggzVO
+IkwoBahm6eF7/OiSPw+Fi1g=
+=drRm
+-----END PGP SIGNATURE-----
+From txmmoore at hotmail.com  Sun Jul 27 13:12:18 2008
+From: txmmoore at hotmail.com (Morris Moore)
+Date: Sun Jul 27 13:13:07 2008
+Subject: [Winpcap-users] is There a version of WinPCap for windows CE
+Message-ID: <BAY137-DAV99C87B4E8086E479CFA4CD4800@phx.gbl>
+
+Is there a version of Winpcap for windows CE.
+
+Does anyone know of a tool to capture packets for windows CE.
+
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080727/c488f9f4/attachment.htm
+From sergioyebenes at alumnos.upm.es  Sun Jul 27 19:19:00 2008
+From: sergioyebenes at alumnos.upm.es (Sergio)
+Date: Sun Jul 27 19:18:37 2008
+Subject: [Winpcap-users] winpcap development files 4.0.2
+Message-ID: <488CCA24.2060705@alumnos.upm.es>
+
+i'm trying to compile wpa_supplicant under linux to windows target and 
+i've found that Include/Devioctl.h isn't referred by any  header file, 
+but devioctl.h.
+Is this a bug?
+Thanks
+From blibbet at gmail.com  Sun Jul 27 23:16:00 2008
+From: blibbet at gmail.com (Lee Fisher)
+Date: Sun Jul 27 23:16:38 2008
+Subject: [Winpcap-users] is There a version of WinPCap for windows CE
+In-Reply-To: <BAY137-DAV99C87B4E8086E479CFA4CD4800@phx.gbl>
+References: <BAY137-DAV99C87B4E8086E479CFA4CD4800@phx.gbl>
+Message-ID: <488D01B0.7080703@gmail.com>
+
+Morris Moore wrote:
+ > Is there a version of Winpcap for windows CE.
+ > Does anyone know of a tool to capture packets for windows CE.
+
+At the bottom of the Winpcap install page[1], there is a link to 
+'WinPcap for Windows CE'[2]. PacketCE.zip includes a sniffer app, in 
+addition to the Winpcap library.
+
+WiFiFoFum2[3] and Mini-Stumbler[4] may also be options, but the latter 
+doesn't appear to be maintained.
+
+[1] http://www.winpcap.org/install/default.htm
+[2] http://www.winpcap.org/install/bin/PacketCE.zip
+[3] http://www.aspecto-software.com/rw/applications/wififofum/
+[4] http://www.stumbler.net/
+
+
+From Marcin.Okraszewski at pl.compuware.com  Mon Jul 28 13:45:20 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Mon Jul 28 13:46:57 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <488B2150.6070607@kadzban.is-a-geek.net>
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+	<488B2150.6070607@kadzban.is-a-geek.net>
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+
+So I have it working now. I have slightly modified WinPcap to make the
+API expose the pcap_fopen_offline():
+
+In pcap.h I have added:
+-------------------------------------------------------
+#ifndef LIBPCAP_EXPORTS
+#define pcap_fopen_offline(f,b) \
+        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+#endif
+
+pcap_t  *pcap_hopen_offline(intptr_t, char *);
+-------------------------------------------------------
+
+
+Then in savefile.c:
+-------------------------------------------------------
+pcap_t* pcap_hopen_offline(intptr_t osfd, char *errbuf) 
+{
+    int fd;
+    FILE *file;
+    
+    fd = _open_osfhandle(osfd, _O_RDONLY);
+    if ( fd < 0 ) {
+        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+		return NULL;
+    }
+
+    file = _fdopen(fd, "rb");
+    if ( file == NULL ) {
+        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+        return NULL;
+    }
+    return pcap_fopen_offline(file, errbuf); 
+}
+-------------------------------------------------------
+
+
+And finally I have added the pcap_hopen_offline to exports in wpcap.def.
+
+
+Thank you all for input in this matter. Is there any chance this kind of
+solution to be included in WinPcap?
+
+Thanks,
+Marcin
+
+
+
+
+The contents of this e-mail are intended for the named addressee only. It contains information that may be confidential. Unless you are the named addressee or an authorized designee, you may not copy or use it, or disclose it to anyone else. If you received it in error please notify us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company registered in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920 
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Bryan Kadzban
+Sent: Saturday, July 26, 2008 3:06 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+Fish wrote:
+> But the point is, the exported function's prototype could include 
+> either a regular file descriptions (int fd) or a Win32 HANDLE
+
+HANDLE, yes.  File descriptor, no; an integer file descriptor is a CRT
+library construction on win32 (likely an index into a table of HANDLEs,
+possibly plus a few other things, that's private to the run-time
+library), and therefore can't be passed from one CRT to another.  At
+best, it'll return errors when you try to use it (it may also crash); at
+worst, it'll perform operations on some completely unrelated file.
+
+> but you must still be careful not to have two different modules
+> reading/writing to the same CRT file.
+
+Not just the same CRT file.  You can't use the HANDLE that you passed
+in to _open_osfhandle() *at all*, according to the docs that Guy Harris
+just posted.  Operations like changing the file pointer that's held in
+that HANDLE will break the assumptions made by the CRT's file operation
+functions.
+
+> Now of course if both modules were instead always using the Win32 
+> file HANDLES to do all their file accessing with (and NOT the C/C++ 
+> Runtime handle), then again there would NOT be any problem.
+
+I don't know that for sure.  If you opened a file twice, and got two
+HANDLEs to it, then you would probably be correct.  If you opened the
+file once, passed the HANDLE off to other code, and both pieces of code
+used it (directly), I think the bits of code would probably step on each
+other.  Because I believe the file pointer is held in the HANDLE -- at
+least unless you're doing overlapped I/O.  That *might* be safe, because
+the file position pointers are held in the OVERLAPPED struct.  But there
+may be other bits of information that are held in the HANDLE that can't
+be shared between two pieces of code.
+
+But using DuplicateHandle (on a normal file, not a socket) should be
+fine.
+
+> The only time a problem comes into play is when two different C/C++ 
+> Runtimes try accessing the same underlying Win32 File object at the 
+> same time using their own CRT file descriptions or buffered FILE* 
+> pointers. THAT is the only thing that is dangerous.
+
+Not using overlapped I/O on a normal Win32 HANDLE is dangerous as well.
+So is using the HANDLE at the same time as a FILE* or a file descriptor
+that was opened from that HANDLE.  This is not an exhaustive list,
+either; there may be other unsafe operations.
+
+> But as long as only ONE module is ultimately responsible for doing 
+> ALL of the read/writing, then there's nothing preventing you from 
+> simply changing the prototype of the exported function's parameters 
+> to use 'int fd' or HANDLE instead of the existing/dangerous FILE* 
+> pointer.
+
+HANDLE, yes.  'int fd', no; see the first paragraph.  ;-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+
+iD8DBQFIiyFPS5vET1Wea5wRAxKqAJ4pavkGgwZaxI2bmOafQ89x2k5AzgCggzVO
+IkwoBahm6eF7/OiSPw+Fi1g=
+=drRm
+-----END PGP SIGNATURE-----
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From sergioyebenes at alumnos.upm.es  Mon Jul 28 14:09:32 2008
+From: sergioyebenes at alumnos.upm.es (Sergio)
+Date: Mon Jul 28 14:09:10 2008
+Subject: [Winpcap-users] bug? in winpcap development files 4.0.2
+Message-ID: <488DD31C.5040208@alumnos.upm.es>
+
+i'm trying to compile wpa_supplicant under linux to windows target and 
+i've found that Include/Devioctl.h isn't referred by any  header file, 
+but devioctl.h.
+Is this a bug?
+Thanks
+From gianluca.varenni at cacetech.com  Mon Jul 28 16:04:45 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Jul 28 16:05:01 2008
+Subject: [Winpcap-users] bug? in winpcap development files 4.0.2
+References: <488DD31C.5040208@alumnos.upm.es>
+Message-ID: <035c01c8f0cb$a81a1c90$1a4da8c0@NELSON2>
+
+It's basically a bug in the devpack of WinPcap 4.0.x. That file should have 
+never been included. The developer's pack for WinPcap 4.1beta 4 doesn't 
+include it any more (together with other useless header files).
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Sergio" <sergioyebenes@alumnos.upm.es>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 28, 2008 7:09 AM
+Subject: [Winpcap-users] bug? in winpcap development files 4.0.2
+
+
+> i'm trying to compile wpa_supplicant under linux to windows target and 
+> i've found that Include/Devioctl.h isn't referred by any  header file, but 
+> devioctl.h.
+> Is this a bug?
+> Thanks
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From gianluca.varenni at cacetech.com  Mon Jul 28 16:06:23 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Jul 28 16:06:37 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org><488B2150.6070607@kadzban.is-a-geek.net>
+	<FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <036601c8f0cb$e2921170$1a4da8c0@NELSON2>
+
+I can definitely try to include it in the next version of WinPcap (4.1 
+branch, not in the 4.0.x stable). Can you send me a sample that I can 
+include in the developer's pack for it?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Okraszewski, Marcin" <Marcin.Okraszewski@pl.compuware.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 28, 2008 6:45 AM
+Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+> So I have it working now. I have slightly modified WinPcap to make the
+> API expose the pcap_fopen_offline():
+>
+> In pcap.h I have added:
+> -------------------------------------------------------
+> #ifndef LIBPCAP_EXPORTS
+> #define pcap_fopen_offline(f,b) \
+>        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+> #endif
+>
+> pcap_t  *pcap_hopen_offline(intptr_t, char *);
+> -------------------------------------------------------
+>
+>
+> Then in savefile.c:
+> -------------------------------------------------------
+> pcap_t* pcap_hopen_offline(intptr_t osfd, char *errbuf)
+> {
+>    int fd;
+>    FILE *file;
+>
+>    fd = _open_osfhandle(osfd, _O_RDONLY);
+>    if ( fd < 0 ) {
+>        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+> return NULL;
+>    }
+>
+>    file = _fdopen(fd, "rb");
+>    if ( file == NULL ) {
+>        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+>        return NULL;
+>    }
+>    return pcap_fopen_offline(file, errbuf);
+> }
+> -------------------------------------------------------
+>
+>
+> And finally I have added the pcap_hopen_offline to exports in wpcap.def.
+>
+>
+> Thank you all for input in this matter. Is there any chance this kind of
+> solution to be included in WinPcap?
+>
+> Thanks,
+> Marcin
+>
+>
+>
+>
+> The contents of this e-mail are intended for the named addressee only. It 
+> contains information that may be confidential. Unless you are the named 
+> addressee or an authorized designee, you may not copy or use it, or 
+> disclose it to anyone else. If you received it in error please notify us 
+> immediately and then destroy it.
+>
+>
+> Compuware sp. z o.o. (registration number KRS 595) is a company registered 
+> in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk 
+> Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku 
+> VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; 
+> NIP: 584-20-88-050; REGON: 191352920
+>
+>
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Bryan Kadzban
+> Sent: Saturday, July 26, 2008 3:06 PM
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+>
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: RIPEMD160
+>
+> Fish wrote:
+>> But the point is, the exported function's prototype could include
+>> either a regular file descriptions (int fd) or a Win32 HANDLE
+>
+> HANDLE, yes.  File descriptor, no; an integer file descriptor is a CRT
+> library construction on win32 (likely an index into a table of HANDLEs,
+> possibly plus a few other things, that's private to the run-time
+> library), and therefore can't be passed from one CRT to another.  At
+> best, it'll return errors when you try to use it (it may also crash); at
+> worst, it'll perform operations on some completely unrelated file.
+>
+>> but you must still be careful not to have two different modules
+>> reading/writing to the same CRT file.
+>
+> Not just the same CRT file.  You can't use the HANDLE that you passed
+> in to _open_osfhandle() *at all*, according to the docs that Guy Harris
+> just posted.  Operations like changing the file pointer that's held in
+> that HANDLE will break the assumptions made by the CRT's file operation
+> functions.
+>
+>> Now of course if both modules were instead always using the Win32
+>> file HANDLES to do all their file accessing with (and NOT the C/C++
+>> Runtime handle), then again there would NOT be any problem.
+>
+> I don't know that for sure.  If you opened a file twice, and got two
+> HANDLEs to it, then you would probably be correct.  If you opened the
+> file once, passed the HANDLE off to other code, and both pieces of code
+> used it (directly), I think the bits of code would probably step on each
+> other.  Because I believe the file pointer is held in the HANDLE -- at
+> least unless you're doing overlapped I/O.  That *might* be safe, because
+> the file position pointers are held in the OVERLAPPED struct.  But there
+> may be other bits of information that are held in the HANDLE that can't
+> be shared between two pieces of code.
+>
+> But using DuplicateHandle (on a normal file, not a socket) should be
+> fine.
+>
+>> The only time a problem comes into play is when two different C/C++
+>> Runtimes try accessing the same underlying Win32 File object at the
+>> same time using their own CRT file descriptions or buffered FILE*
+>> pointers. THAT is the only thing that is dangerous.
+>
+> Not using overlapped I/O on a normal Win32 HANDLE is dangerous as well.
+> So is using the HANDLE at the same time as a FILE* or a file descriptor
+> that was opened from that HANDLE.  This is not an exhaustive list,
+> either; there may be other unsafe operations.
+>
+>> But as long as only ONE module is ultimately responsible for doing
+>> ALL of the read/writing, then there's nothing preventing you from
+>> simply changing the prototype of the exported function's parameters
+>> to use 'int fd' or HANDLE instead of the existing/dangerous FILE*
+>> pointer.
+>
+> HANDLE, yes.  'int fd', no; see the first paragraph.  ;-)
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1.4.7 (GNU/Linux)
+> Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+>
+> iD8DBQFIiyFPS5vET1Wea5wRAxKqAJ4pavkGgwZaxI2bmOafQ89x2k5AzgCggzVO
+> IkwoBahm6eF7/OiSPw+Fi1g=
+> =drRm
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From fish at infidels.org  Mon Jul 28 16:16:41 2008
+From: fish at infidels.org (Fish)
+Date: Mon Jul 28 16:18:08 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <AKEJIBFKNDDGJNADIGBDEECHHGAA.fish@infidels.org>
+
+ 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Okraszewski, Marcin wrote:
+
+> So I have it working now. I have slightly modified WinPcap
+> to make the API expose the pcap_fopen_offline():
+> 
+> In pcap.h I have added:
+
+<snip details>
+
+> And finally I have added the pcap_hopen_offline to exports in
+> wpcap.def.  
+
+Thank you Marcin. You saved me the bother of replying to Bryan with
+basically the same thing. Your proposed change is indeed what I was
+thinking of. I guess I didn't explain that too well to Bryan.
+
+And yes Bryan, what you wrote is absolutely correct: you can't safely
+pass CRT fd's, but then too that's not really what I was proposing to
+do. What I was proposing to do is pretty much exactly what Marcin
+coded. I just botched things badly trying to explain it.
+
+
+> Thank you all for input in this matter.
+
+You're very welcome.
+
+I'm just sorry I didn't explain myself too well but I guess that's
+okay since Bryan was kind enough to clear things up for me. (Thanks
+Bryan!)
+
+
+> Is there any chance this kind of solution to be included in
+> WinPcap?  
+
+Good question.
+
+- -- 
+"Fish" (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSI3w6Ej11/TE7j4qEQJUBgCgwyrEn9d075Bk+CU6RmIqfIJO02sAmwXX
+I2R0AoBUGd7fnLMjSRgqkibg
+=rts/
+-----END PGP SIGNATURE-----
+
+From bryan at kadzban.is-a-geek.net  Mon Jul 28 23:27:02 2008
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Mon Jul 28 23:27:18 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <AKEJIBFKNDDGJNADIGBDEECHHGAA.fish@infidels.org>
+References: <AKEJIBFKNDDGJNADIGBDEECHHGAA.fish@infidels.org>
+Message-ID: <488E55C6.7030606@kadzban.is-a-geek.net>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+Fish wrote:
+> And yes Bryan, what you wrote is absolutely correct: you can't safely
+> pass CRT fd's, but then too that's not really what I was proposing to
+> do.
+
+Ah.  OK, never mind then.  ;-)
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+
+iD8DBQFIjlXGS5vET1Wea5wRA2KPAJ99cV39I4HsJpODSTVK4lHF62HgHgCgq+tn
+YINHC5IPoYvLN5O5a8m9H6o=
+=6igQ
+-----END PGP SIGNATURE-----
+From guy at alum.mit.edu  Mon Jul 28 23:40:49 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Jul 28 23:41:02 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org>
+	<488B2150.6070607@kadzban.is-a-geek.net>
+	<FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+Message-ID: <1964E31D-9D1B-49DD-B4A9-F842EDAC17AC@alum.mit.edu>
+
+
+On Jul 28, 2008, at 6:45 AM, Okraszewski, Marcin wrote:
+
+> So I have it working now. I have slightly modified WinPcap to make the
+> API expose the pcap_fopen_offline():
+>
+> In pcap.h I have added:
+> -------------------------------------------------------
+> #ifndef LIBPCAP_EXPORTS
+> #define pcap_fopen_offline(f,b) \
+>        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+> #endif
+
+Should this be a macro or a function?  It's a function in UN*X, and if  
+anybody writes code that expects it to be a function (e.g., passes  
+around a pointer to it), that code won't work on Windows if it's not a  
+function.
+From gianluca.varenni at cacetech.com  Tue Jul 29 01:00:23 2008
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Jul 29 01:00:39 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org><488B2150.6070607@kadzban.is-a-geek.net><FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+	<1964E31D-9D1B-49DD-B4A9-F842EDAC17AC@alum.mit.edu>
+Message-ID: <04b401c8f116$7b975930$1a4da8c0@NELSON2>
+
+The problem is that it needs to be linked to the CRT of the application, not 
+to the CRT of the library.
+So in any case it will be a special function because it's not actually 
+exported by wpcap.dll.
+
+GV
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 28, 2008 4:40 PM
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+>
+> On Jul 28, 2008, at 6:45 AM, Okraszewski, Marcin wrote:
+>
+>> So I have it working now. I have slightly modified WinPcap to make the
+>> API expose the pcap_fopen_offline():
+>>
+>> In pcap.h I have added:
+>> -------------------------------------------------------
+>> #ifndef LIBPCAP_EXPORTS
+>> #define pcap_fopen_offline(f,b) \
+>>        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+>> #endif
+>
+> Should this be a macro or a function?  It's a function in UN*X, and if 
+> anybody writes code that expects it to be a function (e.g., passes  around 
+> a pointer to it), that code won't work on Windows if it's not a  function.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From Marcin.Okraszewski at pl.compuware.com  Tue Jul 29 08:19:24 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Tue Jul 29 08:21:02 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+In-Reply-To: <1964E31D-9D1B-49DD-B4A9-F842EDAC17AC@alum.mit.edu>
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org><488B2150.6070607@kadzban.is-a-geek.net><FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+	<1964E31D-9D1B-49DD-B4A9-F842EDAC17AC@alum.mit.edu>
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A94B82@emea-gdn-ex001.emea.cpwr.corp>
+
+The idea behind it is that macro in fact overrides invocation from
+pcap_fopen_offline() to pcap_hopen_offline() with appropriate
+parameters. This allows compiling the same code on both Windows and
+Linux/UNIX without modification. 
+
+Marcin
+
+
+
+The contents of this e-mail are intended for the named addressee only. It contains information that may be confidential. Unless you are the named addressee or an authorized designee, you may not copy or use it, or disclose it to anyone else. If you received it in error please notify us immediately and then destroy it. 
+
+ 
+Compuware sp. z o.o. (registration number KRS 595) is a company registered in Poland whose registered office is at Ul. Dmowskiego 12,80-264 Gdansk Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w Gdansku VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony gotowka; NIP: 584-20-88-050; REGON: 191352920 
+ 
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Guy Harris
+Sent: Tuesday, July 29, 2008 1:41 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+On Jul 28, 2008, at 6:45 AM, Okraszewski, Marcin wrote:
+
+> So I have it working now. I have slightly modified WinPcap to make the
+> API expose the pcap_fopen_offline():
+>
+> In pcap.h I have added:
+> -------------------------------------------------------
+> #ifndef LIBPCAP_EXPORTS
+> #define pcap_fopen_offline(f,b) \
+>        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+> #endif
+
+Should this be a macro or a function?  It's a function in UN*X, and if  
+anybody writes code that expects it to be a function (e.g., passes  
+around a pointer to it), that code won't work on Windows if it's not a  
+function.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From ahaider7 at gmail.com  Tue Jul 29 14:28:34 2008
+From: ahaider7 at gmail.com (Ammar Asi)
+Date: Tue Jul 29 14:28:47 2008
+Subject: [Winpcap-users] Pulling Actual Packets
+In-Reply-To: <b5591060807282309m704d9464j7c76726313e176da@mail.gmail.com>
+References: <b5591060807282309m704d9464j7c76726313e176da@mail.gmail.com>
+Message-ID: <b5591060807290728y18647498x5ee7650920d88fd0@mail.gmail.com>
+
+Hi,
+
+I want to build an application which captures incoming and outgoing packets,
+modifies them and then release the packets, so that the packets sent to
+destination are different from the original ones. Is it possible to
+implement using Winpcap ? How ?
+
+I have seen the packet capturing example given in the winpcap tutorial, and
+i think it just copies the packets to the application - it does not pull the
+actual packets. Is it so ?
+
+Thanx
+Ammar
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080729/298c2bc2/attachment.htm
+From USahoo at ixiacom.com  Tue Jul 29 16:34:57 2008
+From: USahoo at ixiacom.com (Umesh Chandra Sahoo)
+Date: Tue Jul 29 16:33:45 2008
+Subject: [Winpcap-users] how to filter pppoe packets?
+Message-ID: <4C3C777A1128A74BA27FECF4E421BCBE02F65A0A@IXCA-EXCHANGE.ixiacom.com>
+
+Hi 
+
+ 
+
+Can anyone let me know what will be the filtering string for the packets
+of pppoe?
+
+I am able to find out the filtering string for valn capture files. 
+
+i.e.- "valn and tcp"
+
+ 
+
+ 
+
+Thanks in advance for your help.
+
+Umesh
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20080729/c633b3d5/attachment.htm
+From guy at alum.mit.edu  Tue Jul 29 17:23:24 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jul 29 17:23:40 2008
+Subject: [Winpcap-users] Pulling Actual Packets
+In-Reply-To: <b5591060807290728y18647498x5ee7650920d88fd0@mail.gmail.com>
+References: <b5591060807282309m704d9464j7c76726313e176da@mail.gmail.com>
+	<b5591060807290728y18647498x5ee7650920d88fd0@mail.gmail.com>
+Message-ID: <96896349-06C4-4BDC-8CFB-D5B12FB900E6@alum.mit.edu>
+
+
+On Jul 29, 2008, at 7:28 AM, Ammar Asi wrote:
+
+> I want to build an application which captures incoming and outgoing  
+> packets, modifies them and then release the packets, so that the  
+> packets sent to destination are different from the original ones. Is  
+> it possible to implement using Winpcap ?
+
+No.
+
+> I have seen the packet capturing example given in the winpcap  
+> tutorial, and i think it just copies the packets to the application  
+> - it does not pull the actual packets. Is it so ?
+
+Yes.  That's what it is intended to do, and what it is designed to do;  
+libpcap (and the underlying UN*X mechanisms it uses) and WinPcap are  
+for use in applications that either
+
+	1) passively capture network traffic (network analyzers, intrusion  
+detection systems, etc.)
+
+and
+
+	2) applications that implement, in userland, protocols not  
+implemented in the OS's networking stack.
+
+They're not for applications that insert themselves into the OS's  
+networking stack and modify incoming and outgoing packets; they would  
+have to use different mechanisms to do that, and would be useless for  
+their original purpose (passively capturing network traffic) if they  
+did.
+From guy at alum.mit.edu  Tue Jul 29 17:34:30 2008
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jul 29 17:34:44 2008
+Subject: [Winpcap-users] how to filter pppoe packets?
+In-Reply-To: <4C3C777A1128A74BA27FECF4E421BCBE02F65A0A@IXCA-EXCHANGE.ixiacom.com>
+References: <4C3C777A1128A74BA27FECF4E421BCBE02F65A0A@IXCA-EXCHANGE.ixiacom.com>
+Message-ID: <A8F7D831-A3D5-48F6-90D4-972779F45AA5@alum.mit.edu>
+
+
+On Jul 29, 2008, at 9:34 AM, Umesh Chandra Sahoo wrote:
+
+> Can anyone let me know what will be the filtering string for the  
+> packets of pppoe?
+> I am able to find out the filtering string for valn capture files.
+> i.e.- ?valn and tcp?
+
+Presumably you mean "vlan", not "valn".
+
+There are two kinds of PPPoE packets - PPPoE discovery packets, with  
+an Ethernet type of 0x8863, and PPPoE session packets, with an  
+Ethernet type of 0x8864.
+
+At least in WinPcap 4.0.2 and later versions:
+
+	to capture PPPoE discovery packets, the filter string is "pppoed";
+
+	to capture PPPoE session packets, the filter string is "pppoes", and  
+it acts like "vlan" in that it changes the way the tests following it  
+in the expression work.
+
+That's not documented in the WinPcap 4.0.2 manual; the tcpdump  
+documentation for versions of tcpdump that were released along with  
+versions of libpcap that support pppoed/pppoes says:
+
+               pppoed True  if  the  packet  is  a  PPP-over-Ethernet  
+Discovery
+                      packet (Ethernet type 0x8863).
+
+               pppoes True if the packet is a PPP-over-Ethernet  
+Session  packet
+                      (Ethernet  type 0x8864).  Note that the first  
+pppoes key-
+                      word encountered in expression changes the  
+decoding  off-
+                      sets  for  the  remainder of expression on the  
+assumption
+                      that the packet is a PPPoE session packet.
+
+                      For example:
+                           pppoes && ip
+                      filters IPv4 protocols encapsulated in PPPoE.
+
+The WinPcap 4.1 beta4 documentation *also* doesn't document this; it  
+should probably be updated.
+From Marcin.Okraszewski at pl.compuware.com  Wed Jul 30 13:34:53 2008
+From: Marcin.Okraszewski at pl.compuware.com (Okraszewski, Marcin)
+Date: Wed Jul 30 13:36:33 2008
+Subject: [Winpcap-users] pcap_fopen_offline not exported?
+References: <AKEJIBFKNDDGJNADIGBDAEBDHGAA.fish@infidels.org><488B2150.6070607@kadzban.is-a-geek.net><FACCB9FE12A7B14B97384601B88FBD3701A94B13@emea-gdn-ex001.emea.cpwr.corp>
+	<036601c8f0cb$e2921170$1a4da8c0@NELSON2> 
+Message-ID: <FACCB9FE12A7B14B97384601B88FBD3701A94DBE@emea-gdn-ex001.emea.cpwr.corp>
+
+Here is the sample. It starts tshark to convert a trace to libpap and
+prints information from pcap header for each packet.
+
+Paths assume it will be in Examples-pcap.
+
+Marcin
+
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Monday, July 28, 2008 6:06 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+
+I can definitely try to include it in the next version of WinPcap (4.1 
+branch, not in the 4.0.x stable). Can you send me a sample that I can 
+include in the developer's pack for it?
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Okraszewski, Marcin" <Marcin.Okraszewski@pl.compuware.com>
+To: <winpcap-users@winpcap.org>
+Sent: Monday, July 28, 2008 6:45 AM
+Subject: RE: [Winpcap-users] pcap_fopen_offline not exported?
+
+
+> So I have it working now. I have slightly modified WinPcap to make the
+> API expose the pcap_fopen_offline():
+>
+> In pcap.h I have added:
+> -------------------------------------------------------
+> #ifndef LIBPCAP_EXPORTS
+> #define pcap_fopen_offline(f,b) \
+>        pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+> #endif
+>
+> pcap_t  *pcap_hopen_offline(intptr_t, char *);
+> -------------------------------------------------------
+>
+>
+> Then in savefile.c:
+> -------------------------------------------------------
+> pcap_t* pcap_hopen_offline(intptr_t osfd, char *errbuf)
+> {
+>    int fd;
+>    FILE *file;
+>
+>    fd = _open_osfhandle(osfd, _O_RDONLY);
+>    if ( fd < 0 ) {
+>        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+> return NULL;
+>    }
+>
+>    file = _fdopen(fd, "rb");
+>    if ( file == NULL ) {
+>        strerror_s(errbuf, PCAP_ERRBUF_SIZE, errno);
+>        return NULL;
+>    }
+>    return pcap_fopen_offline(file, errbuf);
+> }
+> -------------------------------------------------------
+>
+>
+> And finally I have added the pcap_hopen_offline to exports in
+wpcap.def.
+>
+>
+> Thank you all for input in this matter. Is there any chance this kind
+of
+> solution to be included in WinPcap?
+>
+> Thanks,
+> Marcin
+>
+>
+>
+>
+> The contents of this e-mail are intended for the named addressee only.
+It 
+> contains information that may be confidential. Unless you are the
+named 
+> addressee or an authorized designee, you may not copy or use it, or 
+> disclose it to anyone else. If you received it in error please notify
+us 
+> immediately and then destroy it.
+>
+>
+> Compuware sp. z o.o. (registration number KRS 595) is a company
+registered 
+> in Poland whose registered office is at Ul. Dmowskiego 12,80-264
+Gdansk 
+> Rejestr handlowy KRS 0000000595 Sadu Rejonowego Gdansk-Polnoc w
+Gdansku 
+> VII Wydzial Gospodarczy Kapital zakladowy 1.140.000 zl oplacony
+gotowka; 
+> NIP: 584-20-88-050; REGON: 191352920
+>
+>
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Bryan Kadzban
+> Sent: Saturday, July 26, 2008 3:06 PM
+> To: winpcap-users@winpcap.org
+> Subject: Re: [Winpcap-users] pcap_fopen_offline not exported?
+>
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: RIPEMD160
+>
+> Fish wrote:
+>> But the point is, the exported function's prototype could include
+>> either a regular file descriptions (int fd) or a Win32 HANDLE
+>
+> HANDLE, yes.  File descriptor, no; an integer file descriptor is a CRT
+> library construction on win32 (likely an index into a table of
+HANDLEs,
+> possibly plus a few other things, that's private to the run-time
+> library), and therefore can't be passed from one CRT to another.  At
+> best, it'll return errors when you try to use it (it may also crash);
+at
+> worst, it'll perform operations on some completely unrelated file.
+>
+>> but you must still be careful not to have two different modules
+>> reading/writing to the same CRT file.
+>
+> Not just the same CRT file.  You can't use the HANDLE that you passed
+> in to _open_osfhandle() *at all*, according to the docs that Guy
+Harris
+> just posted.  Operations like changing the file pointer that's held in
+> that HANDLE will break the assumptions made by the CRT's file
+operation
+> functions.
+>
+>> Now of course if both modules were instead always using the Win32
+>> file HANDLES to do all their file accessing with (and NOT the C/C++
+>> Runtime handle), then again there would NOT be any problem.
+>
+> I don't know that for sure.  If you opened a file twice, and got two
+> HANDLEs to it, then you would probably be correct.  If you opened the
+> file once, passed the HANDLE off to other code, and both pieces of
+code
+> used it (directly), I think the bits of code would probably step on
+each
+> other.  Because I believe the file pointer is held in the HANDLE -- at
+> least unless you're doing overlapped I/O.  That *might* be safe,
+because
+> the file position pointers are held in the OVERLAPPED struct.  But
+there
+> may be other bits of information that are held in the HANDLE that
+can't
+> be shared between two pieces of code.
+>
+> But using DuplicateHandle (on a normal file, not a socket) should be
+> fine.
+>
+>> The only time a problem comes into play is when two different C/C++
+>> Runtimes try accessing the same underlying Win32 File object at the
+>> same time using their own CRT file descriptions or buffered FILE*
+>> pointers. THAT is the only thing that is dangerous.
+>
+> Not using overlapped I/O on a normal Win32 HANDLE is dangerous as
+well.
+> So is using the HANDLE at the same time as a FILE* or a file
+descriptor
+> that was opened from that HANDLE.  This is not an exhaustive list,
+> either; there may be other unsafe operations.
+>
+>> But as long as only ONE module is ultimately responsible for doing
+>> ALL of the read/writing, then there's nothing preventing you from
+>> simply changing the prototype of the exported function's parameters
+>> to use 'int fd' or HANDLE instead of the existing/dangerous FILE*
+>> pointer.
+>
+> HANDLE, yes.  'int fd', no; see the first paragraph.  ;-)
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1.4.7 (GNU/Linux)
+> Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+>
+> iD8DBQFIiyFPS5vET1Wea5wRAxKqAJ4pavkGgwZaxI2bmOafQ89x2k5AzgCggzVO
+> IkwoBahm6eF7/OiSPw+Fi1g=
+> =drRm
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: pcap_fopen.zip
+Type: application/x-zip-compressed
+Size: 6262 bytes
+Desc: pcap_fopen.zip
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20080730/de1eb347/pcap_fopen.bin

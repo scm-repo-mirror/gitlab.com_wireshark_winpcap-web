@@ -1,0 +1,114 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%20Hangs%20when%20called%20in%20Windows%0A%09service&In-Reply-To=4428727C.1000009%40kadzban.is-a-geek.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000819.html">
+   <LINK REL="Next"  HREF="000820.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service</H1>
+    <B>matt jaffa</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%20Hangs%20when%20called%20in%20Windows%0A%09service&In-Reply-To=4428727C.1000009%40kadzban.is-a-geek.net"
+       TITLE="[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service">mjaffa at gmail.com
+       </A><BR>
+    <I>Fri Mar 31 22:29:55 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000819.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+        <LI>Next message: <A HREF="000820.html">PRIVATE was: [Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#862">[ date ]</a>
+              <a href="thread.html#862">[ thread ]</a>
+              <a href="subject.html#862">[ subject ]</a>
+              <a href="author.html#862">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>So we added nm and NPF to dependencies to our service and the service
+started up just fine. But within the Service it is hanging on the
+pcap_findalldevs. So adding those two dependencies got it to start up but it
+just sits there in the pcap_findalldevs call.
+
+Does anyone have a working service which is using winpcap that just doesn't
+hang in pcap_findalldevs?
+
+Thanks
+
+On 3/27/06, Bryan Kadzban &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bryan at kadzban.is-a-geek.net</A>&gt; wrote:
+&gt;<i>
+</I>&gt;<i> matt jaffa wrote:
+</I>&gt;<i> &gt; Hi,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; When we are calling pcap_findalldevs in a Windows service the service
+</I>&gt;<i> &gt; seems to hang in that function call.
+</I>&gt;<i>
+</I>&gt;<i> Your service needs to depend on NPF.
+</I>&gt;<i>
+</I>&gt;<i> The reason is that NPF is set up to start on demand (basically, when the
+</I>&gt;<i> first program makes a packet.dll or wpcap.dll call, the service will be
+</I>&gt;<i> started), not at startup.  When packet.dll loads (it's a dependency of
+</I>&gt;<i> wpcap.dll), it tries to start the NPF service for you, but since your
+</I>&gt;<i> service is starting, the service control manager is holding a lock.  It
+</I>&gt;<i> has to release the lock before any other service can start.  (Eventually
+</I>&gt;<i> something times out, NPF gets to start, packet.dll loads, and your
+</I>&gt;<i> service finishes starting up.)
+</I>&gt;<i>
+</I>&gt;<i> The fix is to make NPF start before your service; the only supported way
+</I>&gt;<i> to do this is to set a DependOnService REG_MULTI_SZ value in your
+</I>&gt;<i> service's registry key.  The data in the registry value should be the
+</I>&gt;<i> name of any services you depend on; setting it to NPF by itself is
+</I>&gt;<i> probably sufficient.
+</I>&gt;<i>
+</I>&gt;<i> Er, actually...  If you're using a new enough WinPcap version (probably
+</I>&gt;<i> 3.1 and newer), you'll also have to depend on the nm (Network Monitor)
+</I>&gt;<i> service.  (packet.dll loads up wanpacket.dll, which loads up another DLL
+</I>&gt;<i> that starts the nm service if it's needed.  So the same thing applies;
+</I>&gt;<i> nm has to be running before either packet.dll or wanpacket.dll get
+</I>&gt;<i> loaded.)  So set it to both NPF and nm.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060331/18db7733/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060331/18db7733/attachment.htm</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000819.html">[Winpcap-users] pcap_findalldevs Hangs when called in Windows
+	service
+</A></li>
+	<LI>Next message: <A HREF="000820.html">PRIVATE was: [Winpcap-users] Checking whether adapter is alive
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#862">[ date ]</a>
+              <a href="thread.html#862">[ thread ]</a>
+              <a href="subject.html#862">[ subject ]</a>
+              <a href="author.html#862">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

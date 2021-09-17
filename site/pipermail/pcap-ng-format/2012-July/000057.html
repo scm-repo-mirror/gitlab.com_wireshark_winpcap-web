@@ -1,0 +1,266 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] TODO in pcap-ng specifications
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C50106E87.7020900%40flane.de%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000051.html">
+   <LINK REL="Next"  HREF="000059.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] TODO in pcap-ng specifications</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C50106E87.7020900%40flane.de%3E"
+       TITLE="[pcap-ng-format] TODO in pcap-ng specifications">jasper.bongertz at flane.de
+       </A><BR>
+    <I>Wed Jul 25 15:09:11 PDT 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000051.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+        <LI>Next message: <A HREF="000059.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#57">[ date ]</a>
+              <a href="thread.html#57">[ thread ]</a>
+              <a href="subject.html#57">[ subject ]</a>
+              <a href="author.html#57">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On 25.07.2012 04:45, Guy Harris wrote:
+
+&gt;&gt;<i> opt_endofopt			only once, if at all
+</I>&gt;<i> 
+</I>&gt;<i> That's somewhat implicit - if opt_endofopt is the end of the
+</I>&gt;<i> options, there are no options after it, which means there are no
+</I>&gt;<i> opt_endofopt options after it.
+</I>
+Maybe my statement wasn't clear. I wrote it like this to include the
+idea of not having to have the &quot;opt_endofopt&quot; option at all, because
+the end of options can be deducted from the block content and header
+lengths. So &quot;if at all&quot; means &quot;if we chose to require it as an end of
+option marker at all&quot;.
+
+&gt;&gt;<i> shb_hardware			multiple shb_os				multiple shb_userappl
+</I>&gt;&gt;<i> multiple
+</I>&gt;<i> 
+</I>&gt;<i> That would require some way of determining, for instance of one of
+</I>&gt;<i> those options, which instances of the other options go along with
+</I>&gt;<i> it, if any.  If the capture program only supplied shb_hardware and
+</I>&gt;<i> shb_os, and the first program that processed the file after that
+</I>&gt;<i> only supplied shb_userappl, a naive program might think that was
+</I>&gt;<i> the application that captured the trace.  (Either that, or we
+</I>&gt;<i> should mandate that if any of those are present all should be
+</I>&gt;<i> present, but it might be tricky to get some of them on some
+</I>&gt;<i> platforms; I guess we could say &quot;a zero-length string is OK, and it
+</I>&gt;<i> means &quot;I have no clue&quot;&quot;.)
+</I>
+Right, this is a little difficult. These are optional values, so
+people will expect that they can be left out when writing files. I
+could live with &quot;shb_hardware&quot; and &quot;shb_os&quot; being &quot;once&quot; only, but
+&quot;shb_userappl&quot; is nice to have as &quot;multiple&quot;. That way I can keep the
+original &quot;dumpcap&quot; string and add a new string with the name of my
+tool that I just used to write the modified file back to disk without
+replacing the original string.
+
+&gt;&gt;<i> if_MACaddr			once if_EUIaddr			once
+</I>&gt;<i> 
+</I>&gt;<i> I think so - an interface might be set up to handle multiple
+</I>&gt;<i> *multicast* addresses, but I don't know whether any adapters can be
+</I>&gt;<i> given multiple individual addresses.
+</I>
+well, with IPv6 the interfaces will all have a solicited-node
+multicast address assigned. I'm not sure if these (or any multicast
+addresses) are of any interest in a capture file.
+
+&gt;<i> (Note, BTW, that the table above assumes 8-space tabs; I suspect
+</I>&gt;<i> your table assumed 4-space tabs.  For better or worse, neither
+</I>&gt;<i> 4-space tabs nor 8-space tabs are a universal standard.)
+</I>
+It was just UltraEdit doing something when I pressed &quot;tab&quot; :-)
+
+&gt;&gt;<i> Text: &quot;(TODO - It would be nice, to have a &quot;invalid Interface ID&quot;
+</I>&gt;&gt;<i> defined, e.g. 0xFFFFFFFF&quot;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I guess we can just say &quot;Use 0xFFFFFFFF to signal an invalid
+</I>&gt;&gt;<i> Interface ID&quot; here.
+</I>&gt;<i> 
+</I>&gt;<i> If a Packet Block or Enhanced Packet Block has 0xFFFFFFFF as an
+</I>&gt;<i> interface ID, how is a program reading the file to determine what
+</I>&gt;<i> link-layer header type the packet has?  I'd say we should demand
+</I>&gt;<i> that all PBs and EPBs have a valid interface ID.
+</I>
+Agreed. This is probably one of the topics where we have to be strict.
+
+&gt;&gt;<i> Text: &quot;Time zone for GMT support (TODO: specify better). 	TODO:
+</I>&gt;&gt;<i> give a good example&quot;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I'm not sure what the time zone is for, but I guess it can be
+</I>&gt;&gt;<i> used to track in which time zone a trace was taken. That would
+</I>&gt;&gt;<i> allow to adjust the UTC saved in the time stamps to the local
+</I>&gt;&gt;<i> time of when the capture was made. I think the best way to
+</I>&gt;&gt;<i> specify this would be to just note the offset from UTC in
+</I>&gt;&gt;<i> minutes, like &quot;UTC+60&quot; (for a trace taking in Germany) or just
+</I>&gt;&gt;<i> &quot;60&quot;. Storing it in minutes instead of hours takes care of
+</I>&gt;&gt;<i> offsets that are fractional, (e.g. Iran has a time zone of
+</I>&gt;&gt;<i> UTC+4.5)
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> For daylight saving time I'd just write the UTC offset including
+</I>&gt;&gt;<i> the additional minutes.
+</I>&gt;<i> 
+</I>&gt;<i> What if a change to or from DST/summer time takes place during the
+</I>&gt;<i> capture?  Handling that would require something such as an
+</I>&gt;<i> Olson/IANA time zone database:
+</I>&gt;<i> 
+</I>&gt;<i> <A HREF="http://www.iana.org/time-zones/">http://www.iana.org/time-zones/</A>
+</I>&gt;<i> 
+</I>&gt;<i> zone name (or a POSIX TZ specification), which would also specify
+</I>&gt;<i> the offset(s) from UTC.
+</I>
+Okay, timezone stuff is complicated... maybe someone can find a good
+way to handle this? :-)
+
+&gt;&gt;<i> By the way, I just scanned the whole document to find the
+</I>&gt;&gt;<i> specification that all timestamps have to be written in UTC and
+</I>&gt;&gt;<i> didn't find it. Did I miss it, or is it really not specified at
+</I>&gt;&gt;<i> the moment? If so, this is probably a critical topic to add,
+</I>&gt;&gt;<i> isn't it?
+</I>&gt;<i> 
+</I>&gt;<i> Well, the EPB specification says
+</I>&gt;<i> 
+</I>&gt;&gt;<i> Timestamp (High) and Timestamp (Low): high and low 32-bits of a
+</I>&gt;&gt;<i> 64-bit quantity representing the timestamp. The timestamp is a
+</I>&gt;&gt;<i> single 64-bit unsigned integer representing the number of units
+</I>&gt;&gt;<i> since 1/1/1970. The way to interpret this field is specified by
+</I>&gt;&gt;<i> the 'if_tsresol' option (see Figure 9) of the Interface
+</I>&gt;&gt;<i> Description block referenced by this packet. Please note that
+</I>&gt;&gt;<i> differently from the libpcap file format, timestamps are not
+</I>&gt;&gt;<i> saved as two 32-bit values accounting for the seconds and
+</I>&gt;&gt;<i> microseconds since 1/1/1970. They are saved as a single 64-bit
+</I>&gt;&gt;<i> quantity saved as two 32-bit words.
+</I>&gt;<i> 
+</I>&gt;<i> but what they really presumably meant is &quot;since 1/1/1970 00:00:00
+</I>&gt;<i> UTC&quot;.
+</I>
+Yes, I guess so. I think we should just clarify this in section 2.6.
+
+&gt;<i> Of course, that then raises the question of whether that count is a
+</I>&gt;<i> strict count of seconds and fractions of a second, counting up by 1
+</I>&gt;<i> every second, or if the clock stops during a positive leap second
+</I>&gt;<i> and jumps by two over a negative leap second.  My strong
+</I>&gt;<i> inclination is not to address that question right now, given that
+</I>&gt;<i> people wanting to do calculations of elapsed time between packets
+</I>&gt;<i> would want &quot;strict count of seconds&quot; and people forced to implement
+</I>&gt;<i> packet capture on OSes either forced to do weird things during leap
+</I>&gt;<i> seconds by POSIX or by compatibility would want the former.  I
+</I>&gt;<i> might be sorely tempted to, in a future version of the spec:
+</I>&gt;<i> 
+</I>&gt;<i> add a new packet block type, wherein the time stamp is a strict
+</I>&gt;<i> count of seconds and fractions of a second since the capture
+</I>&gt;<i> started;
+</I>&gt;<i> 
+</I>&gt;<i> add an option to the SHB for &quot;time the capture started&quot;, and
+</I>&gt;<i> perhaps specify that as year/month/day/hour/minute/second/fraction
+</I>&gt;<i> UTC (and duck as people ask whether, if the capture starts during a
+</I>&gt;<i> positive leap second, &quot;second&quot; can be 60 :-)), thus perhaps
+</I>&gt;<i> allowing us to punt on leap second hell (other than the
+</I>&gt;<i> aforementioned issue) *AND* not have to worry about what happens if
+</I>&gt;<i> the clock gets changed during the capture (for POSIX weenies, think
+</I>&gt;<i> of the packet block containing a CLOCK_MONOTONIC rather than
+</I>&gt;<i> CLOCK_REALTIME value), or, alternatively, use if_tsoffset for
+</I>&gt;<i> that.
+</I>&gt;<i> 
+</I>&gt;<i> (But don't get me started about POSIX and leap seconds and what
+</I>&gt;<i> &quot;UTC&quot; means....)
+</I>
+Okay, lets leave that to a future version of the spec then. This topic
+needs more discussion I guess.
+
+&gt;&gt;<i> Text: &quot;The filter (e.g. &quot;capture only TCP traffic&quot;) used to
+</I>&gt;&gt;<i> capture traffic. The first byte of the Option Data keeps a code
+</I>&gt;&gt;<i> of the filter used (e.g. if this is a libpcap string, or BPF
+</I>&gt;&gt;<i> bytecode, and more). More details about this format will be
+</I>&gt;&gt;<i> presented in Appendix XXX (TODO). (TODO: better use different
+</I>&gt;&gt;<i> options for different fields? e.g. if_filter_pcap, if_filter_bpf,
+</I>&gt;&gt;<i> ...)&quot;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> Maybe this is something for someone who is more specialized in
+</I>&gt;&gt;<i> the capture filter business. I'm not sure if we need different
+</I>&gt;&gt;<i> fields for this.
+</I>&gt;<i> 
+</I>&gt;<i> I don't think so.  For one thing, what if you have more than one
+</I>&gt;<i> such option?  Is a program that cares about it required to assume
+</I>&gt;<i> that, say, an if_filter_bpf value is the result of compiling, on
+</I>&gt;<i> the machine on which the compilation was done, the if_filter_pcap
+</I>&gt;<i> value, or does it need to decide which of those filters was the one
+</I>&gt;<i> actually used?
+</I>&gt;<i> 
+</I>&gt;<i> We *should*, however, nail down the code for the first byte.
+</I>
+Okay, how about
+
+Code 1 for libpcap string
+Code 2 for BPF bytecode
+
+do we need more at the moment? I am not that familiar with other
+filter languages/strings.
+
+&gt;&gt;<i> 3.3 Enhanced Packet Block
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> Text: &quot;(TODO: the text above uses &quot;first bit&quot;, but shouldn't this
+</I>&gt;&gt;<i> be &quot;first byte&quot;?!?)&quot;
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I think it is already fixed, so this TODO is deprecated. Or am I
+</I>&gt;&gt;<i> missing something here?
+</I>&gt;<i> 
+</I>&gt;<i> It's not fixed in
+</I>&gt;<i> 
+</I>&gt;<i> <A HREF="http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html">http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html</A>
+</I>&gt;<i> 
+</I>&gt;<i> Are you referring to a newer version in SVN?
+</I>
+No, you're right, I overlooked it apparently. It is still there, at
+the end of the sentence. I will replace &quot;bit&quot; with &quot;byte&quot; then.
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 4484 bytes
+Desc: S/MIME Cryptographic Signature
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20120726/525c649a/attachment-0001.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20120726/525c649a/attachment-0001.bin</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000051.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+	<LI>Next message: <A HREF="000059.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#57">[ date ]</a>
+              <a href="thread.html#57">[ thread ]</a>
+              <a href="subject.html#57">[ subject ]</a>
+              <a href="author.html#57">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

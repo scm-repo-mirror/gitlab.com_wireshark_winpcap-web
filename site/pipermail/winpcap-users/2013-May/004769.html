@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet random access using file seek
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DTZHvnOVuz7%3DGa%3DsJN2wgmA%2BpzPPPTwGh1qe%3D%2BFLh3q-A%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004768.html">
+   <LINK REL="Next"  HREF="004770.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet random access using file seek</H1>
+    <B>Pat Marion</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DTZHvnOVuz7%3DGa%3DsJN2wgmA%2BpzPPPTwGh1qe%3D%2BFLh3q-A%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Packet random access using file seek">pat.marion at kitware.com
+       </A><BR>
+    <I>Thu May  2 01:20:24 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004768.html">[Winpcap-users] testing winpcap
+</A></li>
+        <LI>Next message: <A HREF="004770.html">[Winpcap-users] multiple instances of pcap_dump_open&#8207;
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4769">[ date ]</a>
+              <a href="thread.html#4769">[ thread ]</a>
+              <a href="subject.html#4769">[ subject ]</a>
+              <a href="author.html#4769">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+Here's an update-
+
+I compiled packet.lib and wpcap.lib myself, using Visual Studio 2008.  I
+changed the Visual Studio option Runtime Library to Multi-threaded DLL
+(link flag /MD) for both solution files.  Inspecting the dlls with
+Dependency Walker shows the dependency on MSVCR90.dll.  Still, no luck.
+Running my test program I got the same result as before.  I thought that
+this should have worked, perhaps I made a mistake along the way.
+
+So, I decided I'd add the functions I needed to the wpcap dll.  I added:
+
+int pcap_fgetpos(pcap_t *p, fpos_t *pos)
+{
+  return fgetpos(p-&gt;sf.rfile, pos);
+}
+
+int pcap_fsetpos(pcap_t *p, fpos_t *pos)
+{
+  return fsetpos(p-&gt;sf.rfile, pos);
+}
+
+If I use these functions from the wcap.dll then my program runs correctly.
+I can live with this for now.
+
+It anyone has other ideas for implementing pcap file seeking, I'd be
+interested to know.  Clemens' email suggested I look at Wireshark's wiretap
+library.  I read that, and it appears to implement packet seeking, but the
+wiretap library may be a larger dependency then I can take on, and I'm not
+sure if the library is meant to be used by programs other than Wireshark.
+
+Pat
+
+
+
+
+
+On Wed, Apr 24, 2013 at 3:49 AM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt; wrote:
+
+&gt;<i>
+</I>&gt;<i> On Apr 23, 2013, at 4:11 AM, Pat Marion &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">pat.marion at kitware.com</A>&gt; wrote:
+</I>&gt;<i>
+</I>&gt;<i> &gt; Perhaps, as Guy suggests, I am making dangerous assumptions on the pcap
+</I>&gt;<i> file layout,
+</I>&gt;<i>
+</I>&gt;<i> No, the pcap file layout isn't going to change.
+</I>&gt;<i>
+</I>&gt;<i> What you might be making is the dangerous assumption that every capture
+</I>&gt;<i> file opened by libpcap/WinPcap will be a pcap file (which is already not
+</I>&gt;<i> true for libpcap, starting with libpcap 1.1.0, and will eventually not be
+</I>&gt;<i> true for WinPcap, either), so *if* your program &quot;knows&quot; that there's a
+</I>&gt;<i> 24-byte header at the beginning of the file and that every record has a
+</I>&gt;<i> 16-byte header, its knowledge is potentially out-of-date.
+</I>&gt;<i>
+</I>&gt;<i> In addition, if you seek around in a pcap-ng file, you might end up
+</I>&gt;<i> reading blocks such as Interface Description Blocks twice; the current
+</I>&gt;<i> libpcap code assumes it's reading the file sequentially, and doesn't
+</I>&gt;<i> realize that it might have seen an IDB before, and might get confused.
+</I>&gt;<i>  (I'll check whether it'd be confused by that.)
+</I>&gt;<i>
+</I>&gt;<i> &gt; and my general strategy of using file seeking is one that I will have to
+</I>&gt;<i> ultimately abandon.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Anyway, the output values depend on the pcap file used for testing.  An
+</I>&gt;<i> example output on macosx:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; File position after pcap_fopen_offline: 24
+</I>&gt;<i> &gt; File position after pcap_next_ex: 1288
+</I>&gt;<i> &gt; Expected file position: 1288
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; While on Windows it prints:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; File position after pcap_fopen_offline: 4096
+</I>&gt;<i> &gt; File position after pcap_next_ex: 4096
+</I>&gt;<i> &gt; Expected file position: 1288
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; My speculation is that file buffering is used by stdio,
+</I>&gt;<i>
+</I>&gt;<i> That's true, by default, on all platforms.
+</I>&gt;<i>
+</I>&gt;<i> &gt; and ftell called within the winpcap dll would report the correct file
+</I>&gt;<i> read position, but ftell called by my program returns the location at the
+</I>&gt;<i> end of the read buffer.
+</I>&gt;<i>
+</I>&gt;<i> More precisely, ftell called by your program is making assumptions about
+</I>&gt;<i> the content of the FILE structure when calculating the read position that
+</I>&gt;<i> are not true about the FILE structure a pointer to which is returned by
+</I>&gt;<i> pcap_fopen_offline(), and, as a result of making that assumption, it's
+</I>&gt;<i> calculating an incorrect value that happens to be the location at the end
+</I>&gt;<i> of the read buffer.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20130502/9466e43e/attachment-0001.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20130502/9466e43e/attachment-0001.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004768.html">[Winpcap-users] testing winpcap
+</A></li>
+	<LI>Next message: <A HREF="004770.html">[Winpcap-users] multiple instances of pcap_dump_open&#8207;
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4769">[ date ]</a>
+              <a href="thread.html#4769">[ thread ]</a>
+              <a href="subject.html#4769">[ subject ]</a>
+              <a href="author.html#4769">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

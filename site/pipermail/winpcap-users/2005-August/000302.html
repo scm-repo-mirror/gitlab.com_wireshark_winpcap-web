@@ -1,0 +1,132 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WanPacket.cpp%2C%20DllMain%2C%20and%20LoadLibrary&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000297.html">
+   <LINK REL="Next"  HREF="000305.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WanPacket.cpp%2C%20DllMain%2C%20and%20LoadLibrary&In-Reply-To="
+       TITLE="[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Aug 29 16:17:03 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000297.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+        <LI>Next message: <A HREF="000305.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#302">[ date ]</a>
+              <a href="thread.html#302">[ thread ]</a>
+              <a href="subject.html#302">[ subject ]</a>
+              <a href="author.html#302">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Bryan Kadzban&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bryan at kadzban.is-a-geek.net</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Sunday, August 28, 2005 7:17 PM
+Subject: [Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+
+
+&gt;<i>I was recently looking into the WanPacket.dll sources (due to a long
+</I>&gt;<i> delay when starting a process that used it - the delay didn't have to do
+</I>&gt;<i> with it directly, but rather what else it loads, and what they do at
+</I>&gt;<i> load time).  I am wondering why WanPacket.cpp does a LoadLibrary on
+</I>&gt;<i> npp/ndisnpp.dll.  The DllMain documentation ([1]) says that calling
+</I>&gt;<i> LoadLibrary from inside DllMain is prohibited, and a few technical
+</I>&gt;<i> people at Microsoft agree ([2], [3], and [4]).  Plus, the module handle
+</I>&gt;<i> that LoadLibrary returns is never used (it is checked in a couple
+</I>&gt;<i> places, to ensure it's not NULL, but it isn't passed to GetProcAddress
+</I>&gt;<i> or similar).
+</I>&gt;<i>
+</I>&gt;<i> Is it only being loaded so that other functions can check whether it
+</I>&gt;<i> exists before using it (presumably so they don't try to use it on
+</I>&gt;<i> NT4/9x/ME)?  If that's the reason, then wouldn't it make more sense to
+</I>&gt;<i> attempt the LoadLibrary at the start of those functions, and then do the
+</I>&gt;<i> FreeLibrary right after checking the result?  (To keep the DLL lifetime
+</I>&gt;<i> correct.)  Or have a separate static-linkage variable instead of the
+</I>&gt;<i> module handle, and set it to 1 or 2 depending on whether LoadLibrary
+</I>&gt;<i> works from any of these functions, so that you don't have to call it
+</I>&gt;<i> more than once?  (Of course, you might not call it at all, depending on
+</I>&gt;<i> the functions called by the program.)
+</I>
+
+The reason for that &quot;strange&quot; LoadLibrary is to fix a bug in the Microsoft 
+NetMon COM component (which is used to capture from Dialup/VPN adapters). 
+Basically, that DLL should be manually loaded before any attempt to call one 
+of the NetMon functions, otherwise you'll experience random Access violation 
+crashes. This &quot;dirty&quot; solution was provided directly by the Microsoft 
+Support to one of the WinPcap users, and it did fix the issue. It was my 
+fault not to add some more comment in the WinPcap code for that weird code.
+
+However, as you mentioned, there is a bug in that code. In fact, as the MSDN 
+documentation clearly states (and I didn't see it, my bad), you should not 
+call LoadLibrary from with the DllMain function. I plan to add a fix to this 
+in the next weeks, and maybe put a test version of WanPacket.dll on the 
+website.
+
+Have a nice day
+GV
+
+
+
+&gt;<i>
+</I>&gt;<i> (Both of these options would basically delay-load the DLL instead of
+</I>&gt;<i> loading it at DllMain time.  I don't believe linking directly against it
+</I>&gt;<i> is possible, since it's in the npp/ subdirectory of system32/.  But it
+</I>&gt;<i> only hosts COM stuff anyway, and COM knows how to load it when needed,
+</I>&gt;<i> so directly linking against it should not be required.)
+</I>&gt;<i>
+</I>&gt;<i> Or am I missing something?
+</I>&gt;<i>
+</I>&gt;<i> Thanks!
+</I>&gt;<i>
+</I>&gt;<i> [1]
+</I>&gt;<i> <A HREF="http://msdn.microsoft.com/library/default.asp?url=/library/en-us/dllproc/base/dllmain.asp">http://msdn.microsoft.com/library/default.asp?url=/library/en-us/dllproc/base/dllmain.asp</A>
+</I>&gt;<i>
+</I>&gt;<i> [2] <A HREF="http://blogs.msdn.com/larryosterman/archive/2004/04/23/118979.aspx">http://blogs.msdn.com/larryosterman/archive/2004/04/23/118979.aspx</A>
+</I>&gt;<i>
+</I>&gt;<i> [3] <A HREF="http://blogs.msdn.com/oldnewthing/archive/2004/01/28/63880.aspx">http://blogs.msdn.com/oldnewthing/archive/2004/01/28/63880.aspx</A>
+</I>&gt;<i>
+</I>&gt;<i> [4] <A HREF="http://blogs.msdn.com/oleglv/archive/2003/12/12/43069.aspx">http://blogs.msdn.com/oleglv/archive/2003/12/12/43069.aspx</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000297.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+	<LI>Next message: <A HREF="000305.html">[Winpcap-users] WanPacket.cpp, DllMain, and LoadLibrary
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#302">[ date ]</a>
+              <a href="thread.html#302">[ thread ]</a>
+              <a href="subject.html#302">[ subject ]</a>
+              <a href="author.html#302">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

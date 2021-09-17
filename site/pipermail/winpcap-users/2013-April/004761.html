@@ -1,0 +1,121 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet random access using file seek
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3C1038EC07-2758-4139-A668-0B9DC8780F93%40pqgruber.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004764.html">
+   <LINK REL="Next"  HREF="004762.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet random access using file seek</H1>
+    <B>Clemens Gruber</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3C1038EC07-2758-4139-A668-0B9DC8780F93%40pqgruber.com%3E"
+       TITLE="[Winpcap-users] Packet random access using file seek">clemens.gruber at pqgruber.com
+       </A><BR>
+    <I>Tue Apr 23 06:57:08 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004764.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+        <LI>Next message: <A HREF="004762.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4761">[ date ]</a>
+              <a href="thread.html#4761">[ thread ]</a>
+              <a href="subject.html#4761">[ subject ]</a>
+              <a href="author.html#4761">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&gt;<i> On Tue, Apr 23, 2013 at 12:10 AM, Gisle Vanem &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gvanem at broadpark.no</A>&gt; wrote:
+</I>&gt;<i> 
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> I forgot to ask how you compile and link with the WinPcap and Packet APIs.
+</I>&gt;&gt;<i> And what compiler; MSVC or MingW or something else.
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Hi, thanks for having a look at my problem, it's very appreciated.  I am
+</I>&gt;<i> currently using the 32 bit compiler on Visual Studio Express 2008 on
+</I>&gt;<i> Windows 7 x64, and later I will try the 64 bit compiler on Visual Studio
+</I>&gt;<i> 2008 Pro.  My project is configured using CMake and built in Release mode.
+</I>&gt;<i> It links to wpcap.lib.
+</I>&gt;<i> 
+</I>&gt;<i> My project does not have LIBPCAP_EXPORTS, so this means it is using:
+</I>&gt;<i> 
+</I>&gt;<i>   #define pcap_fopen_offline(f,b) \
+</I>&gt;<i>     pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+</I>&gt;<i> 
+</I>&gt;<i> I took a look at the implementation of pcap_hopen_offline().  I see that it
+</I>&gt;<i> takes the input FILE* and creates a new FILE* using a series of function
+</I>&gt;<i> calls:
+</I>&gt;<i> 
+</I>&gt;<i> _fileno()
+</I>&gt;<i> _get_osfhandle()
+</I>&gt;<i> _open_osfhandle()
+</I>&gt;<i> _fdopen()
+</I>&gt;<i> 
+</I>&gt;<i> So, if I understand correctly, it is creating a new FILE* that is relative
+</I>&gt;<i> to its own CRT.  I think that means I can no longer use any information I
+</I>&gt;<i> query about the original input FILE*, because winpcap has created its own
+</I>&gt;<i> FILE* stream to read from.
+</I>&gt;<i> 
+</I>&gt;<i> So that leads me to think that my plan to use ftell() to record file
+</I>&gt;<i> positions of packets, and fseek() to jump to the begining of packets, is
+</I>&gt;<i> not going to work on Windows.  What do you think?  Is there a different way
+</I>&gt;<i> to use winpcap to seek to packets in a save file without reading each
+</I>&gt;<i> packet in sequential order starting at the beginning?
+</I>&gt;<i> 
+</I>&gt;<i> Pat
+</I>
+Hi,
+
+I had to do something similar on Windows, about a year ago. 
+What confused me in the beginning, was the non-availability of pcap_dump_fopen.
+So, in the end, I wrote my own index file and used the pcap file seek routines according to Wireshark's implementation. Besides dumping the pcap packet in the pcap file with the Winpcap functions, I wrote an index struct to the seperate index file.
+In that index file, I could jump to the packet number * my index structure's size and look up the offset for the pcap file, after that, I would call fseek and read the data from the pcap file.
+
+Oh, in case you are also using Wireshark for inspiration, the wiretap subdirectory was helpful to me: <A HREF="http://anonsvn.wireshark.org/wireshark/trunk/wiretap/">http://anonsvn.wireshark.org/wireshark/trunk/wiretap/</A>
+
+There was also an interesting article: <A HREF="http://www.csg.ethz.ch/people/dimitroc/papers/pcapIndex.pdf">http://www.csg.ethz.ch/people/dimitroc/papers/pcapIndex.pdf</A>
+(But my home made indexing solution was not as impressive and professional as it is proposed in this paper ;-)
+
+Bitmap indexing would be useful, because otherwise,  in some cases the index files tend to become bigger than the pcap files..
+
+What are you using for your index file?
+
+Best regards,
+Clemens
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004764.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+	<LI>Next message: <A HREF="004762.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4761">[ date ]</a>
+              <a href="thread.html#4761">[ thread ]</a>
+              <a href="subject.html#4761">[ subject ]</a>
+              <a href="author.html#4761">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

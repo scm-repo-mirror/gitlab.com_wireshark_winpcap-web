@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20driver%20BIOCSETOID%20/%20BIOCQUERYOID%20bug&In-Reply-To=031e01cb032f%24b9634cb0%242c29e610%24%40org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003872.html">
+   <LINK REL="Next"  HREF="003875.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPCap%20driver%20BIOCSETOID%20/%20BIOCQUERYOID%20bug&In-Reply-To=031e01cb032f%24b9634cb0%242c29e610%24%40org"
+       TITLE="[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Jun  3 08:48:43 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003872.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+        <LI>Next message: <A HREF="003875.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3874">[ date ]</a>
+              <a href="thread.html#3874">[ thread ]</a>
+              <a href="subject.html#3874">[ subject ]</a>
+              <a href="author.html#3874">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+
+--------------------------------------------------
+From: &quot;&quot;Fish&quot; (David B. Trout)&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at infidels.org</A>&gt;
+Sent: Thursday, June 03, 2010 8:16 AM
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Subject: [Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+
+&gt;<i> WinPCap version: 4.1.1
+</I>&gt;<i> Source member:   Packet.c
+</I>&gt;<i> Function:        NPF_IoControl
+</I>&gt;<i> Case:            BIOCSETOID / BIOCQUERYOID
+</I>&gt;<i> Statement/line:  1532
+</I>&gt;<i> Discussion:
+</I>&gt;<i>
+</I>&gt;<i> The 'if' statement is enforcing the artificial restriction that the
+</I>&gt;<i> DeviceIoControl caller's input and output buffers be the same size. As
+</I>&gt;<i> currently designed the caller might as well pass the exact same buffer for
+</I>&gt;<i> both input and the output.
+</I>&gt;<i>
+</I>&gt;<i> This is silly.
+</I>&gt;<i>
+</I>&gt;<i> DeviceIoControl has always supported completely separate input and output
+</I>&gt;<i> buffers and thus completely different input and output buffer sizes.
+</I>&gt;<i>
+</I>&gt;<i> The patch is attached.
+</I>&gt;<i>
+</I>&gt;<i> PLEASE NOTE: the patch modifies BIOCSETOID / BIOCQUERYOID so that only the
+</I>&gt;<i> object id (OID) needs to be passed [to WinPCap] in the input buffer (the
+</I>&gt;<i> buffer size to be passed in the NDIS request is implied based on the sizes
+</I>&gt;<i> of the input or output buffers passed to WinPCap) and thus DOES BREAK
+</I>&gt;<i> EXISTING BIOCSETOID / BIOCQUERYOID CODE.
+</I>&gt;<i>
+</I>&gt;<i> THEREFORE to be technically correct my &quot;fix&quot; should be considered as 
+</I>&gt;<i> simply
+</I>&gt;<i> illustrative of the way new [to be #defined] BIOCSETOID_EX / 
+</I>&gt;<i> BIOCQUERYOID_EX
+</I>&gt;<i> ioctls should behave only, and NOT an actual per se fix to existing code.
+</I>&gt;<i> Rather, my patch defines how two new proposed as-yet-to-be-determined 
+</I>&gt;<i> ioctl
+</I>&gt;<i> codes should behave.
+</I>
+I think that the right fix is this one i.e.
+
+1. create a new set of IOCTLs that allow separate buffers to be passed for 
+input and output and
+2. add a new Packet API (like PacketRequestEx) that uses the new IOCTL 
+codes.
+
+&gt;<i>
+</I>&gt;<i> The idea here is all that a user needs to do to set/query an OID should be
+</I>&gt;<i> as simple as:
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  BYTE queryoidbuf[bufsiz];
+</I>&gt;<i>  DWORD Oid = OID_WHATEVER;
+</I>&gt;<i>  DeviceIoControl(handle, BIOCQUERYOID, &amp;Oid, sizeof(Oid), queryoidbuf,
+</I>&gt;<i> bufsiz, ... );
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> and:
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  BYTE setoidbuff[bufsiz];
+</I>&gt;<i>  *((DWORD*)setoidbuff) = OID_WHATEVER;
+</I>&gt;<i>  memcpy(&amp;setoidbuff[sizeof(DWORD)], whatever, bufsiz - sizeof(DWORD));
+</I>&gt;<i>  DeviceIoControl(handle, BIOCSETOID, setoidbuff, bufsiz, NULL, 0, ...);
+</I>&gt;<i>
+</I>
+Which is something that a WinPcap-based application developer should never 
+do. The interface between Packet.dll and the driver is not documented and is 
+subject to change at any time (as a matter of facts, this holds true for the 
+packet.dll API as well). I definitely know that at the moment the only way 
+to send OIDs is using packet.dll, even though we clearly state in the 
+documentation that the Packet API should not be used. Those APIs should have 
+never documented and published in the first place, mistakes of the past.
+Having the input and output buffers of PacketRequest as a single buffer can 
+be an annoyance in some cases, but I don't think it limits the use of the 
+API itself. For sure it's not the best API signature and if I had to rewrite 
+it, I would probably define a more meaningful API signature that for example 
+separates the OID code from the input and output buffers. However, the 
+packet.dll and wpcap.dll APIs are literally full of &quot;stinky&quot; APIs that are 
+still there and will not be changed for the sake of compatibility.
+
+Just my two cents
+GV
+
+&gt;<i>
+</I>&gt;<i> Thanks for listening.
+</I>&gt;<i>
+</I>&gt;<i> -- 
+</I>&gt;<i> &quot;Fish&quot; (David B. Trout)
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>
+
+
+&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003872.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+	<LI>Next message: <A HREF="003875.html">[Winpcap-users] WinPCap driver BIOCSETOID / BIOCQUERYOID bug
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3874">[ date ]</a>
+              <a href="thread.html#3874">[ thread ]</a>
+              <a href="subject.html#3874">[ subject ]</a>
+              <a href="author.html#3874">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

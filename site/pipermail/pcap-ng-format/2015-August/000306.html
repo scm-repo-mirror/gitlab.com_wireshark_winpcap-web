@@ -1,0 +1,128 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Does anyone actually generate the epb_hash	field today?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Does%20anyone%20actually%20generate%20the%20epb_hash%0A%09field%20today%3F&In-Reply-To=%3CCANrt0FVwT1rGq%2BqPCf1WUzCSZSgb%2Bgrxg%2BgS31PY-UbA4KpeuQ%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000305.html">
+   <LINK REL="Next"  HREF="000307.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Does anyone actually generate the epb_hash	field today?</H1>
+    <B>Stephen Donnelly</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Does%20anyone%20actually%20generate%20the%20epb_hash%0A%09field%20today%3F&In-Reply-To=%3CCANrt0FVwT1rGq%2BqPCf1WUzCSZSgb%2Bgrxg%2BgS31PY-UbA4KpeuQ%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Does anyone actually generate the epb_hash	field today?">stephen.donnelly at avagotech.com
+       </A><BR>
+    <I>Thu Aug 27 23:58:03 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000305.html">[pcap-ng-format] Does anyone actually generate the epb_hash	field today?
+</A></li>
+        <LI>Next message: <A HREF="000307.html">[pcap-ng-format] Issue #35: Is it legal for an EPB capture length value to be different than snaplen/origlen?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#306">[ date ]</a>
+              <a href="thread.html#306">[ thread ]</a>
+              <a href="subject.html#306">[ subject ]</a>
+              <a href="author.html#306">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Fri, Aug 28, 2015 at 11:25 AM, Hadriel Kaplan &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">the.real.hadriel at gmail.com</A>
+&gt;<i> wrote:
+</I>
+&gt;<i> On Thu, Aug 27, 2015 at 6:13 PM, Stephen Donnelly
+</I>&gt;<i> &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">stephen.donnelly at avagotech.com</A>&gt; wrote:
+</I>&gt;<i> &gt; I don't use the current epb_hash option, but I can see some use cases.
+</I>&gt;<i>
+</I>&gt;<i> Oh I'm not debating there might be some use for it
+</I>&gt;<i> somewhere/somehow/someday - just asking if anyone's ever implemented
+</I>&gt;<i> it. (Mostly because I'm trying to get the doc to a point we can submit
+</I>&gt;<i> it to the IETF, and thus need to remove or clear up things that aren't
+</I>&gt;<i> specified well enough to implement in an interoperable fashion.)
+</I>
+
+Wireshark's Ethernet dissector has a 'Generate an MD5 hash of each frame'
+preference, so presumably this could be stored in pcapng files?
+
+
+&gt;<i> &gt; The epb_hash could be a hash, signature, or digest over some part of the
+</I>&gt;<i> &gt; packet 'payload'. This could be just the IP payload, the whole IP
+</I>&gt;<i> datagram,
+</I>&gt;<i> &gt; or the entire Ethernet frame for example. The purpose would be to
+</I>&gt;<i> accelerate
+</I>&gt;<i> &gt; the detection of 'duplicate' packets/payloads. These commonly occur in
+</I>&gt;<i> some
+</I>&gt;<i> &gt; SPAN (or other Network Packet Broker) configurations, when capturing from
+</I>&gt;<i> &gt; multiple VLANs, or when capturing at multiple points in a network
+</I>&gt;<i> &gt; simultaneously.
+</I>&gt;<i> &gt; Duplicates might be excluded from TCP analysis to avoid invalid
+</I>&gt;<i> &gt; retransmission detection, or may be leveraged to measure
+</I>&gt;<i> network/equipment
+</I>&gt;<i> &gt; latency.
+</I>&gt;<i>
+</I>&gt;<i> Sure, but programs which perform duplicate-packet detection and
+</I>&gt;<i> removal already do their own calculations and decisions, based on
+</I>&gt;<i> various factors/criteria. Why do they need the file to tell them
+</I>&gt;<i> something they can figure out on their own, and will ignore anyway
+</I>&gt;<i> unless it meets their exact criteria?
+</I>&gt;<i>
+</I>
+All of them? I could see capture being performed separately from duplicate
+detection. Use cases where duplicate removal is not the goal may include
+latency measurement (including multicast), or routing/switching debugging.
+
+Or are you saying it's a hash of the *original* packet data, which
+&gt;<i> might not all be in the Packet Data field due to a shorter
+</I>&gt;<i> snaplen/capture-length?  I don't believe that's the case, because the
+</I>&gt;<i> current text in the doc says one of the purposes for it was for
+</I>&gt;<i> &quot;reliable data transfer between the data acquisition system and the
+</I>&gt;<i> capture library&quot;. (but I may be reading too much into that)
+</I>
+
+I would expect it to be on the original data, so it may be useful where the
+data has been 'snapped', although this may make it impossible to detect
+'hash collisions' after the fact. In either case it can accelerate
+duplicate detection by reducing the number of full content comparisons
+needed.
+
+I agree that the algorithm and 'scope' e.g. included/excluded fields should
+be known for best utility. This could be reported per packet, or a policy
+could be recorded in IDBs?
+
+Stephen
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150828/10a9907a/attachment-0001.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150828/10a9907a/attachment-0001.html</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000305.html">[pcap-ng-format] Does anyone actually generate the epb_hash	field today?
+</A></li>
+	<LI>Next message: <A HREF="000307.html">[pcap-ng-format] Issue #35: Is it legal for an EPB capture length value to be different than snaplen/origlen?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#306">[ date ]</a>
+              <a href="thread.html#306">[ thread ]</a>
+              <a href="subject.html#306">[ subject ]</a>
+              <a href="author.html#306">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

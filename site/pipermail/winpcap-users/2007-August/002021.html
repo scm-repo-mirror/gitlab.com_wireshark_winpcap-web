@@ -1,0 +1,144 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] How to receive extended statistics
+	from	pcap_stats_ex
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20to%20receive%20extended%20statistics%0A%09from%09pcap_stats_ex&In-Reply-To=46B8A551.2060200%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002020.html">
+   <LINK REL="Next"  HREF="002022.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] How to receive extended statistics
+	from	pcap_stats_ex</H1>
+    <B>Mark Bednarczyk</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20to%20receive%20extended%20statistics%0A%09from%09pcap_stats_ex&In-Reply-To=46B8A551.2060200%40alum.mit.edu"
+       TITLE="[Winpcap-users] How to receive extended statistics
+	from	pcap_stats_ex">voytechs at yahoo.com
+       </A><BR>
+    <I>Tue Aug  7 18:40:06 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002020.html">[Winpcap-users] How to receive extended statistics
+	from	pcap_stats_ex
+</A></li>
+        <LI>Next message: <A HREF="002022.html">[Winpcap-users] How can I get packets in/out by certain process id?
+	(eom)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2021">[ date ]</a>
+              <a href="thread.html#2021">[ thread ]</a>
+              <a href="subject.html#2021">[ subject ]</a>
+              <a href="author.html#2021">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE> 
+
+&gt;<i> -----Original Message-----
+</I>&gt;<i> From: Guy Harris [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>] 
+</I>...
+&gt;<i> &gt; I really need to understand this thoroughly before I can 
+</I>&gt;<i> put this call 
+</I>&gt;<i> &gt; into my java API. Can someone explain to me when the extended 
+</I>&gt;<i> &gt; information becomes available
+</I>&gt;<i> 
+</I>&gt;<i> It becomes available if you're running on MS-DOS.
+</I>&gt;<i> 
+</I>&gt;<i> Windows - even Windows 9x - is *not* MS-DOS in this context.
+</I>
+That is what I thought about the large extended structure. The
+#ifdef MSDOS kind of gave it away, but that was an impressive
+amount of information in it.
+
+&gt;<i> 
+</I>&gt;<i> pcap_stats_ex() was added to libpcap by Gisle Vanem when he 
+</I>&gt;<i> added MS-DOS support.  It's MS-DOS-only; not only is it not 
+</I>&gt;<i> supported in libpcap on Windows (which is called &quot;WinPcap&quot;), 
+</I>&gt;<i> it's not supported in libpcap on any of the UN*X platforms 
+</I>&gt;<i> libpcap supports, either.
+</I>
+Yes I saw that it was only in WinPcap. That method is going
+into WinPcap extension, which is not portable.
+
+&gt;<i> 
+</I>&gt;<i> In any case, for the WinPcap version of pcap_stat_ex(), the 
+</I>&gt;<i> structure is documented in
+</I>&gt;<i> 
+</I>&gt;<i> 	<A HREF="http://www.winpcap.org/docs/docs_41b/html/structpcap__stat.html">http://www.winpcap.org/docs/docs_41b/html/structpcap__stat.html</A>
+</I>&gt;<i> 
+</I>&gt;<i> and has only one extra field - bs_capt, which is the &quot;number 
+</I>&gt;<i> of packets that are accepted by the filter, that find place 
+</I>&gt;<i> in the kernel buffer and therefore that actually reach the 
+</I>&gt;<i> application.&quot;
+</I>
+This is the part I was not clear about. The documentation only lists 
+4 fields, while the actual structure if you define HAVE_REMOTE macro
+is 6 fields. The length of the structure as returned by WinPcap's
+pcap_stat_ex returns 24 bytes, in my test-rig, which
+indicates 6 x 4byte fields or the entire 6 u_int structure.
+
+I haven't build jNetPcap under linux yet, my CPU died,
+but I expect that none of these WinPcap calls to be in the
+code for unix build targets, as per description below about
+WinPcap extension.
+
+&gt;<i> Given that the jNetPcap site speaks of it as multi-platform, 
+</I>&gt;<i> note that you would have to return a &quot;not supported&quot; error 
+</I>&gt;<i> for pcap_stat_ex() on UN*X.
+</I>
+I've broken the API into 2 java packages, the base org.jnetpcap 
+which is platform independent, only standard libpcap calls, and 
+org.jnetpcap.winpcap which is windows specific. Before you use 
+WinPcap extensions you have to do a call to WinPcap.isSupported 
+which will tell you if the extension is available on the current 
+platform. If not and you make a call using one of the WinPcap 
+extensions, you will get a nasty OperationUnsupportedException. 
+
+Latest docs with WinPcap extension covered:
+<A HREF="http://jnetpcap.sf.net/docs/jnetpcap-1.0b3-javadoc/index.html">http://jnetpcap.sf.net/docs/jnetpcap-1.0b3-javadoc/index.html</A>
+
+I'm truly tring to port all of the libpcap functionality into 
+java world. Everything I've tried before in java obscures 
+most of the functionality by layering it heavily with OOP 
+constructs, which unfortunately hides most of the goodies 
+of libpcap.
+
+Cheers,
+mark...
+<A HREF="http://jnetpcap.sf.net">http://jnetpcap.sf.net</A>
+
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002020.html">[Winpcap-users] How to receive extended statistics
+	from	pcap_stats_ex
+</A></li>
+	<LI>Next message: <A HREF="002022.html">[Winpcap-users] How can I get packets in/out by certain process id?
+	(eom)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2021">[ date ]</a>
+              <a href="thread.html#2021">[ thread ]</a>
+              <a href="subject.html#2021">[ subject ]</a>
+              <a href="author.html#2021">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

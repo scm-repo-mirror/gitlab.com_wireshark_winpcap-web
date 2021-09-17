@@ -1,0 +1,81 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Section length in the SHB
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Section%20length%20in%20the%20SHB&In-Reply-To=%3C38CF7A98-6DC9-4C8A-9886-971F5A8CAF39%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000283.html">
+   <LINK REL="Next"  HREF="000288.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Section length in the SHB</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Section%20length%20in%20the%20SHB&In-Reply-To=%3C38CF7A98-6DC9-4C8A-9886-971F5A8CAF39%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Section length in the SHB">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Aug 26 21:20:18 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000283.html">[pcap-ng-format] Issue #32: Is an empty option/record string	valid?
+</A></li>
+        <LI>Next message: <A HREF="000288.html">[pcap-ng-format] Section length in the SHB
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#286">[ date ]</a>
+              <a href="thread.html#286">[ thread ]</a>
+              <a href="subject.html#286">[ subject ]</a>
+              <a href="author.html#286">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Currently, the spec says:
+
+	Section Length: a signed 64-bit value specifying the length in bytes of the following section, excluding the Section Header Block itself. This field can be used to skip the section, for faster navigation inside large files. Section Length equal -1 (0xFFFFFFFFFFFFFFFF) means that the size of the section is not specified, and the only way to skip the section is to parse the blocks that it contains. Please note that if this field is valid (i.e. not negative), its value is always aligned to 32 bits, as all the blocks are aligned to and padded to 32-bit boundaries.
+
+Before Hadriel's change, it said:
+
+	Section Length: 64-bit value specifying the length in bytes of the following section, excluding the Section Header Block itself. This field can be used to skip the section, for faster navigation inside large files. Section Length equal -1 (0xFFFFFFFFFFFFFFFF) means that the size of the section is not specified, and the only way to skip the section is to parse the blocks that it contains. Please note that if this field is valid (i.e. not -1), its value is always aligned to 32 bits, as all the blocks are aligned to and padded to 32-bit boundaries.
+
+and his comment in response to a question was:
+
+	I was actually going to change the whole thing to say it's an *unsigned* 64-bit value, and max value (0xFFFFFFFFFFFFFFFF) meant &quot;unknown&quot; but any other value was the length of the section. But I thought that might be a controversial change. So I changed it to this because the previous wording implied other negative numbers were valid lengths, which clearly they're not.
+
+The previous warning was unfortunate, as it didn't *explicitly* say &quot;signed 64-bit value&quot;, but, by speaking of -1 rather than 0xFFFFFFFFFFFFFFFF or 18446744073709551615, it at least suggested that it be signed.
+
+So I'm not sure whether explicitly declaring it to be unsigned would be a problem or not.
+
+If it would, we need to say what should be done for negative values other than -1.  Fail?  Treat *all* negative values as meaning &quot;unknown&quot;?
+
+If it wouldn't, I'd vote for making it unsigned, and saying that 0xFFFFFFFFFFFFFFFF means &quot;unknown&quot; and not speaking of -1. (Note that increasing the maximum specifiable size from 9223372036854775807 to 18446744073709551615, by going to unsigned, is likely to make a difference any time soon; if we ever get to the point where we have technologies for storing files with more than 9223372036854775807 bytes, I'm sure we can go with pcapng 2.0 and a 128-bit or larger section size. :-))
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000283.html">[pcap-ng-format] Issue #32: Is an empty option/record string	valid?
+</A></li>
+	<LI>Next message: <A HREF="000288.html">[pcap-ng-format] Section length in the SHB
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#286">[ date ]</a>
+              <a href="thread.html#286">[ thread ]</a>
+              <a href="subject.html#286">[ subject ]</a>
+              <a href="author.html#286">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

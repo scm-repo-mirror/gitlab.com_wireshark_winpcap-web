@@ -1,0 +1,115 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be	handed the *full* packet on a system using NDIS 5?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%20to%20be%0A%09handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3CAC630A18-68F0-45BA-9F8D-6089F22C91A3%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004978.html">
+   <LINK REL="Next"  HREF="004963.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be	handed the *full* packet on a system using NDIS 5?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%20to%20be%0A%09handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3CAC630A18-68F0-45BA-9F8D-6089F22C91A3%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be	handed the *full* packet on a system using NDIS 5?">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Sep  9 00:12:50 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004978.html">[Winpcap-users] Npcap 0.04, based on original WinPcap 4.1.3, call for test
+</A></li>
+        <LI>Next message: <A HREF="004963.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4962">[ date ]</a>
+              <a href="thread.html#4962">[ thread ]</a>
+              <a href="subject.html#4962">[ subject ]</a>
+              <a href="author.html#4962">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>In NPF_tap(), the BPF filter routine is called only with data from the header buffer (HeaderBuffer) if the difference between LookaheadBuffer and HeaderBuffer is equal to HeaderBufferSize (this appears to assume that the packet will be contained in a single buffer in this case, and that the header buffer contains the entire packet), and, otherwise, called with data from the header buffer and the lookahead buffer.
+
+This requires that all the data being checked by the filter be in either the header buffer or the lookahead buffer.
+
+Packet.dll sets the current lookahead size to the maximum lookahead size, presumably to try to ensure that all the data *is* available.
+
+The MSDN documentation for OID_GEN_MAXIMUM_LOOKAHEAD:
+
+	<A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff569599(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff569599(v=vs.85</A>).aspx
+
+says:
+
+	NDIS 6.0 and later miniport drivers do not receive this OID request. NDIS handles this OID with a cached value that miniport drivers supply during initialization.
+
+	Upper-layer drivers examine lookahead data to determine whether a packet that is associated with the lookahead data is intended for one or more of their clients.
+
+	If the underlying driver supports multipacket receive indications, bound protocol drivers are given full net packets on every indication. Consequently, this value is identical to that returned for OID_GEN_RECEIVE_BLOCK_SIZE.
+
+and the documentation for OID_GEN_CURRENT_LOOKAHEAD:
+
+	<A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff569574(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff569574(v=vs.85</A>).aspx
+
+says:
+
+	NDIS handles query and unsuccessful set requests for NDIS 6.0 and later miniport drivers. NDIS obtains the information from the miniport driver during initialization and miniport adapter restart. However, NDIS sends valid set requests to the miniport driver.
+
+	For a query, NDIS returns the largest lookahead size from among all the bindings. A protocol driver can set a suggested value for the number of bytes to be used in its binding; however, the underlying miniport driver is never required to limit its indications to the value set.
+
+	If the underlying driver supports multipacket receive indications, bound protocol drivers are given full net packets on every indication. Consequently, this value is identical to that returned for OID_GEN_RECEIVE_BLOCK_SIZE.
+
+Does setting OID_GEN_CURRENT_LOOKAHEAD to OID_GEN_MAXIMUM_LOOKAHEAD guarantee, in all NDIS 6 systems, that the entire packet will be available to the PacketReceive routine?  Somebody reported a problem with WinPcap 4.1.3 on Windows 10:
+
+	<A HREF="https://github.com/the-tcpdump-group/libpcap/issues/455">https://github.com/the-tcpdump-group/libpcap/issues/455</A>
+
+in which they see traffic from port 80 to the capturing machine if they *don't* have a capture filter of &quot;tcp port 80&quot;, but, on Windows 10, but not on Windows 7, *don't* see the traffic if they do have that filter.  One possible cause could be that, in Windows 10, the NPF NDIS 5 driver's ReceivePacket routine isn't getting the TCP header, in which case the filter would reject the packet.
+
+The person who filed the bug said, of the device on which he's capturing, &quot;It's an Ethernet Network, but it's over a Open VPN connection.&quot;  I presume he means OpenVPN:
+
+	<A HREF="https://openvpn.net">https://openvpn.net</A>
+
+but I'll ask.
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004978.html">[Winpcap-users] Npcap 0.04, based on original WinPcap 4.1.3, call for test
+</A></li>
+	<LI>Next message: <A HREF="004963.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4962">[ date ]</a>
+              <a href="thread.html#4962">[ thread ]</a>
+              <a href="subject.html#4962">[ subject ]</a>
+              <a href="author.html#4962">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

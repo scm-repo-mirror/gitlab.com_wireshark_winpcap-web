@@ -1,0 +1,214 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Compilation Error - Send queues
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Compilation%20Error%20-%20Send%20queues&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000949.html">
+   <LINK REL="Next"  HREF="000954.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Compilation Error - Send queues</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Compilation%20Error%20-%20Send%20queues&In-Reply-To="
+       TITLE="[Winpcap-users] Compilation Error - Send queues">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue May  2 15:10:10 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000949.html">[Winpcap-users] Compilation Error - Send queues
+</A></li>
+        <LI>Next message: <A HREF="000954.html">[Winpcap-users] Compilation Error - Send queues
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#953">[ date ]</a>
+              <a href="thread.html#953">[ thread ]</a>
+              <a href="subject.html#953">[ subject ]</a>
+              <a href="author.html#953">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Marta,
+
+it's a known bug in the documentation (due to a &quot;const&quot; qualifier that was added to the prototype of pcap_next_ex(), without reflecting the change to the samples).
+
+Here is the patch to solve your problem (marked with &lt;------)
+
+int caplen,
+sync;
+u_int res;
+pcap_send_queue *squeue;
+struct pcap_pkthdr *pktheader;
+const u_char *pktdata;      &lt;------
+/* Check the validity of the command line */
+if (argc &lt;= 2 || argc &gt;= 5)
+{
+usage();
+return 0;
+}
+
+Have a nice day
+GV
+
+
+
+
+  ----- Original Message ----- 
+  From: Marta Perez 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Monday, May 01, 2006 7:03 AM
+  Subject: [Winpcap-users] Compilation Error - Send queues
+
+
+  Hello everybody,
+     I am having problems with the compilation of the example code found in:
+  <A HREF="http://www.winpcap.org/docs/man/html/group__wpcap__tut8.html">http://www.winpcap.org/docs/man/html/group__wpcap__tut8.html</A>
+  Precisely, the first example  (sendpacket()) is fine; the problem is with send queues' code example. I tried both VS 6.0 and .NET2003. These are the errors I am getting:
+
+  VS6.0:
+  error C2664: 'pcap_next_ex' : cannot convert parameter 3 from 'unsigned char ** ' to 'const unsigned char ** '
+          Conversion loses qualifiers
+
+  .NET2003:
+  error C2664: 'pcap_next_ex' : cannot convert parameter 3 from 'u_char **__w64  ' to 'const u_char ** '
+
+  The code is exactly the one in the tutorial because I usually start by getting the example code to work and then modify what needs to be modified.
+
+  I am really working in .NET2003, but I also tried VS6.0 just to make sure it was not a small mistake I might have overlooked. Any help with be greatly appreciated,
+  Marta
+
+  P.S: Just in case, here it is my code
+
+  #include &quot;stdafx.h&quot;
+  #include &lt;stdlib.h&gt;
+  #include &lt;stdio.h&gt;
+  #include &lt;pcap.h&gt;
+  #include &lt;Win32-Extensions.h&gt;
+  #include &lt;remote-ext.h&gt;
+  void usage();
+  int _tmain(int argc, _TCHAR* argv[])
+  {
+  pcap_t *indesc,*outdesc;
+  char error[PCAP_ERRBUF_SIZE];
+  FILE *capfile;
+  int caplen,
+  sync;
+  u_int res;
+  pcap_send_queue *squeue;
+  struct pcap_pkthdr *pktheader;
+  u_char *pktdata;
+  /* Check the validity of the command line */
+  if (argc &lt;= 2 || argc &gt;= 5)
+  {
+  usage();
+  return 0;
+  }
+  /* Retrieve the length of the capture file */
+  capfile=fopen(argv[1],&quot;rb&quot;);
+  if(!capfile){
+  printf(&quot;Capture file not found!\n&quot;);
+  return 0;
+  }
+  fseek(capfile , 0, SEEK_END);
+  caplen= ftell(capfile)- sizeof(struct pcap_file_header);
+  fclose(capfile);
+  /* Chek if the timestamps must be respected */
+  if(argc == 4 &amp;&amp; argv[3][0] == 's')
+  sync = TRUE;
+  else
+  sync = FALSE;
+  /* Open the capture */
+  if((indesc = pcap_open_offline(argv[1], error)) == NULL){
+  fprintf(stderr,&quot;\nError opening the input file: %s\n&quot;, error);
+  return 0; 
+  }
+  /* Open the output adapter */
+  if((outdesc = pcap_open_live(argv[2], 100, 1, 1000, error) ) == NULL)
+  {
+  fprintf(stderr,&quot;\nError opening adapter: %s\n&quot;, error);
+  return 0;
+  }
+  /* Check the MAC type */
+  if(pcap_datalink(indesc) != pcap_datalink(outdesc)){
+  printf(&quot;Warning: the datalink of the capture differs from the one of the selected interface.\n&quot;);
+  printf(&quot;Press a key to continue, or CTRL+C to stop.\n&quot;);
+  getchar();
+  }
+  /* Allocate a send queue */
+  squeue = pcap_sendqueue_alloc(caplen);
+  /* Fill the queue with the packets from the file */
+  while((res = pcap_next_ex( indesc, &amp;pktheader, &amp;pktdata)) == 1){
+  if(pcap_sendqueue_queue(squeue, pktheader, pktdata) == -1){
+  printf(&quot;Warning: packet buffer too small, not all the packets will be sent.\n&quot;);
+  break;
+  }
+  }
+  if(res == -1){
+  printf(&quot;Corrupted input file.\n&quot;);
+  pcap_sendqueue_destroy(squeue);
+  return 0;
+  }
+  /* Transmit the queue */
+  if((res = pcap_sendqueue_transmit(outdesc, squeue, sync)) &lt; squeue-&gt;len)
+  {
+  printf(&quot;An error occurred sending the packets: %s. Only %d bytes were sent\n&quot;, error, res);
+  }
+  /* free the send queue */
+  pcap_sendqueue_destroy(squeue);
+  return 0;
+  }
+  void usage()
+  {
+  printf(&quot;\nSendcap, sends a libpcap/tcpdump capture file to the net. Copyright (C) 2002 Loris Degioanni.\n&quot;);
+  printf(&quot;\nUsage:\n&quot;);
+  printf(&quot;\t sendcap file_name adapter [s]\n&quot;);
+  printf(&quot;\nParameters:\n&quot;);
+  printf(&quot;\nfile_name: the name of the dump file that will be sent to the network\n&quot;);
+  printf(&quot;\nadapter: the device to use. Use \&quot;WinDump -D\&quot; for a list of valid devices\n&quot;);
+  printf(&quot;\ns: if present, forces the packets to be sent synchronously, i.e. respecting the timestamps in the dump file. This option will work only under Windows NTx.\n\n&quot;);
+  exit(0);
+  }
+
+  __________________________________________________
+  Do You Yahoo!?
+  Tired of spam? Yahoo! Mail has the best spam protection around 
+  <A HREF="http://mail.yahoo.com">http://mail.yahoo.com</A> 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060502/d168f447/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060502/d168f447/attachment.htm</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000949.html">[Winpcap-users] Compilation Error - Send queues
+</A></li>
+	<LI>Next message: <A HREF="000954.html">[Winpcap-users] Compilation Error - Send queues
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#953">[ date ]</a>
+              <a href="thread.html#953">[ thread ]</a>
+              <a href="subject.html#953">[ subject ]</a>
+              <a href="author.html#953">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

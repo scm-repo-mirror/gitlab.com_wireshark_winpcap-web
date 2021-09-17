@@ -1,0 +1,240 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] sniffing multiple interfaces
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20sniffing%20multiple%20interfaces&In-Reply-To=%3CCAEHGt6TDf3kNDKBB6LyUN2-UC-KTbkLz5g2Cms__OCp3DvVg5g%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004679.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] sniffing multiple interfaces</H1>
+    <B>Vasanth Neel</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20sniffing%20multiple%20interfaces&In-Reply-To=%3CCAEHGt6TDf3kNDKBB6LyUN2-UC-KTbkLz5g2Cms__OCp3DvVg5g%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] sniffing multiple interfaces">vsn.vasanth at gmail.com
+       </A><BR>
+    <I>Thu Nov 22 00:21:42 PST 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004679.html">[Winpcap-users] sniffing multiple interfaces
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4683">[ date ]</a>
+              <a href="thread.html#4683">[ thread ]</a>
+              <a href="subject.html#4683">[ subject ]</a>
+              <a href="author.html#4683">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello Michael, Thanks for your response.
+
+What kind of data rates are you throwing at the interfaces?
+ --&gt; I am not sure i am getting you right here. but this sniffer i am
+working on is used for voice logger and the signals are port mirrored from
+the switch to the respective configured Interfaces on my testing server.
+this snifffer should pretty much interested in TCP and UDP packets. TCP for
+call data like caller id etc., and UDP for Voice payloads.
+
+These are two NIC cards i have in my testing server,
+Intel(R) PRO/1000 PL Network Connection
+Intel(R) 82566DM-2 Gigabit NEtwork Connection
+
+2. What kind of CPU usage do you see when running single and multiple
+threads?
+I have implemented the Producer Consumer Architecture in Threads.
+
+Producer thread will read the packets from winpcap buffer and stored in STL
+List FIFO pointer and then consumer thread will process the packets from
+the list.
+
+When sniffing multtiple interfaces using single Producer and single
+consumer architecture i had 100% CPU usage but i get rid of that by putting
+a sleep(1) in the consumer thread.
+
+Everything works fine untill i sniff single interface. But when i try to
+sniff on multiple interfaces it loss huge amount of packets.
+
+I have Read lot of stuffs about the timeout used in the pcap_open_live  but
+it getting more confused and could nt know how to use this timeout.
+
+Here is the complete code i am using in the producer thread to packet sniff
+from mutiple interface,
+
+
+// open the interfaces
+
+m_hPcap1 = pcap_open_live(lpszDeviceName, 1500, 1, 1, error);
+m_hPcap2 = pcap_open_live(lpszDeviceName, 1500, 1, 1, error);
+
+
+// producer thread.
+unsigned long CWinpCap::Run()
+{
+ OutputDebugString(&quot;Entered into CWinpCap::Run()&quot;);
+ if(m_hPcap1 == NULL || m_hPcap2 == NULL)
+ {
+  OutputDebugString(&quot;m_hPcap1 or 2 is null and it is returned form run
+func.&quot;);
+  return 0;
+ }
+ HANDLE hThread = GetCurrentThread();
+ if(hThread)
+ {
+  if(! SetThreadPriority(hThread,THREAD_PRIORITY_HIGHEST))
+   OutputDebugString(&quot;Thread Boosting Failed&quot;);
+
+ }
+
+
+ int PacketSize;
+ while(IsRunning())
+ {
+
+  pcap_pkthdr* header;
+  const u_char* pkt_data;
+  bool bProcess = true;
+  if(pcap_next_ex(m_hPcap1,&amp;header,&amp;pkt_data) &gt;= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader-&gt;ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+  if(pcap_next_ex(m_hPcap2,&amp;header,&amp;pkt_data) &gt;= 0)
+  {
+    ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+    IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+sizeof(ETHERNETHEADER));
+    u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader-&gt;ip_len);
+    PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+
+    u_char* pPacket = (u_char*) malloc(PacketSize);
+    memcpy(pPacket,pkt_data,PacketSize);
+    m_SafeQueue.Enqueue(pPacket);
+  }
+
+  // skinny
+ // Sleep(1);
+ }
+ m_SafeQueue.Release();
+ return 0;
+}
+
+What i am doing wrong in the above?
+
+Thanks
+
+
+
+On Wed, Nov 21, 2012 at 6:52 PM, Black, Michael (IS) &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Michael.Black2 at ngc.com</A>
+&gt;<i> wrote:
+</I>
+&gt;<i>  What kind of data rates are you throwing at the interfaces?
+</I>&gt;<i> What kind of CPU usage do you see when running single and multiple threads?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  Michael D. Black
+</I>&gt;<i> Senior Scientist
+</I>&gt;<i> Advanced Analytics Directorate
+</I>&gt;<i> Advanced GEOINT Solutions Operating Unit
+</I>&gt;<i> Northrop Grumman Information Systems
+</I>&gt;<i>   ------------------------------
+</I>&gt;<i> *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] on behalf of Vasanth Neel [
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">vsn.vasanth at gmail.com</A>]
+</I>&gt;<i> *Sent:* Wednesday, November 21, 2012 2:11 AM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> *Subject:* EXT :[Winpcap-users] sniffing multiple interfaces
+</I>&gt;<i>
+</I>&gt;<i>   Hello Everyone,
+</I>&gt;<i>
+</I>&gt;<i> I had a requirement to sniff multiple interfaces to rtp pckets. Our
+</I>&gt;<i> application is stable when we sniff single interface but when i try to
+</I>&gt;<i> sniff multiple interface from single or multiple thread each opens the
+</I>&gt;<i> pcap_t devices seperately and uses pcap_next_ex to read the packets i got
+</I>&gt;<i> packet loss in large amount. i have tried to set the timeot to different
+</I>&gt;<i> levels like from 1 to 500 nothing seems to work.. here is the code sample
+</I>&gt;<i> that process the the multiple interfaces,
+</I>&gt;<i>
+</I>&gt;<i> while(IsRunning())
+</I>&gt;<i>  {
+</I>&gt;<i>
+</I>&gt;<i>   pcap_pkthdr* header;
+</I>&gt;<i>   const u_char* pkt_data;
+</I>&gt;<i>   bool bProcess = true;
+</I>&gt;<i>   if(pcap_next_ex(m_hPcap1,&amp;header,&amp;pkt_data) &gt;= 0)
+</I>&gt;<i>   {
+</I>&gt;<i>     ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+</I>&gt;<i>     IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+</I>&gt;<i> sizeof(ETHERNETHEADER));
+</I>&gt;<i>     u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader-&gt;ip_len);
+</I>&gt;<i>     PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+</I>&gt;<i>
+</I>&gt;<i>     u_char* pPacket = (u_char*) malloc(PacketSize);
+</I>&gt;<i>     memcpy(pPacket,pkt_data,PacketSize);
+</I>&gt;<i>     m_SafeQueue.Enqueue(pPacket);
+</I>&gt;<i>   }
+</I>&gt;<i>   if(pcap_next_ex(m_hPcap2,&amp;header,&amp;pkt_data) &gt;= 0)
+</I>&gt;<i>   {
+</I>&gt;<i>     ETHERNETHEADER* pEthernetHeader = (ETHERNETHEADER *) pkt_data;
+</I>&gt;<i>     IPHEADER* pIpHeader = (IPHEADER*)((char*)pEthernetHeader +
+</I>&gt;<i> sizeof(ETHERNETHEADER));
+</I>&gt;<i>     u_char* ipPacketEnd = (u_char*)pIpHeader + ntohs(pIpHeader-&gt;ip_len);
+</I>&gt;<i>     PacketSize = (ipPacketEnd - pkt_data)+100; // winpcap padding
+</I>&gt;<i>
+</I>&gt;<i>     u_char* pPacket = (u_char*) malloc(PacketSize);
+</I>&gt;<i>     memcpy(pPacket,pkt_data,PacketSize);
+</I>&gt;<i>     m_SafeQueue.Enqueue(pPacket);
+</I>&gt;<i>   }
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> What i am doing wrong in this? also i have seems some suggestion to use
+</I>&gt;<i> waitformultipleevents but i am not sure how to do that. any suggestions
+</I>&gt;<i> appreciated.
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20121122/65e2ada6/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20121122/65e2ada6/attachment.html</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004679.html">[Winpcap-users] sniffing multiple interfaces
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4683">[ date ]</a>
+              <a href="thread.html#4683">[ thread ]</a>
+              <a href="subject.html#4683">[ subject ]</a>
+              <a href="author.html#4683">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

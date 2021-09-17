@@ -1,0 +1,178 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20for%20my%20gigabit%20ethernet%0A%09device%3F&In-Reply-To=E482E638BD98E04AA638047D4369872C11A287%40POSTA.aselsan.com.tr">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002749.html">
+   <LINK REL="Next"  HREF="002748.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?</H1>
+    <B>max reason</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20for%20my%20gigabit%20ethernet%0A%09device%3F&In-Reply-To=E482E638BD98E04AA638047D4369872C11A287%40POSTA.aselsan.com.tr"
+       TITLE="[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?">maxreason at maxreason.com
+       </A><BR>
+    <I>Fri Sep  5 13:54:46 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002749.html">[Winpcap-users] is winpcap appropriate formygigabitethernetdevice?
+</A></li>
+        <LI>Next message: <A HREF="002748.html">[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2746">[ date ]</a>
+              <a href="thread.html#2746">[ thread ]</a>
+              <a href="subject.html#2746">[ subject ]</a>
+              <a href="author.html#2746">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+ Much thanks Zafer,
+
+ Your answers and advice are very helpful - and exactly what I was
+ hoping to hear!  Yes, in my situation it is perfectly acceptable
+ to require a dual-core or quad-core CPU, and PCIe disk controllers.
+ In fact, I bought intel PCIe cards with 2 gigabit ethernet interfaces
+ thinking they might be better than the on-motherboard 1Ge controller,
+ but I have performed that test yet.  My main point is: in my case,
+ it is perfectly okay to say &quot;you must have quad-core CPU, 4GB RAM,
+ PCIe ethernet controllers, PCIe disk controllers&quot;, etc.  I came to
+ the same conclusion you did - that a vanilla desktop/notebook PC
+ would not work.  In fact, I am not sure any notebook PC will work,
+ partly due to the slower disk drives, but also due to the slower
+ *everything* in notebook computers.  Oh yes, it is also okay to
+ require the computer have 2+ disk drives to save to, and it does
+ appear to be very marginal to expect one SATAII drive to consume
+ rougly 100+ MBps (800+ Mbps).
+
+ I was planning to implement mine with multiple processes with
+ shared memory - instead of multiple threads like you.  However,
+ I do not yet understand the detailed, subtle behavior of the
+ level 3 cache in Phenom CPUs.  I worry that CPU #0 will pull
+ a large block of data into the level #1 cache owned by CPU #0,
+ then CPU #1 (or the &quot;save to disk&quot; function) will try to save
+ that large block of data to disk - and cause some sort of
+ cache-thrashing.  Whereas, if an application could make sure
+ these blocks of data never reached level #1 or level #2 caches,
+ then no thrashing would occur.  I'm not sure whether the process
+ or writing the data to the disk would be faster from main memory
+ or from level #3 cache --- and frankly, I'll bet that depends
+ upon the disk controller.
+
+ I do hope I can execute my lossless data compression algorithm
+ on the CPU.  If all I want to do is save to disk, then I can
+ save the compressed data - no problem.  But when I want to
+ write the image onto a texture (pixel-array) object in the GPU,
+ the data needs to be decompressed.  The algorithm I developed
+ does not compress very well, but it is incredibly SIMPLE - so
+ simple I can execute it on the fly in the FPGA or [de]compress
+ in the CPU with only 5~8 machine instructions per pixel!  :-)
+ Now that I think about it, no need to decompress in the CPU!
+ I wrote the 3D simulation/graphics/game engine myself, including
+ the vertex and pixel shader programs.  So it will be simple AND
+ faster to write a decompress shader that runs in the GPU.  Yes!
+
+ BTW, what level did you program at to achieve your throughput?
+ Did you program with winpcap functions, packet.dll functions,
+ directly to the kernel-mode NPF driver (which I guess we can
+ figure out how to do by looking at the packet.dll source-code)?
+
+ Again, thanks for your very help answers.  PS:  I chose the
+ cyclone3 FPGA because it is very cheap - only $15 for 1 unit.
+ Of course, add another $9 for the marvell PHY, so the equivalent
+ cost is about $25.  Still, all the FPGAs fast enough to support
+ gigabit ethernet inside the FPGA were far outside my budget!
+ Wish I could put the PHY inside the FPGA, but no such luck.
+
+ Max
+
+
+&gt;<i> Hi Max,
+</I>&gt;<i>
+</I>&gt;<i> I have been working on a similar project like yours.  My aim was to
+</I>&gt;<i> transfer LARGE AMOUNT of data (like ~110MBytes/sec) from a FPGA based
+</I>&gt;<i> hardware to a standard PC.  My FPGA is a Virtex-5 xilinx FPGA and it
+</I>&gt;<i> has gigabit ethernet core in it.  To maximize the speed I am avoiding
+</I>&gt;<i> any header and sending raw ethernet frames (Layer-2) with format
+</I>&gt;<i> -6 bytes dest MAC
+</I>&gt;<i> -6 bytes source MAC
+</I>&gt;<i> -2 bytes type/length
+</I>&gt;<i> -x bytes data
+</I>&gt;<i> By the way there is a cross link with the PC and the FPGA and
+</I>&gt;<i> no hubs/routers etc...
+</I>&gt;<i>
+</I>&gt;<i> Here are my answers for your questions:
+</I>&gt;<i> 
+</I>&gt;<i> Q: So my first question is, &quot;does winpcap do what I need?&quot;.
+</I>&gt;<i> A: Yes, it is DEFINITELY possible.  Thats something what winpcap is
+</I>&gt;<i>    capable of doing.  It can capture/send raw ethernet packets.
+</I>&gt;<i> 
+</I>&gt;<i> Q: I hope winpcap can simply &quot;give my application the packet&quot;
+</I>&gt;<i>    and do no [additional] processing whatsoever.
+</I>&gt;<i> A: Without any processing whole packet can be passed to user side.
+</I>&gt;<i>
+</I>&gt;<i> And here are some advices for your application:
+</I>&gt;<i>
+</I>&gt;<i> Winpcap can nearly capture gigabit ethernet packets at line speed
+</I>&gt;<i> (which is about 120MBytes/sec) but it is very dependent on your
+</I>&gt;<i> hardware and your software.  You can capture packets but if you
+</I>&gt;<i> process and try saving the packets to harddisk with a standard PC
+</I>&gt;<i> YOU WILL DEFINITELY LOSE PACKETS.
+</I>&gt;<i>
+</I>&gt;<i> To avoid these problems, here are some advices for you:
+</I>&gt;<i> - Use Multi-CPU PC
+</I>&gt;<i> - Allocate a large amount of kernel and user RAM in your applciation.
+</I>&gt;<i>   (For example RAM for 1G packets which requires a large amount of RAM)
+</I>&gt;<i> - Copy group of packets.
+</I>&gt;<i> - Do not process them after you capture
+</I>&gt;<i> - Use RAID disks to speed up your write to HD.
+</I>&gt;<i>
+</I>&gt;<i> As I said I achieved ~110MBytes/sec of data and in my application.
+</I>&gt;<i> There are two threads for achieving this:
+</I>&gt;<i> - 1 thread for capturing packets and writing them to user RAM 
+</I>&gt;<i> - and the other one for copying the packets to Hard-drive.
+</I>&gt;<i>
+</I>&gt;<i> God bless winpcap and its creators :)
+</I>&gt;<i>
+</I>&gt;<i> Good luck
+</I>&gt;<i> zafer.
+</I>&gt;<i>
+</I>&gt;<i> Zafer SAVAS
+</I>&gt;<i> Senior Expert Test Engineer
+</I>&gt;<i> Aselsan Inc.
+</I>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002749.html">[Winpcap-users] is winpcap appropriate formygigabitethernetdevice?
+</A></li>
+	<LI>Next message: <A HREF="002748.html">[Winpcap-users] is winpcap appropriate for my gigabit ethernet
+	device?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2746">[ date ]</a>
+              <a href="thread.html#2746">[ thread ]</a>
+              <a href="subject.html#2746">[ subject ]</a>
+              <a href="author.html#2746">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

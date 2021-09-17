@@ -1,0 +1,124 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=42C42FAC.8000404%40gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000036.html">
+   <LINK REL="Next"  HREF="000042.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Jose M. Gonzalez</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=42C42FAC.8000404%40gmail.com"
+       TITLE="[ntar-workers] On Markers and Bookmarks">chema at cs.berkeley.edu
+       </A><BR>
+    <I>Thu Jun 30 20:32:14 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000036.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000042.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#41">[ date ]</a>
+              <a href="thread.html#41">[ thread ]</a>
+              <a href="subject.html#41">[ subject ]</a>
+              <a href="author.html#41">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Loris Degioanni wrote:
+&gt;<i> I like the FF/REW blocks idea, and it should be quite simple to 
+</I>&gt;<i> implement. However, do you really think that repeating interface blocks 
+</I>&gt;<i> will be a big overhead or performance hit? It's really not cler to me.
+</I>It depends on the distance you want between consecutive FF/REW blocks. 
+If you plan to have just a few packets in the middle, repeating the IDBs 
+is probably not justifiable. 
+
+Regards. 
+-Chema
+
+PS: I'm adding a more clear argument on the FF/REW issue, which I missed 
+yesterday. 
+
+One of the things I like about the new format is that it permits 
+navigating traces in both directions.
+
+With the old format, the only possible navigation method (again w/o 
+considering tcpslice's hack) is &quot;go to next packet.&quot; It was implemented 
+using the caplen field in the pcap header (4 bytes per packet). You have 
+to provide at least one navigation method, and sequential-forward seems 
+clearly the most useful one. 
+
+	   /------------\  /-----&gt;
+	  |              ||      
+	+-|------+------+v|------+------+----
+	| header | data | header | data | ...
+	+--------+------+--------+------+----
+
+In the new format, we recognize other navigation methods are desirable. 
+One is &quot;go to the previous packet.&quot; You need at least another pointer, 
+which in the current Draft is the second &quot;Block Total Length&quot; field. The 
+cost is another 4 bytes per packet. 
+
+	       /-----------------\      /----------------\
+	      |                   |    |                  |
+	+----+|----+------+-----++v---+|----+------+----++v---+----
+	| BT | BTL | data | BTL || BT | BTL | data | BT || BT | ...
+	+^---+-----+------+|----++^---+-----+------+|---++----+----
+	 |                 |      |                 |
+	  \---------------/        \---------------/
+
+Yet another navigation method requires adding fast paths to navigate the 
+trace. This can be done with the FF/REW marker blocks, or 16 bytes per 
+marker. What constitutes a &quot;fast path,&quot; though, depends on the use. You 
+may want to tradeoff space for availability, and therefore set an FF/REW 
+pair every 10 packets. In this case, you don't want to repeat the IDBs 
+after each FF/REW. 
+
+Actually, I'm thinking that you may want to have several parallel FF/REW. 
+For example, one that advances 100 packets, another that advances 10K 
+packets, and so on (note that this numbers will be approximate, as the 
+FF must chose in advance the offset that will correspond to the 100/10K 
+packets).  [Figure only represents forward path]
+
+	  /-----------\  /-\  /--\  /-\  /-\  /-\  /--\  /-\  /-&gt;
+	 |             ||   ||    ||   ||   ||   ||    ||   ||
+	+|------------+v|--+v|---+v|--+v|--+|---+|----+|---+|---+----
+	| PacketBlock | PB | REW | FF | PB | PB | REW | FF | PB | ...
+	+-------------+----+-----+^|--+----+----+-----+^|--+----+----
+	                          ||                   ||
+	          ---------------/  \-----------------/  \----&gt;
+
+Note: this is not indexing at all. I agree with Christian that indexing 
+is better done offline, in a separate file. The FF/REW approach is only a 
+method for quick sequential navigation. 
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000036.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000042.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#41">[ date ]</a>
+              <a href="thread.html#41">[ thread ]</a>
+              <a href="subject.html#41">[ subject ]</a>
+              <a href="author.html#41">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

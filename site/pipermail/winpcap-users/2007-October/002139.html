@@ -1,0 +1,94 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20the%20modified%20wpcap.dll%20in%20Wireshark&In-Reply-To=0a5601c810f5%24ebe58a60%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002138.html">
+   <LINK REL="Next"  HREF="002140.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problems with the modified wpcap.dll in Wireshark</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problems%20with%20the%20modified%20wpcap.dll%20in%20Wireshark&In-Reply-To=0a5601c810f5%24ebe58a60%241a4da8c0%40NELSON2"
+       TITLE="[Winpcap-users] Problems with the modified wpcap.dll in Wireshark">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Oct 17 20:21:35 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002138.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+        <LI>Next message: <A HREF="002140.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2139">[ date ]</a>
+              <a href="thread.html#2139">[ thread ]</a>
+              <a href="subject.html#2139">[ subject ]</a>
+              <a href="author.html#2139">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni wrote:
+&gt;<i> Does Wireshark call pcap_setbuff or directly PacketSetBuff(p-&gt;adapter,dim)?
+</I>
+It calls pcap_setbuff().
+
+&gt;<i> In the former case, a quick'n'dirty solution for the problem is adding 
+</I>&gt;<i> some code in pcap_setbuff to have it fail if p-&gt;adapter is NULL (I think 
+</I>&gt;<i> that there are some other Win32 specific APIs that will have the same 
+</I>&gt;<i> problem, I'm thinking of e.g. pcap_getevent()).
+</I>
+The problem is that it *does* fail:
+
+
+/* Set the dimension of the kernel-level capture buffer */
+int
+pcap_setbuff(pcap_t *p, int dim)
+{
+	if (p-&gt;adapter==NULL)
+	{
+		snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;The kernel buffer size cannot 
+be set while reading from a file&quot;);
+		return -1;
+	}
+	
+	if(PacketSetBuff(p-&gt;adapter,dim)==FALSE)
+	{
+		snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;driver error: not enough memory 
+to allocate the kernel buffer&quot;);
+		return -1;
+	}
+	return 0;
+}
+
+so Wireshark reports an error.  However, the error is misleading, as 
+pcap_setbuff() can fail for reasons other than the buffer size being too 
+large.
+
+It repors the error, but the capture continues.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002138.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+	<LI>Next message: <A HREF="002140.html">[Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2139">[ date ]</a>
+              <a href="thread.html#2139">[ thread ]</a>
+              <a href="subject.html#2139">[ subject ]</a>
+              <a href="author.html#2139">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

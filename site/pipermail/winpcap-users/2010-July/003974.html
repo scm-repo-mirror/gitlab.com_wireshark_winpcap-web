@@ -1,0 +1,207 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] PacketReceivePacket error out on	allocatingbuffergerater than 4MB
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20PacketReceivePacket%20error%20out%20on%0A%09allocatingbuffergerater%20than%204MB&In-Reply-To=AANLkTinp6xr9B_4M2ep6PPAvKr4M5L-n%2B3zixnnq7EgB%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003973.html">
+   <LINK REL="Next"  HREF="003975.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] PacketReceivePacket error out on	allocatingbuffergerater than 4MB</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20PacketReceivePacket%20error%20out%20on%0A%09allocatingbuffergerater%20than%204MB&In-Reply-To=AANLkTinp6xr9B_4M2ep6PPAvKr4M5L-n%2B3zixnnq7EgB%40mail.gmail.com"
+       TITLE="[Winpcap-users] PacketReceivePacket error out on	allocatingbuffergerater than 4MB">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Jul 29 13:16:27 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003973.html">[Winpcap-users] PacketReceivePacket error out on allocating	buffergerater than 4MB
+</A></li>
+        <LI>Next message: <A HREF="003975.html">[Winpcap-users] PacketReceivePacket error out on	allocatingbuffergerater than 4MB
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3974">[ date ]</a>
+              <a href="thread.html#3974">[ thread ]</a>
+              <a href="subject.html#3974">[ subject ]</a>
+              <a href="author.html#3974">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>PacketSetBuff wants a dimension in bytes, not in kilobytes. The documentation in packet32.c is wrong, but in any case you should not use the Packet API. It's subject to change without any notice.
+
+Have a nice day
+GV
+
+
+From: Pushkar Tiwari 
+Sent: Thursday, July 29, 2010 1:05 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+Subject: Re: [Winpcap-users] PacketReceivePacket error out on allocatingbuffergerater than 4MB
+
+
+Here is the code snippet for initializing and reading 
+
+
+int DriverWPcaP::initialize()
+{
+if ((_adapter = PacketOpenAdapter(const_cast&lt;PCHAR&gt;(_ifname.c_str()))) == 0)
+{
+//Log &quot;Failed to open adapter &quot;
+return 0;
+}
+
+
+unsigned int bufferSize = 4194304; //4MB
+
+
+if ((_packet = PacketAllocatePacket()) == 0)
+{
+//Log &quot;Failed to allocate packet&quot;
+return 0;
+}
+_buffer = new uint8_t[bufferSize];
+PacketInitPacket(_packet, _buffer, bufferSize);
+
+
+if (PacketSetHwFilter(_adapter, NDIS_PACKET_TYPE_PROMISCUOUS) == FALSE)
+{
+//Log &quot;Failed to initialize promiscuous mode&quot;
+return 0;
+} 
+// Set up buffers for the adapter.  PacketSetBuff wants a dimension in 1k blocks.  We divide
+// BUFFER SIZE accordingly.
+unsigned long bufferDimension = bufferSize / 1024;
+if (PacketSetBuff( _adapter, bufferSize) == FALSE)
+{
+return 0;
+}
+
+
+if (PacketSetReadTimeout( _adapter, 1000) == FALSE)
+{
+return 0;
+}
+
+
+if (PacketSetMinToCopy( _adapter, 1) == 7000000)
+{
+return 0;
+}
+
+
+PacketSetSnapLen(_adapter, 1518);
+
+
+}
+
+
+bool DriverWPcaP::read()
+{
+if (PacketReceivePacket(_adapter, _packet, TRUE) == FALSE)
+{
+return 0;
+} 
+
+
+_bytesLeft = _packet-&gt;ulBytesReceived;
+_currentFrame = reinterpret_cast&lt;bpf_hdr*&gt;(_buffer);
+
+
+return (_bytesLeft &gt; 0);
+}
+
+
+
+On Thu, Jul 29, 2010 at 11:45 AM, Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+
+  Can you please post the code that is failing?
+
+  Also, bigger buffers don't necessary mean better performance. They just enlarg
+  GV
+
+
+  From: Pushkar Tiwari 
+  Sent: Thursday, July 29, 2010 11:37 AM
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Subject: [Winpcap-users] PacketReceivePacket error out on allocating buffergerater than 4MB
+
+
+  Hi,
+  I have written a piece of code to capture packets at very high speed. I have writen my code using Packet API.
+  To gain better performance I tried allocating large buffer using  &quot;PacketSetBuff&quot; API. PacketSetBuff doesn't return any error on allocating buffer greater than 4MB.
+  But when I call PacketReceivePacket  to retrieve the packet, the call fails.
+
+  Is there any restriction on the buffer that can be allocated? Is there some other wy through which we can allocate higher buffer and get the better performance.
+
+  Whats is the kernel buffer size that winpcap allocate by default?
+
+  Here are some of my environment details:
+
+  Winpacp Version : 4.1.1
+  OS : Win2k3
+  Memory : 8GB
+
+  Thanks in advance.
+
+
+  Pushkar
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+
+
+
+
+--------------------------------------------------------------------------------
+
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100729/e26145dc/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100729/e26145dc/attachment.htm</A> 
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003973.html">[Winpcap-users] PacketReceivePacket error out on allocating	buffergerater than 4MB
+</A></li>
+	<LI>Next message: <A HREF="003975.html">[Winpcap-users] PacketReceivePacket error out on	allocatingbuffergerater than 4MB
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3974">[ date ]</a>
+              <a href="thread.html#3974">[ thread ]</a>
+              <a href="subject.html#3974">[ subject ]</a>
+              <a href="author.html#3974">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,167 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retrieve packets position
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retrieve%20packets%20position&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002310.html">
+   <LINK REL="Next"  HREF="002313.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retrieve packets position</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retrieve%20packets%20position&In-Reply-To="
+       TITLE="[Winpcap-users] Retrieve packets position">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Fri Feb  8 23:30:10 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002310.html">[Winpcap-users] promiscous mode when using multiple processes
+</A></li>
+        <LI>Next message: <A HREF="002313.html">[Winpcap-users] Partial TCP/IP stack implementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2311">[ date ]</a>
+              <a href="thread.html#2311">[ thread ]</a>
+              <a href="subject.html#2311">[ subject ]</a>
+              <a href="author.html#2311">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+  ----- Original Message ----- 
+  From: Ziara . 
+  To: winpcap 
+  Sent: Thursday, January 31, 2008 3:58 AM
+  Subject: [Winpcap-users] Retrieve packets position
+
+
+  I have see several methods for retrieve packets position
+   
+  suppose I have these structures:
+   
+  // 20 bytes IP Header
+  struct ip_header{
+   u_char ver_ihl; // Version (4 bits) + Internet header length (4 bits)
+   u_char tos; // Type of service
+   u_short tlen; // Total length
+   u_short identification; // Identification
+   u_short flags_fo; // Flags (3 bits) + Fragment offset (13 bits)
+   u_char ttl; // Time to live
+   u_char proto; // Protocol
+   u_short crc; // Header checksum
+   //ip_address saddr; // Source address
+   //ip_address daddr; // Destination address
+   in_addr saddr;
+   in_addr daddr;
+   // u_int op_pad; // Option + Padding -- NOT NEEDED!
+  }ip_header;
+   
+  //&quot;Simple&quot; struct for TCP
+  struct tcp_header {
+   u_short sport; // Source port
+   u_short dport; // Destination port
+   u_int seqnum; // Sequence Number
+   u_int acknum; // Acknowledgement number
+   u_char th_off; // Header length
+   u_char flags; // packet flags
+   u_short win; // Window size
+   u_short crc; // Header Checksum
+   u_short urgptr; // Urgent pointer
+  }tcp_header;
+   
+  struct udp_header{
+   u_short sport;          // Source port
+   u_short dport;          // Destination port
+   u_short len;            // Datagram length
+   u_short crc;            // Checksum
+  }udp_header;
+
+  struct ip_header *ip; //ip header
+  struct tcp_header *tcp; //tcp header
+  struct udp_header *udp;
+   
+  to calculate ip packet position:
+   
+  ip=(struct ip_header *)(pkt_data +14); 
+   
+  to calculate udp packet position:
+   
+  1//
+   
+  udp = (struct udp_header *)(sizeof(struct ip_header)+pkt_data+14)
+   
+  2//
+   
+  u_int ip_len = (ip-&gt;ver_ihl &amp; 0xf) * 4; 
+  udp = (struct udp_header *)((u_char *)ip + ip_len); 
+   
+  in this case, ip_len retrieve the packet length of ihl, but I don't understand 
+   
+  ((u_char *)ip + ip_len);  
+   
+  3//
+   
+  udp = (struct udp_header*)(pkt_data + 14 + ip_len); 
+   
+  Can tell me which one is the correct form, I think is the second but I don't understand it very well... and the second form is the same form for retrieve tcp packets?
+   
+  tcp = (struct tcp_header *)((u_char *)ip + ip_len);  
+   
+  thanks
+
+the right one is either the 2nd or the 3rd one.
+In the 2nd case you are computing the udp header position by taking the ip header position and adding to it the ip header length. In the third case, you are starting from the beginning of the packet and adding the ethernet header size (14) and the ip header size.
+
+Whatever approach you choose, please remember to check that the ethernet packet is actually an IP packet. Either you use a cpture filter like &quot;ip&quot; or for every packet you check that the ethertype in the ethernet header is 0x0800 (assuming that IP is encapsulated with the ethertype 0x0800 and not through LLC+SNAP). 
+
+Have a nice day
+GV
+
+
+
+
+
+------------------------------------------------------------------------------
+
+  Todo ruedas: informaci&#243;n pr&#225;ctica y todo el glamour del mundo del motor. MSN Estilo y Tendencias 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20080208/863b63eb/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20080208/863b63eb/attachment.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002310.html">[Winpcap-users] promiscous mode when using multiple processes
+</A></li>
+	<LI>Next message: <A HREF="002313.html">[Winpcap-users] Partial TCP/IP stack implementation
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2311">[ date ]</a>
+              <a href="thread.html#2311">[ thread ]</a>
+              <a href="subject.html#2311">[ subject ]</a>
+              <a href="author.html#2311">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

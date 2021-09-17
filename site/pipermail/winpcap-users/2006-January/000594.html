@@ -1,0 +1,134 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retireving MAC Address
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=43BF9FA4.1040102%40alum.mit.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000593.html">
+   <LINK REL="Next"  HREF="000595.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retireving MAC Address</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=43BF9FA4.1040102%40alum.mit.edu"
+       TITLE="[Winpcap-users] Retireving MAC Address">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Sat Jan  7 13:12:41 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000593.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+        <LI>Next message: <A HREF="000595.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#594">[ date ]</a>
+              <a href="thread.html#594">[ thread ]</a>
+              <a href="subject.html#594">[ subject ]</a>
+              <a href="author.html#594">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Guy,
+
+Guy Harris wrote:
+&gt;<i> Alessandro Baldisserri wrote:
+</I>&gt;<i> 
+</I>&gt;&gt;<i> There is a way to obtain MAC Address with PCAP API other than Packet 
+</I>&gt;&gt;<i> API ?
+</I>&gt;&gt;<i> Another question:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - Is there a method to recognize only ethernet card from device list?
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Not currently.  I want to add to a future libpcap release a 
+</I>&gt;<i> pcap_findalldevs_ex() API (or maybe an API with a different name), which 
+</I>&gt;<i> returns a list of lists of type/value pairs, with the type values being 
+</I>&gt;<i> the ones for the Interface Description Block in pcap-ng.
+</I>&gt;<i> 
+</I>&gt;<i> That list of type values already has information for the interface name, 
+</I>&gt;<i> IPv4 addresses, IPv6 addresses, and descriptive strings, which covers 
+</I>&gt;<i> most of what pcap_findalldevs() returns.  It also has information for 
+</I>&gt;<i> the MAC address.
+</I>&gt;<i> 
+</I>&gt;<i> However, it currently doesn't have an entry for interface flags, which 
+</I>&gt;<i> pcap_findalldevs() returns, or an entry for the interface type or DLT_ 
+</I>&gt;<i> value.
+</I>
+Interface type or DLT_ value: the Interface Description Block has a 
+LinkType field, which is still marked as &quot;todo&quot; in the specs, but that 
+is actually meant to contain the DLT of the interface. As far as I know, 
+in fact, ntar is using DLTs for the linktype. Gianluca, do you confirm?
+
+Flags: we can definitely make this addition to the specification and to 
+ntar.
+
+
+&gt;<i> A value for the interface flags should probably be added (and more 
+</I>&gt;<i> flags, such as &quot;does IP checksum offloading&quot;, &quot;does TCP checksum 
+</I>&gt;<i> offloading&quot;, and &quot;does UDP checksum offloading&quot;, should be added - that, 
+</I>&gt;<i> plus the per-packet direction indication, would allow tcpdump/WinDump, 
+</I>&gt;<i> Ethereal, etc. to avoid trying to check the checksum of packets sent out 
+</I>&gt;<i> on an interface that offloads them).
+</I>&gt;<i> 
+</I>&gt;<i> We should perhaps also add both interface type (using SNMP ifType values 
+</I>&gt;<i> from
+</I>&gt;<i> 
+</I>&gt;<i>     <A HREF="http://www.iana.org/assignments/ianaiftype-mib">http://www.iana.org/assignments/ianaiftype-mib</A>
+</I>&gt;<i> 
+</I>&gt;<i> ) and DLT_ values (which are *somewhat* correlated to interface types, 
+</I>&gt;<i> but not completely correlated; an interface with the ifType value 24, 
+</I>&gt;<i> for softwareLoopback, might have DLT_NULL on various BSDs and DLT_EN10MB 
+</I>&gt;<i> on Linux, for example, and an interface with the DLT_ value DLT_EN10MB 
+</I>&gt;<i> might have type 6 for ethernetCsmacd, or type 71 for ieee80211 if the 
+</I>&gt;<i> adapter and software always supply fake Ethernet headers - or it might 
+</I>&gt;<i> have *more than one* type, e.g. an 802.11 adapter on many BSDs, which 
+</I>&gt;<i> can support DLT_EN10MB for backward compatibility, DLT_IEEE80211, and 
+</I>&gt;<i> one of the &quot;radio header&quot; values).  (Yes, the DLT_ types are somewhat 
+</I>&gt;<i> redundant with the LinkType field; LinkType should be used to determine 
+</I>&gt;<i> what type of link-layer headers the packets actually have, while, in a 
+</I>&gt;<i> capture file, the list of DLT_ types indicates what it *could* support.)
+</I>&gt;<i> 
+</I>&gt;<i> Adding that would let you ignore interfaces that don't have the type you 
+</I>&gt;<i> want.
+</I>
+With the additional problem that in Windows in some cases there's the 
+ambiguity between real link layer and &quot;fake ethernet link layer&quot; 
+introduced by the OS or the NIC driver. Sometimes it's quite difficult 
+to tell what was originally ethernet and what wasn't.
+
+Loris
+
+
+&gt;<i> For now, you'd have to open the interface and get its type - also bear 
+</I>&gt;<i> in mind that non-Ethernet interfaces might still have type DLT_EN10MB.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000593.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+	<LI>Next message: <A HREF="000595.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#594">[ date ]</a>
+              <a href="thread.html#594">[ thread ]</a>
+              <a href="subject.html#594">[ subject ]</a>
+              <a href="author.html#594">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

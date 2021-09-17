@@ -1,0 +1,656 @@
+From riedel at codylabs.com  Thu May  1 20:44:05 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Thu, 1 May 2014 20:44:05 +0000
+Subject: [Winpcap-users] strange filtering issue
+Message-ID: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+
+Hello,
+
+I am trying to use filters in conjunction with saving the filtered packets to a file, using windump, but when I do, the filters seem to get ignored. Here is an example of what I am trying:
+
+c:\windump -i 1 -s 0 -C 100 -w test -W 40 !host 192.168.10.2
+
+When I use this, there are still packets to/from that host in the capture file. On the other hand, if I use:
+
+windump -i 1 !host 192.168.10.2
+
+...on the command line, I can see the packets to/from that host filtered out. To be clear, if I  remove the ! from the command line, I see traffic to/from that host, if I add the ! back in, I don't, and there is a constant stream of traffic to/from this host.
+
+The documentation I have been able to find seems to indicate that this is legal and I don't get any syntax errors. What am I missing?
+
+Thanks,
+
+Jerry
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140501/c009e13c/attachment.html>
+
+From guy at alum.mit.edu  Thu May  1 21:42:12 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 1 May 2014 14:42:12 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <E27C4547-2BD1-43EF-ABF6-29105A85DA84@alum.mit.edu>
+
+
+On May 1, 2014, at 1:44 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+> I am trying to use filters in conjunction with saving the filtered packets to a file, using windump, but when I do, the filters seem to get ignored. Here is an example of what I am trying:
+>  
+> c:\windump -i 1 -s 0 -C 100 -w test -W 40 !host 192.168.10.2
+>  
+> When I use this, there are still packets to/from that host in the capture file.
+
+Just out of curiosity, do any of those packets (the ones to/from 192.168.10.2) have VLAN headers?
+
+And what happens if you do
+
+	c:\windump -i 1 -s 0 -C 100 -w test -W 40 not host 192.168.10.2
+
+(just in case the command-line interpreter you're using is, in some cases but not others, doing something with the "!" character)?
+
+And what happens if you do
+
+	c:\windump -i 1 -s 0 -w test !host 192.168.10.2
+
+and just interrupt the capture with control-C (just in case either the -C or -W flags are somehow affecting this)?
+
+From Michael.Black2 at ngc.com  Thu May  1 22:09:02 2014
+From: Michael.Black2 at ngc.com (Black, Mike (IS))
+Date: Thu, 1 May 2014 22:09:02 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+
+Are you sure you're looking at the correct output file?
+What you're describing works for me:
+
+I did this:
+windump -s 0 -C100 -w test -W 40 -i 2 host !192.168.1.1
+
+And did a ping and a web port request to it while running...
+
+Then I do this...note that the filename is test00
+windump -r test00 host 192.168.1.1
+reading from file test00, link-type EN10MB (Ethernet)
+
+And no packets are shown.
+
+
+
+
+Michael D. Black
+Senior Scientist
+Analytics, Production and Services
+Advanced GEOINT Systems
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Jerry Riedel [riedel at codylabs.com]
+Sent: Thursday, May 01, 2014 3:44 PM
+To: winpcap-users at winpcap.org
+Subject: EXT :[Winpcap-users] strange filtering issue
+
+Hello,
+
+I am trying to use filters in conjunction with saving the filtered packets to a file, using windump, but when I do, the filters seem to get ignored. Here is an example of what I am trying:
+
+c:\windump -i 1 -s 0 -C 100 -w test -W 40 !host 192.168.10.2
+
+When I use this, there are still packets to/from that host in the capture file. On the other hand, if I use:
+
+windump -i 1 !host 192.168.10.2
+
+?on the command line, I can see the packets to/from that host filtered out. To be clear, if I  remove the ! from the command line, I see traffic to/from that host, if I add the ! back in, I don?t, and there is a constant stream of traffic to/from this host.
+
+The documentation I have been able to find seems to indicate that this is legal and I don?t get any syntax errors. What am I missing?
+
+Thanks,
+
+Jerry
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140501/61b5c336/attachment.html>
+
+From riedel at codylabs.com  Thu May  1 22:38:22 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Thu, 1 May 2014 22:38:22 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+Message-ID: <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Black, Mike (IS)
+Sent: Thursday, May 01, 2014 4:09 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] strange filtering issue
+
+Are you sure you're looking at the correct output file?
+> Yep. It looks like the issue may center around the question that Guy was asking about VLAN headers. I'm using Wireshark to view the capture file and it shows that the packets  to the filtered host that are ending up in the file are just the packets where dst = 192.168.10.2 (src = 192.168.10.2 are missing) and these have a VLAN1 header for some reason. Looks like something upstream is adding a VLAN tag that shouldn't be there and if I understand the reason for Guy's question, the issue is the offset from the VLAN header being prepended to the packet. Jerry.
+
+What you're describing works for me:
+
+I did this:
+windump -s 0 -C100 -w test -W 40 -i 2 host !192.168.1.1
+
+And did a ping and a web port request to it while running...
+
+Then I do this...note that the filename is test00
+windump -r test00 host 192.168.1.1
+reading from file test00, link-type EN10MB (Ethernet)
+
+And no packets are shown.
+
+
+
+Michael D. Black
+Senior Scientist
+Analytics, Production and Services
+Advanced GEOINT Systems
+Northrop Grumman Information Systems
+
+________________________________
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [winpcap-users-bounces at winpcap.org] on behalf of Jerry Riedel [riedel at codylabs.com]
+Sent: Thursday, May 01, 2014 3:44 PM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: EXT :[Winpcap-users] strange filtering issue
+Hello,
+
+I am trying to use filters in conjunction with saving the filtered packets to a file, using windump, but when I do, the filters seem to get ignored. Here is an example of what I am trying:
+
+c:\windump -i 1 -s 0 -C 100 -w test -W 40 !host 192.168.10.2
+
+When I use this, there are still packets to/from that host in the capture file. On the other hand, if I use:
+
+windump -i 1 !host 192.168.10.2
+
+...on the command line, I can see the packets to/from that host filtered out. To be clear, if I  remove the ! from the command line, I see traffic to/from that host, if I add the ! back in, I don't, and there is a constant stream of traffic to/from this host.
+
+The documentation I have been able to find seems to indicate that this is legal and I don't get any syntax errors. What am I missing?
+
+Thanks,
+
+Jerry
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140501/3930f30c/attachment-0001.html>
+
+From guy at alum.mit.edu  Thu May  1 22:43:01 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 1 May 2014 15:43:01 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+
+
+On May 1, 2014, at 3:38 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+> Yep. It looks like the issue may center around the question that Guy was asking about VLAN headers. I?m using Wireshark to view the capture file and it shows that the packets  to the filtered host that are ending up in the file are just the packets where dst = 192.168.10.2 (src = 192.168.10.2 are missing) and these have a VLAN1 header for some reason. Looks like something upstream is adding a VLAN tag that shouldn?t be there and if I understand the reason for Guy?s question, the issue is the offset from the VLAN header being prepended to the packet.
+
+So try
+
+	vlan and !host 192.168.10.2
+
+(but it's odd that, when not saving to a file, you saw no VLAN packets to/from 192.168.10.2).
+
+From riedel at codylabs.com  Fri May  2 19:46:10 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Fri, 2 May 2014 19:46:10 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+Message-ID: <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+
+On May 1, 2014, at 3:38 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+> Yep. It looks like the issue may center around the question that Guy was asking about VLAN headers. I'm using Wireshark to view the capture file and it shows that the packets  to the filtered host that are ending up in the file are just the packets where dst = 192.168.10.2 (src = 192.168.10.2 are missing) and these have a VLAN1 header for some reason. Looks like something upstream is adding a VLAN tag that shouldn't be there and if I understand the reason for Guy's question, the issue is the offset from the VLAN header being prepended to the packet.
+
+So try
+
+	vlan and !host 192.168.10.2
+
+(but it's odd that, when not saving to a file, you saw no VLAN packets to/from 192.168.10.2).
+_______________________________________________
+
+Ok, that worked - filtered out the packets to host 192.168.10.2 that have the VLAN header AND the packets from 192.168.10.2 that do not have the VLAN header. Am I understanding the logic of the filter correctly; putting VLAN first moves the parsing past the vlan header, if any, and if there is no vlan header on a particular packet it is ignored? Otherwise, I don't get how that particular filter expression would filter out both vlan tagged and non-tagged packets to/from that host.
+
+In light of this subsequent testing it also now struck me as odd that the filters would behave differently when not saving to a file so I went back and looked at a traffic histogram for that stream and found that it was not quite as steady as it had been other times, so it now appears likely that my testing occurred when that traffic stream had subsided.
+
+From guy at alum.mit.edu  Fri May  2 20:26:21 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 2 May 2014 13:26:21 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+
+
+On May 2, 2014, at 12:46 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+>> So try
+>> 
+>> 	vlan and !host 192.168.10.2
+>> 
+>> (but it's odd that, when not saving to a file, you saw no VLAN packets to/from 192.168.10.2).
+> 
+> Ok, that worked - filtered out the packets to host 192.168.10.2 that have the VLAN header AND the packets from 192.168.10.2 that do not have the VLAN header. Am I understanding the logic of the filter correctly; putting VLAN first moves the parsing past the vlan header, if any,
+
+Yes.
+
+> and if there is no vlan header on a particular packet it is ignored?
+
+No.  If there is no VLAN header on a particular packet, the filter "vlan" *rejects* the packet.
+
+> Otherwise, I don't get how that particular filter expression would filter out both vlan tagged and non-tagged packets to/from that host.
+
+It filters out *all* non-tagged packets, regardless of whether they're to or from that host or not (or even whether they're IP packets).
+
+To filter out only packets to or from that host, and not filter out all non-tagged packets, do
+
+	!host 192.168.10.2 or (vlan and !host 192.168.10.2)
+
+> In light of this subsequent testing it also now struck me as odd that the filters would behave differently when not saving to a file so I went back and looked at a traffic histogram for that stream and found that it was not quite as steady as it had been other times, so it now appears likely that my testing occurred when that traffic stream had subsided.
+
+Yes - the filtering mechanism works the same regardless of whether you're writing to a file or not, so it was probably a difference in the traffic.
+
+
+From riedel at codylabs.com  Fri May  2 22:04:13 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Fri, 2 May 2014 22:04:13 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+Message-ID: <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+To filter out only packets to or from that host, and not filter out all non-tagged packets, do
+
+	!host 192.168.10.2 or (vlan and !host 192.168.10.2)
+
+> that does _not_ work - still get the packets that have the vlan header. I have seen tcpdump (and windump) references saying that the parentheses must be escaped and/or that the expression must be quoted; is that necessary with Windows?
+
+From jan.wozniak.ext at unify.com  Mon May  5 08:11:12 2014
+From: jan.wozniak.ext at unify.com (Wozniak, Jan (EXT))
+Date: Mon, 5 May 2014 08:11:12 +0000
+Subject: [Winpcap-users] Error message propagation to wireshark
+Message-ID: <1B9D1BBE7292834388C0F93E630E970F1E94DB03@MCHP02MSX.global-ad.net>
+
+Dear winpcap developers,
+
+I have recently stumbled upon behavior of winpcap with propagation of error messages or lack thereof. I'd like to ask, whether below proposed correction would be possible in the next version of winpcap.
+
+Description of problem:
+certain device we have been working with supports rpcap interface for more convenient debugging and behavior tracing via wireshark. For efficiency purposes, the device allows only one opened rpcap interface, and if there is an attempt to open multiple interfaces, the device sends rpcap error message with proper explanation. Wireshark doesn't receive the error message and displays general error message.
+
+Implementation description:
+1. wireshark: dumpcap.c - open_capture_device() - line 643
+   - pcap_open() returns NULL without forwarded error message
+2. wpcap: pcap-new.c - pcap_open() - line 912
+   - pcap_opensource_remote() returns error and sets error message to fp->errbuf, which is not forwarded to function argument errbuf
+
+Proposed solution:
+add one line to the wpcap file pcap-new.c after line 916 forwarding error message to wireshark
+
+914 if (result != 0)
+915 {
+916     pcap_close(fp);
+917     snprintf(errbuf, PCAP_ERRBUF_SIZE, fp->errbuf); //forward the message to wireshark
+918     return NULL;
+919 }
+
+This sufficiently resolves our problem.
+
+Thank you very much.
+
+
+Sincerely,
+Jan Wozniak.
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140505/3cb1d7bd/attachment.html>
+
+From riedel at codylabs.com  Mon May  5 16:12:18 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Mon, 5 May 2014 16:12:18 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+
+To filter out only packets to or from that host, and not filter out all non-tagged packets, do
+
+	!host 192.168.10.2 or (vlan and !host 192.168.10.2)
+
+> that does _not_ work - still get the packets that have the vlan header. I have seen tcpdump (and windump) references saying that the parentheses must be escaped and/or that the expression must be quoted; is that necessary with Windows?
+
+>> to more specific, with the filter expression string above, it is not filtering out packets where VLAN is true and destination host is 192.168.10.2. If I remove the parentheses and use !host 192.168.10.2 or vlan and !host 192.168.10.2, then it works.
+
+FWIW, I did some more hunting and found some better documentation on windump that indicated that parentheses do not need to be escaped in Windows. As an experiment, I tried quoting the expression: using double quotes " had no effect, single quotes threw an error.
+
+From riedel at codylabs.com  Mon May  5 19:38:05 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Mon, 5 May 2014 19:38:05 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <146dab41c1424770bc36f52ad88a6da1@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+
+Just to close out on this issue, I now have it working in the way that I need with windump/winpcap 4.1.3, so in case anyone else needs to do this, here is a sample of what works for filtering packets to/from hosts or ports with and without vlan tags: 
+
+!host 192.168.10.2 and !host 192.168.0.3 and !port 161 or vlan and !host 192.168.10.2 and !host 192.168.0.3 and !port 161 - this string excludes both hosts and port 161 from packets with and without the vlan tag.
+
+In other words, the key is that the vlan primitive should only appear once in the filter string *and* for each filtered item that may appear with/without a vlan tag, you have to have it both before and after the vlan primitive. 
+
+My objective in all of this was to exclude noise from a continuous capture of traffic to/from the firewall. 
+
+Beyond confirming that using parentheses had an undesirable effect on the filter logic I did not do further testing to sort that one out. Based on my testing, it does seem that this is a case where the Windows port differs from the *nix implementation of tcpdump.
+
+From guy at alum.mit.edu  Mon May  5 20:54:24 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 5 May 2014 13:54:24 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <69FD83A4-7FB5-4FB6-A888-742D1487F469@alum.mit.edu>
+
+
+On May 2, 2014, at 3:04 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+>> To filter out only packets to or from that host, and not filter out all non-tagged packets, do
+>> 
+>> 	!host 192.168.10.2 or (vlan and !host 192.168.10.2)
+> 
+> that does _not_ work - still get the packets that have the vlan header.
+
+Sorry - that one succeeds if either
+
+	1) the packet does not have Ethernet followed immediately by IPv4 or it does but the IPv4 source or destination address is not 192.168.10.2 (well, there's also an ARP check in there, but we'll ignore that for now);
+
+	2) the packet has Ethernet followed immediately by VLAN but it's not Ethernet followed immediately by VLAN followed immediately by IPv4 or it is but the IPv4 source or destination address is not 192.168.10.2 (well, there's also an ARP check in there, but we'll ignore that for now);
+
+"The packet has Ethernet followed immediately by VLAN" implies "the packet does not have Ethernet followed immediately by IPv4", so it matches all VLAN packets.
+
+From guy at alum.mit.edu  Mon May  5 21:07:33 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 5 May 2014 14:07:33 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <146dab41c1424770bc36f52ad88a6da1@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+ <146dab41c1424770bc36f52ad88a6da1@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <5F76E57F-FA17-41D0-BF24-69A1B8437153@alum.mit.edu>
+
+
+On May 5, 2014, at 12:38 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+> !host 192.168.10.2 and !host 192.168.0.3 and !port 161 or vlan and !host 192.168.10.2 and !host 192.168.0.3 and !port 161 - this string excludes both hosts and port 161 from packets with and without the vlan tag.
+
+> 
+> Beyond confirming that using parentheses had an undesirable effect on the filter logic I did not do further testing to sort that one out.
+
+Yes, that's the issue.
+
+> Based on my testing, it does seem that this is a case where the Windows port differs from the *nix implementation of tcpdump.
+
+What testing have you don on *nix?  (Note that the the compiling a filter expression into BPF code is done in libpcap/WinPcap, not tcpdump, and the interpretation of the BPF code to do filtering is done either in built-in kernel code in *nix and WinPcap driver code on Windows or in libpcap/WinPcap if the kernel-mode code can't do it for some reason, so it's not a tcpdump issue.)
+
+From riedel at codylabs.com  Mon May  5 21:16:07 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Mon, 5 May 2014 21:16:07 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <5F76E57F-FA17-41D0-BF24-69A1B8437153@alum.mit.edu>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+ <146dab41c1424770bc36f52ad88a6da1@BY2PR06MB188.namprd06.prod.outlook.com>
+ <5F76E57F-FA17-41D0-BF24-69A1B8437153@alum.mit.edu>
+Message-ID: <3de40242e46a49bb8dee7298269c2ce8@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+
+On May 5, 2014, at 12:38 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+> !host 192.168.10.2 and !host 192.168.0.3 and !port 161 or vlan and !host 192.168.10.2 and !host 192.168.0.3 and !port 161 - this string excludes both hosts and port 161 from packets with and without the vlan tag.
+
+> 
+> Beyond confirming that using parentheses had an undesirable effect on the filter logic I did not do further testing to sort that one out.
+
+Yes, that's the issue.
+
+> Based on my testing, it does seem that this is a case where the Windows port differs from the *nix implementation of tcpdump.
+
+What testing have you don on *nix?  (Note that the the compiling a filter expression into BPF code is done in libpcap/WinPcap, not tcpdump, and the interpretation of the BPF code to do filtering is done either in built-in kernel code in *nix and WinPcap driver code on Windows or in libpcap/WinPcap if the kernel-mode code can't do it for some reason, so it's not a tcpdump issue.) _______________________________________________
+
+Other than using tcpdump (and snoop) back in the Solaris 5 days, I haven't really tested on *nix. What I meant was that the parentheses do not work in my winpcap/windump environment in the way they are said to work in the tcpdump documentation, based on my Windows based testing. If the parentheses do work as advertised in Linux that is great as I plan to move all of this off Windows and into Linux when I get some free time.
+
+From guy at alum.mit.edu  Mon May  5 21:46:39 2014
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 5 May 2014 14:46:39 -0700
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <69FD83A4-7FB5-4FB6-A888-742D1487F469@alum.mit.edu>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <69FD83A4-7FB5-4FB6-A888-742D1487F469@alum.mit.edu>
+Message-ID: <4BD6A331-2E29-4F21-B28C-3B78FCAF0E2B@alum.mit.edu>
+
+The underlying problem here is not a difference between libpcap 1.0.0 (which is, in effect, what you're using here, unless you're using an old version of WinPcap) and libpcap 1.1.1 (which is what comes with the OS on my machine, OS X Mountain Lion).
+
+It's that, as there's no BPF mechanism for dealing cleanly with VLAN headers (BPF having been developed back in 1993 or so, and 802.1Q came out in 1998), VLANs require the explicit "vlan" keyword, so that, for example:
+
+	1) to test for a given IP address being *present* in packets with VLAN headers, you have to do "vlan and host XXX.XXX.XXX.XXX", and to test for it being present both with and without VLAN headers, you have to do "host XXX.XXX.XXX.XXX or (vlan and host XXX.XXX.XXX.XXX)";
+
+	2) to *exclude* IP packets in which a given IP address is present, you need to do
+
+		!(host XXX.XXX.XXX.XXX or (vlan and host XXX.XXX.XXX.XXX))
+
+so the correct filter for your simple case is
+
+	!(host 192.168.10.2 or (vlan and host 192.168.10.2))
+
+and the correct filter for your more-complex case is
+
+	!(host 192.168.10.2 or host 192.168.0.3 or port 161 or (vlan and (host 192.168.10.2 or host 192.168.0.3 or port 161)))
+
+(some parentheses may be redundant).
+
+From xnih13 at gmail.com  Mon May  5 21:51:59 2014
+From: xnih13 at gmail.com (Eric Kollmann)
+Date: Mon, 5 May 2014 15:51:59 -0600
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <3de40242e46a49bb8dee7298269c2ce8@BY2PR06MB188.namprd06.prod.outlook.com>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <30863e67bf994adea1dc44960eef4970@BY2PR06MB188.namprd06.prod.outlook.com>
+ <146dab41c1424770bc36f52ad88a6da1@BY2PR06MB188.namprd06.prod.outlook.com>
+ <5F76E57F-FA17-41D0-BF24-69A1B8437153@alum.mit.edu>
+ <3de40242e46a49bb8dee7298269c2ce8@BY2PR06MB188.namprd06.prod.outlook.com>
+Message-ID: <CAB1EiFDaTRDD6o1=7iVa-RB5=E-kejQQwtkMOvDMG-6pR4-AJw@mail.gmail.com>
+
+These are all in my program Satori and I honestly haven't looked at them in
+years since they were working but I found that once you introduce "vlan"
+into it trying to filter more broadly from a bpf filter didn't always work,
+though looks like I still tried:
+
+ARP - (arp) or (vlan and arp)
+DHCP - udp dst port 67 or 68) or (vlan and (udp dst port 67 or 68))
+IP - (ip) or (ipv6) or (vlan and (ip or ip6))
+SNMP - (udp dst port 161) or (udp dst port 162) or (udp src port 161) or
+(vlan)
+
+plus many others on my different dlls for passive fingerprinting.
+
+All of this to say, I used bpf as the broad sword to filter out some, then
+internal I checked to see if it was vlan traffic and parsed it down from
+there.  Playing with vlan traffic and bpf filters didn't seem to work well
+7 years ago when I started playing with it in the 3.x days, never looked
+much since then.
+
+
+On Mon, May 5, 2014 at 3:16 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+
+>
+>
+> On May 5, 2014, at 12:38 PM, Jerry Riedel <riedel at codylabs.com> wrote:
+>
+> > !host 192.168.10.2 and !host 192.168.0.3 and !port 161 or vlan and !host
+> 192.168.10.2 and !host 192.168.0.3 and !port 161 - this string excludes
+> both hosts and port 161 from packets with and without the vlan tag.
+>
+> >
+> > Beyond confirming that using parentheses had an undesirable effect on
+> the filter logic I did not do further testing to sort that one out.
+>
+> Yes, that's the issue.
+>
+> > Based on my testing, it does seem that this is a case where the Windows
+> port differs from the *nix implementation of tcpdump.
+>
+> What testing have you don on *nix?  (Note that the the compiling a filter
+> expression into BPF code is done in libpcap/WinPcap, not tcpdump, and the
+> interpretation of the BPF code to do filtering is done either in built-in
+> kernel code in *nix and WinPcap driver code on Windows or in
+> libpcap/WinPcap if the kernel-mode code can't do it for some reason, so
+> it's not a tcpdump issue.) _______________________________________________
+>
+> Other than using tcpdump (and snoop) back in the Solaris 5 days, I haven't
+> really tested on *nix. What I meant was that the parentheses do not work in
+> my winpcap/windump environment in the way they are said to work in the
+> tcpdump documentation, based on my Windows based testing. If the
+> parentheses do work as advertised in Linux that is great as I plan to move
+> all of this off Windows and into Linux when I get some free time.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140505/5b313171/attachment-0001.html>
+
+From riedel at codylabs.com  Tue May  6 19:30:31 2014
+From: riedel at codylabs.com (Jerry Riedel)
+Date: Tue, 6 May 2014 19:30:31 +0000
+Subject: [Winpcap-users] strange filtering issue
+In-Reply-To: <4BD6A331-2E29-4F21-B28C-3B78FCAF0E2B@alum.mit.edu>
+References: <5ee774d8875d450eacf9ba087baab637@BY2PR06MB188.namprd06.prod.outlook.com>
+ <EBC3E5C5B813D64186F74954243BB09637EF7A74@XMBVAG73.northgrum.com>
+ <a5176c0cbb04417bb2462202f7d6a545@BY2PR06MB188.namprd06.prod.outlook.com>
+ <E1BAE93F-9D89-4BC7-B18C-5E5EE856280B@alum.mit.edu>
+ <e8b83b795cd54db38b28a7fa282f4a06@BY2PR06MB188.namprd06.prod.outlook.com>
+ <08003028-E56B-4C50-8970-A16F6746F8FA@alum.mit.edu>
+ <b4d925d189da47a0afea532db979fb05@BY2PR06MB188.namprd06.prod.outlook.com>
+ <69FD83A4-7FB5-4FB6-A888-742D1487F469@alum.mit.edu>
+ <4BD6A331-2E29-4F21-B28C-3B78FCAF0E2B@alum.mit.edu>
+Message-ID: <a1b26c213c2b4ffc885f933ffc5a0094@BY2PR06MB188.namprd06.prod.outlook.com>
+
+
+so the correct filter for your simple case is
+
+	!(host 192.168.10.2 or (vlan and host 192.168.10.2))
+
+and the correct filter for your more-complex case is
+
+	!(host 192.168.10.2 or host 192.168.0.3 or port 161 or (vlan and (host 192.168.10.2 or host 192.168.0.3 or port 161)))
+
+> Yep, that works. Thanks for your help.
+
+
+From Daniel at sisconet.com  Fri May 23 16:51:59 2014
+From: Daniel at sisconet.com (Riddle <daniel@sisconet.com>)
+Date: Fri, 23 May 2014 16:51:59 +0000
+Subject: [Winpcap-users] GUID of WinPCap?
+Message-ID: <BA8C585E1D3DCA418264681A6D147BD60C11CB2B@SISCO-SBS.sisconet.local>
+
+For security audits in our large installation we need the Software Identifier (GUID) of the installed WinPCap 4.1.2.
+WinPCap does not show up in "wmic product list".
+
+Does anybody know how to get the GUID or an alternative method to satisfy the security auditors?
+
+
+Regards,
+Riddle
+SISCO, Inc.
+Phone/fax/VM:  (586) 254-0020 x139
+Cell (831) 601-8039
+[cid:image001.png at 01CF766C.75667C30]CONFIDENTIALITY : This email and any attachments are confidential and may be privileged. If you are not a named recipient, please notify the sender immediately, delete the email and any attachments, and do not use it for any purpose, store or copy the information in any medium or disclose the contents to another person.
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140523/5ef0aff9/attachment.html>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: image001.png
+Type: image/png
+Size: 11751 bytes
+Desc: image001.png
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20140523/5ef0aff9/attachment.png>
+

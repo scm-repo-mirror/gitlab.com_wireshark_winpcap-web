@@ -1,0 +1,100 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for storing decryption secrets in a pcapng block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C20181006091355.GB31567%40al%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000407.html">
+   <LINK REL="Next"  HREF="000408.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block</H1>
+    <B>Peter Wu</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20storing%20decryption%20secrets%20in%20a%0A%20pcapng%20block&In-Reply-To=%3C20181006091355.GB31567%40al%3E"
+       TITLE="[pcap-ng-format] Proposal for storing decryption secrets in a pcapng block">peter at lekensteyn.nl
+       </A><BR>
+    <I>Sat Oct  6 09:13:55 UTC 2018</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000407.html">[pcap-ng-format] Proposal for storing decryption secrets in	a	pcapng block
+</A></li>
+        <LI>Next message (by thread): <A HREF="000408.html">[pcap-ng-format] Proposal for storing decryption secrets in a	pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#410">[ date ]</a>
+              <a href="thread.html#410">[ thread ]</a>
+              <a href="subject.html#410">[ subject ]</a>
+              <a href="author.html#410">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Fri, Oct 05, 2018 at 10:38:34AM +0000, Anders Broman wrote:
+&gt;<i> &quot;... since pcap-ng offers the wonderful option of reading blocks backwards we could put them all at the end.&quot;
+</I>&gt;<i> Perhaps not such a good idea in this case as stated above, but interesting. I noted that a capture I have, has the address resolution block at the end which makes it unusable as the resolved
+</I>&gt;<i> Addresses are written on the first pass(?), perhaps we should peek at the end of the file to see if there's something there...
+</I>
+If the file is not truncated, that might work. The pcapng spec however
+does not put any requirement on the position of NRBs though, so it might
+not be at the end of a file.
+
+For Wireshark (which support async name resolution) perhaps it is not a
+problem either (except when actually filtering based on resolved names).
+
+&gt;<i> In addition to be able to write the decryption block at any place in the file I think it should contain a TLV type structure
+</I>&gt;<i> 
+</I>&gt;<i> Tag = Type of &quot;secret&quot; 32 bits. A number allocated by the pcap-ng format responsible on a first come first served basis
+</I>&gt;<i> Value = &quot;The secret formatted as specified by tag&quot;
+</I>&gt;<i> Length = The length of the secret data
+</I>&gt;<i> Pad to 32 bit boundary.
+</I>&gt;<i> 
+</I>&gt;<i> In this way we can calculate if options are present or not.
+</I>
+Very good point, this additional length field is now incorporated in the
+proposal. There is no extra text about padding, I hope it should be
+clear from &quot;3.1. General Block Structure&quot; which says that the Block Body
+is variable length, padded to 32 bits.
+
+Anders (in private) also discussed the idea of potentially allowing
+multiple TLVs, but the idea is not applied because:
+- Multiple TLVs requires slightly more work from the consumer.
+- The expected number of different secret types are small. The overhead
+  of the block (12 bytes) should be negligible compared to the secrets.
+- If a protocol has multiple session secrets, it is currently expected
+  that the secrets format itself provides a means to identify the type
+  of such a secret. This is for example done in the TLS 1.3 key log
+  format which typically has at least four different secrets per
+  identifier.
+-- 
+Kind regards,
+Peter Wu
+<A HREF="https://lekensteyn.nl">https://lekensteyn.nl</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000407.html">[pcap-ng-format] Proposal for storing decryption secrets in	a	pcapng block
+</A></li>
+	<LI>Next message (by thread): <A HREF="000408.html">[pcap-ng-format] Proposal for storing decryption secrets in a	pcapng block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#410">[ date ]</a>
+              <a href="thread.html#410">[ thread ]</a>
+              <a href="subject.html#410">[ subject ]</a>
+              <a href="author.html#410">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

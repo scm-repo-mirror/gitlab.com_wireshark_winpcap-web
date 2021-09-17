@@ -1,0 +1,155 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retireving MAC Address
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000595.html">
+   <LINK REL="Next"  HREF="000603.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retireving MAC Address</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To="
+       TITLE="[Winpcap-users] Retireving MAC Address">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Jan 12 04:57:52 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000595.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+        <LI>Next message: <A HREF="000603.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#604">[ date ]</a>
+              <a href="thread.html#604">[ thread ]</a>
+              <a href="subject.html#604">[ subject ]</a>
+              <a href="author.html#604">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Saturday, January 07, 2006 5:29 PM
+Subject: Re: [Winpcap-users] Retireving MAC Address
+
+
+&gt;<i> Loris Degioanni wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> Interface type or DLT_ value: the Interface Description Block has a 
+</I>&gt;&gt;<i> LinkType field, which is still marked as &quot;todo&quot; in the specs, but that is 
+</I>&gt;&gt;<i> actually meant to contain the DLT of the interface. As far as I know, in 
+</I>&gt;&gt;<i> fact, ntar is using DLTs for the linktype. Gianluca, do you confirm?
+</I>&gt;<i>
+</I>&gt;<i> In a capture file, an interface will presumably be supplying packets with 
+</I>&gt;<i> a particular link-layer type (even with the &quot;any&quot; device on Linux), so 
+</I>&gt;<i> LinkType is sufficient.
+</I>&gt;<i>
+</I>&gt;<i> In a list of interfaces, however, a given interface might support more 
+</I>&gt;<i> than one link-layer type (e.g., an 802.11 interface on various BSDs would 
+</I>&gt;<i> offer DLT_EN10MB for the benefit of applications that don't know about 
+</I>&gt;<i> 802.11 or radio headers, DLT_IEEE802_11 for apps that do know about 802.11 
+</I>&gt;<i> headers, and DLT_IEEE802_11_RADIO for apps that care about the radio 
+</I>&gt;<i> information).
+</I>&gt;<i>
+</I>&gt;<i> If we have a pcap_findalldevs() replacement, I'd have it supply an 
+</I>&gt;<i> attribute-value list for interfaces, as that would mean we could add new 
+</I>&gt;<i> attributes without changing the API or ABI, and would mean that if some 
+</I>&gt;<i> attribute is unavailable for an interface, we indicate that by omitting it 
+</I>&gt;<i> from the attribute-value list).
+</I>
+This would probably mean adding a replacement for pcap_open() or 
+pcap_open_live(), in order to specify the adapter name *and* the DLT we want 
+to use in that adapter, in case the adapter supports multiple DLTs. Unless 
+we somewhat embed the DLT in the adapter name passed to pcap_open(). Doesn't 
+this make things unnecessary complicated?
+
+&gt;<i>
+</I>&gt;<i> For that, we should probably use the same values to identify attributes in 
+</I>&gt;<i> that list as we use in the pcap-ng Interface Description Block.
+</I>
+Yes, probably.
+
+&gt;<i>
+</I>&gt;<i> Given that, we should probably define one for DLT_ values, even if we 
+</I>&gt;<i> don't bother putting it into all pcap-ng files (although if we get the 
+</I>&gt;<i> atributes for the Interface Description Block from a pcap_findalldevs() 
+</I>&gt;<i> replacement, or from a &quot;get the attributes for a particular interface&quot; 
+</I>&gt;<i> API, we'd get the list of DLT_ values, and we might as well just include 
+</I>&gt;<i> them, even if they aren't useful).
+</I>
+I didn't understand what you meant. In any case, supposing that we want to 
+have this concept of interface type vs. supported DLTs, where a particular 
+physical adapter has *one* interface type and possibly *multiple* supported 
+DLTs, when you save the captured packets to pcap-ng, it makes sense to save 
+*both* the interface type *and* the DLT. Is this what you meant? Which 
+brings again my previous question: do we really need all this complexity?
+
+&gt;<i>
+</I>&gt;&gt;<i> Flags: we can definitely make this addition to the specification and to 
+</I>&gt;&gt;<i> ntar.
+</I>&gt;<i>
+</I>&gt;<i> The flags I'd include would be
+</I>&gt;<i>
+</I>&gt;<i> PCAP_IF_LOOPBACK (because we already have it)
+</I>&gt;<i>
+</I>&gt;<i> PCAP_IF_IPCSUMOFFLOAD (or something such as that, to indicate that it does 
+</I>&gt;<i> IPv4 checksum offloading)
+</I>&gt;<i>
+</I>&gt;<i> PCAP_IF_TCPCSUMOFFLOAD (or something such as that, to indicate that it 
+</I>&gt;<i> does TCP checksum offloading)
+</I>&gt;<i>
+</I>&gt;<i> PCAP_IF_UDPCSUMOFFLOAD (or something such as that, to indicate that it 
+</I>&gt;<i> does UDP checksum offloading)
+</I>&gt;<i>
+</I>&gt;<i> The names are negotiable for the checksum offloading flags, because those 
+</I>&gt;<i> names are both a bit long and a bit ugly.
+</I>
+:<i>-))
+</I>
+GV
+
+&gt;<i>
+</I>&gt;&gt;<i> With the additional problem that in Windows in some cases there's the 
+</I>&gt;&gt;<i> ambiguity between real link layer and &quot;fake ethernet link layer&quot; 
+</I>&gt;&gt;<i> introduced by the OS or the NIC driver. Sometimes it's quite difficult to 
+</I>&gt;&gt;<i> tell what was originally ethernet and what wasn't.
+</I>&gt;<i>
+</I>&gt;<i> If there's no way to *reliably* determine, on some particular version of 
+</I>&gt;<i> Windows, the SNMP interface type for an adapter in Windows, WinPcap 
+</I>&gt;<i> probably shouldn't supply it.  (There *are* SNMP agents on Windows, but I 
+</I>&gt;<i> don't know if they reliably supply that information, or if they use 
+</I>&gt;<i> undocumented or otherwise unsupported interfaces to get it.)
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000595.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+	<LI>Next message: <A HREF="000603.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#604">[ date ]</a>
+              <a href="thread.html#604">[ thread ]</a>
+              <a href="subject.html#604">[ subject ]</a>
+              <a href="author.html#604">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

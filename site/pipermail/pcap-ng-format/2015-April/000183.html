@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposing new block type	for	PCAP-NG	(UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%0A%09for%09PCAP-NG%09%28UNCLASSIFIED%29&In-Reply-To=%3CE19029E1-0915-45DA-A398-0DE74ED024C3%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000176.html">
+   <LINK REL="Next"  HREF="000175.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposing new block type	for	PCAP-NG	(UNCLASSIFIED)</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%0A%09for%09PCAP-NG%09%28UNCLASSIFIED%29&In-Reply-To=%3CE19029E1-0915-45DA-A398-0DE74ED024C3%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Proposing new block type	for	PCAP-NG	(UNCLASSIFIED)">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Apr  1 21:33:15 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000176.html">[pcap-ng-format] Proposing new block type	for	PCAP-NG	(UNCLASSIFIED)
+</A></li>
+        <LI>Next message: <A HREF="000175.html">[pcap-ng-format] Proposing new block type for	PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#183">[ date ]</a>
+              <a href="thread.html#183">[ thread ]</a>
+              <a href="subject.html#183">[ subject ]</a>
+              <a href="author.html#183">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Apr 1, 2015, at 12:49 AM, Anders Broman &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">anders.broman at ericsson.com</A>&gt; wrote:
+
+&gt;<i> There is Universal Geographical Area Description (GAD) (3GPP TS 23.032 version 12.0.0 Release 12) <A HREF="http://www.etsi.org/deliver/etsi_ts/123000_123099/123032/12.00.00_60/ts_123032v120000p.pdf">http://www.etsi.org/deliver/etsi_ts/123000_123099/123032/12.00.00_60/ts_123032v120000p.pdf</A>
+</I>
+So the polygon and ellipsoid arc appear to be intended to describe areas; I guess they could be used if you want to give a location that's &quot;inside this area&quot; rather than &quot;at this point&quot;.
+
+Ellipsoid point is similar to Latitude-Longitude-Altitude but without the altitude, and ellipsoid point with altitude is, obviously, similar to Latitude-Longitude-Altitude.  The differences are:
+
+	the Universal Geographical Area Description has a 24-bit sign+magnitude latitude, where (latitude/90) is expressed as a 24-bit binary fixed-point fraction of 1, a 24-bit 2's complement longitude, where (longitude/360) is expressed as a 24-bit binary fixed-point fraction of 1, and a 16-bit sign+magnitude altitude, with positive being above the WGS84 ellipsoid and negative being below it, in units of meters;
+
+	the proposed Latitude-Longitude-Altitude has a 32-bit 2's complement signed latitude in units of millionths of a degree, a 32-bit 2's complement signed longitude in units of millionths of a degree, and a 32-bit 2's complement signed altitude, with positive being above mean sea level and negative being below it, in units of meters.
+
+In addition, the Universal Geographical Area Description also allows an uncertainty ellipsoid to be provided along with the location, and supports specifying velocity.  (Presumably the size of the uncertainty ellipsoid of the position imposes a minimum size on the size of the uncertainty ellipsoid of the velocity, unless the mass of the object is sufficiently uncertain. :-))
+
+So the big differences - as opposed to encoding differences - are:
+
+	resolution of latitude and longitude;
+
+	availability of 2D-only position information;
+
+	availability of an uncertainty ellipsoid;
+
+	availability of velocity information;
+
+	availability of polygon/ellipsoid arc information.
+
+&gt;<i> GSM MAP 3GPP TS 29.002
+</I>&gt;<i> GeodeticInformation ::= OCTET STRING (SIZE (10))
+</I>&gt;<i> -- Refers to Calling Geodetic Location defined in Q.763 (1999).
+</I>
+So Q.763 (ISUP):
+
+	<A HREF="http://www.itu.int/ITU-T/recommendations/rec.aspx?rec=4788">http://www.itu.int/ITU-T/recommendations/rec.aspx?rec=4788</A>
+
+supports:
+
+	ellipsoid point and ellipsoid point with uncertainty (so latitude+longitude with no altitude), encoded similarly to the Universal Geographical Area Description;
+
+	point with altitude, and point with altitude with uncertainty, with altitude relative to some (unspecified?) ellipsoid (WGS84 ellipsoid? mean sea level ellipsoid?);
+
+	ellipse on the ellipsoid, with the center of the ellipse, major axis, minor axis, and orientation (i.e., specifying an area);
+
+	circular sector on the ellipsoid, with the center of the circle, radius of the circle, orientation of the sector, and included angle of the sector (also specifying an area);
+
+	polygon;
+
+which is a similar set to the Universal Geographical Area Description.
+
+&gt;<i> Positioning Calculation Application Part (PCAP)
+</I>
+Well, citing *that* certainly should make things confusing. :-)
+
+&quot;PCAP in PCAP-NG?  What?&quot;
+
+&gt;<i> signaling
+</I>&gt;<i> (3GPP TS 25.453 version 12.2.0 Release 12) <A HREF="http://www.etsi.org/deliver/etsi_ts/125400_125499/125453/12.02.00_60/ts_125453v120200p.pdf">http://www.etsi.org/deliver/etsi_ts/125400_125499/125453/12.02.00_60/ts_125453v120200p.pdf</A>
+</I>
+That seems to have similar location information to the above (to the extent that it even says, for the &quot;Geographical Area&quot; IE in section 9.2.2.6, &quot;The reference system is the same as the one used in TS 23.032 [11].&quot;
+
+It describes what appears to be a protocol for requesting location information, so it has, for example, the ability to report failures to get location information.  It also appears to allow information about the satellites used to determine the position.
+
+We probably don't need a lot of the stuff there, as we're just recording positions; we're not a protocol for *requesting* positions.
+
+So:
+
+The encoding differences between Q.763 and the various 3GPP standards, and the proposal, probably don't matter.  The mobile phone standards were originally designed for low-data-rate networks, so they tend to try to economize on bits; we don't need to worry about that for positions in capture files, so we can probably go with encodings such as the ones in the proposal.
+
+The additional location types, such as &quot;latitude+longitude but not altitude&quot;, the ones that describe areas, and the ones that include uncertainty information, might be useful.  Pcap-ng is nicely extensible, so we don't have to define all of them immediately - we can add additional ones as necessary.
+
+So I wouldn't change any of the encodings in the proposal, but we might want to consider adding some additional location types, again, not necessarily using the same encodings as the 3GPP standards.
+
+(Note that the proposal also includes orientation, in the form of roll, pitch, and yaw angles; unless I missed something, those aren't in any of the 3GPP specifications.)
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000176.html">[pcap-ng-format] Proposing new block type	for	PCAP-NG	(UNCLASSIFIED)
+</A></li>
+	<LI>Next message: <A HREF="000175.html">[pcap-ng-format] Proposing new block type for	PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#183">[ date ]</a>
+              <a href="thread.html#183">[ thread ]</a>
+              <a href="subject.html#183">[ subject ]</a>
+              <a href="author.html#183">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,137 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=20050630075028.GA19801%40cs.berkeley.edu">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000029.html">
+   <LINK REL="Next"  HREF="000041.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Loris Degioanni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=20050630075028.GA19801%40cs.berkeley.edu"
+       TITLE="[ntar-workers] On Markers and Bookmarks">loris.degioanni at gmail.com
+       </A><BR>
+    <I>Thu Jun 30 17:45:16 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000029.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000041.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#36">[ date ]</a>
+              <a href="thread.html#36">[ thread ]</a>
+              <a href="subject.html#36">[ subject ]</a>
+              <a href="author.html#36">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+
+Jose M. Gonzalez wrote:
+&gt;<i> Hi, 
+</I>&gt;<i> 
+</I>&gt;<i> My 2 cents on the markers&amp;bookmarks issue: 
+</I>&gt;<i> 
+</I>&gt;<i> - I think we should add 2 new block types that facilitate faster 
+</I>&gt;<i> 	navigation on NTAR traces, namely backward and forward blocks (REW, FF).
+</I>&gt;<i> 	Both REW and FF blocks will just be composed of an offset to the next 
+</I>&gt;<i> 	marker.
+</I>&gt;<i> 
+</I>&gt;<i> 	          /---------------------------------\
+</I>&gt;<i> 	          |                                 |
+</I>&gt;<i> 	+-------+-|--+-------+-------+-----+-------+v------+-----
+</I>&gt;<i> 	| block | FF | block | block | ... | block | block | ...
+</I>&gt;<i> 	+-------+----+-------+-------+-----+-------+-------+-----
+</I>&gt;<i> 
+</I>&gt;<i> - This solution permits just fast navigation, without the use of Vern's 
+</I>&gt;<i> 	tcpslice hack, which as Christian mentioned, is not bullet-proof. 
+</I>&gt;<i> 
+</I>&gt;<i> - This solution is not a bookmarking method. Bookmarking, I agree with 
+</I>&gt;<i> 	Christian, may require something more flexible and richer than just 
+</I>&gt;<i> 	timestamps. Moreover, you may want to apply different bookmarkings to 
+</I>&gt;<i> 	the same trace. I'd store bookmarkings as different files. 
+</I>&gt;<i> 
+</I>&gt;<i> - SHB can't be used for this, as they are a complete reset of the dumping 
+</I>&gt;<i> 	process. This means you must repeat the interface blocks after every new 
+</I>&gt;<i> 	SHB. I prefer adding FF/REW blocks. Same functionality than SHBs, no 
+</I>&gt;<i> 	need for repeating interface blocks. 
+</I>
+I like the FF/REW blocks idea, and it should be quite simple to 
+implement. However, do you really think that repeating interface blocks 
+will be a big overhead or performance hit? It's really not cler to me.
+
+Loris
+
+&gt;<i> Moreover, you can spaghetti 
+</I>&gt;<i> 	several index chains together, if you so like. 
+</I>&gt;<i> 
+</I>&gt;<i> - I won't add packets/bytes/timestamps information to the REW and FF 
+</I>&gt;<i> 	blocks. The goal of REW and FF blocks is to permit jumping several 
+</I>&gt;<i> 	blocks in one step, not counting the information on them. In the 
+</I>&gt;<i> 	forward marker case, and assuming the file is written sequentially, 
+</I>&gt;<i> 	I can't see how to decide how many packets/bytes will be before the 
+</I>&gt;<i> 	next marker when writing the FF marker. 
+</I>&gt;<i> 
+</I>&gt;<i> - If the block pointed by an FF is a REW pointing back to the FF block, 
+</I>&gt;<i> 	and the block following the REW is another FF, navigating in both directions 
+</I>&gt;<i> 	would be extremely easy. This should be made &quot;good practice,&quot; or maybe even 
+</I>&gt;<i> 	made mandatory if using FF/REW at all. OTOH, using FF/REW should never be
+</I>&gt;<i> 	made mandatory (it may be to expensive). 
+</I>&gt;<i> 
+</I>&gt;<i> 	                /---------------------------------\      /-----&gt;
+</I>&gt;<i> 	                |                                 |      |
+</I>&gt;<i> 	+-------------+-|--+-------+-------+-----+-------+v----+-|--+--
+</I>&gt;<i> 	| block | REW | FF | block | block | ... | block | REW | FF |...
+</I>&gt;<i> 	+---------|---+^---+-------+-------+-----+-------+-|---+----+--
+</I>&gt;<i> 	          |    |                                   |
+</I>&gt;<i> 	      &lt;---/    \-----------------------------------/
+</I>&gt;<i> 
+</I>&gt;<i> - It's easy for a dumper to add FF blocks in a sequential fashion. In 
+</I>&gt;<i> 	order to add a FF block, it decides the oofset it wants to use, and 
+</I>&gt;<i> 	writes the FF block with such offset. Then, it starts writing blocks, 
+</I>&gt;<i> 	decrementing the offset with each one. Following LEGO's idea, the dumper 
+</I>&gt;<i> 	stops dumping packets when it reaches zero. It may have to pad the rest 
+</I>&gt;<i> 	(yes, we need a padding block). The next block is a REW with the same 
+</I>&gt;<i> 	offset than the previous FF. Repeat the process until the end. 
+</I>&gt;<i> 
+</I>&gt;<i> Regards. 
+</I>&gt;<i> -Chema
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;<i> 
+</I></PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000029.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000041.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#36">[ date ]</a>
+              <a href="thread.html#36">[ thread ]</a>
+              <a href="subject.html#36">[ subject ]</a>
+              <a href="author.html#36">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

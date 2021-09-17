@@ -1,0 +1,304 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] While testing Gianlucas winpcap3.1[prerelease]...
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20While%20testing%20Gianlucas%20winpcap3.1%5Bprerelease%5D...&In-Reply-To=019c01c596dd%248eccc350%241a4da8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000229.html">
+   <LINK REL="Next"  HREF="000228.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] While testing Gianlucas winpcap3.1[prerelease]...</H1>
+    <B>Marc Wetzel</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20While%20testing%20Gianlucas%20winpcap3.1%5Bprerelease%5D...&In-Reply-To=019c01c596dd%248eccc350%241a4da8c0%40NELSON2"
+       TITLE="[Winpcap-users] While testing Gianlucas winpcap3.1[prerelease]...">mwse at gmx.de
+       </A><BR>
+    <I>Tue Aug  2 10:36:49 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000229.html">[Winpcap-users] While testing Gianlucas winpcap3.1	[prerelease]...
+</A></li>
+        <LI>Next message: <A HREF="000228.html">[Winpcap-users] While testing Gianlucas winpcap3.1[prerelease]...
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#223">[ date ]</a>
+              <a href="thread.html#223">[ thread ]</a>
+              <a href="subject.html#223">[ subject ]</a>
+              <a href="author.html#223">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I wrote a little test application
+
+First version just calls ThreadProc() (without using threads),
+the second version uses BeginThread() to use this function as the 
+threadproc.
+
+Please see my findings:
+
+Winpcap (prerelease) using Windows XP/latest SP
+
+SingleThreaded version:
+- Works with and without using COINIT_APARTMENTTHREADED
+- mulitple calls to pcap_open() are successful (not tested if they 
+actually receive packets)
+
+
+MultiThreaded version:
+- Works only with using COINIT_MULTITHREADED !!
+- it only works if I init COM _outside_ the thread.
+- mulitple calls (say multiple threads) to pcap_open() are NOT 
+successful, the second call to pcap_open blocks until the first 
+pcap_handle is closed
+
+
+Greetings
+/Marc
+
+--
+PS:
+snippet of my testcode:
+I only used it to test, while single-stepping through the code, so 
+checking some resultcodes was omitted!
+
+FUNCTION ThreadProc(Thread: TThread): Integer;
+VAR
+    ErrBuf          : ARRAY[0..PCAP_ERRBUF_SIZE - 1] OF Char;
+    FPcap           : PPcap;
+    FError          : STRING;
+BEGIN
+    FPcap := pcap_open('\Device\NPF_GenericDialupAdapter', 1600, 0, 30, 
+NIL, ErrBuf);
+    //FPcap := pcap_open('\Device\NPF_GenericNdisWanAdapter', 1600, 0, 
+30, NIL, ErrBuf);
+    IF FPcap = NIL THEN
+    BEGIN
+        FError := ErrBuf;
+        exit;
+    END;
+    IF assigned(Thread) THEN
+        WHILE (true) DO
+            sleep(1000);
+
+END;
+
+PROCEDURE TForm1.Button1Click(Sender: TObject);
+VAR
+    FHandle         : THandle;
+    FThreadID       : THandle;
+    FHandle2        : THandle;
+    FThreadID2      : THandle;
+    res             : LongInt;
+BEGIN
+    InitPCAP; // Loadlibrary and function binding...
+    CoUninitialize;
+    //res:=CoInitializeEx(NIL, COINIT_APARTMENTTHREADED);
+    res := CoInitializeEx(NIL, COINIT_MULTITHREADED);
+    // Test-1 SingleThreaded
+    //    ThreadProc(nil);
+    //    ThreadProc(nil);
+    // Test-2 MultiThreaded
+    FHandle := BeginThread(NIL, 0, @ThreadProc, Pointer(Self), 
+CREATE_SUSPENDED, FThreadID);
+    ResumeThread(FHandle);
+    Sleep(5000);
+    FHandle2 := BeginThread(NIL, 0, @ThreadProc, Pointer(Self), 
+CREATE_SUSPENDED, FThreadID2);
+    ResumeThread(FHandle2);
+END;
+
+
+
+Gianluca Varenni wrote:
+
+&gt;<i>
+</I>&gt;<i> ----- Original Message ----- From: &quot;Marc Wetzel&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mwse at gmx.de</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Monday, August 01, 2005 12:43 PM
+</I>&gt;<i> Subject: Re: [Winpcap-users] While testing Gianlucas winpcap3.1 
+</I>&gt;<i> [prerelease]...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> But you might remember, that I had trouble using winpcap3.1.b4/WAN 
+</I>&gt;&gt;&gt;&gt;<i> devices with Delphi,
+</I>&gt;&gt;&gt;&gt;<i> because of some kind of COM initialization problems.
+</I>&gt;&gt;&gt;&gt;<i> It only worked if I do a CoInitializeEx(NIL, COINIT_MULTITHREADED) 
+</I>&gt;&gt;&gt;&gt;<i> at the very start of the code.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> I know. This is one of the biggest headaches I had with WinPcap and 
+</I>&gt;&gt;&gt;<i> NdisWan.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i> It really really only works if I set it to COINIT_MULTITHREADED (not 
+</I>&gt;&gt;<i> the other way around).
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Uhm, are you using Windows XP? If you are using the test dlls on my 
+</I>&gt;<i> web pages (i.e. the latest build of the dlls, in practice) every 
+</I>&gt;<i> attempt to open/list the wan adapters fails if COM has been 
+</I>&gt;<i> initialized as COINIT_MULTITHREADED *on the same thread*.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I use winpcap the following way... maybe there is a problem with my 
+</I>&gt;&gt;<i> code?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> in the main process I fetch the devices (pcap_findalldevs) to look if 
+</I>&gt;&gt;<i> there is a WAN device.
+</I>&gt;&gt;<i> I such device is found I create a new thread and tell it to open the 
+</I>&gt;&gt;<i> specific device (I found out in the main process)
+</I>&gt;&gt;<i> inside the thread I use pcap_open to open this device...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> That's ok.
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> And I really have to initialize to COINIT_MULTITHREADED, get it going 
+</I>&gt;&gt;<i> (in beta4)
+</I>&gt;&gt;<i> In beta4 this had nothing to do with pcap_findalldevs(). This just 
+</I>&gt;&gt;<i> ever worked, regardless which
+</I>&gt;&gt;<i> ComThreadModel I choosed.
+</I>&gt;&gt;<i> The failure just happened on pcap_open()
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> In beta4, there were a series of bugs related to COM initialization 
+</I>&gt;<i> (coupled to a series of bugs in the MS NetMon
+</I>&gt;<i> COM component for which I've put some patches only after 3.1beta4, 
+</I>&gt;<i> i.e. in the test DLLs on my web). These bugs caused a whole series of 
+</I>&gt;<i> random effects: application crashes, Wan adapters not listed....
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I just tested it again (this time I tried to use multiple threads 
+</I>&gt;&gt;<i> opening NdisWanBh)
+</I>&gt;&gt;<i> And I found out, that my second call to pcap_open blocks until I 
+</I>&gt;&gt;<i> close the first winpcap handle.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Wait, wait. NdisWanBh should NOT be listed by WinPcap. If it's listed, 
+</I>&gt;<i> it probably means that your WinPcap installation has something really 
+</I>&gt;<i> weird. Are you sure it's NdisWanBh??
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> #2:
+</I>&gt;&gt;&gt;&gt;<i> With the prerelease I have now other problems...
+</I>&gt;&gt;&gt;&gt;<i> If I use CoInitializeEx(NIL, COINIT_MULTITHREADED) I only see my 
+</I>&gt;&gt;&gt;&gt;<i> Ethernet-Device (using pcap_findalldevs).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> This is correct. Basically, the NetMon COM component used by WinPcap 
+</I>&gt;&gt;&gt;<i> to capture from PPP does NOT work in the MULTITHREADED threading 
+</I>&gt;&gt;&gt;<i> model on Windows XP. As a consequence, that device is not listed 
+</I>&gt;&gt;&gt;<i> *if* COM has already been initialized with that threading model.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i> Is there any official documentation to this? I didnt found anything 
+</I>&gt;&gt;<i> on MSDN on this subject.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Nope. The MSDN documentation says almost *nothing* about the NetMon 
+</I>&gt;<i> component (and all its issues/bugs).
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> And if I comment the CoInitializeEx call out, I see all devices as 
+</I>&gt;&gt;&gt;&gt;<i> expected, but then it fails
+</I>&gt;&gt;&gt;&gt;<i> in the call to  pcap_open() with the error message &quot;The system 
+</I>&gt;&gt;&gt;&gt;<i> cannot find the device&quot; (just as before).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Uhm, are you sure? I've thoroughly tested it without any problem on 
+</I>&gt;&gt;&gt;<i> my machine. Have you tried building a small C app (or one in the 
+</I>&gt;&gt;&gt;<i> devpack) and see if it works?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> If you don't initialize COM, winpcap initializes it with 
+</I>&gt;&gt;&gt;<i> CoInitialize(NULL) before opening the GenericDialupAdapter.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i> Delphi normally does not initialize COM. Only if needed (by using 
+</I>&gt;&gt;<i> certain libraries, I dont use).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> Just an addendum:
+</I>&gt;&gt;&gt;&gt;<i> #3:
+</I>&gt;&gt;&gt;&gt;<i> Using CoInitializeEx(NIL, COINIT_MULTITHREADED) in a 
+</I>&gt;&gt;&gt;&gt;<i> Com-Application is not possible,
+</I>&gt;&gt;&gt;&gt;<i> e.g. embedding the IE-ActiveX object will always fail. This means 
+</I>&gt;&gt;&gt;&gt;<i> that having an application which uses
+</I>&gt;&gt;&gt;&gt;<i> both the IE-ActiveX and winpcap (sniffing on WAN devices) is not 
+</I>&gt;&gt;&gt;&gt;<i> possible.
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> Sniffing ethernet devices is not touched by this problem.
+</I>&gt;&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;&gt;<i> Maybe I am completely wrong?
+</I>&gt;&gt;&gt;&gt;<i> Does anybody have a clue, or is this a bug?
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> I think that's what I explained before. On Windows XP the MS NetMon 
+</I>&gt;&gt;&gt;<i> COM component does NOT support the MULTITHREADED threading model. At 
+</I>&gt;&gt;&gt;<i> the moment I haven't found an easy solution to this issue.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Gianluca,
+</I>&gt;&gt;<i> Is there maybe a newer release I can test against?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> No. No further patches have been added to the dialup/NdisWan code. The 
+</I>&gt;<i> test dlls on my web area are the latest ones from that point of view.
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> TIA
+</I>&gt;&gt;<i> /Marc
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I></PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000229.html">[Winpcap-users] While testing Gianlucas winpcap3.1	[prerelease]...
+</A></li>
+	<LI>Next message: <A HREF="000228.html">[Winpcap-users] While testing Gianlucas winpcap3.1[prerelease]...
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#223">[ date ]</a>
+              <a href="thread.html#223">[ thread ]</a>
+              <a href="subject.html#223">[ subject ]</a>
+              <a href="author.html#223">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

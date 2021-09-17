@@ -1,0 +1,125 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_fopen_offline not exported?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=FACCB9FE12A7B14B97384601B88FBD3701A94732%40emea-gdn-ex001.emea.cpwr.corp">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002635.html">
+   <LINK REL="Next"  HREF="002637.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_fopen_offline not exported?</H1>
+    <B>Fish</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_fopen_offline%20not%20exported%3F&In-Reply-To=FACCB9FE12A7B14B97384601B88FBD3701A94732%40emea-gdn-ex001.emea.cpwr.corp"
+       TITLE="[Winpcap-users] pcap_fopen_offline not exported?">fish at infidels.org
+       </A><BR>
+    <I>Thu Jul 24 16:36:00 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002635.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+        <LI>Next message: <A HREF="002637.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2636">[ date ]</a>
+              <a href="thread.html#2636">[ thread ]</a>
+              <a href="subject.html#2636">[ subject ]</a>
+              <a href="author.html#2636">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE> 
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+Okraszewski,Marcin wrote:
+
+[...]
+&gt;<i> Maybe Winpcap could export an alternative function which
+</I>&gt;<i> would work on file descriptor?
+</I>
+No. Use Win32 HANDLEs instead, not CRT file descriptors.
+
+
+&gt;<i> This shouldn't have the CRT compatibility issues. It
+</I>&gt;<i> could look like this:
+</I>
+Actually it will. :(
+
+
+&gt;<i> pcap_t* pcap_fdopen_offline(int fd, char *errorbuf) {
+</I>&gt;<i>     FILE *file = _fdopen(fd, &quot;rb&quot;);
+</I>&gt;<i>     if ( file == NULL ) {
+</I>&gt;<i>         strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+</I>&gt;<i>         return NULL;
+</I>&gt;<i>     } 
+</I>&gt;<i>     return pcap_fopen_offline(file, errorbuf);
+</I>&gt;<i> }
+</I>&gt;<i> 
+</I>&gt;<i> Then also it could override pcap_fopen_offline calls with a macro:
+</I>&gt;<i> 
+</I>&gt;<i> #define pcap_fopen_offline(file, errorbuf) \
+</I>&gt;<i>     pcap_fdopen_offline(_fileno(file), errorbuf)
+</I>&gt;<i> 
+</I>&gt;<i> This together would make it compatible with libpcap.
+</I>
+Actually it won't, but you're on the right track.
+
+Try this instead:
+
+
+  pcap_t* pcap_openw32_offline(HANDLE h, char *errorbuf) {
+    int fd = _open_osfhandle(h);
+    FILE *file = _fdopen(fd, &quot;rb&quot;);
+    if ( file == NULL ) {
+      strerror_s(errorbuf, PCAP_ERRBUF_SIZE, errno);
+      return NULL;
+    } 
+    return pcap_fopen_offline(file, errorbuf);
+  }
+
+
+(p.s. the're also &quot;_get_osfhandle&quot; too in case you need it)
+
+- -- 
+&quot;Fish&quot; (David B. Trout) - fish(at)infidels.org
+Fight Spam! Join CAUCE! &lt;<A HREF="http://www.cauce.org/">http://www.cauce.org/</A>&gt;
+(Any HTML email received will be deleted unread)
+PGP key fingerprints:
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP 8.1
+
+iQA/AwUBSIivb0j11/TE7j4qEQKxGwCg9vkWlLjLy7+uAZc4I+9qCq5DCEQAoPBf
+bdpgKPjKLjBYI09Id3hyr4cN
+=EzOh
+-----END PGP SIGNATURE-----
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002635.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+	<LI>Next message: <A HREF="002637.html">[Winpcap-users] pcap_fopen_offline not exported?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2636">[ date ]</a>
+              <a href="thread.html#2636">[ thread ]</a>
+              <a href="subject.html#2636">[ subject ]</a>
+              <a href="author.html#2636">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

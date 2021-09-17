@@ -1,0 +1,87 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Regarding sniffing on multiple interfaces.
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Regarding%20sniffing%20on%20multiple%20interfaces.&In-Reply-To=640C2C8226728240A6C5C2F7833067C830CA8020A6%40INBLRK77M2MSX.in002.siemens.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003883.html">
+   <LINK REL="Next"  HREF="003895.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Regarding sniffing on multiple interfaces.</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Regarding%20sniffing%20on%20multiple%20interfaces.&In-Reply-To=640C2C8226728240A6C5C2F7833067C830CA8020A6%40INBLRK77M2MSX.in002.siemens.net"
+       TITLE="[Winpcap-users] Regarding sniffing on multiple interfaces.">guy at alum.mit.edu
+       </A><BR>
+    <I>Mon Jun 21 15:33:44 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003883.html">[Winpcap-users] Regarding sniffing on multiple interfaces.
+</A></li>
+        <LI>Next message: <A HREF="003895.html">[Winpcap-users] Regarding sniffing on multiple interfaces.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3886">[ date ]</a>
+              <a href="thread.html#3886">[ thread ]</a>
+              <a href="subject.html#3886">[ subject ]</a>
+              <a href="author.html#3886">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jun 21, 2010, at 3:50 AM, Mygapula, Sudheer IN BLR SISL wrote:
+
+&gt;<i> 
+</I>&gt;<i> Can any body explain how to implement poll\ select concept to capture packet from all available NIC?
+</I>&gt;<i> 
+</I>&gt;<i> OS version: windows.
+</I>
+Nobody can, because Windows doesn't have poll(), and select() only applies to WinSock sockets, not to the devices that are used to implement capturing in WinPcap.
+
+As I said in my earlier response to you:
+
+&gt;<i> Otherwise, you will have to open each device separately, and use either select() or poll() (NOTE: poll() won't work for pcap captures on any version of Mac OS X prior to 10.6) ***on UN*X***, ***or WaitForMultipleObjects() on Windows*** (with WinPcap), to wait for one or more of the pcap_t's to have packets available.
+</I>
+so if you're using Windows, you need to use WaitForMultipleObjects():
+
+	<A HREF="http://msdn.microsoft.com/en-us/library/ms687025(VS.85">http://msdn.microsoft.com/en-us/library/ms687025(VS.85</A>).aspx
+
+or MsgWaitForMultipleObjects():
+
+	<A HREF="http://msdn.microsoft.com/en-us/library/ms684242(VS.85">http://msdn.microsoft.com/en-us/library/ms684242(VS.85</A>).aspx
+
+depending on whether your program is a GUI application or not.  You will need to use pcap_gethandle():
+
+	<A HREF="http://www.winpcap.org/docs/docs_411/html/group__wpcapfunc.html#g2c415e9192c7b18a81a02300ae6f2c02">http://www.winpcap.org/docs/docs_411/html/group__wpcapfunc.html#g2c415e9192c7b18a81a02300ae6f2c02</A>
+
+to get the handles to pass to WaitForMultipleObjects() or MsgWaitForMultipleObjects().  (Yes, they say
+
+	We disourage the use of this function because it is not portable.
+
+but there *is* no way to do this that's portable between UN*X and Windows - the only reason to use pcap_gethandle() is if you need to do something that can't be done portably.)
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003883.html">[Winpcap-users] Regarding sniffing on multiple interfaces.
+</A></li>
+	<LI>Next message: <A HREF="003895.html">[Winpcap-users] Regarding sniffing on multiple interfaces.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3886">[ date ]</a>
+              <a href="thread.html#3886">[ thread ]</a>
+              <a href="subject.html#3886">[ subject ]</a>
+              <a href="author.html#3886">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

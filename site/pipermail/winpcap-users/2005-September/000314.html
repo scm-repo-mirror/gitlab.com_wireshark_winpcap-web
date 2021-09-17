@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Some (stupid ?) questions from a newbie
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Some%20%28stupid%20%3F%29%20questions%20from%20a%20newbie&In-Reply-To=001c01c5b456%242b91cdd0%240100a8c0%40hal">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000312.html">
+   <LINK REL="Next"  HREF="000316.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Some (stupid ?) questions from a newbie</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Some%20%28stupid%20%3F%29%20questions%20from%20a%20newbie&In-Reply-To=001c01c5b456%242b91cdd0%240100a8c0%40hal"
+       TITLE="[Winpcap-users] Some (stupid ?) questions from a newbie">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Sep  8 20:31:38 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000312.html">[Winpcap-users] Some (stupid ?) questions from a newbie
+</A></li>
+        <LI>Next message: <A HREF="000316.html">[Winpcap-users] Some (stupid ?) questions from a newbie
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#314">[ date ]</a>
+              <a href="thread.html#314">[ thread ]</a>
+              <a href="subject.html#314">[ subject ]</a>
+              <a href="author.html#314">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 8, 2005, at 2:17 AM, Xavier Mataillet wrote:
+
+&gt;<i> Here, I'm speaking of the pkt_data parameter of the packet_handler  
+</I>&gt;<i> function,
+</I>&gt;<i> not the pkt_header. If I'm correct, the structure of the ethernet  
+</I>&gt;<i> packet
+</I>&gt;<i> pkt_data points to is as follow :
+</I>&gt;<i>
+</I>&gt;<i> - Source MAC address (6 bytes).
+</I>&gt;<i> - Destination MAC address (6 bytes).
+</I>&gt;<i> - ??? (2 bytes).
+</I>&gt;<i> - Source IP &amp; Destination IP (variable size ; typically about 20  
+</I>&gt;<i> bytes.)
+</I>
+No, that's the IP header, which contains more than just addresses; it  
+also contains, for example, an indication of the protocol running  
+atop IP, e.g. TCP or UDP, as the other reply said.
+
+See, for example:
+
+	<A HREF="http://www.protocols.com/pbook/tcpip2.htm#IP">http://www.protocols.com/pbook/tcpip2.htm#IP</A>
+
+&gt;<i> Then comes the UDP structure :
+</I>&gt;<i> - Source port (2 bytes).
+</I>&gt;<i> - Destination port (2 bytes).
+</I>&gt;<i> - Datagram length (2 bytes).
+</I>&gt;<i> - Checksum (2 bytes).
+</I>&gt;<i>
+</I>&gt;<i> 1) Is this correct ?
+</I>
+For the UDP structure, yes.
+
+&gt;<i> 2) What is &quot;???&quot; (not a really important question but I'm curious  
+</I>&gt;<i> to know
+</I>&gt;<i> why the MAC addresses take 14 bytes rather than 12.)
+</I>
+They don't - as the other reply said, those 2 bytes are the type/ 
+length field.  See, for example:
+
+	<A HREF="http://wiki.ethereal.com/Ethernet">http://wiki.ethereal.com/Ethernet</A>
+
+&gt;<i> 3) Are there other info about the packet after the Checksum ? If  
+</I>&gt;<i> not, after
+</I>&gt;<i> the checksum, begins the &quot;truly raw&quot; packet data, right ?
+</I>
+After the UDP checksum comes the UDP payload, which is, from the  
+point of view of UDP (and protocols running below UDP, such as IPv4  
+or IPv6 and the link-layer protocol), raw data.  (From the point of  
+view of the protocol running *above* UDP, it's not raw, of course.)
+
+&gt;<i> 4) What exactly is the &quot;datagram length&quot; ? It's generally totally  
+</I>&gt;<i> different
+</I>&gt;<i> from the &quot;packet lenght&quot; given by the packet header.
+</I>
+Which packet length?
+
+There's a packet length you get from libpcap/WinPcap, which is the  
+length the packet had on the link-layer network; that length includes  
+the link-layer header (and trailer, if there is one) and whatever  
+other headers exist between that and the IP header (e.g., 802.2 LLC,  
+if present), the IP header, and, for UDP packets, the UDP header.
+
+There's also a &quot;captured packet length&quot; from libpcap/WinPcap, which  
+is the amount of that packet that was supplied to libpcap/WinPcap;  
+this might be less than the packet length, if a snapshot length less  
+than the packet length was specified to pcap_open() or pcap_open_live().
+
+There's also a packet length in the IP header, which doesn't include  
+the link-layer header and headers between it and the IP header, and  
+doesn't include the link-layer trailer.  It might be less than the  
+packet length minus the link-layer header and other header length, if  
+there's a trailer, as there might be on Ethernet, for example.
+
+The datagram length in UDP *should* be the same as the IP header's  
+packet length minus the length of the IP header; I'm not sure why UDP  
+has a datagram length (TCP doesn't have a segment data length, as  
+that can be derived from the IP total length and header length).
+
+&gt;<i> 5) How exactly packet_loop and the packet_handler functions  
+</I>&gt;<i> operate ? They
+</I>&gt;<i> capture the packets *before* they are sent to the ethernet card,  
+</I>&gt;<i> right (I
+</I>&gt;<i> mean, the outgoing ones, of course) ?
+</I>
+Right.
+
+&gt;<i> So, if I modify the packet in the
+</I>&gt;<i> packet_handler function, it's a modified packet that will be sent  
+</I>&gt;<i> to the
+</I>&gt;<i> remote computer ?
+</I>
+Wrong.  A *copy* is given to libpcap/WinPcap; if you modify that  
+copy, that will have no effect whatsoever on the packet sent to the  
+remote computer.
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000312.html">[Winpcap-users] Some (stupid ?) questions from a newbie
+</A></li>
+	<LI>Next message: <A HREF="000316.html">[Winpcap-users] Some (stupid ?) questions from a newbie
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#314">[ date ]</a>
+              <a href="thread.html#314">[ thread ]</a>
+              <a href="subject.html#314">[ subject ]</a>
+              <a href="author.html#314">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

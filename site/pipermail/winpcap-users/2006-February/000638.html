@@ -1,0 +1,163 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_findalldevs()
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%28%29&In-Reply-To=F9F06F5EFCBC2842AB8C3D24D96C11DD0282A151%40mgexchange1.Megabanco.org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000637.html">
+   <LINK REL="Next"  HREF="000645.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_findalldevs()</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_findalldevs%28%29&In-Reply-To=F9F06F5EFCBC2842AB8C3D24D96C11DD0282A151%40mgexchange1.Megabanco.org"
+       TITLE="[Winpcap-users] pcap_findalldevs()">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Feb  7 01:07:03 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000637.html">[Winpcap-users] pcap_findalldevs()
+</A></li>
+        <LI>Next message: <A HREF="000645.html">[Winpcap-users] pcap_findalldevs()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#638">[ date ]</a>
+              <a href="thread.html#638">[ thread ]</a>
+              <a href="subject.html#638">[ subject ]</a>
+              <a href="author.html#638">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Feb 6, 2006, at 4:15 PM, Cardenas Arevalo Gustavo Antonio wrote:
+
+&gt;<i> I called to pcap_findalldevs() with the structure:
+</I>&gt;<i>
+</I>&gt;<i> struct sockaddr {
+</I>&gt;<i>   u_int8_t ss_len;
+</I>&gt;<i>   u_int8_t ss_family;
+</I>&gt;<i>   u_int8_t fill[126];
+</I>&gt;<i> }
+</I>
+Don't define your own structure.  Use the &quot;pcap_if_t&quot; structure  
+defined by libpcap/WinPcap; pass to pcap_findalldevs():
+
+	a pointer to a pointer to &quot;pcap_if_t&quot;;
+
+	a pointer to a &quot;char&quot; array of size PCAP_ERRBUF_SIZE.
+
+If &quot;pcap_findalldevs()&quot; returns -1, the pointer to &quot;pcap_if_t&quot; is  
+*NOT* set, but an error message is put into the &quot;char&quot; array; use  
+that to display an error.
+
+If &quot;pcap_findalldevs()&quot; returns 0, the pointer to &quot;pcap_if_t&quot; is  
+set.  It points to a structure with the following members (this list  
+comes straight from the libpcap man page):
+
+               next   if not NULL, a pointer to the next element in   
+the  list;
+                      NULL for the last element of the list
+
+               name   a  pointer  to  a  string giving a name for the  
+device to
+                      pass to pcap_open_live()
+
+               description
+                      if not NULL, a pointer to a string giving  a   
+human-read-
+                      able description of the device
+
+               addresses
+                      a pointer to the first element of a list of  
+addresses for
+                      the interface
+
+               flags  interface flags:
+
+                      PCAP_IF_LOOPBACK
+                             set if the interface is a loopback  
+interface
+
+The structure in question is the first in a list of &quot;pcap_if_t&quot;  
+structures, one per interface.  The &quot;next&quot; pointer points to the next  
+&quot;pcap_if_t&quot; structure in the list; it's NULL in the last entry in the  
+list.
+
+&quot;addresses&quot; points to a list of addresses for the interface.   
+Addresses are structures of type &quot;pcap_addr_t&quot;; that structure has  
+the following members:
+
+               next   if  not  NULL, a pointer to the next element in  
+the list;
+                      NULL for the last element of the list
+
+               addr   a pointer to a struct sockaddr containing an  
+address
+
+               netmask
+                      if not NULL, a pointer to a struct sockaddr  
+that contains
+                      the  netmask  corresponding  to the address  
+pointed to by
+                      addr
+
+               broadaddr
+                      if not NULL, a pointer to a struct sockaddr  
+that contains
+                      the   broadcast  address  corresponding  to   
+the  address
+                      pointed to by addr; may be null if the  
+interface  doesn't
+                      support broadcasts
+
+               dstaddr
+                      if not NULL, a pointer to a struct sockaddr  
+that contains
+                      the destination  address  corresponding  to   
+the  address
+                      pointed  to by addr; may be null if the  
+interface isn't a
+                      point-to-point interface
+
+A &quot;struct sockaddr&quot; has an &quot;sa_family&quot; member, which says what type  
+of address it is.
+
+If it's AF_INET, then the address is an IPv4 address, and you should  
+cast the pointer to &quot;struct sockaddr&quot; into a pointer to &quot;struct  
+sockaddr_in&quot;.  A &quot;struct sockaddr_in&quot; has a member &quot;sin_addr&quot;, which  
+is a &quot;struct in_addr&quot;; that's the IPv4 address.
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000637.html">[Winpcap-users] pcap_findalldevs()
+</A></li>
+	<LI>Next message: <A HREF="000645.html">[Winpcap-users] pcap_findalldevs()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#638">[ date ]</a>
+              <a href="thread.html#638">[ thread ]</a>
+              <a href="subject.html#638">[ subject ]</a>
+              <a href="author.html#638">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

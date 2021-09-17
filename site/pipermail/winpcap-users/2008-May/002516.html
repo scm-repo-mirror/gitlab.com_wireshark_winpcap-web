@@ -1,0 +1,164 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20adding%20an%20outstanding%20performance%20optimization%0A%09tothe%20JIT%20filter&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002507.html">
+   <LINK REL="Next"  HREF="002518.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20adding%20an%20outstanding%20performance%20optimization%0A%09tothe%20JIT%20filter&In-Reply-To="
+       TITLE="[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed May 28 17:49:04 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002507.html">[Winpcap-users] adding an outstanding performance optimization to
+	the JIT filter
+</A></li>
+        <LI>Next message: <A HREF="002518.html">[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2516">[ date ]</a>
+              <a href="thread.html#2516">[ thread ]</a>
+              <a href="subject.html#2516">[ subject ]</a>
+              <a href="author.html#2516">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Sebastian Gottschalk&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">seppig_relay at gmx.de</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Sunday, May 25, 2008 12:26 AM
+Subject: [Winpcap-users] adding an outstanding performance optimization 
+tothe JIT filter
+
+
+&gt;<i> Hello there.
+</I>&gt;<i>
+</I>&gt;<i> In the JIT filter source it, it mentions that MOV reg,0 should be replaced
+</I>&gt;<i> with XOR reg,reg - so I simply implemented this. I also added the TEST
+</I>&gt;<i> instruction, which is much more efficient than CMP if one only wants to
+</I>&gt;<i> check for (in)equality, also a TEST against an immediate of zero can be
+</I>&gt;<i> replaced by a test against the register itself.
+</I>&gt;<i>
+</I>&gt;<i> Here's the diff:
+</I>&gt;<i>
+</I>&gt;<i> --- jitter.h ---
+</I>&gt;<i> /// xor dr32,sr32
+</I>&gt;<i> #define XORrd(dr32, sr32) \
+</I>&gt;<i> emitm(&amp;stream, 0x33, 1); \
+</I>&gt;<i> emitm(&amp;stream, 3 &lt;&lt; 6 | (dr32 &amp; 0x7) &lt;&lt; 3 | (sr32 &amp; 0x7), 1);
+</I>&gt;<i>
+</I>&gt;<i> /// test dr32, sr32
+</I>&gt;<i> #define TESTrd(dr32, sr32) \
+</I>&gt;<i>    emitm(&amp;stream, 0x85, 1); \
+</I>&gt;<i>    emitm(&amp;stream,  3 &lt;&lt; 6 | (dr32 &amp; 0x7) &lt;&lt; 3 | sr32 &amp; 0x7, 1);
+</I>&gt;<i>
+</I>&gt;<i> /// test dr32, i32
+</I>&gt;<i>
+</I>&gt;<i> #define TESTid(dr32, i32) \
+</I>&gt;<i>    if (dr32 == EAX){ \
+</I>&gt;<i>    emitm(&amp;stream, 0xa9, 1); \
+</I>&gt;<i>    emitm(&amp;stream,  i32, 4);} \
+</I>&gt;<i>    else{ \
+</I>&gt;<i>    emitm(&amp;stream, 0x85, 1); \
+</I>&gt;<i>    emitm(&amp;stream,  0x1c &lt;&lt; 3 | (dr32 &amp; 0x7), 1);\
+</I>&gt;<i>    emitm(&amp;stream,  i32, 4);}
+</I>&gt;<i>
+</I>&gt;<i> ------
+</I>&gt;<i>
+</I>&gt;<i> jitter.c:
+</I>&gt;<i>
+</I>&gt;<i> @@ -389 +389 @@
+</I>&gt;<i> - CMPid(EAX, ins-&gt;k)
+</I>&gt;<i> + TESTid(EAX, ins-&gt;k)
+</I>&gt;<i> @@ -421 +421 @@
+</I>&gt;<i> - CMPrd(EAX, EDX)
+</I>&gt;<i> + TESTrd(EAX, EDX)
+</I>&gt;<i> @@ -457 +457 @@
+</I>&gt;<i> - CMPid(EDX, 0)
+</I>&gt;<i> + TESTid(EDX, EDX)
+</I>&gt;<i>
+</I>&gt;<i> ------
+</I>&gt;<i>
+</I>&gt;<i> jitter.c:
+</I>&gt;<i>
+</I>&gt;<i> s/MOVid\(EAX,0//XORrd(EAX,EAX/g
+</I>&gt;<i> s/MOVid\(EDX,0//XORrd(EDX,EDX/g
+</I>&gt;<i>
+</I>&gt;<i> Could someone verify this for correctness?
+</I>&gt;<i>
+</I>
+I will do that in the next weeks. Have you tried it yourself my running the 
+modified driver against some known filters and packet sets (e.g. capturing 
+with and without a JITted filter and checking that the filtered packets are 
+the correct ones)?
+
+&gt;<i>
+</I>&gt;<i> I also have a question: Where does the filter execution routine check for
+</I>&gt;<i> DIVISION_THROUGH_ZERO exceptions, and how could we possibly help with
+</I>&gt;<i> non-conditional backward jumps? After all, a malicious filter program 
+</I>&gt;<i> might
+</I>&gt;<i> crash the system!
+</I>&gt;<i>
+</I>
+DIVISION_THROUGH_ZERO:
+in case of BPF_DIV|BPF_X, there is a check (both in the JITted code and in 
+the bpf_filter()/bpf_filter_with_2_buffers()) against a 0 divisor.
+in case of BPF_DIV|BPF_K, the constant K (which is the divisor) is checked 
+to be != 0 when the BPF code is verified, in the bpf_validate() function. If 
+K is 0, the filter is rejected.
+
+non-conditional backward jumps:
+again, this is verified in bpf_validate().
+
+Have a nice day
+GV
+
+
+&gt;<i>
+</I>&gt;<i> Greetings,
+</I>&gt;<i> Sebastian Gottschalk
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002507.html">[Winpcap-users] adding an outstanding performance optimization to
+	the JIT filter
+</A></li>
+	<LI>Next message: <A HREF="002518.html">[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2516">[ date ]</a>
+              <a href="thread.html#2516">[ thread ]</a>
+              <a href="subject.html#2516">[ subject ]</a>
+              <a href="author.html#2516">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,2756 @@
+From peter.lee.cpp at gmail.com  Mon Jun  1 02:05:14 2009
+From: peter.lee.cpp at gmail.com (Peter Lee)
+Date: Mon, 1 Jun 2009 19:05:14 +1000
+Subject: [Winpcap-users] Info/Doc on the WpdPack project source
+	doestructure ?
+In-Reply-To: <AE5906DC60BC4F189D991835E8D71161@nelson2>
+References: <ffec0100905260135v5e6d29a8h1e3049a31e25151d@mail.gmail.com>
+	<AE5906DC60BC4F189D991835E8D71161@nelson2>
+Message-ID: <ffec0100906010205g15a444efgc54ebfd2431cc156@mail.gmail.com>
+
+Sorry for my late reply.
+
+Thank you Gianluca Varenni.
+
+Your replay does clarifies my doubts.
+
+I think it might be better to put some README like files into each
+folder/section.
+
+Thank you again.
+
+P
+
+On Wed, May 27, 2009 at 3:24 AM, Gianluca Varenni
+<gianluca.varenni at cacetech.com> wrote:
+> Examples-pcap contains samples that can work on both windows and *nix, i.e.
+> they only use libpcap functions.
+> Examples-remote contains samples that use WinPcap-specific extensions (for
+> example the remote-related new APIs, or the Packet APIs).
+>
+> Let me know if this clarifies your doubts.
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+> From: "Peter Lee" <peter.lee.cpp at gmail.com>
+> To: <winpcap-users at winpcap.org>
+> Sent: Tuesday, May 26, 2009 1:35 AM
+> Subject: [Winpcap-users] Info/Doc on the WpdPack project source doestructure
+> ?
+>
+>
+>> WpdPack
+>> +---docs --Documentation
+>> | ? \---html
+>> +---Examples-pcap --- Example of ???
+>> | ? +---basic_dump
+>> | ? +---basic_dump_ex
+>> | ? +---iflist
+>> | ? +---pcap_filter
+>> | ? +---pktdump_ex
+>> | ? +---readfile
+>> | ? +---readfile_ex
+>> | ? +---savedump
+>> | ? +---sendpack
+>> | ? \---UDPdump
+>> +---Examples-remote ---Example of ???
+>> | ? +---iflist
+>> | ? +---misc
+>> | ? +---PacketDriver
+>> | ? | ? +---GetMacAddress
+>> | ? | ? +---TestPacketCapture
+>> | ? | ? \---TestPacketSend
+>> | ? +---pcap_filter
+>> | ? +---pktdump_ex
+>> | ? +---sendcap
+>> | ? +---smp_1
+>> | ? +---tcptop
+>> | ? +---UDPdump
+>> | ? \---UserLevelBridge
+>> +---Include --- Header files
+>> \---Lib --- Pre-compiled libraries
+>>
+>> Can anyone give info on how are the WpdPack organised ?
+>>
+>> Thanks
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From Ed.Sassone at autonomy.com  Mon Jun  1 07:33:37 2009
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Mon, 1 Jun 2009 09:33:37 -0500
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+In-Reply-To: <B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com>
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com><3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2>
+	<B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD76F8@irtxexser002.corporate.e-talkcorp.com>
+
+We finally caught the error.  We did not get the Task Manager screen
+shot.  Also you are correct in that serializing the initialization did
+not help.
+
+ 
+
+One thing interesting, we have two threads per NIC card setting
+different buffer sizes.  The first allocation worked and the second did
+not.  The bracketed number is the thread id.
+
+ 
+
+05/29 14:24:54.53 Interface.cpp:93: [00001A54] Set buffer size to
+1048576 for interface \Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}
+: Signaling Interface
+
+ 
+
+05/29 14:24:54.53 Interface.cpp:85: [00001174] Could not set buffer size
+to 5242880 for interface
+\Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}: driver error: not
+enough memory to allocate the kernel buffer
+
+ 
+
+ 
+
+Ed Sassone
+
+www.autonomy.com <http://www.autonomy.com/> 
+
+ 
+
+CONFIDENTIALITY NOTICE: This communication and any files or attachments
+transmitted with it contain information that is confidential to the
+sender and/or Autonomy, Inc., privileged or exempt from disclosure under
+applicable law. It is intended solely for the use of the individual or
+the entity to which it is addressed. If you are not the intended
+recipient(s), you are hereby notified that any use, dissemination, or
+copying of this communication is strictly prohibited; please do not
+read, copy, use or disclose the content of this communication to others.
+If you have received this communication in error, please delete it and
+contact our network administrator at (214) 981-3100.  Thank you.
+
+________________________________
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Sassone, Ed
+Sent: Wednesday, October 08, 2008 3:12 PM
+To: winpcap-users at winpcap.org
+Subject: RE: [Winpcap-users] pcap_setbuff occasional failure
+
+ 
+
+Essentially a critical section around all the adapter initialization
+calls so it will only be in one set a time, across all threads and
+adapters.  Unfortunately I didn't have it print the pcap_geterr string.
+I just put that in.  It may be awhile until we catch it in the act.
+
+ 
+
+thanks
+
+ 
+
+Ed Sassone
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, October 08, 2008 2:05 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+ 
+
+Serializing pcap_setbuff should not be necessary (serializing against
+what? multiple calls on the same adapter? on the same pcap_t handle?).
+
+ 
+
+Expecially considering that the only solution is a reboot, I would think
+that there is some sort of leak either in the WinPcap driver or in some
+other driver in the system. What's the exact error message returned by
+pcap_setbuff?
+
+Also, after the problem occurs and before rebooting, open Task Manager,
+go to the Performance Tab and send me a screenshot of it, if possible.
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+	----- Original Message ----- 
+
+	From: Sassone, Ed <mailto:Ed.Sassone at autonomy.com>  
+
+	To: winpcap-users at winpcap.org 
+
+	Sent: Monday, October 06, 2008 2:15 PM
+
+	Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	Hi
+
+	 
+
+	Every so often in our application during startup, the
+pcap_setbuff call will fail.  We are unable to re-create the problem but
+it seems to happen after the application has been stopped and started a
+number of times.  Once the failure occurs it will continue to occur,
+until a reboot.  Our app is multithreaded with two threads starting per
+interface card, and we can have more than one interface card configured.
+The buffer size specified can vary but it's usually around 5-10 MB.  I
+have recently put in some changes to serialize the command in case there
+is a timing issue, as I'm not sure if the call is thread safe.  I
+remember there was thread issue with the filter command.  This is on
+Windows 2003.  Any other ideas?  
+
+	 
+
+	thanks
+
+	 
+
+	Ed Sassone
+
+	 
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users at winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090601/dc508a9c/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Jun  3 12:35:59 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 3 Jun 2009 12:35:59 -0700
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com><3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2><B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com>
+	<B83A28D5EA167B4E85420B8BAC9935E90DCD76F8@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <E4C449157066487DB8C7CD12C1AF78AE@nelson2>
+
+The buffer is on an open-instance basis, not on a NIC basis. So it's perfectly safe to have two threads setting different buffer sizes on the same adapter, *provided* that you are using two different pcap_t handles. 
+Having said that, without a task manager screenshot it's impossible to understand why it failed. The error basically means that a malloc in the kernel driver failed, but it's impossible to know why without more information about the memory load at the time of the failure...
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Sassone, Ed 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, June 01, 2009 7:33 AM
+  Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+  We finally caught the error.  We did not get the Task Manager screen shot.  Also you are correct in that serializing the initialization did not help.
+
+
+
+  One thing interesting, we have two threads per NIC card setting different buffer sizes.  The first allocation worked and the second did not.  The bracketed number is the thread id.
+
+
+
+  05/29 14:24:54.53 Interface.cpp:93: [00001A54] Set buffer size to 1048576 for interface \Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34} : Signaling Interface
+
+
+
+  05/29 14:24:54.53 Interface.cpp:85: [00001174] Could not set buffer size to 5242880 for interface \Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}: driver error: not enough memory to allocate the kernel buffer
+
+
+
+
+
+  Ed Sassone
+
+  www.autonomy.com
+
+
+
+  CONFIDENTIALITY NOTICE: This communication and any files or attachments transmitted with it contain information that is confidential to the sender and/or Autonomy, Inc., privileged or exempt from disclosure under applicable law. It is intended solely for the use of the individual or the entity to which it is addressed. If you are not the intended recipient(s), you are hereby notified that any use, dissemination, or copying of this communication is strictly prohibited; please do not read, copy, use or disclose the content of this communication to others. If you have received this communication in error, please delete it and contact our network administrator at (214) 981-3100.  Thank you.
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Sassone, Ed
+  Sent: Wednesday, October 08, 2008 3:12 PM
+  To: winpcap-users at winpcap.org
+  Subject: RE: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+  Essentially a critical section around all the adapter initialization calls so it will only be in one set a time, across all threads and adapters.  Unfortunately I didn't have it print the pcap_geterr string.  I just put that in.  It may be awhile until we catch it in the act.
+
+
+
+  thanks
+
+
+
+  Ed Sassone
+
+
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Wednesday, October 08, 2008 2:05 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+  Serializing pcap_setbuff should not be necessary (serializing against what? multiple calls on the same adapter? on the same pcap_t handle?).
+
+
+
+  Expecially considering that the only solution is a reboot, I would think that there is some sort of leak either in the WinPcap driver or in some other driver in the system. What's the exact error message returned by pcap_setbuff?
+
+  Also, after the problem occurs and before rebooting, open Task Manager, go to the Performance Tab and send me a screenshot of it, if possible.
+
+
+
+  Have a nice day
+
+  GV
+
+
+
+    ----- Original Message ----- 
+
+    From: Sassone, Ed 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Monday, October 06, 2008 2:15 PM
+
+    Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+    Hi
+
+
+
+    Every so often in our application during startup, the pcap_setbuff call will fail.  We are unable to re-create the problem but it seems to happen after the application has been stopped and started a number of times.  Once the failure occurs it will continue to occur, until a reboot.  Our app is multithreaded with two threads starting per interface card, and we can have more than one interface card configured.  The buffer size specified can vary but it's usually around 5-10 MB.  I have recently put in some changes to serialize the command in case there is a timing issue, as I'm not sure if the call is thread safe.  I remember there was thread issue with the filter command.  This is on Windows 2003.  Any other ideas?  
+
+
+
+    thanks
+
+
+
+    Ed Sassone
+
+
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090603/3052a5fd/attachment.htm 
+
+From Ed.Sassone at autonomy.com  Thu Jun  4 09:29:24 2009
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Thu, 4 Jun 2009 11:29:24 -0500
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+In-Reply-To: <E4C449157066487DB8C7CD12C1AF78AE@nelson2>
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com><3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2><B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com><B83A28D5EA167B4E85420B8BAC9935E90DCD76F8@irtxexser002.corporate.e-talkcorp.com>
+	<E4C449157066487DB8C7CD12C1AF78AE@nelson2>
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD7718@irtxexser002.corporate.e-talkcorp.com>
+
+Thanks.  Also can you think of anything in the application that we
+should do or should not do that might cause this?  The error happens
+very rarely so it is hard to catch.
+
+We are using separate pcap_t handles for each thread.
+
+ 
+
+Ed Sassone
+
+ 
+
+CONFIDENTIALITY NOTICE: This communication and any files or attachments
+transmitted with it contain information that is confidential to the
+sender and/or Autonomy, Inc., privileged or exempt from disclosure under
+applicable law. It is intended solely for the use of the individual or
+the entity to which it is addressed. If you are not the intended
+recipient(s), you are hereby notified that any use, dissemination, or
+copying of this communication is strictly prohibited; please do not
+read, copy, use or disclose the content of this communication to others.
+If you have received this communication in error, please delete it and
+contact our network administrator at (214) 981-3100.  Thank you.
+
+________________________________
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, June 03, 2009 2:36 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+ 
+
+The buffer is on an open-instance basis, not on a NIC basis. So it's
+perfectly safe to have two threads setting different buffer sizes on the
+same adapter, *provided* that you are using two different pcap_t
+handles. 
+
+Having said that, without a task manager screenshot it's impossible to
+understand why it failed. The error basically means that a malloc in the
+kernel driver failed, but it's impossible to know why without more
+information about the memory load at the time of the failure...
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Sassone, Ed <mailto:Ed.Sassone at autonomy.com>  
+
+	To: winpcap-users at winpcap.org 
+
+	Sent: Monday, June 01, 2009 7:33 AM
+
+	Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	We finally caught the error.  We did not get the Task Manager
+screen shot.  Also you are correct in that serializing the
+initialization did not help.
+
+	 
+
+	One thing interesting, we have two threads per NIC card setting
+different buffer sizes.  The first allocation worked and the second did
+not.  The bracketed number is the thread id.
+
+	 
+
+	05/29 14:24:54.53 Interface.cpp:93: [00001A54] Set buffer size
+to 1048576 for interface
+\Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34} : Signaling Interface
+
+	 
+
+	05/29 14:24:54.53 Interface.cpp:85: [00001174] Could not set
+buffer size to 5242880 for interface
+\Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}: driver error: not
+enough memory to allocate the kernel buffer
+
+	 
+
+	 
+
+	Ed Sassone
+
+	www.autonomy.com <http://www.autonomy.com/> 
+
+	 
+
+	CONFIDENTIALITY NOTICE: This communication and any files or
+attachments transmitted with it contain information that is confidential
+to the sender and/or Autonomy, Inc., privileged or exempt from
+disclosure under applicable law. It is intended solely for the use of
+the individual or the entity to which it is addressed. If you are not
+the intended recipient(s), you are hereby notified that any use,
+dissemination, or copying of this communication is strictly prohibited;
+please do not read, copy, use or disclose the content of this
+communication to others. If you have received this communication in
+error, please delete it and contact our network administrator at (214)
+981-3100.  Thank you.
+
+	
+________________________________
+
+
+	From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Sassone, Ed
+	Sent: Wednesday, October 08, 2008 3:12 PM
+	To: winpcap-users at winpcap.org
+	Subject: RE: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	Essentially a critical section around all the adapter
+initialization calls so it will only be in one set a time, across all
+threads and adapters.  Unfortunately I didn't have it print the
+pcap_geterr string.  I just put that in.  It may be awhile until we
+catch it in the act.
+
+	 
+
+	thanks
+
+	 
+
+	Ed Sassone
+
+	 
+
+	From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: Wednesday, October 08, 2008 2:05 PM
+	To: winpcap-users at winpcap.org
+	Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	Serializing pcap_setbuff should not be necessary (serializing
+against what? multiple calls on the same adapter? on the same pcap_t
+handle?).
+
+	 
+
+	Expecially considering that the only solution is a reboot, I
+would think that there is some sort of leak either in the WinPcap driver
+or in some other driver in the system. What's the exact error message
+returned by pcap_setbuff?
+
+	Also, after the problem occurs and before rebooting, open Task
+Manager, go to the Performance Tab and send me a screenshot of it, if
+possible.
+
+	 
+
+	Have a nice day
+
+	GV
+
+	 
+
+		----- Original Message ----- 
+
+		From: Sassone, Ed <mailto:Ed.Sassone at autonomy.com>  
+
+		To: winpcap-users at winpcap.org 
+
+		Sent: Monday, October 06, 2008 2:15 PM
+
+		Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+		 
+
+		Hi
+
+		 
+
+		Every so often in our application during startup, the
+pcap_setbuff call will fail.  We are unable to re-create the problem but
+it seems to happen after the application has been stopped and started a
+number of times.  Once the failure occurs it will continue to occur,
+until a reboot.  Our app is multithreaded with two threads starting per
+interface card, and we can have more than one interface card configured.
+The buffer size specified can vary but it's usually around 5-10 MB.  I
+have recently put in some changes to serialize the command in case there
+is a timing issue, as I'm not sure if the call is thread safe.  I
+remember there was thread issue with the filter command.  This is on
+Windows 2003.  Any other ideas?  
+
+		 
+
+		thanks
+
+		 
+
+		Ed Sassone
+
+		 
+
+		
+________________________________
+
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users at winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users at winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090604/636093df/attachment-0001.htm 
+
+From gianluca.varenni at cacetech.com  Thu Jun  4 09:40:00 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 4 Jun 2009 09:40:00 -0700
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com><3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2><B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com><B83A28D5EA167B4E85420B8BAC9935E90DCD76F8@irtxexser002.corporate.e-talkcorp.com><E4C449157066487DB8C7CD12C1AF78AE@nelson2>
+	<B83A28D5EA167B4E85420B8BAC9935E90DCD7718@irtxexser002.corporate.e-talkcorp.com>
+Message-ID: <A2C6AA45572042169C14F927384E646F@nelson2>
+
+Almost for sure it's not a problem with the application. It could be either a bug in the winpcap driver, or a bug in some other driver in the system that causes some memory exhaustion. It's like when a malloc fails in an application. A malloc can fail, usually do to either some memory leak in the application or due to virtual memory exhaustion on the system.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Sassone, Ed 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, June 04, 2009 9:29 AM
+  Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+  Thanks.  Also can you think of anything in the application that we should do or should not do that might cause this?  The error happens very rarely so it is hard to catch.
+
+  We are using separate pcap_t handles for each thread.
+
+
+
+  Ed Sassone
+
+
+
+  CONFIDENTIALITY NOTICE: This communication and any files or attachments transmitted with it contain information that is confidential to the sender and/or Autonomy, Inc., privileged or exempt from disclosure under applicable law. It is intended solely for the use of the individual or the entity to which it is addressed. If you are not the intended recipient(s), you are hereby notified that any use, dissemination, or copying of this communication is strictly prohibited; please do not read, copy, use or disclose the content of this communication to others. If you have received this communication in error, please delete it and contact our network administrator at (214) 981-3100.  Thank you.
+
+
+------------------------------------------------------------------------------
+
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+  Sent: Wednesday, June 03, 2009 2:36 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+  The buffer is on an open-instance basis, not on a NIC basis. So it's perfectly safe to have two threads setting different buffer sizes on the same adapter, *provided* that you are using two different pcap_t handles. 
+
+  Having said that, without a task manager screenshot it's impossible to understand why it failed. The error basically means that a malloc in the kernel driver failed, but it's impossible to know why without more information about the memory load at the time of the failure...
+
+
+
+  Have a nice day
+
+  GV
+
+    ----- Original Message ----- 
+
+    From: Sassone, Ed 
+
+    To: winpcap-users at winpcap.org 
+
+    Sent: Monday, June 01, 2009 7:33 AM
+
+    Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+    We finally caught the error.  We did not get the Task Manager screen shot.  Also you are correct in that serializing the initialization did not help.
+
+
+
+    One thing interesting, we have two threads per NIC card setting different buffer sizes.  The first allocation worked and the second did not.  The bracketed number is the thread id.
+
+
+
+    05/29 14:24:54.53 Interface.cpp:93: [00001A54] Set buffer size to 1048576 for interface \Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34} : Signaling Interface
+
+
+
+    05/29 14:24:54.53 Interface.cpp:85: [00001174] Could not set buffer size to 5242880 for interface \Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}: driver error: not enough memory to allocate the kernel buffer
+
+
+
+
+
+    Ed Sassone
+
+    www.autonomy.com
+
+
+
+    CONFIDENTIALITY NOTICE: This communication and any files or attachments transmitted with it contain information that is confidential to the sender and/or Autonomy, Inc., privileged or exempt from disclosure under applicable law. It is intended solely for the use of the individual or the entity to which it is addressed. If you are not the intended recipient(s), you are hereby notified that any use, dissemination, or copying of this communication is strictly prohibited; please do not read, copy, use or disclose the content of this communication to others. If you have received this communication in error, please delete it and contact our network administrator at (214) 981-3100.  Thank you.
+
+
+----------------------------------------------------------------------------
+
+    From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Sassone, Ed
+    Sent: Wednesday, October 08, 2008 3:12 PM
+    To: winpcap-users at winpcap.org
+    Subject: RE: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+    Essentially a critical section around all the adapter initialization calls so it will only be in one set a time, across all threads and adapters.  Unfortunately I didn't have it print the pcap_geterr string.  I just put that in.  It may be awhile until we catch it in the act.
+
+
+
+    thanks
+
+
+
+    Ed Sassone
+
+
+
+    From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: Wednesday, October 08, 2008 2:05 PM
+    To: winpcap-users at winpcap.org
+    Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+    Serializing pcap_setbuff should not be necessary (serializing against what? multiple calls on the same adapter? on the same pcap_t handle?).
+
+
+
+    Expecially considering that the only solution is a reboot, I would think that there is some sort of leak either in the WinPcap driver or in some other driver in the system. What's the exact error message returned by pcap_setbuff?
+
+    Also, after the problem occurs and before rebooting, open Task Manager, go to the Performance Tab and send me a screenshot of it, if possible.
+
+
+
+    Have a nice day
+
+    GV
+
+
+
+      ----- Original Message ----- 
+
+      From: Sassone, Ed 
+
+      To: winpcap-users at winpcap.org 
+
+      Sent: Monday, October 06, 2008 2:15 PM
+
+      Subject: [Winpcap-users] pcap_setbuff occasional failure
+
+
+
+      Hi
+
+
+
+      Every so often in our application during startup, the pcap_setbuff call will fail.  We are unable to re-create the problem but it seems to happen after the application has been stopped and started a number of times.  Once the failure occurs it will continue to occur, until a reboot.  Our app is multithreaded with two threads starting per interface card, and we can have more than one interface card configured.  The buffer size specified can vary but it's usually around 5-10 MB.  I have recently put in some changes to serialize the command in case there is a timing issue, as I'm not sure if the call is thread safe.  I remember there was thread issue with the filter command.  This is on Windows 2003.  Any other ideas?  
+
+
+
+      thanks
+
+
+
+      Ed Sassone
+
+
+
+
+--------------------------------------------------------------------------
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+----------------------------------------------------------------------------
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090604/1a254419/attachment-0001.htm 
+
+From mas074 at latech.edu  Thu Jun  4 11:28:56 2009
+From: mas074 at latech.edu (mas074 at latech.edu)
+Date: Thu, 04 Jun 2009 13:28:56 -0500
+Subject: [Winpcap-users] capturing browser traffic
+Message-ID: <20090604132856.164843dsidjn3oo4@webmail.latech.edu>
+
+Hi,
+
+I want to grab a copy of all outgoing and incoming browser traffic  
+using WinPCap. How can I do this?
+
+Thank you.
+
+- Arafat
+
+----------------------------------------------------------------
+This message was sent using IMP, the Internet Messaging Program.
+
+
+
+From prasannakumar.n at imimobile.com  Mon Jun  8 01:40:31 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Mon, 8 Jun 2009 14:10:31 +0530
+Subject: [Winpcap-users] capture wap message
+In-Reply-To: <20090604132856.164843dsidjn3oo4@webmail.latech.edu>
+References: <20090604132856.164843dsidjn3oo4@webmail.latech.edu>
+Message-ID: <E4ED0430FAF543028DDC26578855DA97@imidomain.com>
+
+
+Hello All,
+
+How to capture the WAP messages using winpcap, How can u we know that the
+session is started and completed. I used nokia web browser to get the WAP
+packets for http packets, we have the wap gateway, I had given the that
+gateway address as capture filter, and for that I only getting the WSP
+packets, from those packets how can we build the session.
+
+Thanks in advance for support.
+
+Thanks and Regds,
+Prasanna Kumar.N,
+Software Engineer,
+R&D Networks,
+Mob:9000086538
+?
+=============================================
+?
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.? The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+?
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com 
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+?
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of mas074 at latech.edu
+Sent: Thursday, June 04, 2009 11:59 PM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] capturing browser traffic
+
+Hi,
+
+I want to grab a copy of all outgoing and incoming browser traffic  
+using WinPCap. How can I do this?
+
+Thank you.
+
+- Arafat
+
+----------------------------------------------------------------
+This message was sent using IMP, the Internet Messaging Program.
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From brettcclark at gmail.com  Mon Jun  8 11:24:12 2009
+From: brettcclark at gmail.com (Brett Clark)
+Date: Mon, 8 Jun 2009 14:24:12 -0400
+Subject: [Winpcap-users] Capturing on Dialup Adapter
+Message-ID: <c24d84940906081124x2dc672f9y640761fc9a2f9fac@mail.gmail.com>
+
+How can I capture on the GenericDialupAdapter?  When I query the list of
+adapters from the packet.dll and from wpcap.dll, I don't get a
+GenericDialupAdapter interface?  Am I querying the DLLs incorrectly, or is
+there some predefined constant for the interface name?
+Per the FAQ, I am using WinPCap 3.1 on XP.
+
+Thanks,
+Brett
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090608/4efcbf90/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Mon Jun  8 13:25:30 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon, 8 Jun 2009 13:25:30 -0700
+Subject: [Winpcap-users] Capturing on Dialup Adapter
+References: <c24d84940906081124x2dc672f9y640761fc9a2f9fac@mail.gmail.com>
+Message-ID: <426E3F9FBF0849F3B89D919A51ED050A@NELSON3>
+
+Why are you using such an old version of WinPcap?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Brett Clark 
+  To: winpcap-users at winpcap.org 
+  Sent: Monday, June 08, 2009 11:24 AM
+  Subject: [Winpcap-users] Capturing on Dialup Adapter
+
+
+  How can I capture on the GenericDialupAdapter?  When I query the list of adapters from the packet.dll and from wpcap.dll, I don't get a GenericDialupAdapter interface?  Am I querying the DLLs incorrectly, or is there some predefined constant for the interface name?
+  Per the FAQ, I am using WinPCap 3.1 on XP.
+
+  Thanks,
+  Brett 
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090608/a81b8819/attachment.htm 
+
+From brettcclark at gmail.com  Tue Jun  9 06:27:49 2009
+From: brettcclark at gmail.com (Brett Clark)
+Date: Tue, 9 Jun 2009 09:27:49 -0400
+Subject: [Winpcap-users] Capturing on Dialup Adapter
+In-Reply-To: <426E3F9FBF0849F3B89D919A51ED050A@NELSON3>
+References: <c24d84940906081124x2dc672f9y640761fc9a2f9fac@mail.gmail.com>
+	<426E3F9FBF0849F3B89D919A51ED050A@NELSON3>
+Message-ID: <c24d84940906090627j22246528te951429f33ccf72b@mail.gmail.com>
+
+I'm using that version of WinPCap because the FAQ says that capturing on a
+WAN/PPP connection is flaky (at best) on later versions of WinPCap.
+
+See here http://www.winpcap.org/misc/faq.htm#Q-5
+But now see here http://www.wireshark.org/faq.html#q8.4
+and further here http://wiki.wireshark.org/CaptureSetup/PPP
+
+Brett
+
+On Mon, Jun 8, 2009 at 4:25 PM, Gianluca Varenni <
+gianluca.varenni at cacetech.com> wrote:
+
+>  Why are you using such an old version of WinPcap?
+>
+> Have a nice day
+> GV
+>
+> ----- Original Message -----
+>  *From:* Brett Clark <brettcclark at gmail.com>
+> *To:* winpcap-users at winpcap.org
+> *Sent:* Monday, June 08, 2009 11:24 AM
+> *Subject:* [Winpcap-users] Capturing on Dialup Adapter
+>
+> How can I capture on the GenericDialupAdapter?  When I query the list of
+> adapters from the packet.dll and from wpcap.dll, I don't get a
+> GenericDialupAdapter interface?  Am I querying the DLLs incorrectly, or is
+> there some predefined constant for the interface name?
+> Per the FAQ, I am using WinPCap 3.1 on XP.
+>
+> Thanks,
+> Brett
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090609/6ae5565b/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Tue Jun  9 08:35:38 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 9 Jun 2009 08:35:38 -0700
+Subject: [Winpcap-users] Capturing on Dialup Adapter
+References: <c24d84940906081124x2dc672f9y640761fc9a2f9fac@mail.gmail.com><426E3F9FBF0849F3B89D919A51ED050A@NELSON3>
+	<c24d84940906090627j22246528te951429f33ccf72b@mail.gmail.com>
+Message-ID: <EE82ADD7A6474BD3AB46B4FBEB5AA470@NELSON3>
+
+Please use the latest version of WinPcap, either 4.0.2 or 4.1beta5.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Brett Clark 
+  To: winpcap-users at winpcap.org 
+  Sent: Tuesday, June 09, 2009 6:27 AM
+  Subject: Re: [Winpcap-users] Capturing on Dialup Adapter
+
+
+  I'm using that version of WinPCap because the FAQ says that capturing on a WAN/PPP connection is flaky (at best) on later versions of WinPCap.  
+
+  See here http://www.winpcap.org/misc/faq.htm#Q-5
+  But now see here http://www.wireshark.org/faq.html#q8.4
+  and further here http://wiki.wireshark.org/CaptureSetup/PPP
+
+  Brett
+
+
+  On Mon, Jun 8, 2009 at 4:25 PM, Gianluca Varenni <gianluca.varenni at cacetech.com> wrote:
+
+    Why are you using such an old version of WinPcap?
+
+    Have a nice day
+    GV
+      ----- Original Message ----- 
+      From: Brett Clark 
+      To: winpcap-users at winpcap.org 
+      Sent: Monday, June 08, 2009 11:24 AM
+      Subject: [Winpcap-users] Capturing on Dialup Adapter
+
+
+      How can I capture on the GenericDialupAdapter?  When I query the list of adapters from the packet.dll and from wpcap.dll, I don't get a GenericDialupAdapter interface?  Am I querying the DLLs incorrectly, or is there some predefined constant for the interface name?
+      Per the FAQ, I am using WinPCap 3.1 on XP.
+
+      Thanks,
+      Brett 
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users at winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090609/f9ab0904/attachment.htm 
+
+From wgao at broadcom.com  Tue Jun  9 17:29:25 2009
+From: wgao at broadcom.com (Wei Gao)
+Date: Tue, 9 Jun 2009 17:29:25 -0700
+Subject: [Winpcap-users] WinPcap Silent Install
+Message-ID: <DC395BCC8789524BA0EE558ED101080E1084F7DB38@SJEXCHCCR01.corp.ad.broadcom.com>
+
+Hi,
+
+Does the latest WinPcap 4.1 beta5 auto-installer support silent install now? If it does not, does it mean we have to create our own installer to install WinPcap for silent install?
+
+Thanks,
+
+Wei
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090609/04397762/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Jun 10 08:41:45 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 10 Jun 2009 08:41:45 -0700
+Subject: [Winpcap-users] WinPcap Silent Install
+References: <DC395BCC8789524BA0EE558ED101080E1084F7DB38@SJEXCHCCR01.corp.ad.broadcom.com>
+Message-ID: <C3CDB8ECF0AE4B7D930961DC187FABE2@NELSON3>
+
+We do not provide the silent installer (and we won't probably provide it for future versions of WinPcap), mainly because of the large amount of problems that a silent installer causes in a software like WinPcap (just to mention two, several people reported that WinPcap, a possible malware, was installed on their machine without their consent, and mismatching versions of WinPcap was another one).
+
+What is the problem in installing WinPcap with the standard GUI installer? We do have a no-install version of WinPcap (WinPcap Professional), but its cost it's probably quite high for a small developer.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Wei Gao 
+  To: winpcap-users at winpcap.org 
+  Cc: Gianluca Varenni 
+  Sent: Tuesday, June 09, 2009 5:29 PM
+  Subject: WinPcap Silent Install
+
+
+  Hi,
+
+  Does the latest WinPcap 4.1 beta5 auto-installer support silent install now? If it does not, does it mean we have to create our own installer to install WinPcap for silent install?
+
+
+  No, the WinPcap installers do not support silent installations, 
+
+  Thanks,
+
+  Wei
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090610/bff91403/attachment.htm 
+
+From bharath at lucidindia.com  Wed Jun 10 08:57:01 2009
+From: bharath at lucidindia.com (Bharath kumar)
+Date: Wed, 10 Jun 2009 17:57:01 +0200
+Subject: [Winpcap-users] TCP Communication using SharpPCap
+Message-ID: <DD12739774074A4DA38D117604D44385@LAP06>
+
+
+Hi Everyone,
+
+        I used TCPClient (C#.net), to establish TCP Communication previously, now i am planning to switch to SharpPcap to do the same, but i was unable to find the syntax for doing this.  To Establish the communication, first i need to make a TCP connection request, then i will receive a message , and have to send reply correspondingly to establish the connection. Using C#.Net, by getiing Networkstream from TCPClient i accomplished this, but finding hard to do this using SharpPCap. Any help will be greatful.
+
+Thanks and Regards,
+Bharath kumar.K
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090610/ebb2cccc/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Jun 10 09:27:35 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 10 Jun 2009 09:27:35 -0700
+Subject: [Winpcap-users] TCP Communication using SharpPCap
+References: <DD12739774074A4DA38D117604D44385@LAP06>
+Message-ID: <66DABFC26AF8414CB7297E4DE7514569@NELSON3>
+
+Why do you want to switch to SharpCap?
+You would need to implement a full fledged TCP/IP protocol stack if you want to communicate over TCP.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Bharath kumar 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, June 10, 2009 8:57 AM
+  Subject: [Winpcap-users] TCP Communication using SharpPCap
+
+
+
+  Hi Everyone,
+
+          I used TCPClient (C#.net), to establish TCP Communication previously, now i am planning to switch to SharpPcap to do the same, but i was unable to find the syntax for doing this.  To Establish the communication, first i need to make a TCP connection request, then i will receive a message , and have to send reply correspondingly to establish the connection. Using C#.Net, by getiing Networkstream from TCPClient i accomplished this, but finding hard to do this using SharpPCap. Any help will be greatful.
+
+  Thanks and Regards,
+  Bharath kumar.K
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090610/3c458f19/attachment.htm 
+
+From Buffalo.Bob at Comcast.Net  Thu Jun 11 17:30:24 2009
+From: Buffalo.Bob at Comcast.Net (Buffalo Bob)
+Date: Thu, 11 Jun 2009 20:30:24 -0400
+Subject: [Winpcap-users] unsubscribe
+References: <DD12739774074A4DA38D117604D44385@LAP06>
+	<66DABFC26AF8414CB7297E4DE7514569@NELSON3>
+Message-ID: <B02B7941B26B41FB9D4F21187A4CD8FC@dad>
+
+
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users at winpcap.org 
+  Sent: Wednesday, June 10, 2009 12:27 PM
+  Subject: Re: [Winpcap-users] TCP Communication using SharpPCap
+
+
+  Why do you want to switch to SharpCap?
+  You would need to implement a full fledged TCP/IP protocol stack if you want to communicate over TCP.
+
+  Have a nice day
+  GV
+    ----- Original Message ----- 
+    From: Bharath kumar 
+    To: winpcap-users at winpcap.org 
+    Sent: Wednesday, June 10, 2009 8:57 AM
+    Subject: [Winpcap-users] TCP Communication using SharpPCap
+
+
+
+    Hi Everyone,
+
+            I used TCPClient (C#.net), to establish TCP Communication previously, now i am planning to switch to SharpPcap to do the same, but i was unable to find the syntax for doing this.  To Establish the communication, first i need to make a TCP connection request, then i will receive a message , and have to send reply correspondingly to establish the connection. Using C#.Net, by getiing Networkstream from TCPClient i accomplished this, but finding hard to do this using SharpPCap. Any help will be greatful.
+
+    Thanks and Regards,
+    Bharath kumar.K
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users at winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090611/2a793e64/attachment.htm 
+
+From Gareth.Davis at ultra-audiosoft.com  Fri Jun 12 07:01:28 2009
+From: Gareth.Davis at ultra-audiosoft.com (Gareth Davis)
+Date: Fri, 12 Jun 2009 15:01:28 +0100
+Subject: [Winpcap-users] Transmitting Send Queues (Multithreaded).
+Message-ID: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local>
+
+Hello,
+
+ 
+
+I'm currently writing a program to replay recorded RTP video data
+(typically a transmission of around 25MB/s).  So far I've got one thread
+alternating between filling two send queues with data from the file and
+another thread that calls sendqueue_transmit once the associated buffer
+returns -1 when calling sendqueue_queue.  Whilst one queue is being
+transmitted, the other is being filled.  I'm certain that it should take
+longer to send the data at its original rate than it should to read the
+data from the file on the Hard Disk.  There are multiple one minute
+files that make up a recording since it may be necessary for users to
+conduct time jumps and serially seeking through a 20GB + file isn't on
+the speedy side.  This method is achieving 24.6 out of the expected 25
+frames per second.  Very, very close to the target!
+
+ 
+
+My questions are the following:
+
+Does the sendqueue_transmit method block until all the data in the queue
+has been transmitted?  Upon attempting to debug this I have conflicting
+information.
+
+Is there a way of adding data to a send queue whilst it is transmitting
+(to save swapping queues and the delays this entails)?
+
+Has anyone written code to perform this sort of playback before?
+
+ 
+
+This program is being written in C#.
+
+Thanks in advance for any help you may be able to provide.
+
+ 
+
+Kind Regards,
+
+ 
+
+Gareth
+
+
+________________________________________________________________________
+This e-mail has been scanned for all viruses by Star. The
+service is powered by MessageLabs. For more information on a proactive
+anti-virus service working around the clock, around the globe, visit:
+http://www.star.net.uk
+________________________________________________________________________
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090612/4152a8aa/attachment.htm 
+
+From prasannakumar.n at imimobile.com  Sun Jun 14 22:21:27 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Mon, 15 Jun 2009 10:51:27 +0530
+Subject: [Winpcap-users] udp packet capture
+In-Reply-To: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local>
+References: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local>
+Message-ID: <56153CB25B7F4F448C5F955015A444C6@imidomain.com>
+
+Dear All,
+
+ 
+
+I am trying to capture the WAP Http Packets, where the Transport layer is
+UDP. I am getting UDP packet header for first packet in the response, the
+remaining packets I am getting the UDP packets without UDP header, directly
+I am getting the data. In the case of TCP capturing we will get tcp header
+for every packet in the response. So how can we determine the coming packet
+is the first packet. The capturing scenario is from my end system to
+WAP-Gateway. Can anyone help me in this case.
+
+ 
+
+Thanks in advance
+
+ 
+
+Thanks and Regds,
+
+Prasanna Kumar.N,
+
+Software Engineer,
+
+R&D Networks,
+
+Mob:9000086538
+
+ 
+
+=============================================
+
+ 
+
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.  The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+ 
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com <http://www.imimobile.com/>  
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090615/82d30cf9/attachment.htm 
+
+From guy at alum.mit.edu  Sun Jun 14 23:03:07 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 14 Jun 2009 23:03:07 -0700
+Subject: [Winpcap-users] udp packet capture
+In-Reply-To: <56153CB25B7F4F448C5F955015A444C6@imidomain.com>
+References: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local>
+	<56153CB25B7F4F448C5F955015A444C6@imidomain.com>
+Message-ID: <2241CB71-D6CF-4820-ADFF-28D3803A21F4@alum.mit.edu>
+
+
+On Jun 14, 2009, at 10:21 PM, Prasanna Kumar Nelam wrote:
+
+> I am trying to capture the WAP Http Packets, where the Transport  
+> layer is UDP. I am getting UDP packet header for first packet in the  
+> response, the remaining packets I am getting the UDP packets without  
+> UDP header, directly I am getting the data.
+
+UDP packets without a UDP header?  How are you capturing these packets?
+
+From prasannakumar.n at imimobile.com  Sun Jun 14 23:31:32 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Mon, 15 Jun 2009 12:01:32 +0530
+Subject: [Winpcap-users] udp packet capture
+In-Reply-To: <2241CB71-D6CF-4820-ADFF-28D3803A21F4@alum.mit.edu>
+References: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local><56153CB25B7F4F448C5F955015A444C6@imidomain.com>
+	<2241CB71-D6CF-4820-ADFF-28D3803A21F4@alum.mit.edu>
+Message-ID: <C4765AE074044980AAFB37733C47121C@imidomain.com>
+
+I have given host "10.0.1.198" as capture filter, and at display I have
+given ip.host=="10.0.1.198", at wireshark(10.0.1.198 is our wap-gateway). I
+browsed the http://wap.yahoo.com from Nokia Mobile browser, for first packet
+in the response or request I got the udp packet header and wsp packet header
+and data, for second packet onwords I got as Fragmented IP protocol, for
+these packets the protocol field at IP header is UDP.
+
+Thanks and Regds,
+Prasanna Kumar.N,
+Software Engineer,
+R&D Networks,
+Mob:9000086538
+?
+=============================================
+?
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.? The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+?
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com 
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+?
+
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Monday, June 15, 2009 11:33 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] udp packet capture
+
+
+On Jun 14, 2009, at 10:21 PM, Prasanna Kumar Nelam wrote:
+
+> I am trying to capture the WAP Http Packets, where the Transport  
+> layer is UDP. I am getting UDP packet header for first packet in the  
+> response, the remaining packets I am getting the UDP packets without  
+> UDP header, directly I am getting the data.
+
+UDP packets without a UDP header?  How are you capturing these packets?
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From guy at alum.mit.edu  Sun Jun 14 23:54:44 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun, 14 Jun 2009 23:54:44 -0700
+Subject: [Winpcap-users] udp packet capture
+In-Reply-To: <C4765AE074044980AAFB37733C47121C@imidomain.com>
+References: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local>
+	<56153CB25B7F4F448C5F955015A444C6@imidomain.com>
+	<2241CB71-D6CF-4820-ADFF-28D3803A21F4@alum.mit.edu>
+	<C4765AE074044980AAFB37733C47121C@imidomain.com>
+Message-ID: <98BBDDA1-7033-4D1B-8FFD-7D230D482750@alum.mit.edu>
+
+
+On Jun 14, 2009, at 11:31 PM, Prasanna Kumar Nelam wrote:
+
+> for first packet
+> in the response or request I got the udp packet header and wsp  
+> packet header
+> and data, for second packet onwords I got as Fragmented IP protocol,  
+> for
+> these packets the protocol field at IP header is UDP.
+
+See the "Fragmentation" subsection of section "2.3. Function  
+Description" of
+
+	http://tools.ietf.org/html/rfc791
+
+The IP datagrams containing the UDP packets are being fragmented.
+
+From prasannakumar.n at imimobile.com  Mon Jun 15 02:28:59 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Mon, 15 Jun 2009 14:58:59 +0530
+Subject: [Winpcap-users] udp packet capture
+In-Reply-To: <98BBDDA1-7033-4D1B-8FFD-7D230D482750@alum.mit.edu>
+References: <F3958673272D0F48995D94653C2794D901A92008@paul.audiosoft.local><56153CB25B7F4F448C5F955015A444C6@imidomain.com><2241CB71-D6CF-4820-ADFF-28D3803A21F4@alum.mit.edu><C4765AE074044980AAFB37733C47121C@imidomain.com>
+	<98BBDDA1-7033-4D1B-8FFD-7D230D482750@alum.mit.edu>
+Message-ID: <2B9D4104FB3E40DFB24ACC605F8A945B@imidomain.com>
+
+Hello Harries,
+
+Thanks for ur help. I just understood what is the fragmentation.
+
+Thanks and Regds,
+Prasanna Kumar.N,
+Software Engineer,
+R&D Networks,
+Mob:9000086538
+?
+=============================================
+?
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.? The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+?
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com 
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+?
+
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Monday, June 15, 2009 12:25 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] udp packet capture
+
+
+On Jun 14, 2009, at 11:31 PM, Prasanna Kumar Nelam wrote:
+
+> for first packet
+> in the response or request I got the udp packet header and wsp  
+> packet header
+> and data, for second packet onwords I got as Fragmented IP protocol,  
+> for
+> these packets the protocol field at IP header is UDP.
+
+See the "Fragmentation" subsection of section "2.3. Function  
+Description" of
+
+	http://tools.ietf.org/html/rfc791
+
+The IP datagrams containing the UDP packets are being fragmented.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From Ed.Sassone at autonomy.com  Mon Jun 15 06:50:31 2009
+From: Ed.Sassone at autonomy.com (Sassone, Ed)
+Date: Mon, 15 Jun 2009 08:50:31 -0500
+Subject: [Winpcap-users] pcap_setbuff occasional failure
+In-Reply-To: <A2C6AA45572042169C14F927384E646F@nelson2>
+References: <B83A28D5EA167B4E85420B8BAC9935E90DCD7056@irtxexser002.corporate.e-talkcorp.com><3E0D4FE2886743D5BF6FB7B00A3043C6@nelson2><B83A28D5EA167B4E85420B8BAC9935E90DCD705D@irtxexser002.corporate.e-talkcorp.com><B83A28D5EA167B4E85420B8BAC9935E90DCD76F8@irtxexser002.corporate.e-talkcorp.com><E4C449157066487DB8C7CD12C1AF78AE@nelson2><B83A28D5EA167B4E85420B8BAC9935E90DCD7718@irtxexser002.corporate.e-talkcorp.com>
+	<A2C6AA45572042169C14F927384E646F@nelson2>
+Message-ID: <B83A28D5EA167B4E85420B8BAC9935E90DCD7735@irtxexser002.corporate.e-talkcorp.com>
+
+Thanks.  For a little more background info we have seen the issue across
+a number of different servers at different customer sites, and
+occasionally in our lab.  It is very elusive though since it happens so
+infrequently.
+
+ 
+
+Ed Sassone
+
+Development Director
+
+ed.sassone at autonomy.com
+
+Ofc:   214.981.3126
+
+Cell:  972.762.4553
+
+www.autonomy.com <http://www.autonomy.com/> 
+
+ 
+
+CONFIDENTIALITY NOTICE: This communication and any files or attachments
+transmitted with it contain information that is confidential to the
+sender and/or Autonomy, Inc., privileged or exempt from disclosure under
+applicable law. It is intended solely for the use of the individual or
+the entity to which it is addressed. If you are not the intended
+recipient(s), you are hereby notified that any use, dissemination, or
+copying of this communication is strictly prohibited; please do not
+read, copy, use or disclose the content of this communication to others.
+If you have received this communication in error, please delete it and
+contact our network administrator at (214) 981-3100.  Thank you.
+
+________________________________
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Thursday, June 04, 2009 11:40 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+ 
+
+Almost for sure it's not a problem with the application. It could be
+either a bug in the winpcap driver, or a bug in some other driver in the
+system that causes some memory exhaustion. It's like when a malloc fails
+in an application. A malloc can fail, usually do to either some memory
+leak in the application or due to virtual memory exhaustion on the
+system.
+
+ 
+
+Have a nice day
+
+GV
+
+	----- Original Message ----- 
+
+	From: Sassone, Ed <mailto:Ed.Sassone at autonomy.com>  
+
+	To: winpcap-users at winpcap.org 
+
+	Sent: Thursday, June 04, 2009 9:29 AM
+
+	Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	Thanks.  Also can you think of anything in the application that
+we should do or should not do that might cause this?  The error happens
+very rarely so it is hard to catch.
+
+	We are using separate pcap_t handles for each thread.
+
+	 
+
+	Ed Sassone
+
+	 
+
+	CONFIDENTIALITY NOTICE: This communication and any files or
+attachments transmitted with it contain information that is confidential
+to the sender and/or Autonomy, Inc., privileged or exempt from
+disclosure under applicable law. It is intended solely for the use of
+the individual or the entity to which it is addressed. If you are not
+the intended recipient(s), you are hereby notified that any use,
+dissemination, or copying of this communication is strictly prohibited;
+please do not read, copy, use or disclose the content of this
+communication to others. If you have received this communication in
+error, please delete it and contact our network administrator at (214)
+981-3100.  Thank you.
+
+	
+________________________________
+
+
+	From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: Wednesday, June 03, 2009 2:36 PM
+	To: winpcap-users at winpcap.org
+	Subject: Re: [Winpcap-users] pcap_setbuff occasional failure
+
+	 
+
+	The buffer is on an open-instance basis, not on a NIC basis. So
+it's perfectly safe to have two threads setting different buffer sizes
+on the same adapter, *provided* that you are using two different pcap_t
+handles. 
+
+	Having said that, without a task manager screenshot it's
+impossible to understand why it failed. The error basically means that a
+malloc in the kernel driver failed, but it's impossible to know why
+without more information about the memory load at the time of the
+failure...
+
+	 
+
+	Have a nice day
+
+	GV
+
+		----- Original Message ----- 
+
+		From: Sassone, Ed <mailto:Ed.Sassone at autonomy.com>  
+
+		To: winpcap-users at winpcap.org 
+
+		Sent: Monday, June 01, 2009 7:33 AM
+
+		Subject: Re: [Winpcap-users] pcap_setbuff occasional
+failure
+
+		 
+
+		We finally caught the error.  We did not get the Task
+Manager screen shot.  Also you are correct in that serializing the
+initialization did not help.
+
+		 
+
+		One thing interesting, we have two threads per NIC card
+setting different buffer sizes.  The first allocation worked and the
+second did not.  The bracketed number is the thread id.
+
+		 
+
+		05/29 14:24:54.53 Interface.cpp:93: [00001A54] Set
+buffer size to 1048576 for interface
+\Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34} : Signaling Interface
+
+		 
+
+		05/29 14:24:54.53 Interface.cpp:85: [00001174] Could not
+set buffer size to 5242880 for interface
+\Device\NPF_{F4E3EFD7-CAB0-481B-86E3-874358548A34}: driver error: not
+enough memory to allocate the kernel buffer
+
+		 
+
+		 
+
+		Ed Sassone
+
+		www.autonomy.com <http://www.autonomy.com/> 
+
+		 
+
+		CONFIDENTIALITY NOTICE: This communication and any files
+or attachments transmitted with it contain information that is
+confidential to the sender and/or Autonomy, Inc., privileged or exempt
+from disclosure under applicable law. It is intended solely for the use
+of the individual or the entity to which it is addressed. If you are not
+the intended recipient(s), you are hereby notified that any use,
+dissemination, or copying of this communication is strictly prohibited;
+please do not read, copy, use or disclose the content of this
+communication to others. If you have received this communication in
+error, please delete it and contact our network administrator at (214)
+981-3100.  Thank you.
+
+		
+________________________________
+
+
+		From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Sassone, Ed
+		Sent: Wednesday, October 08, 2008 3:12 PM
+		To: winpcap-users at winpcap.org
+		Subject: RE: [Winpcap-users] pcap_setbuff occasional
+failure
+
+		 
+
+		Essentially a critical section around all the adapter
+initialization calls so it will only be in one set a time, across all
+threads and adapters.  Unfortunately I didn't have it print the
+pcap_geterr string.  I just put that in.  It may be awhile until we
+catch it in the act.
+
+		 
+
+		thanks
+
+		 
+
+		Ed Sassone
+
+		 
+
+		From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+		Sent: Wednesday, October 08, 2008 2:05 PM
+		To: winpcap-users at winpcap.org
+		Subject: Re: [Winpcap-users] pcap_setbuff occasional
+failure
+
+		 
+
+		Serializing pcap_setbuff should not be necessary
+(serializing against what? multiple calls on the same adapter? on the
+same pcap_t handle?).
+
+		 
+
+		Expecially considering that the only solution is a
+reboot, I would think that there is some sort of leak either in the
+WinPcap driver or in some other driver in the system. What's the exact
+error message returned by pcap_setbuff?
+
+		Also, after the problem occurs and before rebooting,
+open Task Manager, go to the Performance Tab and send me a screenshot of
+it, if possible.
+
+		 
+
+		Have a nice day
+
+		GV
+
+		 
+
+			----- Original Message ----- 
+
+			From: Sassone, Ed
+<mailto:Ed.Sassone at autonomy.com>  
+
+			To: winpcap-users at winpcap.org 
+
+			Sent: Monday, October 06, 2008 2:15 PM
+
+			Subject: [Winpcap-users] pcap_setbuff occasional
+failure
+
+			 
+
+			Hi
+
+			 
+
+			Every so often in our application during
+startup, the pcap_setbuff call will fail.  We are unable to re-create
+the problem but it seems to happen after the application has been
+stopped and started a number of times.  Once the failure occurs it will
+continue to occur, until a reboot.  Our app is multithreaded with two
+threads starting per interface card, and we can have more than one
+interface card configured.  The buffer size specified can vary but it's
+usually around 5-10 MB.  I have recently put in some changes to
+serialize the command in case there is a timing issue, as I'm not sure
+if the call is thread safe.  I remember there was thread issue with the
+filter command.  This is on Windows 2003.  Any other ideas?  
+
+			 
+
+			thanks
+
+			 
+
+			Ed Sassone
+
+			 
+
+			
+________________________________
+
+
+			_______________________________________________
+			Winpcap-users mailing list
+			Winpcap-users at winpcap.org
+	
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+		
+________________________________
+
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users at winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+	
+________________________________
+
+
+	_______________________________________________
+	Winpcap-users mailing list
+	Winpcap-users at winpcap.org
+	https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090615/77a30a91/attachment-0001.htm 
+
+From wgao at broadcom.com  Fri Jun 19 12:33:15 2009
+From: wgao at broadcom.com (Wei Gao)
+Date: Fri, 19 Jun 2009 12:33:15 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+In-Reply-To: <5A4FD59EB0364C7583537E3016614DB0@nelson2>
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K><751C138814DB4084A885AA455B65589C@rudolf><002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K><D7A44E2654CE4843B2C4F3F50492149B@rudolf><001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+Message-ID: <DC395BCC8789524BA0EE558ED101080E108522D627@SJEXCHCCR01.corp.ad.broadcom.com>
+
+Hi,
+
+We are trying to use winpcap (packet.dll) to capture 802.11 wireless management frame, but simply can't get it. Is it because winpcap simply does not capture any management frame? Or is that because we did not use proper setting or filters when calling winpcap API? If that is the case, could somebody tell what kind of settings I should play with?
+
+However we are able to capture 802.11 data frame successfully after association (linked up) via winpcap. The version of winpcap we are using is the latest WpdPack4.1Beta5.
+
+Thanks,
+
+Wei 
+
+From wgao at broadcom.com  Fri Jun 19 12:37:14 2009
+From: wgao at broadcom.com (Wei Gao)
+Date: Fri, 19 Jun 2009 12:37:14 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K><751C138814DB4084A885AA455B65589C@rudolf><002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K><D7A44E2654CE4843B2C4F3F50492149B@rudolf><001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+Message-ID: <DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+
+Just to add. We also used another tool proving that the NDIS driver did send up management frames, so are kinda sure that the management frame is tossed out somewhere by winpcap in our case. 
+
+-----Original Message-----
+From: Wei Gao 
+Sent: Friday, June 19, 2009 12:33 PM
+To: 'winpcap-users at winpcap.org'
+Cc: 'Gianluca Varenni'
+Subject: Can't capture 802.11 management frame
+
+Hi,
+
+We are trying to use winpcap (packet.dll) to capture 802.11 wireless management frame, but simply can't get it. Is it because winpcap simply does not capture any management frame? Or is that because we did not use proper setting or filters when calling winpcap API? If that is the case, could somebody tell what kind of settings I should play with?
+
+However we are able to capture 802.11 data frame successfully after association (linked up) via winpcap. The version of winpcap we are using is the latest WpdPack4.1Beta5.
+
+Thanks,
+
+Wei 
+
+From guy at alum.mit.edu  Fri Jun 19 14:47:15 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 19 Jun 2009 14:47:15 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+In-Reply-To: <DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K>
+	<751C138814DB4084A885AA455B65589C@rudolf>
+	<002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K>
+	<D7A44E2654CE4843B2C4F3F50492149B@rudolf>
+	<001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+	<DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+Message-ID: <CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+
+
+On Jun 19, 2009, at 12:37 PM, Wei Gao wrote:
+
+> Just to add. We also used another tool proving that the NDIS driver  
+> did send up management frames, so are kinda sure that the management  
+> frame is tossed out somewhere by winpcap in our case.
+
+Presumably you're running on Vista, Windows Server 2008, a Windows 7  
+beta, or possibly Windows XP with a recent enough service pack, so  
+that you have the Native 802.11 support:
+
+	http://msdn.microsoft.com/en-us/library/aa503061.aspx
+
+If so, then, if I remember correctly, the problem is that the WinPcap  
+driver is an NDIS 5 driver, not an NDIS 6 driver, and doesn't support  
+the calls required to capture in monitor mode:
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+
+From wgao at broadcom.com  Fri Jun 19 16:40:50 2009
+From: wgao at broadcom.com (Wei Gao)
+Date: Fri, 19 Jun 2009 16:40:50 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+In-Reply-To: <CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K>
+	<751C138814DB4084A885AA455B65589C@rudolf>
+	<002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K>
+	<D7A44E2654CE4843B2C4F3F50492149B@rudolf>
+	<001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+	<DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+	<CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+Message-ID: <DC395BCC8789524BA0EE558ED101080E108522D6C9@SJEXCHCCR01.corp.ad.broadcom.com>
+
+HI Guy,
+
+Thank you very much for the tips. We are running on Vista and Windows 7, so there is always native wi-fi support. It looks like we can not get management or control frame via winpcap on Vista/Win7. Could you or somebody confirm? I found an email discussion from Gianluca as attached. Is that what you refer to?
+
+I follow your link and track down the following information as in the below link. Is that exactly how Native Wi-Fi supports this?
+http://msdn.microsoft.com/en-us/library/aa503317.aspx
+
+Regards,
+
+Wei
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Friday, June 19, 2009 2:47 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Can't capture 802.11 management frame
+
+
+On Jun 19, 2009, at 12:37 PM, Wei Gao wrote:
+
+> Just to add. We also used another tool proving that the NDIS driver  
+> did send up management frames, so are kinda sure that the management  
+> frame is tossed out somewhere by winpcap in our case.
+
+Presumably you're running on Vista, Windows Server 2008, a Windows 7  
+beta, or possibly Windows XP with a recent enough service pack, so  
+that you have the Native 802.11 support:
+
+	http://msdn.microsoft.com/en-us/library/aa503061.aspx
+
+If so, then, if I remember correctly, the problem is that the WinPcap  
+driver is an NDIS 5 driver, not an NDIS 6 driver, and doesn't support  
+the calls required to capture in monitor mode:
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090619/e7fb8839/attachment.htm 
+
+From guy at alum.mit.edu  Fri Jun 19 18:56:30 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 19 Jun 2009 18:56:30 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+In-Reply-To: <DC395BCC8789524BA0EE558ED101080E108522D6C9@SJEXCHCCR01.corp.ad.broadcom.com>
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K>
+	<751C138814DB4084A885AA455B65589C@rudolf>
+	<002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K>
+	<D7A44E2654CE4843B2C4F3F50492149B@rudolf>
+	<001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+	<DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+	<CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+	<DC395BCC8789524BA0EE558ED101080E108522D6C9@SJEXCHCCR01.corp.ad.broadcom.com>
+Message-ID: <A00BD6AA-4B39-4A54-BF46-64264D86CF5D@alum.mit.edu>
+
+
+On Jun 19, 2009, at 4:40 PM, Wei Gao wrote:
+
+> Thank you very much for the tips. We are running on Vista and  
+> Windows 7, so there is always native wi-fi support. It looks like we  
+> can not get management or control frame via winpcap on Vista/Win7.  
+> Could you or somebody confirm? I found an email discussion from  
+> Gianluca as attached. Is that what you refer to?
+
+Yes, that's what I'm referring to.  As Gianluca said:
+
+	At the moment there are no current plans to support native WiFi in  
+WinPcap, although I've definitely been thinking about it. The main  
+problem in supporting it is that it's not trivial, it basically  
+requires to rewrite all the kernel module of WinPcap in order to be an  
+NDIS6 filter driver (and as consequence, a lot of the installation  
+code).
+
+> I follow your link and track down the following information as in  
+> the below link. Is that exactly how Native Wi-Fi supports this?
+> http://msdn.microsoft.com/en-us/library/aa503317.aspx
+
+That's *part* of it.  However, it says:
+
+	Note  It is only valid for the miniport driver to enable the  
+NDIS_PACKET_TYPE_PROMISCUOUS,  
+NDIS_PACKET_TYPE_802_11_PROMISCUOUS_MGMT, or  
+NDIS_PACKET_TYPE_802_11_PROMISCUOUS_CTRL packet filters if the driver  
+is operating in Network Monitor (NetMon) mode. For more information  
+about this mode, see Network Monitor Operation Mode.
+
+so you also have to enable monitor mode, which is what
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+
+is about.
+
+From prasannakumar.n at imimobile.com  Fri Jun 19 21:50:58 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Sat, 20 Jun 2009 10:20:58 +0530
+Subject: [Winpcap-users] WAP packets capture
+Message-ID: <E21EFC263CB145859FF30E13962B3F67@imidomain.com>
+
+ 
+
+Hello All,
+
+ 
+
+How to capture WAP packets using winpcap, and How to maintain the sessions
+for wap packets.
+
+ 
+
+Thanks in advance. 
+
+ 
+
+Thanks and Regds,
+
+Prasanna Kumar.N,
+
+Software Engineer,
+
+R&D Networks,
+
+Mob:9000086538
+
+ 
+
+=============================================
+
+ 
+
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.  The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+ 
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com <http://www.imimobile.com/>  
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090620/cd078b19/attachment-0001.htm 
+
+From wgao at broadcom.com  Tue Jun 23 11:31:36 2009
+From: wgao at broadcom.com (Wei Gao)
+Date: Tue, 23 Jun 2009 11:31:36 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+In-Reply-To: <A00BD6AA-4B39-4A54-BF46-64264D86CF5D@alum.mit.edu>
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K>
+	<751C138814DB4084A885AA455B65589C@rudolf>
+	<002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K>
+	<D7A44E2654CE4843B2C4F3F50492149B@rudolf>
+	<001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K>
+	<391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu>
+	<5A4FD59EB0364C7583537E3016614DB0@nelson2>
+	<DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com>
+	<CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+	<DC395BCC8789524BA0EE558ED101080E108522D6C9@SJEXCHCCR01.corp.ad.broadcom.com>
+	<A00BD6AA-4B39-4A54-BF46-64264D86CF5D@alum.mit.edu>
+Message-ID: <DC395BCC8789524BA0EE558ED101080E108522DA44@SJEXCHCCR01.corp.ad.broadcom.com>
+
+Hi Guy,
+
+Thank you for the confirmation.
+
+Regards,
+
+Wei 
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Friday, June 19, 2009 6:57 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Can't capture 802.11 management frame
+
+
+On Jun 19, 2009, at 4:40 PM, Wei Gao wrote:
+
+> Thank you very much for the tips. We are running on Vista and  
+> Windows 7, so there is always native wi-fi support. It looks like we  
+> can not get management or control frame via winpcap on Vista/Win7.  
+> Could you or somebody confirm? I found an email discussion from  
+> Gianluca as attached. Is that what you refer to?
+
+Yes, that's what I'm referring to.  As Gianluca said:
+
+	At the moment there are no current plans to support native WiFi in  
+WinPcap, although I've definitely been thinking about it. The main  
+problem in supporting it is that it's not trivial, it basically  
+requires to rewrite all the kernel module of WinPcap in order to be an  
+NDIS6 filter driver (and as consequence, a lot of the installation  
+code).
+
+> I follow your link and track down the following information as in  
+> the below link. Is that exactly how Native Wi-Fi supports this?
+> http://msdn.microsoft.com/en-us/library/aa503317.aspx
+
+That's *part* of it.  However, it says:
+
+	Note  It is only valid for the miniport driver to enable the  
+NDIS_PACKET_TYPE_PROMISCUOUS,  
+NDIS_PACKET_TYPE_802_11_PROMISCUOUS_MGMT, or  
+NDIS_PACKET_TYPE_802_11_PROMISCUOUS_CTRL packet filters if the driver  
+is operating in Network Monitor (NetMon) mode. For more information  
+about this mode, see Network Monitor Operation Mode.
+
+so you also have to enable monitor mode, which is what
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+
+is about.
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From gianluca.varenni at cacetech.com  Wed Jun 24 08:33:00 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 24 Jun 2009 08:33:00 -0700
+Subject: [Winpcap-users] WAP packets capture
+References: <E21EFC263CB145859FF30E13962B3F67@imidomain.com>
+Message-ID: <E5BA00079C524F2D91E6707E356CC5D6@NELSON3>
+
+Are you talking about this
+
+http://en.wikipedia.org/wiki/Wireless_Application_Protocol
+?
+
+What is the wireless data network type you are using?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Prasanna Kumar Nelam 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, June 19, 2009 9:50 PM
+  Subject: [Winpcap-users] WAP packets capture
+
+
+   
+
+  Hello All,
+
+   
+
+  How to capture WAP packets using winpcap, and How to maintain the sessions for wap packets.
+
+   
+
+  Thanks in advance. 
+
+   
+
+  Thanks and Regds,
+
+  Prasanna Kumar.N,
+
+  Software Engineer,
+
+  R&D Networks,
+
+  Mob:9000086538
+
+   
+
+  =============================================
+
+   
+
+  This email and any files transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed. If you have received this email in error, please notify the sender immediately by e-mail and delete this e-mail from your system.  The sender therefore does not accept liability for any errors or omissions in the contents of this message, which arise as a result of e-mail transmission. Please note that any views or opinions presented in this email are solely those of the author and do not necessarily represent those of the company. Finally, the recipient should check this email and any attachments for the presence of viruses. The company accepts no liability for any damage caused by any attachment with this email. 
+   
+  IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India, 500033. www.imimobile.com 
+  ==========================================================================================================================================================
+  This e-mail message has been scanned for Viruses and Content and cleared by Symantec Mail Security
+   
+
+   
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090624/e21e4ba1/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Wed Jun 24 08:34:43 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 24 Jun 2009 08:34:43 -0700
+Subject: [Winpcap-users] Can't capture 802.11 management frame
+References: <002d01c9ddbb$4eb1d570$de00a8c0@IBMNBWin2K><751C138814DB4084A885AA455B65589C@rudolf><002c01c9ddc1$570aec10$de00a8c0@IBMNBWin2K><D7A44E2654CE4843B2C4F3F50492149B@rudolf><001601c9ddcb$97c094d0$de00a8c0@IBMNBWin2K><391B3436-7A4C-4C3A-9A87-E48965B58738@alum.mit.edu><5A4FD59EB0364C7583537E3016614DB0@nelson2><DC395BCC8789524BA0EE558ED101080E108522D62A@SJEXCHCCR01.corp.ad.broadcom.com><CDEB7307-C4F9-46E0-B9E6-4305A03FD04F@alum.mit.edu>
+	<DC395BCC8789524BA0EE558ED101080E108522D6C9@SJEXCHCCR01.corp.ad.broadcom.com>
+Message-ID: <9139720F60D944A486FC2B3B8627286E@NELSON3>
+
+
+  ----- Original Message ----- 
+  From: Wei Gao 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, June 19, 2009 4:40 PM
+  Subject: Re: [Winpcap-users] Can't capture 802.11 management frame
+
+
+  HI Guy,
+
+  Thank you very much for the tips. We are running on Vista and Windows 7, so there is always native wi-fi support. It looks like we can not get management or control frame via winpcap on Vista/Win7. Could you or 
+  somebody confirm? I found an email discussion from Gianluca as attached. Is that what you refer to?
+
+Yes, you cannot capture management/control frames. Also consider that even if Vista/Win7 have native wi-fi, the wireless network driver can still be NDIS5 i.e. not using the native wi-fi support.
+
+Have a nice day
+GV
+
+  I follow your link and track down the following information as in the below link. Is that exactly how Native Wi-Fi supports this?
+  http://msdn.microsoft.com/en-us/library/aa503317.aspx
+
+  Regards,
+
+  Wei
+
+  -----Original Message-----
+  From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+  Sent: Friday, June 19, 2009 2:47 PM
+  To: winpcap-users at winpcap.org
+  Subject: Re: [Winpcap-users] Can't capture 802.11 management frame
+
+
+  On Jun 19, 2009, at 12:37 PM, Wei Gao wrote:
+
+  > Just to add. We also used another tool proving that the NDIS driver  
+  > did send up management frames, so are kinda sure that the management  
+  > frame is tossed out somewhere by winpcap in our case.
+
+  Presumably you're running on Vista, Windows Server 2008, a Windows 7  
+  beta, or possibly Windows XP with a recent enough service pack, so  
+  that you have the Native 802.11 support:
+
+  http://msdn.microsoft.com/en-us/library/aa503061.aspx
+
+  If so, then, if I remember correctly, the problem is that the WinPcap  
+  driver is an NDIS 5 driver, not an NDIS 6 driver, and doesn't support  
+  the calls required to capture in monitor mode:
+
+  http://msdn.microsoft.com/en-us/library/aa503132.aspx
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090624/91a4189e/attachment.htm 
+
+From prasannakumar.n at imimobile.com  Wed Jun 24 21:22:12 2009
+From: prasannakumar.n at imimobile.com (Prasanna Kumar Nelam)
+Date: Thu, 25 Jun 2009 09:52:12 +0530
+Subject: [Winpcap-users] WAP packets capture
+In-Reply-To: <E5BA00079C524F2D91E6707E356CC5D6@NELSON3>
+References: <E21EFC263CB145859FF30E13962B3F67@imidomain.com>
+	<E5BA00079C524F2D91E6707E356CC5D6@NELSON3>
+Message-ID: <8CD50D33333047E09F524CDEC7624405@imidomain.com>
+
+Ya, WAP is wireless application protocol.
+
+I am using Nokia mobile web-browser to access the WAP content, I want to
+capture wap1.x packets, where the transport layer is UDP.
+
+Now I am capturing connection-less (WSP) packets and connection oriented
+packets, for UDP packets we don't have the connections, I came to know for
+these type packets we have to maintain the sessions.
+
+Now I am capturing HTTP contents on WAP.
+
+ 
+
+Thanks in advance.
+
+ 
+
+ 
+
+ 
+
+Thanks and Regds,
+
+Prasanna Kumar.N,
+
+Software Engineer,
+
+R&D Networks,
+
+Mob:9000086538
+
+ 
+
+=============================================
+
+ 
+
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.  The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+ 
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com <http://www.imimobile.com/>  
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+ 
+
+ 
+
+  _____  
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Wednesday, June 24, 2009 9:03 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] WAP packets capture
+
+ 
+
+Are you talking about this
+
+ 
+
+http://en.wikipedia.org/wiki/Wireless_Application_Protocol
+
+?
+
+ 
+
+What is the wireless data network type you are using?
+
+ 
+
+Have a nice day
+
+GV
+
+----- Original Message ----- 
+
+From: Prasanna Kumar Nelam <mailto:prasannakumar.n at imimobile.com>  
+
+To: winpcap-users at winpcap.org 
+
+Sent: Friday, June 19, 2009 9:50 PM
+
+Subject: [Winpcap-users] WAP packets capture
+
+ 
+
+ 
+
+Hello All,
+
+ 
+
+How to capture WAP packets using winpcap, and How to maintain the sessions
+for wap packets.
+
+ 
+
+Thanks in advance. 
+
+ 
+
+Thanks and Regds,
+
+Prasanna Kumar.N,
+
+Software Engineer,
+
+R&D Networks,
+
+Mob:9000086538
+
+ 
+
+=============================================
+
+ 
+
+This email and any files transmitted with it are confidential and intended
+solely for the use of the individual or entity to whom they are addressed.
+If you have received this email in error, please notify the sender
+immediately by e-mail and delete this e-mail from your system.  The sender
+therefore does not accept liability for any errors or omissions in the
+contents of this message, which arise as a result of e-mail transmission.
+Please note that any views or opinions presented in this email are solely
+those of the author and do not necessarily represent those of the company.
+Finally, the recipient should check this email and any attachments for the
+presence of viruses. The company accepts no liability for any damage caused
+by any attachment with this email. 
+ 
+IMImobile, Plot No:770, Road No : 44, Jubilee Hills, Hyderabad, India,
+500033. www.imimobile.com <http://www.imimobile.com/>  
+============================================================================
+============================================================================
+==
+This e-mail message has been scanned for Viruses and Content and cleared by
+Symantec Mail Security
+ 
+
+ 
+
+
+  _____  
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090625/9dcb226d/attachment.htm 
+
+From jhm121 at yahoo.com  Thu Jun 25 10:14:58 2009
+From: jhm121 at yahoo.com (Emma Jin)
+Date: Thu, 25 Jun 2009 10:14:58 -0700 (PDT)
+Subject: [Winpcap-users] Two way traffic collision?
+Message-ID: <383979.20362.qm@web110216.mail.gq1.yahoo.com>
+
+Hi, 
+?
+I ran into problem again and am coming to ask for help again:)
+?
+I have three PCs, let's say A, B, and C. A and C both connect to B directly (B has multiple NICs). 
+?
+I am running an application on B. The application starts?one thread for each NIC connecting to A and C. The thread listens for incoming packets and replaces the source and destination MAC address and sends the packets out through the other NIC (so the packets from A will be forwarded to C, and the packets from C will be forwarded to A). 
+?
+I tested the application with video. I sent the video (with bandwidth of 2M) from A to C. No problem. I sent five videos (total bandwidth of about 10M) from A to C. No problem. I tried the other way from C to A. No problem either. But whenever I tried two way traffic (both from A to C and from C to A), even if there is only one video each way, the packets got lost. 
+?
+It seems the two way traffic are affecting each other. Is there anything special I need to do to resolve this problem? I am using pcap_next_ex and pcap_sendpacket to receive and send the packets. All of my PCs are running XP.
+?
+Thank you,
+?
+Emma
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090625/03e395e4/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Thu Jun 25 12:33:39 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 25 Jun 2009 12:33:39 -0700
+Subject: [Winpcap-users] Two way traffic collision?
+References: <383979.20362.qm@web110216.mail.gq1.yahoo.com>
+Message-ID: <1C703DE1034E47DA879655B3597A78AD@NELSON3>
+
+Are you using the same pcap_t handle for both reception and transmission?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Emma Jin 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, June 25, 2009 10:14 AM
+  Subject: [Winpcap-users] Two way traffic collision?
+
+
+        Hi, 
+
+        I ran into problem again and am coming to ask for help again:)
+
+        I have three PCs, let's say A, B, and C. A and C both connect to B directly (B has multiple NICs). 
+
+        I am running an application on B. The application starts one thread for each NIC connecting to A and C. The thread listens for incoming packets and replaces the source and destination MAC address and sends the packets out through the other NIC (so the packets from A will be forwarded to C, and the packets from C will be forwarded to A). 
+
+        I tested the application with video. I sent the video (with bandwidth of 2M) from A to C. No problem. I sent five videos (total bandwidth of about 10M) from A to C. No problem. I tried the other way from C to A. No problem either. But whenever I tried two way traffic (both from A to C and from C to A), even if there is only one video each way, the packets got lost. 
+
+        It seems the two way traffic are affecting each other. Is there anything special I need to do to resolve this problem? I am using pcap_next_ex and pcap_sendpacket to receive and send the packets. All of my PCs are running XP.
+
+        Thank you,
+
+        Emma 
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090625/e03186d8/attachment.htm 
+
+From jhm121 at yahoo.com  Thu Jun 25 23:00:19 2009
+From: jhm121 at yahoo.com (Emma Jin)
+Date: Thu, 25 Jun 2009 23:00:19 -0700 (PDT)
+Subject: [Winpcap-users] Two way traffic collision?
+Message-ID: <733486.41755.qm@web110211.mail.gq1.yahoo.com>
+
+I tried both. I mean, in the beginning, I used one handle for both reception and transmission. Then I thought that may cause the collision, so I tried to create two handles for each NIC, one for reception, one for transmission. But I got the same result.
+
+Thank you very much for your help.
+
+Emma
+
+--- On Thu, 6/25/09, Gianluca Varenni <gianluca.varenni at cacetech.com> wrote:
+
+From: Gianluca Varenni <gianluca.varenni at cacetech.com>
+Subject: Re: [Winpcap-users] Two way traffic collision?
+To: winpcap-users at winpcap.org
+Date: Thursday, June 25, 2009, 3:33 PM
+
+
+
+ 
+ 
+
+Are you using the same pcap_t handle for both reception and 
+transmission?
+?
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: 
+  Emma Jin 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, June 25, 2009 10:14 
+  AM
+  Subject: [Winpcap-users] Two way traffic 
+  collision?
+  
+
+  
+    
+    
+      
+        Hi, 
+        ?
+        I ran into problem again and am coming to ask for help 
+again:)
+        ?
+        I have three PCs, let's say A, B, and C. A and C both connect to B 
+        directly (B has multiple NICs). 
+        ?
+        I am running an application on B. The application starts?one 
+        thread for each NIC connecting to A and C. The thread listens for 
+        incoming packets and replaces the source and destination MAC address and 
+        sends the packets out through the other NIC (so the packets from A will 
+        be forwarded to C, and the packets from C will be forwarded to A). 
+
+        ?
+        I tested the application with video. I sent the video (with 
+        bandwidth of 2M) from A to C. No problem. I sent five videos (total 
+        bandwidth of about 10M) from A to C. No problem. I tried the other way 
+        from C to A. No problem either. But whenever I tried two way traffic 
+        (both from A to C and from C to A), even if there is only one video each 
+        way, the packets got lost. 
+        ?
+        It seems the two way traffic are affecting each other. Is there 
+        anything special I need to do to resolve this problem? I am using pcap_next_ex and pcap_sendpacket to receive 
+        and send the packets. All of my PCs are running XP.
+        ?
+        Thank you,
+        ?
+        Emma
+
+  
+  
+
+  _______________________________________________
+Winpcap-users 
+  mailing 
+  list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-----Inline Attachment Follows-----
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+      
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20090625/fcc4c1e1/attachment.htm 
+
+From gnychis at cmu.edu  Tue Jun 30 22:07:02 2009
+From: gnychis at cmu.edu (George Nychis)
+Date: Tue, 30 Jun 2009 22:07:02 -0700
+Subject: [Winpcap-users] Registering an Ethernet device as an interface?
+Message-ID: <db8a4c720906302207m61061036hb6354fd4dbdded9f@mail.gmail.com>
+
+Hi all,
+
+I have used winpcap to interface to a wireless device I have that uses
+Ethernet as it's interface. I was wondering if anyone has had
+experience migrating a winpcap interface in to the windows networking
+stack to be used with TCP/IP. I've seen guides for USB devices, but
+nothing using Ethernet. I'd greatly appreciate any feedback!
+
+Thanks!
+George
+

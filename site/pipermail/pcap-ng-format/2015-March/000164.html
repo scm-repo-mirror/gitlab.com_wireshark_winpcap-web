@@ -1,0 +1,181 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CC593%40ucolhpkp.easf.csd.disa.mil%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   
+   <LINK REL="Next"  HREF="000165.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)</H1>
+    <B>Renard, Kenneth D CIV USARMY ARL (US)</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CC593%40ucolhpkp.easf.csd.disa.mil%3E"
+       TITLE="[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)">kenneth.d.renard.civ at mail.mil
+       </A><BR>
+    <I>Thu Mar 26 16:57:52 UTC 2015</I>
+    <P><UL>
+        
+        <LI>Next message: <A HREF="000165.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#164">[ date ]</a>
+              <a href="thread.html#164">[ thread ]</a>
+              <a href="subject.html#164">[ subject ]</a>
+              <a href="author.html#164">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Classification: UNCLASSIFIED
+Caveats: NONE
+
+Hello all!
+
+I am new to the pcap-ng community and wanted to express my gratitude for the
+work you have done with the specification as it can benefit us greatly.  I
+would like to propose some new ideas for block types and options that would
+help us out and hopefully others in the community.
+
+We are primarily interested in instrumenting and analyzing performance of
+wireless networks for live and virtual test events.  We are considering
+pcap-ng
+as a way to store and share network test data.  There are a few additions
+that
+would make pcap-ng very useful to our community:
+
+1.  In the Section Header Block, I propose a new option 'shb_host'.  This
+would
+be very similar to the existing shb_* fields, but specify the name of the
+host
+that executed the data collection
+
+    Name:         shb_host
+    Code:         5?
+    Length:       Variable
+    Description:  An UTF-8 string containing the name of the host
+                  used to create this section.
+    Example:      &quot;foo.bar.com&quot;, &quot;Sensor XYZ&quot;, &quot;Router X, Span port 4&quot;
+
+
+2.  A proposed new block type:  &quot;Location Information Block&quot;.  The purpose
+is to provide some idea of where the capture is taking place.  This could
+be a descriptive location such as &quot;DMZ&quot;, &quot;Server Room&quot;, or &quot;Starbucks&quot;.  For
+our purposes, it would be a geographic location specified in some format.
+Specific formats could be: &quot;Lattitude-Longitude-Altitude&quot;, &quot;Orientation&quot;
+(pitch, yaw, roll), or &quot;XYZ&quot; (meters).  This will be helpful in correlating
+performance of wireless networks given some location and thus range
+information.  I propose some specifics here, which I would appreciate some
+feedback on.  I would like this to be useful beyond just our community.
+
+    Block Name:         Location Information Block
+    Block Type:         (4 bytes)
+    Block Total Length: (4 bytes)
+    InterfaceID:        (4 Bytes)
+    Timestamp (High):   (4 Bytes)
+    Timestamp (Low)     (4 Bytes)
+    Options:            Variable
+
+Multiple Location Information Blocks would be allowed, so there is a need
+to put a timestamp on each position record, and we should tie this to a
+specific interface mostly so that we can use its timestamp precision.
+This would also allow you to have multiple interfaces at different
+locations.
+The options would be where you store the specific location data.
+
+Proposed option definitions for Location Information Block:
+
+    Option 2:  Latitude-Longitude-Altitude (12 bytes):
+
+        Bytes 0-3:  32-bit signed integer
+                    Latitude expressed in 10^-6
+                    degrees.  Example:
+                    32786026 = 32.786026 degrees
+        Bytes 4-7:  32-bit signed integer
+                    Longitude expressed in 10^-6
+                    degrees.  Example:
+                    -96801908 = -96.801908 degrees
+        Bytes 8-11: 32-bit signed integer
+                    Altitude expressed in meters
+                    above mean sea level (MSL)
+
+    Option 3:  Orientation (12 bytes):
+				
+        Bytes 0-3:  32-bit signed integer
+                    Pitch angle expressed in 10^-6
+                    degrees.  Example: 
+                    45000000 = 45.000000 degrees
+        Bytes 4-7:  32-bit signed integer
+                    Roll angle expressed in 10^-6
+                    degrees.  Example: 
+                    115000000 = 115.00 degrees
+        Bytes 8-11: 32-bit signed integer
+                    Yaw angle expressed in 10^-6
+                    degrees.  Example: 
+                    -500000 = -0.50 degrees
+    Option 4:  X-Y-Z (12 bytes):
+
+        Bytes 0-3:  32-bit signed integer
+                    X-axis distance meters from origin
+        Bytes 4-7:  32-bit signed integer
+                    Y-axis distance meters from origin
+        Bytes 8-11: 32-bit signed integer
+                    Z-axis distance meters from origin
+
+    Option 5:  Description (Variable)
+               UTF-8 string containing some textual description of
+               location.  (e.g. &quot;DMZ&quot;, &quot;Server Room&quot;, or &quot;Starbucks&quot;)
+
+All integer values would used the endian-ness as defined in the SHB.
+
+
+I would appreciate any ideas or feedback on these proposed additions.  I
+plan
+on implementing some code to generate example data files and possibly some
+visualizations of packet traffic.
+
+Thanks!
+
+-Ken Renard
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 5573 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150326/820c6142/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150326/820c6142/attachment.bin</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	
+	<LI>Next message: <A HREF="000165.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#164">[ date ]</a>
+              <a href="thread.html#164">[ thread ]</a>
+              <a href="subject.html#164">[ subject ]</a>
+              <a href="author.html#164">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

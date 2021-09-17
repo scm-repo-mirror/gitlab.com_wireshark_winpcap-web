@@ -1,0 +1,229 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] IGMP Woes
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20IGMP%20Woes&In-Reply-To=49DB712673804F3A9E6E5DCFF1C2FE98%40nelson2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003038.html">
+   <LINK REL="Next"  HREF="003043.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] IGMP Woes</H1>
+    <B>Charles Rumford</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20IGMP%20Woes&In-Reply-To=49DB712673804F3A9E6E5DCFF1C2FE98%40nelson2"
+       TITLE="[Winpcap-users] IGMP Woes">charlesr at cs.drexel.edu
+       </A><BR>
+    <I>Fri Feb 20 09:28:42 PST 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003038.html">[Winpcap-users] IGMP Woes
+</A></li>
+        <LI>Next message: <A HREF="003043.html">[Winpcap-users] Winpcap minor crash in pcap_findalldevs
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3039">[ date ]</a>
+              <a href="thread.html#3039">[ thread ]</a>
+              <a href="subject.html#3039">[ subject ]</a>
+              <a href="author.html#3039">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Thanks for the information. I have implemented it and it working as expected.
+
+On Fri, Feb 20, 2009 at 12:03 PM, Gianluca Varenni
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+&gt;<i> The event that you get with pcap_getevent doesn't get signalled whenever a
+</I>&gt;<i> packet is received. It gets signalled when at least &quot;mintocopy&quot; bytes have
+</I>&gt;<i> been received by the capture driver. The default value for mintocopy is
+</I>&gt;<i> 16000, and it can be changed with pcap_setmintocopy. Be warned that putting
+</I>&gt;<i> a low value for mintocopy can eventually affect performance (because you run
+</I>&gt;<i> the risk of making a system call for every received packet).
+</I>&gt;<i>
+</I>&gt;<i> Hope this helps
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;Charles Rumford&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">charlesr at cs.drexel.edu</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Cc: &quot;Joe Kopena&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">tjkopena at cs.drexel.edu</A>&gt;
+</I>&gt;<i> Sent: Thursday, February 19, 2009 7:26 PM
+</I>&gt;<i> Subject: [Winpcap-users] IGMP Woes
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> I'm currently developing an application that captures IGMP packets.
+</I>&gt;&gt;<i> The architecture of the application uses the Windows Event Handling
+</I>&gt;&gt;<i> system to detect packets that are ready to be read, but I have hit a
+</I>&gt;&gt;<i> snag in the development. After generating the HANDLE and handing it
+</I>&gt;&gt;<i> off to WaitForMultipleEvents(), when an IGMP packet comes in, an event
+</I>&gt;&gt;<i> isn't raised. When the  same code is used to generate the pcap_t and
+</I>&gt;&gt;<i> pcap_loop() is used, IGMP packets are picked up. The IGMP packets also
+</I>&gt;&gt;<i> show up in WireShark.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> If the filter is changed to &quot;igmp or ip multicast&quot;, multicast traffic
+</I>&gt;&gt;<i> is picked up. I'm generating the IGMPs using VLC. They are generated
+</I>&gt;&gt;<i> when an attempt at starting a multicast stream.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I have attached the code.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Is there any insight into what could be causing this, or how to fix it?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> --
+</I>&gt;&gt;<i> Charles Rumford
+</I>&gt;&gt;<i> Quick meaningless comic non sequitur.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> CODE:
+</I>&gt;&gt;<i> #include &lt;iostream&gt;
+</I>&gt;&gt;<i> #include &quot;pcap.h&quot;
+</I>&gt;&gt;<i> #include &quot;remote-ext.h&quot;
+</I>&gt;&gt;<i> #include &lt;iphlpapi.h&gt;
+</I>&gt;&gt;<i> #include &quot;Win32-Extensions.h&quot;
+</I>&gt;&gt;<i> #include &quot;core/log.h&quot;
+</I>&gt;&gt;<i> #include &quot;core/config.h&quot;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> static const int BUFSIZE = 10000;
+</I>&gt;&gt;<i> static const int ADDRSIZE = 20;
+</I>&gt;&gt;<i> static const int ERR_SLEEP = 2000;
+</I>&gt;&gt;<i> static const int ERR_THRESH = 3;
+</I>&gt;&gt;<i> static const int REBOOT_THRESH = 10000;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //used to display the incoming packets
+</I>&gt;&gt;<i> void process(u_char *arg, const struct pcap_pkthdr* pkthdr, const
+</I>&gt;&gt;<i> u_char * packet) {
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> int i=0, *counter = (int *) arg;
+</I>&gt;&gt;<i> std::cout &lt;&lt; &quot;Count  : &quot; &lt;&lt; ++(counter) &lt;&lt; std::endl;
+</I>&gt;&gt;<i> std::cout &lt;&lt; &quot;Size   : &quot; &lt;&lt; pkthdr-&gt;len &lt;&lt; std::endl;
+</I>&gt;&gt;<i> std::cout &lt;&lt; &quot;Payload: &quot; &lt;&lt; std::endl;
+</I>&gt;&gt;<i> for(i=0; i&lt;pkthdr-&gt;len; i++)
+</I>&gt;&gt;<i> {
+</I>&gt;&gt;<i>   if(isprint(packet[i]))
+</I>&gt;&gt;<i>     std::cout &lt;&lt; packet[i];
+</I>&gt;&gt;<i>   else
+</I>&gt;&gt;<i>     std::cout &lt;&lt; &quot;. &quot;;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>   if( (i%32 == 0 &amp;&amp; i!=0) || i==pkthdr-&gt;len-1)
+</I>&gt;&gt;<i>     std::cout &lt;&lt; std::endl;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> int main (int argc, char *argv[]) {
+</I>&gt;&gt;<i> if(argc != 2)
+</I>&gt;&gt;<i> {
+</I>&gt;&gt;<i>     MINM_ERR(&quot;A device is needed. Please give provide one&quot;);
+</I>&gt;&gt;<i>     ShowDevices();
+</I>&gt;&gt;<i>     return 1;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i> char errbuff[PCAP_ERRBUF_SIZE];
+</I>&gt;&gt;<i> std::string device = argv[1];
+</I>&gt;&gt;<i> std::string ip = LookupIP(device);
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //set up the pcap_t
+</I>&gt;&gt;<i> pcap_t *pcapDevice;
+</I>&gt;&gt;<i> if((pcapDevice = pcap_open_live(device.c_str(),
+</I>&gt;&gt;<i>     65535, 0, 1000, errbuff)) == NULL) {
+</I>&gt;&gt;<i>   MINM_ERR(&quot;`1Could not open device \&quot;&quot;+device+&quot;\&quot;&quot;);
+</I>&gt;&gt;<i>   MINM_ERR(errbuff);
+</I>&gt;&gt;<i>   return true;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> bpf_u_int32 network;
+</I>&gt;&gt;<i> bpf_u_int32 netmask;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> if (pcap_lookupnet(device.c_str(),
+</I>&gt;&gt;<i>                    &amp;network, &amp;netmask, errbuff) == -1) {
+</I>&gt;&gt;<i>   MINM_ERR(&quot;Could not look up netmask&quot;);
+</I>&gt;&gt;<i>   return true;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //set up a filter
+</I>&gt;&gt;<i> std::string filterStr = &quot;( igmp )&quot;;
+</I>&gt;&gt;<i> struct bpf_program filter;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> if (pcap_compile(pcapDevice, &amp;filter,
+</I>&gt;&gt;<i>       (char*) filterStr.c_str(),
+</I>&gt;&gt;<i>       1, netmask) == -1 ) {
+</I>&gt;&gt;<i>   MINM_ERR(&quot;Trouble compiling filter \'&quot;&lt;&lt; filterStr &lt;&lt; &quot;\'&quot;);
+</I>&gt;&gt;<i>   return true;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> if( pcap_setfilter( pcapDevice, &amp;filter) !=0 ) {
+</I>&gt;&gt;<i>   MINM_ERR(&quot;Filter could not be set\n&quot; &lt;&lt; pcap_geterr(pcapDevice));
+</I>&gt;&gt;<i>   return true;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //setup a simple event handler
+</I>&gt;&gt;<i> HANDLE foo[1];
+</I>&gt;&gt;<i> foo[0] = pcap_getevent(pcapDevice);
+</I>&gt;&gt;<i> DWORD rv = WaitForMultipleObjects(1,foo,false,-1);
+</I>&gt;&gt;<i> if(rv == WAIT_FAILED)
+</I>&gt;&gt;<i> {
+</I>&gt;&gt;<i>   throw &quot;ERROR: The WaitForMultipleObjects has an error&quot;;
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i> MINM_LOG(rv);
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //  using pcap_loop()
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> //  int count=0;
+</I>&gt;&gt;<i> //  pcap_loop(pcapDevice, -1, process, (u_char *) &amp;count);
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> return false;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> }
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> --
+</I>&gt;&gt;<i> Charles Rumford
+</I>&gt;&gt;<i> Quick meaningless comic non sequitur.
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>
+
+
+-- 
+Charles Rumford
+Quick meaningless comic non sequitur.
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003038.html">[Winpcap-users] IGMP Woes
+</A></li>
+	<LI>Next message: <A HREF="003043.html">[Winpcap-users] Winpcap minor crash in pcap_findalldevs
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3039">[ date ]</a>
+              <a href="thread.html#3039">[ thread ]</a>
+              <a href="subject.html#3039">[ subject ]</a>
+              <a href="author.html#3039">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

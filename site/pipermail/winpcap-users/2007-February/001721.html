@@ -1,0 +1,94 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] select()
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20select%28%29&In-Reply-To=6a479f4f0702160848hfacd00ciaf45bc43242f7e1a%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001720.html">
+   <LINK REL="Next"  HREF="001722.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] select()</H1>
+    <B>Bryan Kadzban</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20select%28%29&In-Reply-To=6a479f4f0702160848hfacd00ciaf45bc43242f7e1a%40mail.gmail.com"
+       TITLE="[Winpcap-users] select()">bryan at kadzban.is-a-geek.net
+       </A><BR>
+    <I>Fri Feb 16 18:38:40 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001720.html">[Winpcap-users] select()
+</A></li>
+        <LI>Next message: <A HREF="001722.html">[Winpcap-users] select()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1721">[ date ]</a>
+              <a href="thread.html#1721">[ thread ]</a>
+              <a href="subject.html#1721">[ subject ]</a>
+              <a href="author.html#1721">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Fri, Feb 16, 2007 at 04:48:37PM +0000, Jonathan Hunt wrote:
+&gt;<i>            if(WaitForSingleObject(pcap_getevent(skinny),0)==WAIT_OBJECT_0)
+</I>&gt;<i> 
+</I>&gt;<i> For some reason WaitForSingleObject never returns WAIT_OBJECT_0 (it always
+</I>&gt;<i> returns 0x102).
+</I>
+Look here:
+
+<A HREF="http://msdn2.microsoft.com/en-us/library/ms687032.aspx">http://msdn2.microsoft.com/en-us/library/ms687032.aspx</A>
+
+In particular, the return value of WaitForSingleObject is WAIT_TIMEOUT
+(that is, 0x102) if the timeout that you pass it elapses before the
+object becomes signaled.
+
+Your call passes zero for a timeout; that same page says:
+
+&gt;<i> If dwMilliseconds is zero, the function tests the object's state and
+</I>&gt;<i> returns immediately. If dwMilliseconds is INFINITE, the function's
+</I>&gt;<i> time-out interval never elapses.
+</I>
+So you're telling WaitForSingleObject to check the object's state (since
+you're passing a zero for dwMilliseconds) and return WAIT_TIMEOUT unless
+it's signaled.  I bet it's never signaled at the instant you make this
+call, and that's why you keep getting WAIT_TIMEOUT back.
+
+You should use INFINITE for the timeout parameter, not 0.  If you use
+any value other than INFINITE, you will need to handle timeouts.
+
+(I believe INFINITE is defined to 0xffffffff, but I am not sure on that;
+just use the symbolic name, and the compiler will take care of it.)
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20070216/611e7895/attachment.pgp">http://www.winpcap.org/pipermail/winpcap-users/attachments/20070216/611e7895/attachment.pgp</A>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001720.html">[Winpcap-users] select()
+</A></li>
+	<LI>Next message: <A HREF="001722.html">[Winpcap-users] select()
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1721">[ date ]</a>
+              <a href="thread.html#1721">[ thread ]</a>
+              <a href="subject.html#1721">[ subject ]</a>
+              <a href="author.html#1721">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

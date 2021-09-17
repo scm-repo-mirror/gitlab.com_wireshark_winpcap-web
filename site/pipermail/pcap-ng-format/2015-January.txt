@@ -1,0 +1,646 @@
+From guy at alum.mit.edu  Mon Jan 26 21:22:14 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 26 Jan 2015 13:22:14 -0800
+Subject: [pcap-ng-format] Separate options for "user" and "vendor"
+	descriptions of an interface?
+Message-ID: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+
+The if_description option in the Interface Description Block is specified as containing "A UTF-8 string containing the description of the device used to capture data".  The examples given are "Broadcom NetXtreme" / "First Ethernet Interface" / ....
+
+The first of those is a description of the device's hardware.  WinPcap supplies a description of that sort, as provided by the vendor's device driver; that won't necessarily distinguish between interfaces, if you have multiple interfaces of the same type.
+
+The second of those is a user-oriented description.  Wireshark currently has code to get user-oriented descriptions from the OS on Windows ("Local Area Connection" and the like) and OS X, and, on FreeBSD and OpenBSD, libpcap uses those OSes ioctls that get a settable description string.
+
+So I can see two different description options for an interface.  (Wireshark also lets the user specify their own names for an interface; this can be useful if the OS doesn't itself provide user-oriented descriptions, and also lets the user replace those with their own descriptions.  If they want to specify their own string *in addition to* a system-supplied user-oriented description, that's probably best done with comment options.)
+
+I suggest that we add if_hardware_description, or something such as that, to use for the sort of descriptions that WinPcap provides, and use if_description for the user-oriented description.
+
+From jasper at packet-foo.com  Mon Jan 26 21:42:30 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Mon, 26 Jan 2015 22:42:30 +0100
+Subject: [pcap-ng-format] Separate options for "user" and "vendor"
+	descriptions of an interface?
+In-Reply-To: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+References: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+Message-ID: <951728619.20150126224230@packet-foo.com>
+
+Sounds good to me.
+
+Another issue with interfaces is that it would be nice to have an
+identifier that stays the same across different capture jobs. Windows
+captures currently have this with the GUID in the interface name, but
+as far as I know all others don't. It is really useful to know that
+two captures where recorded on the same interface when merging
+captures, especially with multi NIC captures. It makes it a lot easier
+for the merging process when it knows that two frames from two
+different files can be written to the merged file with just one
+interface  entry because its the same in both source files. Having two
+"eth0" interfaces doesn't mean they're the same...
+
+I'm not sure though on how to create and keep those indentifiers
+persistent  across  multiple  runs of dumpcap. On Windows its
+something the OS does (as far as I can tell) and dumpcap uses.
+
+Monday, January 26, 2015, 10:22:14 PM, Guy Harris wrote:
+
+> The if_description option in the Interface Description Block is
+> specified as containing "A UTF-8 string containing the description
+> of the device used to capture data".  The examples given are
+> "Broadcom NetXtreme" / "First Ethernet Interface" / ....
+
+> The first of those is a description of the device's hardware. 
+> WinPcap supplies a description of that sort, as provided by the
+> vendor's device driver; that won't necessarily distinguish between
+> interfaces, if you have multiple interfaces of the same type.
+
+> The second of those is a user-oriented description.  Wireshark
+> currently has code to get user-oriented descriptions from the OS on
+> Windows ("Local Area Connection" and the like) and OS X, and, on
+> FreeBSD and OpenBSD, libpcap uses those OSes ioctls that get a settable description string.
+
+> So I can see two different description options for an interface. 
+> (Wireshark also lets the user specify their own names for an
+> interface; this can be useful if the OS doesn't itself provide
+> user-oriented descriptions, and also lets the user replace those
+> with their own descriptions.  If they want to specify their own
+> string *in addition to* a system-supplied user-oriented description,
+> that's probably best done with comment options.)
+
+> I suggest that we add if_hardware_description, or something such as
+> that, to use for the sort of descriptions that WinPcap provides, and
+> use if_description for the user-oriented description.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150126/6e94a018/attachment.bin>
+
+From guy at alum.mit.edu  Mon Jan 26 22:26:25 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 26 Jan 2015 14:26:25 -0800
+Subject: [pcap-ng-format] Separate options for "user" and "vendor"
+	descriptions of an interface?
+In-Reply-To: <951728619.20150126224230@packet-foo.com>
+References: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+ <951728619.20150126224230@packet-foo.com>
+Message-ID: <D61C13D7-E41B-44B7-A42A-3A4022CEB8C1@alum.mit.edu>
+
+
+On Jan 26, 2015, at 1:42 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> Another issue with interfaces is that it would be nice to have an
+> identifier that stays the same across different capture jobs. Windows
+> captures currently have this with the GUID in the interface name, but
+> as far as I know all others don't.
+
+No OS other than Windows provides, as far as I know, any form of either per-machine or global interface identifiers that are persistent and guaranteed to be unique over time.
+
+> I'm not sure though on how to create and keep those indentifiers
+> persistent  across  multiple  runs of dumpcap. On Windows its
+> something the OS does (as far as I can tell) and dumpcap uses.
+
+Dumpcap just uses the name provided by libpcap/WinPcap and, on NT 5 and later, WinPcap has to look up interfaces by GUID, and the OS provides such a GUID, so that's what's used in the interface name.
+
+Without something in the OS code that manages interfaces supplying an interface identifier of the type described, I don't think libpcap or anything using libpcap could provide one itself - if it can't determine whether "eth0" at time T and "eth0" at time T+deltaT are the same interface, it can't know whether to give them the same ID or different IDs.
+
+The code providing them would probably have to store them in some form of persistent storage so that they survive a reboot.
+
+A quick look at the I/O Kit registry on my Mac doesn't show an obvious property assigned to, for example, en0 that would allow some form of global interface persistent and unique ID or even a per-host persistent and unique ID.  I don't know whether Linux distributions provide it, either via the kernel (I suspect not, especially given the "persistent" requirement) or via udev or whatever's the new hotness these days, or whether *BSD, Solaris, HP-UX, or AIX provide anything of that sort.
+
+So, whilst it'd be nice, step 1 wouldn't be a pcap-ng step, it'd be an "underlying OS" step.
+
+From gerald at wireshark.org  Mon Jan 26 22:29:53 2015
+From: gerald at wireshark.org (Gerald Combs)
+Date: Mon, 26 Jan 2015 14:29:53 -0800
+Subject: [pcap-ng-format] GitHub repository
+Message-ID: <54C6BFE1.40301@wireshark.org>
+
+A while back I migrated the pcapng repository to GitHub:
+
+https://github.com/pcapng/pcapng
+
+However, it looks like I forgot to send a notice to the list. If you
+would like push access let me know and I'll be more than happy to add you.
+
+From jasper at packet-foo.com  Mon Jan 26 22:34:42 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Mon, 26 Jan 2015 23:34:42 +0100
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <54C6BFE1.40301@wireshark.org>
+References: <54C6BFE1.40301@wireshark.org>
+Message-ID: <477036466.20150126233442@packet-foo.com>
+
+Hi Gerald,
+
+can you please add me? I have not much experience with Git but it
+shouldn't be too difficult to learn and use I guess.
+
+Thanks!
+Jasper
+
+Monday, January 26, 2015, 11:29:53 PM, Gerald Combs wrote:
+
+> A while back I migrated the pcapng repository to GitHub:
+
+> https://github.com/pcapng/pcapng
+
+> However, it looks like I forgot to send a notice to the list. If you
+> would like push access let me know and I'll be more than happy to add you.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150126/e6a276d0/attachment-0001.bin>
+
+From gerald at wireshark.org  Mon Jan 26 22:38:15 2015
+From: gerald at wireshark.org (Gerald Combs)
+Date: Mon, 26 Jan 2015 14:38:15 -0800
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <477036466.20150126233442@packet-foo.com>
+References: <54C6BFE1.40301@wireshark.org>
+ <477036466.20150126233442@packet-foo.com>
+Message-ID: <54C6C1D7.4070509@wireshark.org>
+
+Hi Jasper,
+
+Can you create a GitHub account if you don't already have one and send
+me your username?
+
+On 1/26/15 2:34 PM, Jasper Bongertz wrote:
+> Hi Gerald,
+> 
+> can you please add me? I have not much experience with Git but it
+> shouldn't be too difficult to learn and use I guess.
+> 
+> Thanks!
+> Jasper
+> 
+> Monday, January 26, 2015, 11:29:53 PM, Gerald Combs wrote:
+> 
+>> A while back I migrated the pcapng repository to GitHub:
+> 
+>> https://github.com/pcapng/pcapng
+> 
+>> However, it looks like I forgot to send a notice to the list. If you
+>> would like push access let me know and I'll be more than happy to add you.
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+> 
+> 
+> 
+> 
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+> 
+
+
+From anders.broman at ericsson.com  Mon Jan 26 22:52:18 2015
+From: anders.broman at ericsson.com (Anders Broman)
+Date: Mon, 26 Jan 2015 22:52:18 +0000
+Subject: [pcap-ng-format] Separate options for "user" and
+	"vendor"	descriptions of an interface?
+In-Reply-To: <D61C13D7-E41B-44B7-A42A-3A4022CEB8C1@alum.mit.edu>
+References: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+ <951728619.20150126224230@packet-foo.com>,
+ <D61C13D7-E41B-44B7-A42A-3A4022CEB8C1@alum.mit.edu>
+Message-ID: <iyjtwomni3uoo6nk60sj6mi4.1422312735617@email.android.com>
+
+On ethernet interfaces perhaps the mac adress could be used?
+
+Skickat fr?n min Sony Xperia?-smartphone
+
+---- Guy Harris skrev ----
+
+
+On Jan 26, 2015, at 1:42 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> Another issue with interfaces is that it would be nice to have an
+> identifier that stays the same across different capture jobs. Windows
+> captures currently have this with the GUID in the interface name, but
+> as far as I know all others don't.
+
+No OS other than Windows provides, as far as I know, any form of either per-machine or global interface identifiers that are persistent and guaranteed to be unique over time.
+
+> I'm not sure though on how to create and keep those indentifiers
+> persistent  across  multiple  runs of dumpcap. On Windows its
+> something the OS does (as far as I can tell) and dumpcap uses.
+
+Dumpcap just uses the name provided by libpcap/WinPcap and, on NT 5 and later, WinPcap has to look up interfaces by GUID, and the OS provides such a GUID, so that's what's used in the interface name.
+
+Without something in the OS code that manages interfaces supplying an interface identifier of the type described, I don't think libpcap or anything using libpcap could provide one itself - if it can't determine whether "eth0" at time T and "eth0" at time T+deltaT are the same interface, it can't know whether to give them the same ID or different IDs.
+
+The code providing them would probably have to store them in some form of persistent storage so that they survive a reboot.
+
+A quick look at the I/O Kit registry on my Mac doesn't show an obvious property assigned to, for example, en0 that would allow some form of global interface persistent and unique ID or even a per-host persistent and unique ID.  I don't know whether Linux distributions provide it, either via the kernel (I suspect not, especially given the "persistent" requirement) or via udev or whatever's the new hotness these days, or whether *BSD, Solaris, HP-UX, or AIX provide anything of that sort.
+
+So, whilst it'd be nice, step 1 wouldn't be a pcap-ng step, it'd be an "underlying OS" step.
+_______________________________________________
+pcap-ng-format mailing list
+pcap-ng-format at winpcap.org
+https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+From jasper at packet-foo.com  Mon Jan 26 23:06:01 2015
+From: jasper at packet-foo.com (Jasper Bongertz)
+Date: Tue, 27 Jan 2015 00:06:01 +0100
+Subject: [pcap-ng-format] Separate options for "user" and "vendor"
+	descriptions of an interface?
+In-Reply-To: <iyjtwomni3uoo6nk60sj6mi4.1422312735617@email.android.com>
+References: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu> 
+ <951728619.20150126224230@packet-foo.com>,
+ <D61C13D7-E41B-44B7-A42A-3A4022CEB8C1@alum.mit.edu>
+ <iyjtwomni3uoo6nk60sj6mi4.1422312735617@email.android.com>
+Message-ID: <514442995.20150127000601@packet-foo.com>
+
+There is an option called "if_MACaddr" in the PCAPng interface block
+specifications, but so far I have never seen a file where it is
+actually present (same goes for "if_IPv4addr" and "if_IPv6addr").
+
+The MAC address was also what came to mind, with the usual "well, it's
+allowing to track a specific machine down to the hardware" privacy
+concerns - but then again, the Windows GUID will most likely never be
+changed for that reason, so its probably not any better.
+
+I have no idea how easy it is to get the capture card's MAC address
+and write it to the file... but it's probably a lot easier than the
+step 1 thing Guy mentioned.
+
+> On ethernet interfaces perhaps the mac adress could be used?
+
+> Skickat fr?n min Sony Xperia?-smartphone
+
+> ---- Guy Harris skrev ----
+
+
+> On Jan 26, 2015, at 1:42 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+>> Another issue with interfaces is that it would be nice to have an
+>> identifier that stays the same across different capture jobs. Windows
+>> captures currently have this with the GUID in the interface name, but
+>> as far as I know all others don't.
+
+> No OS other than Windows provides, as far as I know, any form of
+> either per-machine or global interface identifiers that are
+> persistent and guaranteed to be unique over time.
+
+>> I'm not sure though on how to create and keep those indentifiers
+>> persistent  across  multiple  runs of dumpcap. On Windows its
+>> something the OS does (as far as I can tell) and dumpcap uses.
+
+> Dumpcap just uses the name provided by libpcap/WinPcap and, on NT 5
+> and later, WinPcap has to look up interfaces by GUID, and the OS
+> provides such a GUID, so that's what's used in the interface name.
+
+> Without something in the OS code that manages interfaces supplying
+> an interface identifier of the type described, I don't think libpcap
+> or anything using libpcap could provide one itself - if it can't
+> determine whether "eth0" at time T and "eth0" at time T+deltaT are
+> the same interface, it can't know whether to give them the same ID or different IDs.
+
+> The code providing them would probably have to store them in some
+> form of persistent storage so that they survive a reboot.
+
+> A quick look at the I/O Kit registry on my Mac doesn't show an
+> obvious property assigned to, for example, en0 that would allow some
+> form of global interface persistent and unique ID or even a per-host
+> persistent and unique ID.  I don't know whether Linux distributions
+> provide it, either via the kernel (I suspect not, especially given
+> the "persistent" requirement) or via udev or whatever's the new
+> hotness these days, or whether *BSD, Solaris, HP-UX, or AIX provide anything of that sort.
+
+> So, whilst it'd be nice, step 1 wouldn't be a pcap-ng step, it'd be an "underlying OS" step.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150127/6b9f3b01/attachment.bin>
+
+From guy at alum.mit.edu  Mon Jan 26 23:32:48 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 26 Jan 2015 15:32:48 -0800
+Subject: [pcap-ng-format] Separate options for "user" and "vendor"
+	descriptions of an interface?
+In-Reply-To: <514442995.20150127000601@packet-foo.com>
+References: <2B22AFC7-23FE-46E2-8DD2-E47CE092C2A0@alum.mit.edu>
+ <951728619.20150126224230@packet-foo.com>,
+ <D61C13D7-E41B-44B7-A42A-3A4022CEB8C1@alum.mit.edu>
+ <iyjtwomni3uoo6nk60sj6mi4.1422312735617@email.android.com>
+ <514442995.20150127000601@packet-foo.com>
+Message-ID: <AFEEE4B2-B92C-4C49-B9D3-AC1D4ED37D8E@alum.mit.edu>
+
+
+On Jan 26, 2015, at 3:06 PM, Jasper Bongertz <jasper at packet-foo.com> wrote:
+
+> There is an option called "if_MACaddr" in the PCAPng interface block
+> specifications, but so far I have never seen a file where it is
+> actually present
+
+That's primarily because libpcap/WinPcap doesn't yet have an API to provide it, so dumpcap doesn't bother to fetch it.
+
+That's on one of my many TODO lists (the new APIs will be one to get interface properties for a single interface and a replacement for pcap_findalldevs()/pcap_findalldevs_ex(), using pcap-ng option codes to indicate which properties to get and to indicate which properties were gotten).
+
+> (same goes for "if_IPv4addr" and "if_IPv6addr").
+
+Dumpcap, however, *could* provide those with the existing APIs, although there's no "get properties for a single interface" API, so it'd have to use pcap_findalldevs() and then get the appropriate addresses.
+
+From jaap.keuter at xs4all.nl  Tue Jan 27 15:36:54 2015
+From: jaap.keuter at xs4all.nl (Jaap Keuter)
+Date: Tue, 27 Jan 2015 16:36:54 +0100
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <477036466.20150126233442@packet-foo.com>
+References: <54C6BFE1.40301@wireshark.org>
+ <477036466.20150126233442@packet-foo.com>
+Message-ID: <6849370b98316462c5dc95f028aab6a5@xs4all.nl>
+
+Hi,
+
+I've written myself a nice Howto GitHub, which I'm willing to share.
+Not sure if there's interest, and/or, where to put it.
+PS: It's written for a Linux environment.
+
+Also: Take the time to watch "Git For Ages 4 And Up" by Micael Schwern: 
+https://www.youtube.com/watch?v=1ffBJ4sVUb4
+Very nice if you're visually oriented.
+
+Thanks,
+Jaap
+
+On 2015-01-26 23:34, Jasper Bongertz wrote:
+> Hi Gerald,
+> 
+> can you please add me? I have not much experience with Git but it
+> shouldn't be too difficult to learn and use I guess.
+> 
+> Thanks!
+> Jasper
+> 
+> Monday, January 26, 2015, 11:29:53 PM, Gerald Combs wrote:
+> 
+>> A while back I migrated the pcapng repository to GitHub:
+> 
+>> https://github.com/pcapng/pcapng
+> 
+>> However, it looks like I forgot to send a notice to the list. If you
+>> would like push access let me know and I'll be more than happy to add 
+>> you.
+>> _______________________________________________
+>> pcap-ng-format mailing list
+>> pcap-ng-format at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+
+
+
+From guy at alum.mit.edu  Tue Jan 27 19:24:22 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 27 Jan 2015 11:24:22 -0800
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <6849370b98316462c5dc95f028aab6a5@xs4all.nl>
+References: <54C6BFE1.40301@wireshark.org>
+ <477036466.20150126233442@packet-foo.com>
+ <6849370b98316462c5dc95f028aab6a5@xs4all.nl>
+Message-ID: <B0874315-A8B0-4725-9CAC-37013242936D@alum.mit.edu>
+
+
+On Jan 27, 2015, at 7:36 AM, Jaap Keuter <jaap.keuter at xs4all.nl> wrote:
+
+> I've written myself a nice Howto GitHub, which I'm willing to share.
+> Not sure if there's interest, and/or, where to put it.
+> PS: It's written for a Linux environment.
+
+Command-line, browser, GUI tool/IDE?
+
+If command-line, does that mean "it uses command-line tools that are part of GNU packages that aren't in other UN*Xes", or does it mean "it uses command-line tools" :-), in which case it's probably more "written for a UN*X environment"?
+
+If browser, does it depend on quirks of browsers common on Linux but not other UN*Xes (and does that really mean "common if you have a free-software desktop, but not on OS X")?
+
+If GUI tool/IDE, does it use IDEs present on Linux but not other UN*Xes (and see previous parenthetical note)?
+
+I.e., is it really *Linux*-specific, or is it something that should work on any UN*X with the usual command-line tools plus Git?
+
+From alexis.lagoutte at gmail.com  Tue Jan 27 20:56:26 2015
+From: alexis.lagoutte at gmail.com (Alexis La Goutte)
+Date: Tue, 27 Jan 2015 21:56:26 +0100
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <B0874315-A8B0-4725-9CAC-37013242936D@alum.mit.edu>
+References: <54C6BFE1.40301@wireshark.org>
+ <477036466.20150126233442@packet-foo.com>
+ <6849370b98316462c5dc95f028aab6a5@xs4all.nl>
+ <B0874315-A8B0-4725-9CAC-37013242936D@alum.mit.edu>
+Message-ID: <CAHzrgZmri1z2U_pdb86q-AO5Zj=5LkW+cmuEhJFXnUrupXqxhg@mail.gmail.com>
+
+Hello,
+
+There is also the "e-book" from Pro Git ( http://git-scm.com/book/en/v2 )
+
+Regards
+
+
+On Tue, Jan 27, 2015 at 8:24 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+>
+> On Jan 27, 2015, at 7:36 AM, Jaap Keuter <jaap.keuter at xs4all.nl> wrote:
+>
+> > I've written myself a nice Howto GitHub, which I'm willing to share.
+> > Not sure if there's interest, and/or, where to put it.
+> > PS: It's written for a Linux environment.
+>
+> Command-line, browser, GUI tool/IDE?
+>
+> If command-line, does that mean "it uses command-line tools that are part
+> of GNU packages that aren't in other UN*Xes", or does it mean "it uses
+> command-line tools" :-), in which case it's probably more "written for a
+> UN*X environment"?
+>
+> If browser, does it depend on quirks of browsers common on Linux but not
+> other UN*Xes (and does that really mean "common if you have a free-software
+> desktop, but not on OS X")?
+>
+> If GUI tool/IDE, does it use IDEs present on Linux but not other UN*Xes
+> (and see previous parenthetical note)?
+>
+> I.e., is it really *Linux*-specific, or is it something that should work
+> on any UN*X with the usual command-line tools plus Git?
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150127/2099ca9a/attachment.html>
+
+From mcr at sandelman.ca  Tue Jan 27 21:39:46 2015
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Tue, 27 Jan 2015 16:39:46 -0500
+Subject: [pcap-ng-format] GitHub repository
+In-Reply-To: <54C6BFE1.40301@wireshark.org>
+References: <54C6BFE1.40301@wireshark.org>
+Message-ID: <18510.1422394786@sandelman.ca>
+
+
+Gerald Combs <gerald at wireshark.org> wrote:
+    > https://github.com/pcapng/pcapng
+
+    > However, it looks like I forgot to send a notice to the list. If you
+    > would like push access let me know and I'll be more than happy to add you.
+
+Thanks!
+I've forked it, and I'll send pull requests.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+
+From guy at alum.mit.edu  Tue Jan 27 22:04:54 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 27 Jan 2015 14:04:54 -0800
+Subject: [pcap-ng-format] Should we register the domain pcap-ng.org and
+	set up a Web site?
+In-Reply-To: <21269.1413465322@sandelman.ca>
+References: <A8EE459E-C644-4601-9001-31806BCA1D86@alum.mit.edu>
+ <CAJEFHchKRYb+V=0kE7s8y4OYV2Go+jY3tgSAR7VLV+pKJ9Sbfg@mail.gmail.com>
+ <21269.1413465322@sandelman.ca>
+Message-ID: <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+
+
+On Oct 16, 2014, at 6:15 AM, Michael Richardson <mcr at sandelman.ca> wrote:
+
+> Erik Hjelmvik <erik.hjelmvik at gmail.com> wrote:
+>> However, it might be better to drop the hyphen in the domain name to
+>> avoid odd characters and get a shorter and easier-to-type name. The
+>> domain pcapng[.]org is still available.
+> 
+> good call.  We need both anyway.
+
+And, apparently, we now have both, at least according to whois.
+
+Now that we have a GitHub repository, should we set up a Web site that has the current version of the spec?
+
+Presumably it can have information on joining the mailing list (and archives for the list); anything else?  Should there be a home page that says something about the project?
+
+From gerald at wireshark.org  Tue Jan 27 23:37:39 2015
+From: gerald at wireshark.org (Gerald Combs)
+Date: Tue, 27 Jan 2015 15:37:39 -0800
+Subject: [pcap-ng-format] Should we register the domain pcap-ng.org and
+ set up a Web site?
+In-Reply-To: <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+References: <A8EE459E-C644-4601-9001-31806BCA1D86@alum.mit.edu>
+ <CAJEFHchKRYb+V=0kE7s8y4OYV2Go+jY3tgSAR7VLV+pKJ9Sbfg@mail.gmail.com>
+ <21269.1413465322@sandelman.ca>
+ <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+Message-ID: <54C82143.3060702@wireshark.org>
+
+On 1/27/15 2:04 PM, Guy Harris wrote:
+> 
+> On Oct 16, 2014, at 6:15 AM, Michael Richardson <mcr at sandelman.ca> wrote:
+> 
+>> Erik Hjelmvik <erik.hjelmvik at gmail.com> wrote:
+>>> However, it might be better to drop the hyphen in the domain name to
+>>> avoid odd characters and get a shorter and easier-to-type name. The
+>>> domain pcapng[.]org is still available.
+>>
+>> good call.  We need both anyway.
+> 
+> And, apparently, we now have both, at least according to whois.
+> 
+> Now that we have a GitHub repository, should we set up a Web site that has the current version of the spec?
+> 
+> Presumably it can have information on joining the mailing list (and archives for the list); anything else?  Should there be a home page that says something about the project?
+
+That should be easy enough to do via GitHub pages:
+https://help.github.com/categories/github-pages-basics/
+
+From guy at alum.mit.edu  Wed Jan 28 00:07:26 2015
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 27 Jan 2015 16:07:26 -0800
+Subject: [pcap-ng-format] Should we register the domain pcap-ng.org and
+	set up a Web site?
+In-Reply-To: <54C82143.3060702@wireshark.org>
+References: <A8EE459E-C644-4601-9001-31806BCA1D86@alum.mit.edu>
+ <CAJEFHchKRYb+V=0kE7s8y4OYV2Go+jY3tgSAR7VLV+pKJ9Sbfg@mail.gmail.com>
+ <21269.1413465322@sandelman.ca>
+ <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+ <54C82143.3060702@wireshark.org>
+Message-ID: <450C4267-E33F-4FB4-A190-5123B8F3F8C0@alum.mit.edu>
+
+
+On Jan 27, 2015, at 3:37 PM, Gerald Combs <gerald at wireshark.org> wrote:
+
+> That should be easy enough to do via GitHub pages:
+> https://help.github.com/categories/github-pages-basics/
+
+Including
+
+	https://help.github.com/articles/setting-up-a-custom-domain-with-github-pages/
+
+
+From mcr at sandelman.ca  Wed Jan 28 00:33:22 2015
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Tue, 27 Jan 2015 19:33:22 -0500
+Subject: [pcap-ng-format] Should we register the domain pcap-ng.org and
+	set up a Web site?
+In-Reply-To: <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+References: <A8EE459E-C644-4601-9001-31806BCA1D86@alum.mit.edu>
+ <CAJEFHchKRYb+V=0kE7s8y4OYV2Go+jY3tgSAR7VLV+pKJ9Sbfg@mail.gmail.com>
+ <21269.1413465322@sandelman.ca>
+ <79B4B089-D2CA-4840-A00B-FD217EF3F942@alum.mit.edu>
+Message-ID: <3268.1422405202@sandelman.ca>
+
+
+Guy Harris <guy at alum.mit.edu> wrote:
+    >> Erik Hjelmvik <erik.hjelmvik at gmail.com> wrote:
+    >>> However, it might be better to drop the hyphen in the domain name to
+    >>> avoid odd characters and get a shorter and easier-to-type name. The
+    >>> domain pcapng[.]org is still available.
+    >>
+    >> good call.  We need both anyway.
+
+    > And, apparently, we now have both, at least according to whois.
+
+    > Now that we have a GitHub repository, should we set up a Web site that
+    > has the current version of the spec?
+
+    > Presumably it can have information on joining the mailing list (and
+    > archives for the list); anything else?  Should there be a home page
+    > that says something about the project?
+
+Gerald Combs <gerald at wireshark.org> wrote:
+    > That should be easy enough to do via GitHub pages:
+    > https://help.github.com/categories/github-pages-basics/
+
+https://help.github.com/articles/setting-up-a-custom-domain-with-github-pages/
+https://help.github.com/articles/about-custom-domains-for-github-pages-sites/
+
+I'm not clear what I'm supposed to configure www.pcap-ng.org to CNAME to.
+But, I'll setup DNS for it all in the next week.
+
+-- 
+]               Never tell me the odds!                 | ipv6 mesh networks [ 
+]   Michael Richardson, Sandelman Software Works        | network architect  [ 
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [ 
+	
+

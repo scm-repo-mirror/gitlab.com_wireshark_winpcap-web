@@ -1,0 +1,205 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%0A%20to%20be%20handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3CCAHGzw12pgJAmFHk3AUrdC2J0qwYY%2B54vHsAmn4igVevQGeBb9Q%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004964.html">
+   <LINK REL="Next"  HREF="004979.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?</H1>
+    <B>&#39135;&#32905;&#22823;&#28784;&#20820;V5</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%0A%20to%20be%20handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3CCAHGzw12pgJAmFHk3AUrdC2J0qwYY%2B54vHsAmn4igVevQGeBb9Q%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?">hsluoyz at gmail.com
+       </A><BR>
+    <I>Wed Sep  9 12:25:58 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004964.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed	to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+        <LI>Next message: <A HREF="004979.html">[Winpcap-users] PDB file for npf.sys version 4.1.3
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4965">[ date ]</a>
+              <a href="thread.html#4965">[ thread ]</a>
+              <a href="subject.html#4965">[ subject ]</a>
+              <a href="author.html#4965">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi Guy,
+
+On Wed, Sep 9, 2015 at 6:25 PM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt; wrote:
+
+&gt;<i>
+</I>&gt;<i> On Sep 8, 2015, at 7:45 PM, &#39135;&#32905;&#22823;&#28784;&#20820;V5 &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">hsluoyz at gmail.com</A>&gt; wrote:
+</I>&gt;<i>
+</I>&gt;<i> &gt; On Wed, Sep 9, 2015 at 8:12 AM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt; wrote:
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;&gt; In NPF_tap(), the BPF filter routine is called only with data from the
+</I>&gt;<i> header buffer (HeaderBuffer) if the difference between LookaheadBuffer and
+</I>&gt;<i> HeaderBuffer is equal to HeaderBufferSize (this appears to assume that the
+</I>&gt;<i> packet will be contained in a single buffer in this case, and that the
+</I>&gt;<i> header buffer contains the entire packet), and, otherwise, called with data
+</I>&gt;<i> from the header buffer and the lookahead buffer.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; In fact, I didn't quite understand this part when I am doing the porting
+</I>&gt;<i> job to NDIS 6. AFAIK, like for an Ethernet packet, HeaderBuffer is the
+</I>&gt;<i> Ethernet header data, and LookaheadBuffer is the data beginning from IP
+</I>&gt;<i> header. If PacketSize is less than or equal to the given
+</I>&gt;<i> LookaheadBufferSize, the lookahead buffer contains the entire packet (see
+</I>&gt;<i> <A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff563246(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff563246(v=vs.85</A>).aspx
+</I>&gt;<i> ).
+</I>&gt;<i>
+</I>&gt;<i> That's the NDIS 5 version of the documentation for the PacketReceive
+</I>&gt;<i> function.  It would be an ugly incompatibility if NDIS 6's NDIS 5 shims
+</I>&gt;<i> didn't preserve that behavior, but it's possible that it does.
+</I>&gt;<i>
+</I>
+OK. I thought LookaheadBuffer will always start from the end of
+HeaderBuffer before this post. I looked twice at the MSDN and found
+Microsoft never promised this assumption in NDIS 5, so it's reasonable for
+WinPcap to split this into 2 conditions. Although for NDIS 6, **usually**
+MAC, IP and TCP headers are carried in the same buffer (I confirmed this in
+Npcap, also see the figure in: <A HREF="http://codemachine.com/article_ndis6nbls.html">http://codemachine.com/article_ndis6nbls.html</A>),
+but Microsoft never guarantees it.
+
+
+&gt;<i>
+</I>&gt;<i> Apparently OpenVPN has both NDIS 5 and NDIS 6 drivers:
+</I>&gt;<i>
+</I>&gt;<i>         <A HREF="https://community.openvpn.net/openvpn/wiki/CodeRepositories">https://community.openvpn.net/openvpn/wiki/CodeRepositories</A>
+</I>&gt;<i>
+</I>&gt;<i> I'm guessing that the NDIS 6 driver is being used on his Windows 10
+</I>&gt;<i> system; perhaps it does something that the NDIS 6 -&gt; NDIS 5 shim doesn't
+</I>&gt;<i> handle correctly.
+</I>&gt;<i>
+</I>
+I have a glance at the repo, and I think the NDIS 6 version OpenVPN driver
+is a NDIS 6 miniport. A miniport is really far away with a protocol (NDIS 5
+or 6) (see:
+<A HREF="http://stackoverflow.com/questions/18257048/ndis-filter-driver-filterreceivenetbufferlists-handler-isnt-called?noredirect=1#comment27011779_18257048">http://stackoverflow.com/questions/18257048/ndis-filter-driver-filterreceivenetbufferlists-handler-isnt-called?noredirect=1#comment27011779_18257048</A>).
+So it's weird that OpenVPN could affect the WinPcap driver. A miniport
+should be transparent to a protocol.
+
+
+&gt;<i>
+</I>&gt;<i> &gt; I don't know why there is a compare between LookaheadBuffer -
+</I>&gt;<i> HeaderBuffer with HeaderBufferSize. HeaderBuffer can't contain the entire
+</I>&gt;<i> packet (as there won't be a packet with only Ethernet header and have no
+</I>&gt;<i> content).
+</I>&gt;<i>
+</I>&gt;<i> I think what it's doing is clearer if it's written as
+</I>&gt;<i>
+</I>&gt;<i>         if((PUCHAR)LookaheadBuffer !=
+</I>&gt;<i> ((PUCHAR)HeaderBuffer)+HeaderBufferSize)
+</I>&gt;<i>
+</I>&gt;<i> which tests whether the lookahead buffer begins immediately after the end
+</I>&gt;<i> of the header buffer, i.e. that there's really only one buffer; the comment
+</I>&gt;<i> before it indicates that:
+</I>&gt;<i>
+</I>&gt;<i>         //
+</I>&gt;<i>         //Check if the lookahead buffer follows the mac header.
+</I>&gt;<i>         //If the data follow the header (i.e. there is only a buffer) a
+</I>&gt;<i> normal bpf_filter() is
+</I>&gt;<i>         //executed on the packet.
+</I>&gt;<i>         //Otherwise if there are 2 separate buffers (this could be the
+</I>&gt;<i> case of LAN emulation or
+</I>&gt;<i>         //things like this) bpf_filter_with_2_buffers() is executed.
+</I>&gt;<i>         //
+</I>&gt;<i>
+</I>&gt;<i> &gt; I think the caller of ProtocolReceive routine only guarantees that the
+</I>&gt;<i> HeaderBuffer and LookaheadBuffer together cover till the TCP header.
+</I>&gt;<i>
+</I>&gt;<i> Meaning that they will cover the TCP header, or that they only guarantee
+</I>&gt;<i> that the stuff *before* the TCP header is provided?
+</I>&gt;<i>
+</I>
+Sorry for my english, which I mean NDIS will guarantee the TCP header is
+contained in LookaheadBuffer (see:
+<A HREF="http://www.verycomputer.com/5_8593f09f8b078987_1.htm">http://www.verycomputer.com/5_8593f09f8b078987_1.htm</A>)
+
+
+&gt;<i>
+</I>&gt;<i> If it's the latter, then:
+</I>&gt;<i>
+</I>&gt;<i> &gt; So it's enough to make a decision for a BPF filter.
+</I>&gt;<i>
+</I>&gt;<i> ...that's not enough for a BPF filter such as &quot;tcp port 80&quot; that tests
+</I>&gt;<i> fields in the TCP header.
+</I>&gt;<i>
+</I>&gt;<i> If it's the former, even that's not enough for BPF filters that explicitly
+</I>&gt;<i> test past the end of the TCP header, which *is* possible, and even
+</I>&gt;<i> supported by the libpcap filter language by using the general expression
+</I>&gt;<i> mechanism.  But that wouldn't cause a problem with &quot;tcp port 80&quot;.
+</I>&gt;<i>
+</I>
+You are right, if an application layer filter (like HTTP or FTP) is set, I
+don't think the current WinPcap implementation will function well, as I
+didn't see any Microsoft document said they will promise the length of
+LookaheadBuffer up to application layer. So
+WinPcap's PacketTransferDataComplete should also do some kind of BPF filter
+work if NPF_Tap's filter fails with inadequate buffer length.
+
+
+&gt;<i>
+</I>&gt;<i> I suspect that the NDIS 6 -&gt; NDIS 5 shim in Windows 10 might not be
+</I>&gt;<i> handling packets provided by the OpenVPN driver - perhaps that driver is
+</I>&gt;<i> providing packets in a form that the shim can't properly map to something
+</I>&gt;<i> to hand to an NDIS 5 protocol driver like the WinPcap driver; Npcap is an
+</I>&gt;<i> NDIS 6 driver, so the shim isn't in the way.
+</I>&gt;<i>
+</I>
+Possible.
+
+
+Cheers,
+Yang
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20150909/5b1977d6/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20150909/5b1977d6/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004964.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed	to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+	<LI>Next message: <A HREF="004979.html">[Winpcap-users] PDB file for npf.sys version 4.1.3
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4965">[ date ]</a>
+              <a href="thread.html#4965">[ thread ]</a>
+              <a href="subject.html#4965">[ subject ]</a>
+              <a href="author.html#4965">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

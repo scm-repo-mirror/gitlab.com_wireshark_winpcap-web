@@ -1,0 +1,143 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20Freeing%20Array%20Returned%0A%09bypcap_list_datalinks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001423.html">
+   <LINK REL="Next"  HREF="001429.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Problem%20Freeing%20Array%20Returned%0A%09bypcap_list_datalinks&In-Reply-To="
+       TITLE="[Winpcap-users] Problem Freeing Array Returned
+	bypcap_list_datalinks">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Sep 11 16:26:38 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001423.html">[Winpcap-users] Problem Freeing Array Returned by
+	pcap_list_datalinks
+</A></li>
+        <LI>Next message: <A HREF="001429.html">[Winpcap-users] Problem Freeing Array Returned by
+	pcap_list_datalinks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1427">[ date ]</a>
+              <a href="thread.html#1427">[ thread ]</a>
+              <a href="subject.html#1427">[ subject ]</a>
+              <a href="author.html#1427">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Yaser Zhian&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">yzt at gmx.net</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Sunday, September 10, 2006 1:08 AM
+Subject: Re: [Winpcap-users] Problem Freeing Array Returned 
+bypcap_list_datalinks
+
+
+&gt;<i> Guy Harris wrote:
+</I>&gt;&gt;<i> Yaser Zhian wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> The following code also generates the same failure:
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>  int * dltlist = 0;
+</I>&gt;&gt;&gt;<i>  int r = pcap_list_datalinks (m_capturehnd, &amp;dltlist);
+</I>&gt;&gt;&gt;<i>  free (dltlist);
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> The problem occurs in the free() call. Am I doing something wrong?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> No.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> That code should work.  If it doesn't work, it's either
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>     1) a bug in WinPcap;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>     2) a bug in the C runtime;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>     3) possibly a result of WinPcap being built for a different version
+</I>&gt;&gt;<i> of the C runtime than your application (so that the version of malloc()
+</I>&gt;&gt;<i> called by pcap_list_datalinks() doesn't match the version of free()
+</I>&gt;&gt;<i> called by your application), but I'm not an expert in the MSVC++ C
+</I>&gt;&gt;<i> runtime so I don't know whether that could or would be the case (UN*X C
+</I>&gt;&gt;<i> runtimes tend not to come in as many flavors and tend not to have that
+</I>&gt;&gt;<i> particular problem).
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Thanks for the quick reply.
+</I>&gt;<i>
+</I>&gt;<i> I guess the 3rd scenario is more likely than the first two. And I
+</I>&gt;<i> guess I'd have to build WinPcap from source, don't I?
+</I>
+I can confirm that the problem is exactly 3). And recompiling WinPcap 
+doesn't help a lot, in the sense that in any case you'd need to recompile a 
+different version of wpcap.dll for *every* C-Runtime you are using (and this 
+means debug and release, single threaded, multithreaded, multithreaded DLL, 
+bla bla bla).
+
+This is a known problem with malloc/free's and the microsoft libraries: you 
+should use malloc and free coming from the same C-runtime. Basically the 
+rule is to allocate and free memory in the same module (being it a DLL, 
+executable or static library). Never expose an API returning some chunk of 
+memory that should be later freed by some &quot;unknown&quot; free routine (free() is 
+the C runtime one, there are a lot of other ones!!). Same for file 
+descriptors (FILE*). That's one of the reasons why for example in 
+libpcap/WinPcap you have pcap_findalldevs and pcap_freealldevs().
+
+We can discuss for hours on whether this limitation in the C-runtime makes 
+sense or is brain damaged, IMHO it makes a lot of sense, and I consider a 
+really bad practice to have a function  (apart malloc()) that returns a 
+chunk of memory that should be freed by the caller with free().
+
+
+Have a nice day
+GV
+
+
+&gt;<i>
+</I>&gt;<i> (Interestingly, MSVC 8.0 doesn't seem to have a single-threaded
+</I>&gt;<i> version of the CRT for me to test against that!)
+</I>&gt;<i>
+</I>&gt;<i> -yzt
+</I>&gt;<i>
+</I>&gt;<i> -- 
+</I>&gt;<i> &quot;Programming is an art that fights back!&quot;
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001423.html">[Winpcap-users] Problem Freeing Array Returned by
+	pcap_list_datalinks
+</A></li>
+	<LI>Next message: <A HREF="001429.html">[Winpcap-users] Problem Freeing Array Returned by
+	pcap_list_datalinks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1427">[ date ]</a>
+              <a href="thread.html#1427">[ thread ]</a>
+              <a href="subject.html#1427">[ subject ]</a>
+              <a href="author.html#1427">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,159 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] WinPcap and Netork Line Tap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPcap%20and%20Netork%20Line%20Tap&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002025.html">
+   <LINK REL="Next"  HREF="002032.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] WinPcap and Netork Line Tap</H1>
+    <B>Buffalo Bob</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20WinPcap%20and%20Netork%20Line%20Tap&In-Reply-To="
+       TITLE="[Winpcap-users] WinPcap and Netork Line Tap">Buffalo.Bob at comcast.net
+       </A><BR>
+    <I>Sun Aug 12 16:01:53 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002025.html">[Winpcap-users] Question about pcap_live_dump
+</A></li>
+        <LI>Next message: <A HREF="002032.html">[Winpcap-users] WinPcap and Netork Line Tap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2031">[ date ]</a>
+              <a href="thread.html#2031">[ thread ]</a>
+              <a href="subject.html#2031">[ subject ]</a>
+              <a href="author.html#2031">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello,
+
+
+
+I have been doing some experimenting using WinPcap to read packets from a non-aggregating network line tap. This tap provides two feeds from one network cable to two network interface cards. It splits the bidirectional network traffic into two separate streams, north bound and south bound.
+
+
+
+I have tried several methods of re-combining the two streams back into one, but have not 100 percent success. The traffic on the network that I am analyzing is of the Request : Response type. The problem that I am having is that occasionally the application receives a Response before it receives its matching Request, and therefore the Response gets discarded. The timestamps on the pcap headers are correct, the packets are coming from the line tap into the driver correctly, but the driver is delivering them to my application out of order. 
+
+
+
+The method that has achieved the best success so far is as follows : 
+
+Using two threads, one reading from each adapter, here is the code flow -
+
+ 
+
+AdapterHandle = pcap_open_live(
+
+                               Device-&gt;name,
+
+                               2048, 
+
+                               PCAP_OPENFLAG_PROMISCUOUS,
+
+                         -1, 
+
+                               ErrorBuffer);
+
+ 
+
+pcap_setmintocopy(AdapterHandle, 1); 
+
+ 
+
+Events[0] = ShutdownSemaphore;            // set when application stops 
+
+Events[1] = pcap_getevent(AdapterHandle);
+
+ 
+
+while (TRUE)
+
+{
+
+  EN = WaitForMultipleObjects(2, &amp;Events[0], FALSE, INFINITE);
+
+ 
+
+  if (EN == WAIT_OBJECT_0 + 1)
+
+  {
+
+    RV = pcap_next_ex(AdapterHandle, 
+
+                                    &amp;Header, 
+
+                                    (const unsigned char **) &amp;Data);
+
+  }
+
+  else if (EN == WAIT_OBJECT_0)
+
+  {
+
+    break;
+
+  }
+
+ 
+
+// process the data
+
+&#8230;
+
+&#8230;
+
+}  //  while (TRUE)
+
+ 
+
+ 
+
+The application must process tens of thousands of packets per second, so that reordering the packets by timestamp is not possible. 
+
+ 
+
+Does anyone have any suggestions on how to guarantee that my application will receive the packets in the correct order ?  Thank you.
+
+
+
+Best regards,
+
+
+
+Bob
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20070812/e6d556e2/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20070812/e6d556e2/attachment.htm</A>
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002025.html">[Winpcap-users] Question about pcap_live_dump
+</A></li>
+	<LI>Next message: <A HREF="002032.html">[Winpcap-users] WinPcap and Netork Line Tap
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2031">[ date ]</a>
+              <a href="thread.html#2031">[ thread ]</a>
+              <a href="subject.html#2031">[ subject ]</a>
+              <a href="author.html#2031">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,2546 @@
+From bujia at libero.it  Sun Oct  2 09:31:46 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Sun Oct  2 09:31:58 2005
+Subject: [Winpcap-users] WinPCap in a winService
+Message-ID: <INQ7SY$6E021F3A95371D47C1F77055738E68BF@libero.it>
+
+Hi!
+
+I'm developing an application based on winPCap that analyze web traffic. I thought to run this application like a winService. I use Visual C++ .NET. My application run very well like console application. Now I try to realize service. I put code that previously I had in "main" in the method "OnStart" of a class ServiceBase.
+My code in OnStart is this:
+---------------------------------------------------------------------------
+if (pcap_findalldevs(&dev,errbuf) == -1) 
+{
+   exit(1);
+}
+a=dev->addresses;
+// Apertura del device per la cattura dei pacchetti
+pcap_handler_p = pcap_open_live(dev->name,65536,0,1000,errbuf);
+if (pcap_handler_p==NULL) 
+{ 
+   //printf("Unable to open device ETH0!! \n");
+   exit(1);
+}
+sprintf(f,"not ((src net 192.168.1) and (dst net 192.168.1))");
+// Compilazione filtro da applicare alla cattura dei pacchetti
+cap_compile(pcap_handler_p,&filter,f,1,((struct sockaddr_in*)a->netmask)->sin_addr.S_un.S_addr);		
+....
+....
+....
+
+
+------------------------------------------------------------------
+
+It seems that pcap_findalldevs returns a positive value,so all ok, but if flow of program run pcap_open_live when I activate service this is message:
+
+IL SERVIZIO SU COMPUTER LOCALE SI ? AVVIATO, QUINDI SI ? INTERROTTO. ALCUNI SERVIZI SI INTERROMPONO AUTOMATICAMENTE SE NON VI SONO OPERAZIONI DA ESEGUIRE......
+
+My question is: is a problem to put winPcap functions in a OnStart method of a Service? In this method I want to initialize my variables, open live capture session and so my service run...
+
+Any help will be very useful...
+Thanks in advance!
+Alessandro
+
+
+
+
+
+From gianluca.varenni at gmail.com  Sun Oct  2 17:38:12 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Sun Oct  2 17:38:34 2005
+Subject: [Winpcap-users] pcap_findalldevs_ex'
+References: <003b01c5c023$0ae0f330$0b00000a@marco2000>
+Message-ID: <06fa01c5c778$114a1d80$1a4da8c0@NELSON2>
+
+Hi.
+
+pcap_findalldevs_ex lists remote adapters (using the "rpcap://..." string) *if* you have WinPcap remote capture daemon installed and started on the remote system. I think that the service you have on port 5060 of the remote machine is some service you developed, not the remote capture daemon, isn't it?
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: ocramclimb 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, September 23, 2005 2:41 AM
+  Subject: [Winpcap-users] pcap_findalldevs_ex'
+
+
+  Good Morning.
+
+  I want to send some packets to a remote adapter connected to my PC.
+  I want to retrive its name to pass to the function 'pcap_open'.
+  So I want to have the list of the remote adapters connected, but I have some problem using the function 'pcap_findalldevs_ex'.
+
+  My PC addressed 10.0.0.11 is connected to a host addressed 10.0.0.12 that offers a service on port 5060.
+
+  This is the code:
+
+  /* Retrieve the device list from the remote machine */
+  if (pcap_findalldevs_ex("rpcap://10.0.0.12/5060", NULL, &alldevs, errbuf) == -1)
+  {
+      fprintf(stderr,"Error in pcap_findalldevs_ex: %s\n", errbuf);
+      exit(1);
+  }
+
+  This is the error message:
+
+  "Error in pcap_findalldevs_ex: Is the server properly installed on 10.0.0.12?  connect() failed: Impossibile stabilire la connessione. Risposta non corretta della parte connessa dopo l'intervallo di tempo oppure mancata risposta dall'host collegato.  (code 10060)"
+
+  Wath is the problem, please?
+
+  Thank you
+
+  Marco Ferrario
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051002/1d9b7e0e/attachment.htm
+From gianluca.varenni at gmail.com  Sun Oct  2 17:42:35 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Sun Oct  2 17:43:09 2005
+Subject: [Winpcap-users] Capturing the packets without the callback example
+References: <ed4cc7f8050926090453c7ba5a@mail.gmail.com>
+Message-ID: <075601c5c778$ae411170$1a4da8c0@NELSON2>
+
+Hi Abdul.
+
+Are you using some sort of personal firewall/antivirus software on your  machine?
+
+What you are seeing is a duplication of the trasmitted packets, and this is usually due to some network software using non standard techniques to access the network.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: Abdul Qayum 
+  To: Winpcap-users@winpcap.org 
+  Sent: Monday, September 26, 2005 9:04 AM
+  Subject: [Winpcap-users] Capturing the packets without the callback example
+
+
+  Hello Everybody
+
+  I have confusion about traffic capture by example program given in winpcap tutorial. I copied the program and compile it. I am using  Winpcap 3.1 original version
+
+  To simulate Traffic i just use ping command to send 50 byte at its reqular interval 
+  ping 10.56.18.1 -t -l 50
+
+  The output shows that
+  two packet send contineously by sender 
+  but only one packet received from receiver
+  and this pattern is contineous
+  But in Ping command as many packet send , same should  received.  I used DU meter ( bandwidth software www.dumeter.com ) for comparison its give me exact result but packer capturing routine giving me differnet result. 
+
+  One packet for two packet
+  If someone could help me. I will be greatful
+
+  Muhammad Abdul Qayum
+
+  Reslut of capturing packet programe. 
+
+  1:17:17.727451 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+  1:17:17.727486 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+  1:17:17.728696 len:92 10.56.18.1.0 -> 10.56.18.24.29269
+  1:17:18.733117 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+  1:17:18.733125 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+  1:17:18.733127 len:92 10.56.18.1.0 -> 10.56.18.24.29268
+  1:17:19.730743 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+  1:17:19.730776 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+  1:17:19.731981 len:92 10.56.18.1.0 -> 10.56.18.24.29267
+  1:17:19.940309 len:90 10.56.18.2.258 -> 224.0.0.5.14336
+  1:17:20.736450 len:92 10.56.18.24.8 -> 10.56.18.1.29258 
+  1:17:20.736457 len:92 10.56.18.24.8 ->10.56.18.1.29258
+  1:17:20.736459 len:92 10.56.18.1.0 -> 10.56.18.24.29266
+  1:17:21.734230 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+  1:17:21.734263 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+  1:17:21.735244 len:92 10.56.18.1.0 -> 10.56.18.24.29265
+  1:17:22.269719 len:90 10.56.18.6.258 -> 224.0.0.5.14336
+  1:17:22.736412 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+  1:17:22.736447 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+  1:17:22.737467 len:92 10.56.18.1.0 -> 10.56.18.24.29264
+  1:17:23.595840 len:90 10.56.18.5.258 -> 224.0.0.5.14336
+  1:17:23.743066 len:92 10.56.18.24.8 -> 10.56.18.1.29255 
+  1:17:23.743072 len:92 10.56.18.24.8 -> 10.56.18.1.29255
+  1:17:23.743074 len:92 10.56.18.1.0 -> 10.56.18.24.29263
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051002/449defe0/attachment.htm
+From bix at cityarts.com  Sun Oct  2 18:23:13 2005
+From: bix at cityarts.com (John Klima)
+Date: Sun Oct  2 18:23:23 2005
+Subject: [Winpcap-users] newbie, not reading packets
+Message-ID: <43402591.4060502@cityarts.com>
+
+
+
+greetings,
+
+i just installed winpcap and downloaded the sample code. everything
+compiles and links just fine, i run it, pick my adapter (in this case a
+wireless adapter) but i get no packet output in the console. i'm sure
+traffic is flowing, so what might prevent the sniff? any ideas?
+
+thanks!
+j
+
+From guy at alum.mit.edu  Sun Oct  2 18:51:10 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun Oct  2 18:51:16 2005
+Subject: [Winpcap-users] newbie, not reading packets
+In-Reply-To: <43402591.4060502@cityarts.com>
+References: <43402591.4060502@cityarts.com>
+Message-ID: <43402C1E.5080606@alum.mit.edu>
+
+John Klima wrote:
+
+> i just installed winpcap and downloaded the sample code. everything
+> compiles and links just fine, i run it, pick my adapter (in this case a
+> wireless adapter) but i get no packet output in the console. i'm sure
+> traffic is flowing, so what might prevent the sniff? any ideas?
+
+The apparent fact that Windows drivers for wireless adapters tend to 
+suck when it comes to supporting packet capture, especially in 
+promiscuous mode?
+
+	http://www.winpcap.org/misc/faq.htm#Q-16
+
+	http://www.ethereal.com/faq#q5.39
+
+	http://www.ethereal.com/faq#q5.40
+
+	http://wiki.ethereal.com/CaptureSetup/WLAN#head-02456742c655394c9e948a4c9a59d3441c92782f
+From alex_narinsky at guardium.com  Sun Oct  2 20:22:01 2005
+From: alex_narinsky at guardium.com (Alex Narinsky)
+Date: Sun Oct  2 20:22:12 2005
+Subject: [Winpcap-users] WinPCap in a winService
+In-Reply-To: <INQ7SY$6E021F3A95371D47C1F77055738E68BF@libero.it>
+Message-ID: <20051002202201.40039.qmail@web208.biz.mail.re2.yahoo.com>
+
+
+One will receive the error message exiting Windows service program if the program does not exit cleanly.  The program should release all threads. 
+
+ 
+
+I use pcap_open_live in my Windows service program without a problem.  If you translate the message from Italian I think I can identify the problem easier.
+
+ 
+
+Regards,
+
+ 
+
+Alex
+
+
+Alessandro Baldisserri <bujia@libero.it> wrote:Hi!
+
+I'm developing an application based on winPCap that analyze web traffic. I thought to run this application like a winService. I use Visual C++ .NET. My application run very well like console application. Now I try to realize service. I put code that previously I had in "main" in the method "OnStart" of a class ServiceBase.
+My code in OnStart is this:
+---------------------------------------------------------------------------
+if (pcap_findalldevs(&dev,errbuf) == -1) 
+{
+exit(1);
+}
+a=dev->addresses;
+// Apertura del device per la cattura dei pacchetti
+pcap_handler_p = pcap_open_live(dev->name,65536,0,1000,errbuf);
+if (pcap_handler_p==NULL) 
+{ 
+//printf("Unable to open device ETH0!! \n");
+exit(1);
+}
+sprintf(f,"not ((src net 192.168.1) and (dst net 192.168.1))");
+// Compilazione filtro da applicare alla cattura dei pacchetti
+cap_compile(pcap_handler_p,&filter,f,1,((struct sockaddr_in*)a->netmask)->sin_addr.S_un.S_addr); 
+....
+....
+....
+
+
+------------------------------------------------------------------
+
+It seems that pcap_findalldevs returns a positive value,so all ok, but if flow of program run pcap_open_live when I activate service this is message:
+
+IL SERVIZIO SU COMPUTER LOCALE SI ? AVVIATO, QUINDI SI ? INTERROTTO. ALCUNI SERVIZI SI INTERROMPONO AUTOMATICAMENTE SE NON VI SONO OPERAZIONI DA ESEGUIRE......
+
+My question is: is a problem to put winPcap functions in a OnStart method of a Service? In this method I want to initialize my variables, open live capture session and so my service run...
+
+Any help will be very useful...
+Thanks in advance!
+Alessandro
+
+
+
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051002/e99c4ff5/attachment-0001.htm
+From abdulqayum at gmail.com  Mon Oct  3 04:37:01 2005
+From: abdulqayum at gmail.com (Abdul Qayum)
+Date: Mon Oct  3 04:37:18 2005
+Subject: [Winpcap-users] Capturing the packets without the callback example
+In-Reply-To: <075601c5c778$ae411170$1a4da8c0@NELSON2>
+References: <ed4cc7f8050926090453c7ba5a@mail.gmail.com>
+	<075601c5c778$ae411170$1a4da8c0@NELSON2>
+Message-ID: <ed4cc7f80510022137r76a64055k9b7c6bf204026d54@mail.gmail.com>
+
+hi Gianuluca Varenni
+ I am using both firewall and antivirus but other programe like DU metere(
+dumeter.com <http://dumeter.com> ) does not shows any extra traffic.
+Meanwhile i also observe that my firewall also shows more traffic.
+  Thanks
+ Muhammad Abdul Qayum
+
+
+ On 10/2/05, Gianluca Varenni <gianluca.varenni@gmail.com> wrote:
+>
+> Hi Abdul.
+>  Are you using some sort of personal firewall/antivirus software on your
+> machine?
+>  What you are seeing is a duplication of the trasmitted packets, and this
+> is usually due to some network software using non standard techniques to
+> access the network.
+>  Have a nice day
+> GV
+>
+>  ----- Original Message -----
+> *From:* Abdul Qayum <abdulqayum@gmail.com>
+> *To:* Winpcap-users@winpcap.org
+> *Sent:* Monday, September 26, 2005 9:04 AM
+> *Subject:* [Winpcap-users] Capturing the packets without the callback
+> example
+>
+>  Hello Everybody
+>  I have confusion about traffic capture by example program given in
+> winpcap tutorial. I copied the program and compile it. I am using Winpcap
+> 3.1 original version
+>  To simulate Traffic i just use ping command to send 50 byte at its
+> reqular interval
+> ping 10.56.18.1 <http://10.56.18.1/> -t -l 50
+>  The output shows that
+> two packet send contineously by sender
+> but only one packet received from receiver
+> and this pattern is contineous
+> But in Ping command as many packet send , same should received. I used DU
+> meter ( bandwidth software www.dumeter.com <http://www.dumeter.com/> ) for
+> comparison its give me exact result but packer capturing routine giving me
+> differnet result.
+>  One packet for two packet
+> If someone could help me. I will be greatful
+>  Muhammad Abdul Qayum
+>  Reslut of capturing packet programe.
+>  1:17:17.727451 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+> 1:17:17.727486 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+> 1:17:17.728696 len:92 10.56.18.1.0 -> 10.56.18.24.29269
+> 1:17:18.733117 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+> 1:17:18.733125 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+> 1:17:18.733127 len:92 10.56.18.1.0 -> 10.56.18.24.29268
+> 1:17:19.730743 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+> 1:17:19.730776 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+> 1:17:19.731981 len:92 10.56.18.1.0 -> 10.56.18.24.29267
+> 1:17:19.940309 len:90 10.56.18.2.258 -> 224.0.0.5.14336
+> 1:17:20.736450 len:92 10.56.18.24.8 -> 10.56.18.1.29258
+> 1:17:20.736457 len:92 10.56.18.24.8 ->10.56.18.1.29258
+> 1:17:20.736459 len:92 10.56.18.1.0 -> 10.56.18.24.29266
+> 1:17:21.734230 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+> 1:17:21.734263 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+> 1:17:21.735244 len:92 10.56.18.1.0 -> 10.56.18.24.29265
+> 1:17:22.269719 len:90 10.56.18.6.258 -> 224.0.0.5.14336
+> 1:17:22.736412 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+> 1:17:22.736447 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+> 1:17:22.737467 len:92 10.56.18.1.0 -> 10.56.18.24.29264
+> 1:17:23.595840 len:90 10.56.18.5.258 -> 224.0.0.5.14336
+> 1:17:23.743066 len:92 10.56.18.24.8 -> 10.56.18.1.29255
+> 1:17:23.743072 len:92 10.56.18.24.8 -> 10.56.18.1.29255
+> 1:17:23.743074 len:92 10.56.18.1.0 -> 10.56.18.24.29263
+>
+> ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051003/da104866/attachment.htm
+From bujia at libero.it  Mon Oct  3 06:45:17 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Mon Oct  3 06:45:30 2005
+Subject: [Winpcap-users] WinPCap in a winService
+Message-ID: <INRURH$BC23C5909AD940AC73E0D67767699381@libero.it>
+
+Sorry for Italian message....
+Me too want to use pcap_open_live in WinService, and obvoiusly I want it in OnStart method.
+The message:
+
+SERVICE ON LOCAL COMPUTER IS STARTED, THEN IS STOPPED. SOME SERVICES STOP ITSELF AUTOMATICALLY IF THEY AREN'T TASK TO EXECUTE...
+
+Obviously next in my OnStart code I attach pcap_handler to a function callback called any time a packet was captured, but it seems that flow of my program doesn't arrive in tha point...
+I put also a definition of a Timer before code that I post below, but nothing.
+If I put a "return;" on method OnStart between pcap_findalldevs e pcap_open_live service run correctly and start, but obviously nothing is ok....my service in this way is no useful....
+
+Sorry for my very bad English.... I hope you understand where is the problem....
+
+Thanks!
+Alessandro
+
+
+
+
+---------- Initial Header -----------
+
+>From      : winpcap-users-bounces@winpcap.org
+To          : winpcap-users@winpcap.org
+Cc          : 
+Date      : Sun, 2 Oct 2005 13:22:01 -0700 (PDT)
+Subject : Re: [Winpcap-users] WinPCap in a winService
+
+
+
+
+
+
+
+> 
+> One will receive the error message exiting Windows service program if the program does not exit cleanly.  The program should release all threads. 
+> 
+>  
+> 
+> I use pcap_open_live in my Windows service program without a problem.  If you translate the message from Italian I think I can identify the problem easier.
+> 
+>  
+> 
+> Regards,
+> 
+>  
+> 
+> Alex
+> 
+> 
+> Alessandro Baldisserri <bujia@libero.it> wrote:Hi!
+> 
+> I'm developing an application based on winPCap that analyze web traffic. I thought to run this application like a winService. I use Visual C++ .NET. My application run very well like console application. Now I try to realize service. I put code that previously I had in "main" in the method "OnStart" of a class ServiceBase.
+> My code in OnStart is this:
+> ---------------------------------------------------------------------------
+> if (pcap_findalldevs(&dev,errbuf) == -1) 
+> {
+> exit(1);
+> }
+> a=dev->addresses;
+> // Apertura del device per la cattura dei pacchetti
+> pcap_handler_p = pcap_open_live(dev->name,65536,0,1000,errbuf);
+> if (pcap_handler_p==NULL) 
+> { 
+> //printf("Unable to open device ETH0!! \n");
+> exit(1);
+> }
+> sprintf(f,"not ((src net 192.168.1) and (dst net 192.168.1))");
+> // Compilazione filtro da applicare alla cattura dei pacchetti
+> cap_compile(pcap_handler_p,&filter,f,1,((struct sockaddr_in*)a->netmask)->sin_addr.S_un.S_addr); 
+> ....
+> ....
+> ....
+> 
+> 
+> ------------------------------------------------------------------
+> 
+> It seems that pcap_findalldevs returns a positive value,so all ok, but if flow of program run pcap_open_live when I activate service this is message:
+> 
+> IL SERVIZIO SU COMPUTER LOCALE SI ? AVVIATO, QUINDI SI ? INTERROTTO. ALCUNI SERVIZI SI INTERROMPONO AUTOMATICAMENTE SE NON VI SONO OPERAZIONI DA ESEGUIRE......
+> 
+> My question is: is a problem to put winPcap functions in a OnStart method of a Service? In this method I want to initialize my variables, open live capture session and so my service run...
+> 
+> Any help will be very useful...
+> Thanks in advance!
+> Alessandro
+> 
+> 
+> 
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+> 
+
+
+From ocram.climb at tiscali.it  Mon Oct  3 07:59:33 2005
+From: ocram.climb at tiscali.it (ocramclimb)
+Date: Mon Oct  3 08:01:50 2005
+Subject: [Winpcap-users] pcap_findalldevs_ex'
+References: <003b01c5c023$0ae0f330$0b00000a@marco2000>
+	<06fa01c5c778$114a1d80$1a4da8c0@NELSON2>
+Message-ID: <001901c5c7f0$641f2b90$0b00000a@marco2000>
+
+yes, you are right!
+
+the remot client i want to contact is a hardware from third-part, i know its ip address and the port it uses
+can you tell me what i can do so?
+
+thank you very much
+nice day
+
+Marco Ferrario
+  ----- Original Message ----- 
+  From: Gianluca Varenni 
+  To: winpcap-users@winpcap.org 
+  Sent: Sunday, October 02, 2005 7:38 PM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex'
+
+
+  Hi.
+
+  pcap_findalldevs_ex lists remote adapters (using the "rpcap://..." string) *if* you have WinPcap remote capture daemon installed and started on the remote system. I think that the service you have on port 5060 of the remote machine is some service you developed, not the remote capture daemon, isn't it?
+
+  Have a nice day
+  GV
+
+    ----- Original Message ----- 
+    From: ocramclimb 
+    To: winpcap-users@winpcap.org 
+    Sent: Friday, September 23, 2005 2:41 AM
+    Subject: [Winpcap-users] pcap_findalldevs_ex'
+
+
+    Good Morning.
+
+    I want to send some packets to a remote adapter connected to my PC.
+    I want to retrive its name to pass to the function 'pcap_open'.
+    So I want to have the list of the remote adapters connected, but I have some problem using the function 'pcap_findalldevs_ex'.
+
+    My PC addressed 10.0.0.11 is connected to a host addressed 10.0.0.12 that offers a service on port 5060.
+
+    This is the code:
+
+    /* Retrieve the device list from the remote machine */
+    if (pcap_findalldevs_ex("rpcap://10.0.0.12/5060", NULL, &alldevs, errbuf) == -1)
+    {
+        fprintf(stderr,"Error in pcap_findalldevs_ex: %s\n", errbuf);
+        exit(1);
+    }
+
+    This is the error message:
+
+    "Error in pcap_findalldevs_ex: Is the server properly installed on 10.0.0.12?  connect() failed: Impossibile stabilire la connessione. Risposta non corretta della parte connessa dopo l'intervallo di tempo oppure mancata risposta dall'host collegato.  (code 10060)"
+
+    Wath is the problem, please?
+
+    Thank you
+
+    Marco Ferrario
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051003/99f99768/attachment.htm
+From gianluca.varenni at gmail.com  Mon Oct  3 15:35:05 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Mon Oct  3 15:35:32 2005
+Subject: [Winpcap-users] Capturing the packets without the callback example
+References: <ed4cc7f8050926090453c7ba5a@mail.gmail.com>
+	<075601c5c778$ae411170$1a4da8c0@NELSON2>
+	<ed4cc7f80510022137r76a64055k9b7c6bf204026d54@mail.gmail.com>
+Message-ID: <018d01c5c830$094b4380$1a4da8c0@NELSON2>
+
+Hi Abdul.
+
+Although other programs (like DU meter) do not show duplicated packets, WinPcap can suffer from this problem (I don't know how DU meter interfaces with the network stack). Can you please try disabling the firewall and antivirus and see if the problem persists?
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Abdul Qayum 
+  To: Gianluca Varenni 
+  Cc: Winpcap-users@winpcap.org 
+  Sent: Sunday, October 02, 2005 9:37 PM
+  Subject: Re: [Winpcap-users] Capturing the packets without the callback example
+
+
+  hi Gianuluca Varenni
+
+  I am using both  firewall and antivirus but other programe like DU metere( dumeter.com ) does not shows any extra traffic. Meanwhile i also observe that my firewall also shows more traffic. 
+
+
+  Thanks 
+
+  Muhammad Abdul Qayum
+
+
+
+
+   
+  On 10/2/05, Gianluca Varenni <gianluca.varenni@gmail.com> wrote: 
+    Hi Abdul.
+
+    Are you using some sort of personal firewall/antivirus software on your  machine?
+
+    What you are seeing is a duplication of the trasmitted packets, and this is usually due to some network software using non standard techniques to access the network.
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: Abdul Qayum 
+      To: Winpcap-users@winpcap.org 
+      Sent: Monday, September 26, 2005 9:04 AM
+      Subject: [Winpcap-users] Capturing the packets without the callback example
+
+       
+      Hello Everybody
+
+      I have confusion about traffic capture by example program given in winpcap tutorial. I copied the program and compile it. I am using  Winpcap 3.1 original version
+
+      To simulate Traffic i just use ping command to send 50 byte at its reqular interval 
+      ping 10.56.18.1 -t -l 50
+
+      The output shows that
+      two packet send contineously by sender 
+      but only one packet received from receiver
+      and this pattern is contineous
+      But in Ping command as many packet send , same should  received.  I used DU meter ( bandwidth software www.dumeter.com ) for comparison its give me exact result but packer capturing routine giving me differnet result. 
+
+      One packet for two packet
+      If someone could help me. I will be greatful
+
+      Muhammad Abdul Qayum
+
+      Reslut of capturing packet programe. 
+
+      1:17:17.727451 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+      1:17:17.727486 len:92 10.56.18.24.8 -> 10.56.18.1.29261
+      1:17:17.728696 len:92 10.56.18.1.0 -> 10.56.18.24.29269
+      1:17:18.733117 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+      1:17:18.733125 len:92 10.56.18.24.8 -> 10.56.18.1.29260
+      1:17:18.733127 len:92 10.56.18.1.0 -> 10.56.18.24.29268
+      1:17:19.730743 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+      1:17:19.730776 len:92 10.56.18.24.8 -> 10.56.18.1.29259
+      1:17:19.731981 len:92 10.56.18.1.0 -> 10.56.18.24.29267
+      1:17:19.940309 len:90 10.56.18.2.258 -> 224.0.0.5.14336
+      1:17:20.736450 len:92 10.56.18.24.8 -> 10.56.18.1.29258 
+      1:17:20.736457 len:92 10.56.18.24.8 ->10.56.18.1.29258
+      1:17:20.736459 len:92 10.56.18.1.0 -> 10.56.18.24.29266
+      1:17:21.734230 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+      1:17:21.734263 len:92 10.56.18.24.8 -> 10.56.18.1.29257
+      1:17:21.735244 len:92 10.56.18.1.0 -> 10.56.18.24.29265
+      1:17:22.269719 len:90 10.56.18.6.258 -> 224.0.0.5.14336
+      1:17:22.736412 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+      1:17:22.736447 len:92 10.56.18.24.8 -> 10.56.18.1.29256
+      1:17:22.737467 len:92 10.56.18.1.0 -> 10.56.18.24.29264
+      1:17:23.595840 len:90 10.56.18.5.258 -> 224.0.0.5.14336
+      1:17:23.743066 len:92 10.56.18.24.8 -> 10.56.18.1.29255 
+      1:17:23.743072 len:92 10.56.18.24.8 -> 10.56.18.1.29255
+      1:17:23.743074 len:92 10.56.18.1.0 -> 10.56.18.24.29263
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org 
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051003/81265830/attachment.htm
+From gianluca.varenni at cacetech.com  Mon Oct  3 15:42:16 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct  3 15:42:35 2005
+Subject: [Winpcap-users] pcap_findalldevs_ex'
+References: <003b01c5c023$0ae0f330$0b00000a@marco2000><06fa01c5c778$114a1d80$1a4da8c0@NELSON2>
+	<001901c5c7f0$641f2b90$0b00000a@marco2000>
+Message-ID: <01a501c5c831$0834d500$1a4da8c0@NELSON2>
+
+Hi.
+
+WinPcap can list the adapters on a remote machine (and capture from those remote adapters) *only* if the remote machine has WinPcap installed *and* the remote capture daemon has been started.
+
+Alternatively, you can also use the remote capture daemon on a UNIX machine, recompiling the libpcap version shipped with WinPcap under that OS.
+
+The instructions to use the remote capture daemon are here:
+
+http://www.winpcap.org/docs/docs31/html/group__remote.html
+
+If the remote hardware is not running WinPcap (or the patched libpcap), then there's no way to list/capture from remote adapters using the remote protocol used by winpcap.
+
+Hope it helps
+GV
+
+
+----- Original Message ----- 
+  From: ocramclimb 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 03, 2005 12:59 AM
+  Subject: Re: [Winpcap-users] pcap_findalldevs_ex'
+
+
+  yes, you are right!
+
+  the remot client i want to contact is a hardware from third-part, i know its ip address and the port it uses
+  can you tell me what i can do so?
+
+  thank you very much
+  nice day
+
+  Marco Ferrario
+    ----- Original Message ----- 
+    From: Gianluca Varenni 
+    To: winpcap-users@winpcap.org 
+    Sent: Sunday, October 02, 2005 7:38 PM
+    Subject: Re: [Winpcap-users] pcap_findalldevs_ex'
+
+
+    Hi.
+
+    pcap_findalldevs_ex lists remote adapters (using the "rpcap://..." string) *if* you have WinPcap remote capture daemon installed and started on the remote system. I think that the service you have on port 5060 of the remote machine is some service you developed, not the remote capture daemon, isn't it?
+
+    Have a nice day
+    GV
+
+      ----- Original Message ----- 
+      From: ocramclimb 
+      To: winpcap-users@winpcap.org 
+      Sent: Friday, September 23, 2005 2:41 AM
+      Subject: [Winpcap-users] pcap_findalldevs_ex'
+
+
+      Good Morning.
+
+      I want to send some packets to a remote adapter connected to my PC.
+      I want to retrive its name to pass to the function 'pcap_open'.
+      So I want to have the list of the remote adapters connected, but I have some problem using the function 'pcap_findalldevs_ex'.
+
+      My PC addressed 10.0.0.11 is connected to a host addressed 10.0.0.12 that offers a service on port 5060.
+
+      This is the code:
+
+      /* Retrieve the device list from the remote machine */
+      if (pcap_findalldevs_ex("rpcap://10.0.0.12/5060", NULL, &alldevs, errbuf) == -1)
+      {
+          fprintf(stderr,"Error in pcap_findalldevs_ex: %s\n", errbuf);
+          exit(1);
+      }
+
+      This is the error message:
+
+      "Error in pcap_findalldevs_ex: Is the server properly installed on 10.0.0.12?  connect() failed: Impossibile stabilire la connessione. Risposta non corretta della parte connessa dopo l'intervallo di tempo oppure mancata risposta dall'host collegato.  (code 10060)"
+
+      Wath is the problem, please?
+
+      Thank you
+
+      Marco Ferrario
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+----------------------------------------------------------------------------
+
+
+    _______________________________________________
+    Winpcap-users mailing list
+    Winpcap-users@winpcap.org
+    https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051003/eea305bb/attachment.htm
+From alex_narinsky at guardium.com  Mon Oct  3 19:31:45 2005
+From: alex_narinsky at guardium.com (Alex Narinsky)
+Date: Mon Oct  3 19:32:03 2005
+Subject: [Winpcap-users] WinPCap in a winService
+In-Reply-To: <INRURH$BC23C5909AD940AC73E0D67767699381@libero.it>
+Message-ID: <004001c5c851$170c85d0$d101a8c0@nir>
+
+I have never seen this message while working on my Windows service that
+uses winpcap, sorry.  Just in case, I am using the Windows SDK example
+for creating the service
+
+Regards,
+Alex
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Alessandro
+Baldisserri
+Sent: Monday, October 03, 2005 2:45 AM
+To: winpcap-users
+Subject: Re: [Winpcap-users] WinPCap in a winService
+
+Sorry for Italian message....
+Me too want to use pcap_open_live in WinService, and obvoiusly I want it
+in OnStart method.
+The message:
+
+SERVICE ON LOCAL COMPUTER IS STARTED, THEN IS STOPPED. SOME SERVICES
+STOP ITSELF AUTOMATICALLY IF THEY AREN'T TASK TO EXECUTE...
+
+Obviously next in my OnStart code I attach pcap_handler to a function
+callback called any time a packet was captured, but it seems that flow
+of my program doesn't arrive in tha point...
+I put also a definition of a Timer before code that I post below, but
+nothing.
+If I put a "return;" on method OnStart between pcap_findalldevs e
+pcap_open_live service run correctly and start, but obviously nothing is
+ok....my service in this way is no useful....
+
+Sorry for my very bad English.... I hope you understand where is the
+problem....
+
+Thanks!
+Alessandro
+
+
+
+
+---------- Initial Header -----------
+
+>From      : winpcap-users-bounces@winpcap.org
+To          : winpcap-users@winpcap.org
+Cc          : 
+Date      : Sun, 2 Oct 2005 13:22:01 -0700 (PDT)
+Subject : Re: [Winpcap-users] WinPCap in a winService
+
+
+
+
+
+
+
+> 
+> One will receive the error message exiting Windows service program if
+the program does not exit cleanly.  The program should release all
+threads. 
+> 
+>  
+> 
+> I use pcap_open_live in my Windows service program without a problem.
+If you translate the message from Italian I think I can identify the
+problem easier.
+> 
+>  
+> 
+> Regards,
+> 
+>  
+> 
+> Alex
+> 
+> 
+> Alessandro Baldisserri <bujia@libero.it> wrote:Hi!
+> 
+> I'm developing an application based on winPCap that analyze web
+traffic. I thought to run this application like a winService. I use
+Visual C++ .NET. My application run very well like console application.
+Now I try to realize service. I put code that previously I had in "main"
+in the method "OnStart" of a class ServiceBase.
+> My code in OnStart is this:
+>
+------------------------------------------------------------------------
+---
+> if (pcap_findalldevs(&dev,errbuf) == -1) 
+> {
+> exit(1);
+> }
+> a=dev->addresses;
+> // Apertura del device per la cattura dei pacchetti
+> pcap_handler_p = pcap_open_live(dev->name,65536,0,1000,errbuf);
+> if (pcap_handler_p==NULL) 
+> { 
+> //printf("Unable to open device ETH0!! \n");
+> exit(1);
+> }
+> sprintf(f,"not ((src net 192.168.1) and (dst net 192.168.1))");
+> // Compilazione filtro da applicare alla cattura dei pacchetti
+> cap_compile(pcap_handler_p,&filter,f,1,((struct
+sockaddr_in*)a->netmask)->sin_addr.S_un.S_addr); 
+> ....
+> ....
+> ....
+> 
+> 
+> ------------------------------------------------------------------
+> 
+> It seems that pcap_findalldevs returns a positive value,so all ok, but
+if flow of program run pcap_open_live when I activate service this is
+message:
+> 
+> IL SERVIZIO SU COMPUTER LOCALE SI ? AVVIATO, QUINDI SI ? INTERROTTO.
+ALCUNI SERVIZI SI INTERROMPONO AUTOMATICAMENTE SE NON VI SONO OPERAZIONI
+DA ESEGUIRE......
+> 
+> My question is: is a problem to put winPcap functions in a OnStart
+method of a Service? In this method I want to initialize my variables,
+open live capture session and so my service run...
+> 
+> Any help will be very useful...
+> Thanks in advance!
+> Alessandro
+> 
+> 
+> 
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+> 
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+From guy at alum.mit.edu  Mon Oct  3 22:30:57 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Oct  3 22:31:01 2005
+Subject: [Winpcap-users] pcap_findalldevs_ex'
+In-Reply-To: <001901c5c7f0$641f2b90$0b00000a@marco2000>
+References: <003b01c5c023$0ae0f330$0b00000a@marco2000>	<06fa01c5c778$114a1d80$1a4da8c0@NELSON2>
+	<001901c5c7f0$641f2b90$0b00000a@marco2000>
+Message-ID: <4341B121.8070309@alum.mit.edu>
+
+ocramclimb wrote:
+
+> the remot client i want to contact is a hardware from third-part, i know 
+> its ip address and the port it uses
+> can you tell me what i can do so?
+
+You can ask the vendor of that hardware whether they support the remote 
+packet capture protocol that WinPcap supports.
+
+If the answer is "no", then you can't use the rpcap:// stuff with it.
+From guenther.lackner at iaik.tugraz.at  Tue Oct  4 08:43:22 2005
+From: guenther.lackner at iaik.tugraz.at (=?iso-8859-1?Q?Lackner_G=FCnther?=)
+Date: Tue Oct  4 08:43:40 2005
+Subject: [Winpcap-users] Problems compiling PacketCE for WIN CE 4.2 (Pocket
+	PC 2003 SDK)
+Message-ID: <006c01c5c8bf$adab98a0$62981b81@iaik.at>
+
+Hi!
+
+I would like to compile the Win CE Version of winpcap. I use eMbedded Visual
+C++ 4 (SP4, Pocket Pc 2003 SDK, iPAQ hx4700).
+When I try to buld the projects I get a row of warnings while compiling, and
+a lot of errors while linking:
+
+****************************************************************************
+**********************************************
+Linking...
+   Creating library ARMV4Rel/Driver.lib and object ARMV4Rel/Driver.exp
+Openclose.obj : error LNK2019: unresolved external symbol NdisOpenAdapter
+referenced in function PKTOpenAdapter Openclose.obj : error LNK2019:
+unresolved external symbol NdisFreePacketPool referenced in function
+PKTOpenAdapter Openclose.obj : error LNK2019: unresolved external symbol
+NdisAllocateBufferPool referenced in function PKTOpenAdapter Openclose.obj :
+error LNK2019: unresolved external symbol NdisAllocatePacketPool referenced
+in function PKTOpenAdapter Openclose.obj : error LNK2019: unresolved
+external symbol NdisFreeMemory referenced in function PKTOpenAdapter
+Packet.obj : error LNK2019: unresolved external symbol NdisFreeMemory
+referenced in function PKT_Init Openclose.obj : error LNK2019: unresolved
+external symbol NdisAllocateMemory referenced in function PKTOpenAdapter
+Packet.obj : error LNK2019: unresolved external symbol NdisAllocateMemory
+referenced in function PKT_Init Openclose.obj : error LNK2019: unresolved
+external symbol NdisFreeBufferPool referenced in function PKTFreeResources
+Openclose.obj : error LNK2019: unresolved external symbol NdisCloseAdapter
+referenced in function PKTCloseAdapter Packet.obj : error LNK2019:
+unresolved external symbol NdisRegisterProtocol referenced in function
+PKT_Init Packet.obj : error LNK2019: unresolved external symbol
+NdisDeregisterProtocol referenced in function PKT_Deinit Read.obj : error
+LNK2019: unresolved external symbol NdisFreePacket referenced in function
+PacketReceive Write.obj : error LNK2001: unresolved external symbol
+NdisFreePacket Read.obj : error LNK2019: unresolved external symbol
+NdisFreeBuffer referenced in function PacketReceive Write.obj : error
+LNK2001: unresolved external symbol NdisFreeBuffer Read.obj : error LNK2019:
+unresolved external symbol NdisAllocatePacket referenced in function
+PacketReceive Write.obj : error LNK2001: unresolved external symbol
+NdisAllocatePacket Read.obj : error LNK2019: unresolved external symbol
+NdisAllocateBuffer referenced in function PacketReceive Write.obj : error
+LNK2001: unresolved external symbol NdisAllocateBuffer Write.obj : error
+LNK2019: unresolved external symbol NdisUnchainBufferAtFront referenced in
+function PacketWriteComplete ARMV4Rel/Driver.dll : fatal error LNK1120: 15
+unresolved externals Error executing link.exe.
+C:\Program Files\Windows CE Tools\wce420\POCKET PC
+2003\Include\ARMV4\ceddk.h(45): Could not find the file macwin32.h.
+C:\Program Files\Windows CE Tools\wce420\POCKET PC
+2003\Include\ARMV4\ceddk.h(45): Could not find the file macwin32.h.
+C:\Program Files\Windows CE Tools\wce420\POCKET PC
+2003\Include\ARMV4\ceddk.h(45): Could not find the file macwin32.h.
+C:\Program Files\Windows CE Tools\wce420\POCKET PC
+2003\Include\ARMV4\ceddk.h(45): Could not find the file macwin32.h.
+C:\Program Files\Windows CE Tools\wce420\POCKET PC
+2003\Include\ARMV4\ceddk.h(45): Could not find the file macwin32.h.
+
+Driver.dll - 22 error(s), 70 warning(s)
+****************************************************************************
+**********************************************
+
+Did somebody already build it for windows CE 4.2, then PLEASE HELP ME ;-)
+
+Best regards
+lackyg
+
+From bujia at libero.it  Tue Oct  4 10:16:11 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Tue Oct  4 10:16:29 2005
+Subject: [Winpcap-users] WinPCap in a WindowsNT Service
+Message-ID: <INTZ6Z$4475C06CDA08B8ED76177169809C625E@libero.it>
+
+Hi!
+ 
+I've tried write a NT Service which capture network traffic using WinPcap libraries. I use MS VS .NET 2003 environment. As type of my project I've chosen VC++ project for Windows Service. When I develop simple console application everything works properly, but when I try to develop service I stopped at 
+
+pcap_open_live(d->name, 65536, 1, 1000, errbuf);
+
+function. It seems to be problem with this function becasue when I comments code  from this line to end Service work properly I think (it notes my logs into event log) But if I uncomment this line even earlier logs from capture function are not recording into event log.
+
+I have suspicion that problem is with "d->name" and similiar references but I'm not sure and I don't know how to go over this.
+
+Anyone have the same problem? I'm using winpcap ver3.0.18.
+Can anyone help me?
+Thanks in advance!
+Alex
+
+
+
+
+From jschultz at 1tech.net  Wed Oct  5 22:05:11 2005
+From: jschultz at 1tech.net (Julie Schultz)
+Date: Wed Oct  5 22:05:24 2005
+Subject: [Winpcap-users] hubs vs. switches and promiscuous mode
+Message-ID: <200510052205.j95M5H63029710@staphna2.securesites.net>
+
+If you put any nic in promiscuous mode, is there any switch (default
+configuration) on which you would be able to see all the traffic for all the
+ports or do you have to be connected to a hub?  The more I read, the more I
+see that you cannot sniff ports you are not connected to on a switch unless
+you change the configuration of it, which is not done simply by putting a
+nic into promiscuous mode.  Is that correct?  Also, is there some kind of
+ARP request a nic can make that would result in it seeing all the traffic on
+the switch?  If so, does that result in a denial-of-service for any machines
+on ports which are being "spoofed" by this phony ARP request?
+
+ 
+
+Thanks,
+
+Julie Schultz  
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051005/5d289f2a/attachment.htm
+From dchang at fsautomation.com  Wed Oct  5 23:42:44 2005
+From: dchang at fsautomation.com (David Chang)
+Date: Wed Oct  5 23:44:56 2005
+Subject: [Winpcap-users] hubs vs. switches and promiscuous mode
+References: <200510052205.j95M5H63029710@staphna2.securesites.net>
+Message-ID: <003801c5ca06$7bcb6930$6b36a8c0@ace>
+
+Yes.  You have to modify the switch settings to allow one computer to see the traffic of another computer.  By the way, some switches (lower priced ones) cannot be changed and thus you cannot look at traffic destined to another computer.
+
+If you flush the arp cache on the switch, the switch will no longer know which computers are connected to which ports and thus will have to "learn" the information by sending packets to all ports.  In this mode, it acts like a simple hub.  However, after a few minutes of network activity, the switch will probably have the information it had before flushing the arp cache.  Thus, this is not a good method of sniffing network traffic.
+
+DC
+  ----- Original Message ----- 
+  From: Julie Schultz 
+  To: winpcap-users@winpcap.org 
+  Sent: Wednesday, October 05, 2005 3:05 PM
+  Subject: [Winpcap-users] hubs vs. switches and promiscuous mode
+
+
+  If you put any nic in promiscuous mode, is there any switch (default configuration) on which you would be able to see all the traffic for all the ports or do you have to be connected to a hub?  The more I read, the more I see that you cannot sniff ports you are not connected to on a switch unless you change the configuration of it, which is not done simply by putting a nic into promiscuous mode.  Is that correct?  Also, is there some kind of ARP request a nic can make that would result in it seeing all the traffic on the switch?  If so, does that result in a denial-of-service for any machines on ports which are being "spoofed" by this phony ARP request?
+
+   
+
+  Thanks,
+
+  Julie Schultz  
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051005/a4792c15/attachment.htm
+From guy at alum.mit.edu  Thu Oct  6 01:58:49 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Oct  6 01:59:04 2005
+Subject: [Winpcap-users] hubs vs. switches and promiscuous mode
+In-Reply-To: <200510052205.j95M5H63029710@staphna2.securesites.net>
+References: <200510052205.j95M5H63029710@staphna2.securesites.net>
+Message-ID: <C660B50B-0461-4A57-AB7B-53053886B370@alum.mit.edu>
+
+
+On Oct 5, 2005, at 3:05 PM, Julie Schultz wrote:
+
+> If you put any nic in promiscuous mode, is there any switch  
+> (default configuration) on which you would be able to see all the  
+> traffic for all the ports
+Some switches support this; see
+
+	http://wiki.ethereal.com/CaptureSetup/Ethernet
+
+for information on doing Ethernet captures; it refers to
+
+	http://wiki.ethereal.com/SwitchReference
+
+which contains information about the feature in question on some  
+switches.
+> The more I read, the more I see that you cannot sniff ports you are  
+> not connected to on a switch unless you change the configuration of  
+> it, which is not done simply by putting a nic into promiscuous mode.
+Correct - you have to use the "port mirroring" feature of the switch  
+(or whatever the vendor calls it); not all switches have that feature.
+From textpxy at hotmail.com  Thu Oct  6 02:17:23 2005
+From: textpxy at hotmail.com (John Roberts)
+Date: Thu Oct  6 02:17:28 2005
+Subject: [Winpcap-users] Any 802.11b/g PCMCIA card or small USB device that
+	supports promiscuous mode?
+Message-ID: <BAY103-F6533FCFAF71357232C3D1A3850@phx.gbl>
+
+
+I've now tried buying 3 802.11b/g devices that had high  marks on 
+http://www.micro-logix.com/WinPcap/Supported.asp.  They all work for regular 
+traffic, but unfortunately none work for promiscuous mode under Windows XP 
+which is what i'm trying to get working.
+
+Is there any small portable receiver which  anybody can verify *does* 
+work?!!??
+
+thanks.
+
+jl
+
+
+From guenther.lackner at iaik.tugraz.at  Thu Oct  6 06:43:03 2005
+From: guenther.lackner at iaik.tugraz.at (=?iso-8859-1?Q?Lackner_G=FCnther?=)
+Date: Thu Oct  6 06:43:20 2005
+Subject: [Winpcap-users] WIN CE Implementation
+Message-ID: <001401c5ca41$33b96440$62981b81@iaik.at>
+
+Hi!
+
+Finaly I managed to compile the Windows CE implementation. But now I am
+searching for a documentation about it. Or maybe somebody who managed to
+write an application based on the CE version of the Winpcap.
+
+Best regards
+G?nther
+
+
+
+From bujia at libero.it  Thu Oct  6 07:21:12 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Thu Oct  6 07:21:28 2005
+Subject: [Winpcap-users] WinPCap in a NT Service
+Message-ID: <INXGFC$A52A8C7F58A327812319B13822E17FB9@libero.it>
+
+Hi!
+Anyone use winPCap exported functions in a NT Service? Can you help me? I have problem with use of this function in method "onStart" of my Service NT.
+I use Visual Studio .NET 2003 and WinPCap 3.0.18.
+Thanks in advance.
+Alex
+
+
+
+From kyudan at nate.com  Thu Oct  6 14:02:09 2005
+From: kyudan at nate.com (=?euc-kr?B?yLK8usf2?=)
+Date: Thu Oct  6 14:00:14 2005
+Subject: [Winpcap-users] [Libpcap]Why this code does not execute ?
+Message-ID: <20051006230209124380@wm-web4>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051006/b5a7a186/attachment.htm
+From bujia at libero.it  Sat Oct  8 15:49:32 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Sat Oct  8 15:49:47 2005
+Subject: [Winpcap-users] WinPCap & NT Service
+Message-ID: <IO1TAK$C5180534B3EF2AD0B57426F9B9410E79@libero.it>
+
+I have a problem in developing winpcap NT service. My service start and next terminate...
+If I delete file npf.sys nothing change...pheraps my service don't be able to load driver npf.sys and so nothing run? What do you think?
+Any help will be very appreciated....
+Alex
+
+
+
+From kyudan at nate.com  Mon Oct 10 12:16:47 2005
+From: kyudan at nate.com (=?euc-kr?B?yLK8usf2?=)
+Date: Mon Oct 10 12:16:21 2005
+Subject: [Winpcap-users] I have simple question. Cat filtering offline dump
+	file?
+Message-ID: <20051010211647112280@wm-web1>
+
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051010/cd0a0953/attachment.htm
+From guy at alum.mit.edu  Mon Oct 10 16:28:50 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Oct 10 16:29:02 2005
+Subject: [Winpcap-users] I have simple question. Cat filtering offline
+	dump	file?
+In-Reply-To: <20051010211647112280@wm-web1>
+References: <20051010211647112280@wm-web1>
+Message-ID: <434A96C2.2020409@alum.mit.edu>
+
+??? wrote:
+> plz answer me..
+
+I'm not sure what the question is, but if you mean "can I filter a dump 
+file that I'm reading offline", the answer is "yes" - libpcap/WinPcap 
+support setting a filter on a dump file opened with pcap_open_offline() 
+or pcap_open(), and WinDump supports that.
+From bujia at libero.it  Tue Oct 11 09:22:52 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Tue Oct 11 09:23:09 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+Message-ID: <IO6VE4$022203156194C4EF4154484494FF02F1@libero.it>
+
+Hi!
+A question:
+can I use wpcap.dll and packet.dll in a program compiled with managed extensions? I would create a NT Service with project of Visual Studio .NET 2003, that use managed extensions but its'nt able  to load library.
+It's a my error or not?
+Please, answer me....
+Thanks in advance!
+
+Ale
+
+
+From guenther.lackner at iaik.tugraz.at  Tue Oct 11 09:38:47 2005
+From: guenther.lackner at iaik.tugraz.at (=?iso-8859-1?Q?Lackner_G=FCnther?=)
+Date: Tue Oct 11 09:39:02 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+In-Reply-To: <IO6VE4$022203156194C4EF4154484494FF02F1@libero.it>
+Message-ID: <00b801c5ce47$946f2900$62981b81@iaik.at>
+
+Hi!
+
+Is there NO ONE out there who used winpcap for windows CE??????
+
+Regards
+lacky
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 10081 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051011/ec68d1f3/smime.bin
+From creed at tls.pl  Tue Oct 11 15:55:35 2005
+From: creed at tls.pl (Michal Szostakiewicz)
+Date: Tue Oct 11 15:56:32 2005
+Subject: [Winpcap-users] associated, but not connected
+Message-ID: <Pine.LNX.4.61.0510111749150.4311@srv.tls.pl>
+
+Hello,
+
+Sorry if this is trivial, but I tried to google it up and failed.
+
+I need to check if my network device is connected. I use wireless cards 
+and it is very possible for device to be associated (by OID_802_11_SSID) 
+but not connected (windows says that the connection is limited or there is 
+no connection at all). So windows knows it somehow - how can I know it 
+too?
+
+greetings,
+Michal Szostakiewicz
+From bryan at kadzban.is-a-geek.net  Tue Oct 11 16:33:09 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Tue Oct 11 16:33:26 2005
+Subject: [Winpcap-users] associated, but not connected
+In-Reply-To: <Pine.LNX.4.61.0510111749150.4311@srv.tls.pl>
+References: <Pine.LNX.4.61.0510111749150.4311@srv.tls.pl>
+Message-ID: <20051011163309.GA24496@kadzban.is-a-geek.net>
+
+On Tue, Oct 11, 2005 at 05:55:35PM +0200, Michal Szostakiewicz wrote:
+> (windows says that the connection is limited or there is no connection
+> at all)
+
+I'm not sure about the "no connection at all" state, but the "connection
+is limited" state is determined by whether a DHCP server responds.
+
+If you're associated but haven't gone through the EAP exchange, or
+haven't gone through the WPA/WPA2 4-way handshake, then your card won't
+be able to pass any traffic, including a DHCP request.  And DHCP failing
+is what causes XP to say "this connection has limited or no
+connectivity".
+
+So, you could check whether the interface has an IP address assigned.
+If it has a 169.254.0.0/16 address, or 0.0.0.0, then DHCP has failed,
+and you're probably in that state.  To look at this, you could either
+run ipconfig and try to parse its output, or you could look into the
+API calls that would be required to find this information out.
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051011/383acfc2/attachment.pgp
+From loris.degioanni at gmail.com  Tue Oct 11 17:49:01 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Tue Oct 11 17:49:11 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+In-Reply-To: <IO6VE4$022203156194C4EF4154484494FF02F1@libero.it>
+References: <IO6VE4$022203156194C4EF4154484494FF02F1@libero.it>
+Message-ID: <434BFB0D.5000808@gmail.com>
+
+If I remember well, the article at:
+
+http://www.codeproject.com/dotnet/dotnetwinpcap.asp
+
+explains how to use WinPcap from .net.
+
+Loris
+
+
+Alessandro Baldisserri wrote:
+> Hi!
+> A question:
+> can I use wpcap.dll and packet.dll in a program compiled with managed extensions? I would create a NT Service with project of Visual Studio .NET 2003, that use managed extensions but its'nt able  to load library.
+> It's a my error or not?
+> Please, answer me....
+> Thanks in advance!
+> 
+> Ale
+> 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+From creed at tls.pl  Tue Oct 11 18:08:08 2005
+From: creed at tls.pl (Michal Szostakiewicz)
+Date: Tue Oct 11 18:09:09 2005
+Subject: [Winpcap-users] associated, but not connected
+In-Reply-To: <20051011163309.GA24496@kadzban.is-a-geek.net>
+References: <Pine.LNX.4.61.0510111749150.4311@srv.tls.pl>
+	<20051011163309.GA24496@kadzban.is-a-geek.net>
+Message-ID: <Pine.LNX.4.61.0510112002080.11623@srv.tls.pl>
+
+On Tue, 11 Oct 2005, Bryan Kadzban wrote:
+
+> So, you could check whether the interface has an IP address assigned.
+> If it has a 169.254.0.0/16 address, or 0.0.0.0, then DHCP has failed,
+> and you're probably in that state.  To look at this, you could either
+> run ipconfig and try to parse its output,
+
+Yeah, I thought about it as one of first guesses, but it occured to me 
+that it may bring out some problems - if administrator removed 'ipconfig' 
+[for any reason] or just blocked it, I've got trouble. Also simple 'using 
+different Windows language versions' might not be nice.
+
+And also I just though that...
+
+> or you could look into the
+> API calls that would be required to find this information out.
+
+...Windows has to do it somehow! :-) Anybody has any idea how?
+
+How can I trace API calls?
+
+greets,
+creed
+From david.barnish at spanlink.com  Tue Oct 11 18:29:06 2005
+From: david.barnish at spanlink.com (David Barnish)
+Date: Tue Oct 11 18:29:32 2005
+Subject: [Winpcap-users] associated, but not connected
+Message-ID: <BA8FAEE7D9320B43A595A0B6B27EC1A40A9592@splkexch.spanlink.com>
+
+Check out the Microsoft IP Helper API. I'm fairly certain that this is the API they use in their OS apps to display network objects and their configurations. You may need to get the Platform SDK from Microsoft (it's free for downloading) to get the necessary libraries.
+
+Searching through the registry to find network configuration information and supporting multiple versions of Windows can be a nightmare.
+
+
+Thank you,
+David Barnish
+ 
+Senior Software Engineer R&D
+Spanlink Communications
+
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org]On Behalf Of Michal
+Szostakiewicz
+Sent: Tuesday, October 11, 2005 1:08 PM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] associated, but not connected
+
+
+On Tue, 11 Oct 2005, Bryan Kadzban wrote:
+
+> So, you could check whether the interface has an IP address assigned.
+> If it has a 169.254.0.0/16 address, or 0.0.0.0, then DHCP has failed,
+> and you're probably in that state.  To look at this, you could either
+> run ipconfig and try to parse its output,
+
+Yeah, I thought about it as one of first guesses, but it occured to me 
+that it may bring out some problems - if administrator removed 'ipconfig' 
+[for any reason] or just blocked it, I've got trouble. Also simple 'using 
+different Windows language versions' might not be nice.
+
+And also I just though that...
+
+> or you could look into the
+> API calls that would be required to find this information out.
+
+...Windows has to do it somehow! :-) Anybody has any idea how?
+
+How can I trace API calls?
+
+greets,
+creed
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From bryan at kadzban.is-a-geek.net  Tue Oct 11 22:34:59 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Tue Oct 11 22:35:21 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+In-Reply-To: <434BFB0D.5000808@gmail.com>
+References: <IO6VE4$022203156194C4EF4154484494FF02F1@libero.it>
+	<434BFB0D.5000808@gmail.com>
+Message-ID: <434C3E13.9060808@kadzban.is-a-geek.net>
+
+Loris Degioanni wrote:
+> If I remember well, the article at:
+> 
+> http://www.codeproject.com/dotnet/dotnetwinpcap.asp
+> 
+> explains how to use WinPcap from .net.
+
+... Now that I think about it, I think I know what the problem in this
+thread is.  It's probably that either the NPF or NM driver (or both)
+haven't been started before Alessandro's service tries to start.
+
+The main WinPcap DLL starts NPF when it gets loaded, and one of the
+dependencies of wanpacket.dll starts NM when it gets loaded.  If the
+service's executable explicitly links against the WinPcap DLLs (which I
+think you can do in C++, but not C# or VB.net), then the service process
+itself will load those DLLs when it starts, which will try to start both
+of those drivers.
+
+But the drivers take a *long* time to start (at least on 2000 Pro),
+because the OS is under heavy service-start load at boot time.
+
+The solution is to either mark your service as depending on both NPF and
+NM, or mark NPF and NM as "system" or (maybe) "boot".  That will make
+them start before the service's EXE even tries to load, so the DLL load
+time will be drastically reduced.  So the service will be able to call
+StartServiceCtrlDispatcher earlier, and not have its process killed by SCM.
+
+To mark them as system (again, on 2K Pro), bring up device manager,
+select View -> Show nonpresent devices, then expand "non-PnP devices"
+and go to the properties on both the "NetGroup Packet Filter" and
+"Network Monitor" items, then go to the "Driver" tab inside the dialog,
+and change the startup type from "Demand" to "System" on both items.
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 256 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051011/d3e41a33/signature.pgp
+From bujia at libero.it  Wed Oct 12 15:24:19 2005
+From: bujia at libero.it (Alessandro Baldisserri)
+Date: Wed Oct 12 15:24:38 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+Message-ID: <IO96SJ$2A5ECF15C3DBE4BA0043DC13D30B22FF@libero.it>
+
+Thanks fou your detailed answer.
+I develop my service with Visual C++ .NET, with WindowsService procedure.
+In my project I refer to wpcap.lib and consequentially to wpcap.dll, further more I refer to packet.lib and consequentially to packet.dll. I don't use wanpacket.dll, and NM driver. So in service dependecies I inserted NPF but result was the same. I start NPF automatically at boot. In windows XP I don't how to set startup of a driver at boot, but I change in the Registry, on the Value "Start" of the key associated with the driver NPF, I put 1, that mean "start at boot". It's correct? I think yes, but result is the same....service start and stop with an error... I post the error:
+
+Not able to start service. System.TypeLoadException: not able to load type pcap on assembly MyService, Version=1.0.2111.29138, Culture=Neutral, PublicKeyToken=null.
+   at MyService.OnStart(String[] args)
+   at System.ServiceProcess.ServiceBase.ServiceQueuedMainCallback (Object state)
+
+I hope that you understand a bit what's my problem...I don't how to proceed...
+
+Thanks in advance.
+Alessandro
+
+
+
+
+
+
+---------- Initial Header -----------
+
+>From      : winpcap-users-bounces@winpcap.org
+To          : winpcap-users@winpcap.org
+Cc          : 
+Date      : Tue, 11 Oct 2005 18:34:59 -0400
+Subject : Re: [Winpcap-users] WinPCap & Managed Extensions
+
+
+
+
+
+
+
+> Loris Degioanni wrote:
+> > If I remember well, the article at:
+> > 
+> > http://www.codeproject.com/dotnet/dotnetwinpcap.asp
+> > 
+> > explains how to use WinPcap from .net.
+> 
+> ... Now that I think about it, I think I know what the problem in this
+> thread is.  It's probably that either the NPF or NM driver (or both)
+> haven't been started before Alessandro's service tries to start.
+> 
+> The main WinPcap DLL starts NPF when it gets loaded, and one of the
+> dependencies of wanpacket.dll starts NM when it gets loaded.  If the
+> service's executable explicitly links against the WinPcap DLLs (which I
+> think you can do in C++, but not C# or VB.net), then the service process
+> itself will load those DLLs when it starts, which will try to start both
+> of those drivers.
+> 
+> But the drivers take a *long* time to start (at least on 2000 Pro),
+> because the OS is under heavy service-start load at boot time.
+> 
+> The solution is to either mark your service as depending on both NPF and
+> NM, or mark NPF and NM as "system" or (maybe) "boot".  That will make
+> them start before the service's EXE even tries to load, so the DLL load
+> time will be drastically reduced.  So the service will be able to call
+> StartServiceCtrlDispatcher earlier, and not have its process killed by SCM.
+> 
+> To mark them as system (again, on 2K Pro), bring up device manager,
+> select View -> Show nonpresent devices, then expand "non-PnP devices"
+> and go to the properties on both the "NetGroup Packet Filter" and
+> "Network Monitor" items, then go to the "Driver" tab inside the dialog,
+> and change the startup type from "Demand" to "System" on both items.
+> 
+
+
+From gianluca.varenni at cacetech.com  Wed Oct 12 15:45:59 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 12 15:46:17 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+References: <IO96SJ$2A5ECF15C3DBE4BA0043DC13D30B22FF@libero.it>
+Message-ID: <00eb01c5cf44$0af43730$1a4da8c0@NELSON2>
+
+Hi.
+
+I suggest you to read this message:
+
+http://www.mail-archive.com/winpcap-users@winpcap.polito.it/msg02138.html
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Alessandro Baldisserri" <bujia@libero.it>
+To: "winpcap-users" <winpcap-users@winpcap.org>
+Sent: Wednesday, October 12, 2005 8:24 AM
+Subject: Re: [Winpcap-users] WinPCap & Managed Extensions
+
+
+Thanks fou your detailed answer.
+I develop my service with Visual C++ .NET, with WindowsService procedure.
+In my project I refer to wpcap.lib and consequentially to wpcap.dll, further 
+more I refer to packet.lib and consequentially to packet.dll. I don't use 
+wanpacket.dll, and NM driver. So in service dependecies I inserted NPF but 
+result was the same. I start NPF automatically at boot. In windows XP I 
+don't how to set startup of a driver at boot, but I change in the Registry, 
+on the Value "Start" of the key associated with the driver NPF, I put 1, 
+that mean "start at boot". It's correct? I think yes, but result is the 
+same....service start and stop with an error... I post the error:
+
+Not able to start service. System.TypeLoadException: not able to load type 
+pcap on assembly MyService, Version=1.0.2111.29138, Culture=Neutral, 
+PublicKeyToken=null.
+   at MyService.OnStart(String[] args)
+   at System.ServiceProcess.ServiceBase.ServiceQueuedMainCallback (Object 
+state)
+
+I hope that you understand a bit what's my problem...I don't how to 
+proceed...
+
+Thanks in advance.
+Alessandro
+
+
+
+
+
+
+---------- Initial Header -----------
+
+>From      : winpcap-users-bounces@winpcap.org
+To          : winpcap-users@winpcap.org
+Cc          :
+Date      : Tue, 11 Oct 2005 18:34:59 -0400
+Subject : Re: [Winpcap-users] WinPCap & Managed Extensions
+
+
+
+
+
+
+
+> Loris Degioanni wrote:
+> > If I remember well, the article at:
+> >
+> > http://www.codeproject.com/dotnet/dotnetwinpcap.asp
+> >
+> > explains how to use WinPcap from .net.
+>
+> ... Now that I think about it, I think I know what the problem in this
+> thread is.  It's probably that either the NPF or NM driver (or both)
+> haven't been started before Alessandro's service tries to start.
+>
+> The main WinPcap DLL starts NPF when it gets loaded, and one of the
+> dependencies of wanpacket.dll starts NM when it gets loaded.  If the
+> service's executable explicitly links against the WinPcap DLLs (which I
+> think you can do in C++, but not C# or VB.net), then the service process
+> itself will load those DLLs when it starts, which will try to start both
+> of those drivers.
+>
+> But the drivers take a *long* time to start (at least on 2000 Pro),
+> because the OS is under heavy service-start load at boot time.
+>
+> The solution is to either mark your service as depending on both NPF and
+> NM, or mark NPF and NM as "system" or (maybe) "boot".  That will make
+> them start before the service's EXE even tries to load, so the DLL load
+> time will be drastically reduced.  So the service will be able to call
+> StartServiceCtrlDispatcher earlier, and not have its process killed by 
+> SCM.
+>
+> To mark them as system (again, on 2K Pro), bring up device manager,
+> select View -> Show nonpresent devices, then expand "non-PnP devices"
+> and go to the properties on both the "NetGroup Packet Filter" and
+> "Network Monitor" items, then go to the "Driver" tab inside the dialog,
+> and change the startup type from "Demand" to "System" on both items.
+>
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From bryan at kadzban.is-a-geek.net  Wed Oct 12 16:39:17 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Wed Oct 12 16:39:29 2005
+Subject: [Winpcap-users] WinPCap & Managed Extensions
+In-Reply-To: <IO96SJ$2A5ECF15C3DBE4BA0043DC13D30B22FF@libero.it>
+References: <IO96SJ$2A5ECF15C3DBE4BA0043DC13D30B22FF@libero.it>
+Message-ID: <20051012163917.GA10951@kadzban.is-a-geek.net>
+
+On Wed, Oct 12, 2005 at 05:24:19PM +0200, Alessandro Baldisserri wrote:
+> In my project I refer to wpcap.lib and consequentially to wpcap.dll,
+> further more I refer to packet.lib and consequentially to packet.dll.
+> I don't use wanpacket.dll, and NM driver.
+
+Actually you do, although you don't link to it directly.  packet.dll
+links against it (depends.exe, which is installed by visual studio, is
+helpful for showing that kind of thing), so as soon as the load of
+packet.dll finishes, wanpacket.dll has also been loaded (and the NM
+driver has been started).
+
+> In windows XP I don't how to set startup of a driver at boot, but I
+> change in the Registry, on the Value "Start" of the key associated
+> with the driver NPF, I put 1, that mean "start at boot". It's correct?
+
+Yes, that is correct -- 1 means "start at boot".
+
+> but result is the same....service start and stop with an error... I
+> post the error:
+> 
+> Not able to start service. System.TypeLoadException: not able to load
+> type pcap on assembly MyService, Version=1.0.2111.29138,
+> Culture=Neutral, PublicKeyToken=null.
+
+Ah, I think I understand better now.  Yes, look at the message that
+Gianluca posted a link to -- that's exactly the sam exception as what
+you're seeing here.  It doesn't have anything to do with what I was
+saying about service/driver dependencies and DLLs, so never mind that
+(and you can probably revert the Start value in the registry for the NPF
+driver too).
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051012/9f10f217/attachment.pgp
+From winpcap at onemangang.dk  Thu Oct 13 10:20:34 2005
+From: winpcap at onemangang.dk (winpcap)
+Date: Thu Oct 13 10:20:09 2005
+Subject: [Winpcap-users] Rarp Packets !?
+Message-ID: <001401c5cfdf$bf562e40$0a00000a@zarglox>
+
+Hi everyone.
+
+This might not be the correct place for this, but here it goes.
+I have made a little program using winpcap to send rarp packets,
+to find out the ip address of a specific mac address.
+
+When i have assembled my rarp packet i send it via winpcap.
+I am using ethereal to check if my packets are correctly put together,
+and according to ethereal, they is. The packets that i send can nicely be
+seen in ethereals window, with the correct addresses and opcodes.
+
+Now, the problem is that i never get a reply.
+According to rfc 903 rarp is mostly used for diskless systems to find
+out their ip when they boot.
+
+I have tried any combination of arp/rarp type (0x0806 and 0x8035) and
+any of the opcodes (1..4).
+
+Now, the question remains, are normal workstations/servers not supposed
+to answer rarp packets? I have a mixed environtment with 50++ computers,
+windows workstations, windows servers and linux servers...
+None of these answer my rarp packets.
+
+Hopefully someone can shed some light on this.
+Thanks.
+
+J. Thomsen, Denmark.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051013/c3d7a690/attachment.htm
+From bryan at kadzban.is-a-geek.net  Thu Oct 13 11:00:00 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Thu Oct 13 11:00:23 2005
+Subject: [Winpcap-users] Rarp Packets !?
+In-Reply-To: <001401c5cfdf$bf562e40$0a00000a@zarglox>
+References: <001401c5cfdf$bf562e40$0a00000a@zarglox>
+Message-ID: <434E3E30.8070001@kadzban.is-a-geek.net>
+
+winpcap wrote:
+> Now, the problem is that i never get a reply.
+
+Are you running a RARP server anywhere?
+
+I tried to do something similar at work a while back, and after reading
+the RARP standard and whatnot, I seem to remember it working similar to
+DHCP -- I think you need a RARP server before it'll work.
+
+None of the machines at work (NT, 2K, XP, one Linux box) answered RARP
+packets on their own either.
+
+(What I ended up doing was constructing an ICMP echo-request with a
+source-IP of my machine, a target-IP of broadcast, and a target-MAC of
+the MAC address in question.  Then I watched for an ARP request coming
+from that MAC address, to find out what its IP was.  This is not 100%
+effective, but it was the best we could do at the time.)
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 256 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051013/72e56498/signature.pgp
+From sanhex at gmail.com  Thu Oct 13 11:28:45 2005
+From: sanhex at gmail.com (He Zhiyu)
+Date: Thu Oct 13 11:28:54 2005
+Subject: [Winpcap-users] Rarp Packets !?
+In-Reply-To: <001401c5cfdf$bf562e40$0a00000a@zarglox>
+References: <001401c5cfdf$bf562e40$0a00000a@zarglox>
+Message-ID: <e0b1eb6c0510130428h5956634ap95380a1c8f807d11@mail.gmail.com>
+
+Hi,Denmark
+
+> I have tried any combination of arp/rarp type (0x0806 and 0x8035) and
+> any of the opcodes (1..4).
+
+ARP:  0x0806  opcodes 1/2 (Request/Reply)
+RARP:0x8035  opcodes 3/4 (Request/Reply)
+
+> Now, the question remains, are normal workstations/servers not supposed
+> to answer rarp packets?
+
+Yes, an RARP server is normally provided as a user process,not as part
+of the kernel's TCP/IP implementation.So a normal system will never
+answer your program.
+
+From Steighton_Haley at McAfee.com  Mon Oct 17 21:18:38 2005
+From: Steighton_Haley at McAfee.com (Steighton_Haley@McAfee.com)
+Date: Mon Oct 17 21:14:57 2005
+Subject: [Winpcap-users] Rarp Packets !?
+Message-ID: <2069DE2C1E4BD64CABAB75F191A2B99306467217@beaexmb1.corp.nai.org>
+
+Reverse ARP is a predecessor to BOOTP, on which DHCP is based.
+Generally, the spec. requires an *authoritative* response (hence the
+questions about a RARP server).  It may very well be that there are
+TCP/IP implementations out there which will respond to RARP packets in
+the way you describe, but I have yet to find any.
+ 
+Besides, RARP (because of it's associations with BOOTP), is totally the
+wrong thing to use... what you *really* want is INVARP which was
+invented for use by ATM switches so that their IP addresses could be
+queried directly based on MAC address.  But, again, nobody outside of
+the ATM community implements INVARP in their TCP/IP stack.
+ 
+Effectively, what this means is that there is *no way* within the scope
+of the standard protocols to force a system whose MAC address you know
+to tell you it's associated IP address.
+ 
+There may be a way to do it outside of the standards (maybe by crafting
+an ICMP packet with a bogus IP and sending it directly to the system..
+.and then reading the real IP out of the reply..), but that would have
+unpredictable results...
+ 
+Anyway, sorry to continue the bad news :-(
+ 
+SLH.
+
+
+________________________________
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of winpcap
+	Sent: Thursday, October 13, 2005 3:21 AM
+	To: winpcap-users@winpcap.org
+	Subject: [Winpcap-users] Rarp Packets !?
+	
+	
+	Hi everyone.
+	 
+	This might not be the correct place for this, but here it goes.
+	I have made a little program using winpcap to send rarp packets,
+	to find out the ip address of a specific mac address.
+	 
+	When i have assembled my rarp packet i send it via winpcap.
+	I am using ethereal to check if my packets are correctly put
+together,
+	and according to ethereal, they is. The packets that i send can
+nicely be
+	seen in ethereals window, with the correct addresses and
+opcodes.
+	 
+	Now, the problem is that i never get a reply.
+	According to rfc 903 rarp is mostly used for diskless systems to
+find
+	out their ip when they boot.
+	 
+	
+	I have tried any combination of arp/rarp type (0x0806 and
+0x8035) and
+	any of the opcodes (1..4).
+	 
+	Now, the question remains, are normal workstations/servers not
+supposed
+	to answer rarp packets? I have a mixed environtment with 50++
+computers,
+	windows workstations, windows servers and linux servers...
+	None of these answer my rarp packets.
+	 
+	Hopefully someone can shed some light on this.
+	Thanks.
+	 
+	J. Thomsen, Denmark.
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051017/0cdca78b/attachment.htm
+From winpcap at onemangang.dk  Tue Oct 18 07:10:11 2005
+From: winpcap at onemangang.dk (winpcap)
+Date: Tue Oct 18 07:10:25 2005
+Subject: [Winpcap-users] Rarp Packets !?
+References: <2069DE2C1E4BD64CABAB75F191A2B99306467217@beaexmb1.corp.nai.org>
+Message-ID: <000e01c5d3b2$fac5e5c0$0a00000a@zarglox>
+
+Hi all.
+
+Thanks for the answers.
+At least now i know why it doesnt work.
+
+Regards
+J. Thomsen, Denmark
+
+----- Original Message ----- 
+From: Steighton_Haley@mcafee.com 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 17, 2005 11:18 PM
+  Subject: RE: [Winpcap-users] Rarp Packets !?
+
+
+  Reverse ARP is a predecessor to BOOTP, on which DHCP is based.  Generally, the spec. requires an *authoritative* response (hence the questions about a RARP server).  It may very well be that there are TCP/IP implementations out there which will respond to RARP packets in the way you describe, but I have yet to find any.
+
+  Besides, RARP (because of it's associations with BOOTP), is totally the wrong thing to use... what you *really* want is INVARP which was invented for use by ATM switches so that their IP addresses could be queried directly based on MAC address.  But, again, nobody outside of the ATM community implements INVARP in their TCP/IP stack.
+
+  Effectively, what this means is that there is *no way* within the scope of the standard protocols to force a system whose MAC address you know to tell you it's associated IP address.
+
+  There may be a way to do it outside of the standards (maybe by crafting an ICMP packet with a bogus IP and sending it directly to the system.. .and then reading the real IP out of the reply..), but that would have unpredictable results...
+
+  Anyway, sorry to continue the bad news :-(
+
+  SLH.
+
+
+
+----------------------------------------------------------------------------
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of winpcap
+    Sent: Thursday, October 13, 2005 3:21 AM
+    To: winpcap-users@winpcap.org
+    Subject: [Winpcap-users] Rarp Packets !?
+
+
+    Hi everyone.
+
+    This might not be the correct place for this, but here it goes.
+    I have made a little program using winpcap to send rarp packets,
+    to find out the ip address of a specific mac address.
+
+    When i have assembled my rarp packet i send it via winpcap.
+    I am using ethereal to check if my packets are correctly put together,
+    and according to ethereal, they is. The packets that i send can nicely be
+    seen in ethereals window, with the correct addresses and opcodes.
+
+    Now, the problem is that i never get a reply.
+    According to rfc 903 rarp is mostly used for diskless systems to find
+    out their ip when they boot.
+
+    I have tried any combination of arp/rarp type (0x0806 and 0x8035) and
+    any of the opcodes (1..4).
+
+    Now, the question remains, are normal workstations/servers not supposed
+    to answer rarp packets? I have a mixed environtment with 50++ computers,
+    windows workstations, windows servers and linux servers...
+    None of these answer my rarp packets.
+
+    Hopefully someone can shed some light on this.
+    Thanks.
+
+    J. Thomsen, Denmark.
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051018/03e4289d/attachment.htm
+From bryan at kadzban.is-a-geek.net  Thu Oct 20 01:45:31 2005
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Thu Oct 20 01:45:57 2005
+Subject: [Winpcap-users] BSOD in ndis.sys when making NDIS requests via
+	packet.dll
+Message-ID: <4356F6BB.4000301@kadzban.is-a-geek.net>
+
+Skipped content of type multipart/mixed-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 256 bytes
+Desc: OpenPGP digital signature
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20051019/6efe5491/signature.pgp
+From aagarwal at GoRemote.com  Thu Oct 20 20:58:04 2005
+From: aagarwal at GoRemote.com (Avinash Agarwal)
+Date: Thu Oct 20 20:57:48 2005
+Subject: [Winpcap-users] Set SSID issue
+Message-ID: <FA807F5DEC1D6843B772DBC3E26C7B3666737D@nexchange.ent.gric.com>
+
+Hello all,
+I'm using the Wpcap library for setting my ssid.
+This works fine in all the wireless adapters, except on the Dell Truemobile
+range of wifi adapters.
+In these adapters , the DeviceIOControl call to set ssid always fails and
+returns me an error code of 
+20 ,which is "The system cannot find the device specified"
+ 
+Could someone please give a clue on what could be going wrong?
+Regards,
+Avinash
+From sabbiolina at gmail.com  Fri Oct 21 09:15:12 2005
+From: sabbiolina at gmail.com (Sabbiolina)
+Date: Fri Oct 21 09:15:26 2005
+Subject: [Winpcap-users] Kernel buffer
+Message-ID: <269b27950510210215j7c1a9e89k46b34eac9034ec49@mail.gmail.com>
+
+I have 2 gigs of RAM but I can't make the packet driver allocate more than
+127 megs. Anybody has a slight idea of the reason of this behavior?
+
+
+Tnx
+Sabbiolina
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051021/b3aa0f05/attachment.htm
+From gianluca.varenni at gmail.com  Fri Oct 21 16:59:33 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Oct 21 17:00:19 2005
+Subject: [Winpcap-users] Kernel buffer
+References: <269b27950510210215j7c1a9e89k46b34eac9034ec49@mail.gmail.com>
+Message-ID: <026d01c5d660$d21df3f0$1a4da8c0@NELSON2>
+
+Hi.
+
+The reason for this behavior is that the driver buffer is allocated in the kernel non-paged pool memory (i.e. kernel memory that is not subject to paging), and the upper limit for this pool on Windows NT(2000/XP/...) x86 is 256MB.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+  From: Sabbiolina 
+  To: Winpcap-users@winpcap.org 
+  Sent: Friday, October 21, 2005 2:15 AM
+  Subject: [Winpcap-users] Kernel buffer
+
+
+  I have 2 gigs of RAM but I can't make the packet driver allocate more than 127 megs. Anybody has a slight idea of the reason of this behavior?
+
+
+  Tnx
+  Sabbiolina
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051021/594da24f/attachment.htm
+From sabbiolina at gmail.com  Fri Oct 21 18:16:38 2005
+From: sabbiolina at gmail.com (Sabbiolina)
+Date: Fri Oct 21 18:16:49 2005
+Subject: [Winpcap-users] Kernel buffer
+In-Reply-To: <026d01c5d660$d21df3f0$1a4da8c0@NELSON2>
+References: <269b27950510210215j7c1a9e89k46b34eac9034ec49@mail.gmail.com>
+	<026d01c5d660$d21df3f0$1a4da8c0@NELSON2>
+Message-ID: <269b27950510211116r495ba330oaa7edbb53bfbdbd9@mail.gmail.com>
+
+But 127MB is less than 256MB
+
+On 10/21/05, Gianluca Varenni <gianluca.varenni@gmail.com> wrote:
+>
+> Hi.
+>  The reason for this behavior is that the driver buffer is allocated in
+> the kernel non-paged pool memory (i.e. kernel memory that is not subject
+> to paging), and the upper limit for this pool on Windows NT(2000/XP/...) x86
+> is 256MB.
+>  Have a nice day
+> GV
+>   ----- Original Message -----
+>
+> *From:* Sabbiolina <sabbiolina@gmail.com>
+> *To:* Winpcap-users@winpcap.org
+> *Sent:* Friday, October 21, 2005 2:15 AM
+> *Subject:* [Winpcap-users] Kernel buffer
+>
+> I have 2 gigs of RAM but I can't make the packet driver allocate more than
+> 127 megs. Anybody has a slight idea of the reason of this behavior?
+>
+>
+> Tnx
+> Sabbiolina
+>
+>  ------------------------------
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051021/d112bd64/attachment.htm
+From rhenn101 at laptwo.com  Fri Oct 21 19:02:54 2005
+From: rhenn101 at laptwo.com (Rob Henningsgard)
+Date: Fri Oct 21 19:03:27 2005
+Subject: [Winpcap-users] Kernel buffer
+In-Reply-To: <269b27950510211116r495ba330oaa7edbb53bfbdbd9@mail.gmail.com>
+Message-ID: <2764767.1129921332.viking@laptwo.com>
+
+[[upper limit for this pool... is 256MB]]
+
+<<But 127MB is less than 256MB>>
+
+Since the pool is a system-wide finite resource, if one application attempts
+to grab it all, the O.S. grinds to a halt, right?
+
+Rob---
+
+From gianluca.varenni at gmail.com  Fri Oct 21 20:34:52 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Oct 21 20:35:31 2005
+Subject: [Winpcap-users] Kernel buffer
+References: <2764767.1129921332.viking@laptwo.com>
+Message-ID: <02b301c5d67e$e4834a40$1a4da8c0@NELSON2>
+
+Exactly.
+
+WinPcap is not the only one using the non paged pool.
+
+Just to give you an example, my XP laptop is now using about 28MB of non 
+paged pool (you can see it on the task manager). Also, 256MB is a 
+theoretical upper limit on Windows 2000/XP, the actual size is decided by 
+the OS (there is a reg value to push this limit to 256MB, I don't remember 
+which one is it).
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Rob Henningsgard" <rhenn101@laptwo.com>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, October 21, 2005 12:02 PM
+Subject: RE: [Winpcap-users] Kernel buffer
+
+
+> [[upper limit for this pool... is 256MB]]
+>
+> <<But 127MB is less than 256MB>>
+>
+> Since the pool is a system-wide finite resource, if one application 
+> attempts
+> to grab it all, the O.S. grinds to a halt, right?
+>
+> Rob---
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From simonmychen at pchome.com.tw  Wed Oct 26 05:10:36 2005
+From: simonmychen at pchome.com.tw (simonmychen)
+Date: Wed Oct 26 05:09:27 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the Tx/Rx data
+	path of my own TCP/IP protocol stack? 
+Message-ID: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>
+
+Hi! 
+    I am developing an network enable embedded device. I need to setup a simulation environment to test my TCP/IP protocol stack in windows. 
+1. Can I use the winpcap as my network driver(winpcap can get/send the packet to ethernet chip) to connect with my TCP/IP protocol?  
+2. Can my TCP/IP protocol coexist with microsoft's winsock and work normally? If no, how can I turn off the winsock to let the network chip just works for my TCP/IP protocol stack? 
+
+Thanks!
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051026/c024fe58/attachment.htm
+From guy at alum.mit.edu  Wed Oct 26 06:52:57 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Oct 26 06:53:04 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the Tx/Rx
+	data	path of my own TCP/IP protocol stack?
+In-Reply-To: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>
+Message-ID: <435F27C9.9030806@alum.mit.edu>
+
+simonmychen wrote:
+
+>     I am developing an network enable embedded device. I need to setup a 
+> simulation environment to test my TCP/IP protocol stack in windows.
+> 1. Can I use the winpcap as my network driver(winpcap can get/send the 
+> packet to ethernet chip) to connect with my TCP/IP protocol?
+
+Any IP packet sent to your machine will be processed by Windows' IP 
+stack.  A copy will also be handed to WinPcap, but that does *NOT* mean 
+that the Windows IP stack will not also receive the packet.
+
+Libpcap/WinPcap is for
+
+	1) applications that passively sniff traffic (tcpdump/WinDump, 
+Ethereal, Analyzer, snoop, etc.)
+
+or
+
+	2) applications that are implementing protocols that the OS on which 
+it's running does *NOT* implement.
+
+It is *NOT* for replacing the OS's code to process a protocol; in 
+particular, the packet capture mechanisms it uses are *NOT* designed to 
+let you "take over" the processing of packets from the OS, so it's *NOT* 
+designed to let you do your own TCP/IP protocol stack.
+From tahariel at gmail.com  Thu Oct 27 17:18:49 2005
+From: tahariel at gmail.com (Norbe)
+Date: Thu Oct 27 17:19:02 2005
+Subject: [Winpcap-users] X64 compilation?
+Message-ID: <43610BF9.8000807@gmail.com>
+
+Now, Windows XP X64 have been release.
+I like know if Winpcap will be built for X64. I know that isn't as easy
+as believe, rewrite hundred lines, optimice code, debug, bug...
+
+Theliel.
+From simonmychen at pchome.com.tw  Fri Oct 28 01:35:48 2005
+From: simonmychen at pchome.com.tw (simonmychen)
+Date: Fri Oct 28 01:36:06 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the
+	Tx/Rxdata	path of my own TCP/IP protocol stack?
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>
+	<435F27C9.9030806@alum.mit.edu>
+Message-ID: <001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+
+Thanks to guy's response!  I know the winpcap's main application is for 
+network packet capture and analysis. Because I need to find the soultion 
+that can verify my TCP/IP protocol stack in PC simulation,  I just wanna 
+discuss the possibility of  my need by winpcap.  Does anyone have tried this 
+method? If I set the different IP addresses to winsocks and my own TCP/IP 
+protocol stack, does the network run correctly(two IP in one MAC address)?
+
+Thanks!
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, October 26, 2005 2:52 PM
+Subject: Re: [Winpcap-users] Is it possible to use the wincap as the 
+Tx/Rxdata path of my own TCP/IP protocol stack?
+
+
+> simonmychen wrote:
+>
+>>     I am developing an network enable embedded device. I need to setup a 
+>> simulation environment to test my TCP/IP protocol stack in windows.
+>> 1. Can I use the winpcap as my network driver(winpcap can get/send the 
+>> packet to ethernet chip) to connect with my TCP/IP protocol?
+>
+> Any IP packet sent to your machine will be processed by Windows' IP stack. 
+> A copy will also be handed to WinPcap, but that does *NOT* mean that the 
+> Windows IP stack will not also receive the packet.
+>
+> Libpcap/WinPcap is for
+>
+> 1) applications that passively sniff traffic (tcpdump/WinDump, Ethereal, 
+> Analyzer, snoop, etc.)
+>
+> or
+>
+> 2) applications that are implementing protocols that the OS on which it's 
+> running does *NOT* implement.
+>
+> It is *NOT* for replacing the OS's code to process a protocol; in 
+> particular, the packet capture mechanisms it uses are *NOT* designed to 
+> let you "take over" the processing of packets from the OS, so it's *NOT* 
+> designed to let you do your own TCP/IP protocol stack.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ==========================================================
+> ?K?O10?????V?G??50?W
+> http://edm-prg.epaper.com.tw/click.php?ad_code=809858
+> ==========================================================
+> SkypeOut ?????[0.7??/??  ???j??0.9??/??  ???Y???R>>
+> http://skype.pchome.com.tw/skypeout.htm
+> ========================================================== 
+
+From tab at talking.com  Fri Oct 28 02:33:21 2005
+From: tab at talking.com (Terry Braun)
+Date: Fri Oct 28 02:30:40 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the	Tx/Rxdata
+	path of my own TCP/IP protocol stack?
+In-Reply-To: <001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>	<435F27C9.9030806@alum.mit.edu>
+	<001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+Message-ID: <43618DF1.90302@talking.com>
+
+simonmychen wrote:
+> Thanks to guy's response!  I know the winpcap's main application is 
+> for network packet capture and analysis. Because I need to find the 
+> soultion that can verify my TCP/IP protocol stack in PC simulation,  I 
+> just wanna discuss the possibility of  my need by winpcap.  Does 
+> anyone have tried this method? If I set the different IP addresses to 
+> winsocks and my own TCP/IP protocol stack, does the network run 
+> correctly(two IP in one MAC address)?
+>
+> Thanks!
+I have done this, but I use a different MAC address for the packets I 
+send and receive- I have a simple ARP implementation.  Another 
+possibility if you have the whole stack is to use a network interface 
+that is not configured for TCP/IP. I have not tried an IP only 
+implementation without ARP.
+Terry
+From guy at alum.mit.edu  Fri Oct 28 05:55:26 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Oct 28 05:55:33 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the	Tx/Rxdata
+	path of my own TCP/IP protocol stack?
+In-Reply-To: <001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>	<435F27C9.9030806@alum.mit.edu>
+	<001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+Message-ID: <4361BD4E.4000604@alum.mit.edu>
+
+simonmychen wrote:
+> Thanks to guy's response!  I know the winpcap's main application is for 
+> network packet capture and analysis. Because I need to find the soultion 
+> that can verify my TCP/IP protocol stack in PC simulation,  I just wanna 
+> discuss the possibility of  my need by winpcap.  Does anyone have tried 
+> this method? If I set the different IP addresses to winsocks and my own 
+> TCP/IP protocol stack, does the network run correctly(two IP in one MAC 
+> address)?
+
+Probably not.  You might try it, but don't be at all surprised if it 
+doesn't work - just because an IP packet goes to WinPcap, that doesn't 
+mean that it won't *also* go to the host's IP stack (WinPcap is not 
+*supposed* to arrange that packets it receives not go to the host's 
+networking stack - it's supposed to arrange that that they *DO* go to 
+the host's networking stack, so that WinPcap-based applications can be 
+used to watch the traffic to and from the host without disrupting what 
+the host is doing with the traffic).
+
+You might try picking a *different* MAC address and having WinPcap run 
+in promiscuous mode, and set a capture filter that accepts only 
+multicast/broadcast packets and packets being sent to that other MAC 
+address (at a previous company we used that technique for running our 
+software inside a UN*X process for development and testing, rather than 
+on our hardware).
+From guy at alum.mit.edu  Fri Oct 28 05:56:59 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Oct 28 05:57:01 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the	Tx/Rxdata
+	path of my own TCP/IP protocol stack?
+In-Reply-To: <43618DF1.90302@talking.com>
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>	<435F27C9.9030806@alum.mit.edu>	<001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+	<43618DF1.90302@talking.com>
+Message-ID: <4361BDAB.4080701@alum.mit.edu>
+
+Terry Braun wrote:
+
+> I have done this, but I use a different MAC address for the packets I 
+> send and receive- I have a simple ARP implementation.  Another 
+> possibility if you have the whole stack is to use a network interface 
+> that is not configured for TCP/IP. I have not tried an IP only 
+> implementation without ARP.
+
+Yeah, I forgot to mention that he'd probably need his own ARP 
+implementation as well, if he goes with the "choose a different MAC 
+address" and he's on a LAN interface, at least for IPv4.
+From gianluca.varenni at cacetech.com  Fri Oct 28 14:55:58 2005
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Oct 28 14:56:37 2005
+Subject: [Winpcap-users] X64 compilation?
+References: <43610BF9.8000807@gmail.com>
+Message-ID: <03ad01c5dbcf$b4c352e0$0200a8c0@NELSON2>
+
+Hi.
+
+We are definitely committed to add x86-64 support to WinPcap, but we do not 
+have a clear plan on when this feature will be available.
+
+Have a nice day
+
+Gianluca Varenni
+WinPcap Team
+
+
+----- Original Message ----- 
+From: "Norbe" <tahariel@gmail.com>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, October 27, 2005 10:18 AM
+Subject: [Winpcap-users] X64 compilation?
+
+
+> Now, Windows XP X64 have been release.
+> I like know if Winpcap will be built for X64. I know that isn't as easy
+> as believe, rewrite hundred lines, optimice code, debug, bug...
+>
+> Theliel.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at gmail.com  Fri Oct 28 15:05:55 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Oct 28 15:06:34 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as the Tx/Rx
+	datapath of my own TCP/IP protocol stack? 
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>
+Message-ID: <03cc01c5dbd1$1a93aa60$0200a8c0@NELSON2>
+
+Hi.
+
+Just a couple of notes regarding your problem:
+1. lwIP (http://www.sics.se/~adam/lwip/) uses WinPcap (as far as I remember well) to work under Windows.
+2. Apart from the problem of coexistence with the standard TCP/IP stack explained on the other replies, consider that you may have performance/latency issues using WinPcap: WinPcap has been created with high performance capture in mind, sometimes at the expense of a higher latency while receiving packets.
+
+Have a nice day
+GV
+
+  ----- Original Message ----- 
+  From: simonmychen 
+  To: winpcap-users@winpcap.org 
+  Sent: Tuesday, October 25, 2005 10:10 PM
+  Subject: [Winpcap-users] Is it possible to use the wincap as the Tx/Rx datapath of my own TCP/IP protocol stack? 
+
+
+  Hi! 
+      I am developing an network enable embedded device. I need to setup a simulation environment to test my TCP/IP protocol stack in windows. 
+  1. Can I use the winpcap as my network driver(winpcap can get/send the packet to ethernet chip) to connect with my TCP/IP protocol?  
+  2. Can my TCP/IP protocol coexist with microsoft's winsock and work normally? If no, how can I turn off the winsock to let the network chip just works for my TCP/IP protocol stack? 
+
+  Thanks!
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20051028/17cf6a7f/attachment.htm
+From simonmychen at pchome.com.tw  Mon Oct 31 07:37:14 2005
+From: simonmychen at pchome.com.tw (simonmychen)
+Date: Mon Oct 31 07:37:13 2005
+Subject: [Winpcap-users] Is it possible to use the wincap as
+	the	Tx/Rxdatapath of my own TCP/IP protocol stack?
+References: <003501c5d9eb$9b033db0$7d01a8c0@xcutemobile.local>	<435F27C9.9030806@alum.mit.edu><001a01c5db5f$f06dc930$7d01a8c0@xcutemobile.local>
+	<4361BD4E.4000604@alum.mit.edu>
+Message-ID: <001901c5dded$eb29a5d0$7d01a8c0@xcutemobile.local>
+
+Thanks to you that provide me such important informations.  My TCP/IP 
+protocol stack includes the ARP, etherent implementation. I will follow your 
+guide to solve my problem. Thanks again.
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Friday, October 28, 2005 1:55 PM
+Subject: Re: [Winpcap-users] Is it possible to use the wincap as the 
+Tx/Rxdatapath of my own TCP/IP protocol stack?
+
+
+> simonmychen wrote:
+>> Thanks to guy's response!  I know the winpcap's main application is for 
+>> network packet capture and analysis. Because I need to find the soultion 
+>> that can verify my TCP/IP protocol stack in PC simulation,  I just wanna 
+>> discuss the possibility of  my need by winpcap.  Does anyone have tried 
+>> this method? If I set the different IP addresses to winsocks and my own 
+>> TCP/IP protocol stack, does the network run correctly(two IP in one MAC 
+>> address)?
+>
+> Probably not.  You might try it, but don't be at all surprised if it 
+> doesn't work - just because an IP packet goes to WinPcap, that doesn't 
+> mean that it won't *also* go to the host's IP stack (WinPcap is not 
+> *supposed* to arrange that packets it receives not go to the host's 
+> networking stack - it's supposed to arrange that that they *DO* go to the 
+> host's networking stack, so that WinPcap-based applications can be used to 
+> watch the traffic to and from the host without disrupting what the host is 
+> doing with the traffic).
+>
+> You might try picking a *different* MAC address and having WinPcap run in 
+> promiscuous mode, and set a capture filter that accepts only 
+> multicast/broadcast packets and packets being sent to that other MAC 
+> address (at a previous company we used that technique for running our 
+> software inside a UN*X process for development and testing, rather than on 
+> our hardware).
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+> ==========================================================
+> ?K?O10?????V?G??50?W
+> http://edm-prg.epaper.com.tw/click.php?ad_code=809858
+> ==========================================================
+> SkypeOut ?????[0.7??/??  ???j??0.9??/??  ???Y???R>>
+> http://skype.pchome.com.tw/skypeout.htm
+> ========================================================== 
+

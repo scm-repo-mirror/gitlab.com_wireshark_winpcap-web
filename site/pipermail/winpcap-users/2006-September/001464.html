@@ -1,0 +1,101 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Is pcap_next_ex() buffer circular?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Is%20pcap_next_ex%28%29%20buffer%20circular%3F&In-Reply-To=5.1.0.14.0.20060920191503.01cfe470%40pop3.pioneernet.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001448.html">
+   <LINK REL="Next"  HREF="001467.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Is pcap_next_ex() buffer circular?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Is%20pcap_next_ex%28%29%20buffer%20circular%3F&In-Reply-To=5.1.0.14.0.20060920191503.01cfe470%40pop3.pioneernet.net"
+       TITLE="[Winpcap-users] Is pcap_next_ex() buffer circular?">guy at alum.mit.edu
+       </A><BR>
+    <I>Mon Sep 25 21:44:23 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001448.html">[Winpcap-users] Is pcap_next_ex() buffer circular?
+</A></li>
+        <LI>Next message: <A HREF="001467.html">[Winpcap-users] Is pcap_next_ex() buffer circular?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1464">[ date ]</a>
+              <a href="thread.html#1464">[ thread ]</a>
+              <a href="subject.html#1464">[ subject ]</a>
+              <a href="author.html#1464">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 20, 2006, at 7:15 PM, Rich Detering wrote:
+
+&gt;<i> Our application is to read &quot;raw&quot; (layer 2 type) Ethernet packets  
+</I>&gt;<i> being transmitted from proprietary hardware to a dedicated NIC in  
+</I>&gt;<i> the host computer.  The procedure is to setup a test condition in  
+</I>&gt;<i> the external hardware, read the data response contained in the  
+</I>&gt;<i> Ethernet packets with pcap_next_ex() then setup a new test condition  
+</I>&gt;<i> and read the data and so on.  There is significant time between  
+</I>&gt;<i> reads and the expectation is that a new pcap_next_ex() call would  
+</I>&gt;<i> return the most recent packets.  However, it looks like the 1 MByte  
+</I>&gt;<i> buffer created by pcap_next_ex()
+</I>
+Actually, the buffer is in the kernel and is created by the WinPcap  
+driver.  pcap_next_ex() is just one of many routines that uses the  
+platform's &quot;read packets from the buffer&quot; operation; pcap_dispatch(),  
+pcap_next(), and pcap_loop() also use it.
+
+&gt;<i> fills with data
+</I>
+That either means that
+
+	1) the proprietary hardware is transmitting more data than your  
+application can cope with, and if you want *all* the data you'll need  
+to read more often
+
+or
+
+	2) you're capturing more data than you need, in which case you should  
+probably consider not using promiscuous mode (if the packets are being  
+transmitted to the NIC's MAC address) and perhaps using a filter (so  
+you capture *only* the packets being sent from the proprietary  
+hardware).
+
+&gt;<i> then new data is ignored until calls to pcap_next_ex() pulls off old  
+</I>&gt;<i> data to &quot;make room&quot; for new data.
+</I>&gt;<i>
+</I>&gt;<i> If the pcap_next_ex() buffer is not circular,
+</I>
+The WinPcap buffer isn't circular.
+
+&gt;<i> what's the best way to flush it in preparation for new data?
+</I>
+The best way is not to have to flush it in the first place.  Are you  
+getting more packets than you need to get?
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001448.html">[Winpcap-users] Is pcap_next_ex() buffer circular?
+</A></li>
+	<LI>Next message: <A HREF="001467.html">[Winpcap-users] Is pcap_next_ex() buffer circular?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1464">[ date ]</a>
+              <a href="thread.html#1464">[ thread ]</a>
+              <a href="subject.html#1464">[ subject ]</a>
+              <a href="author.html#1464">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

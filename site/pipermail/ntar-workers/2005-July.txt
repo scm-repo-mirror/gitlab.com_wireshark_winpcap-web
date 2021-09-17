@@ -1,0 +1,3934 @@
+From guy at alum.mit.edu  Fri Jul  1 00:20:38 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jul  1 00:20:49 2005
+Subject: [ntar-workers] Simple packet block
+In-Reply-To: <42C468F2.9090107@endace.com>
+References: <1120091506.2998.370.camel@localhost>
+	<1120092025.2998.374.camel@localhost>
+	<20050630083545.GA23997@net.informatik.tu-muenchen.de>
+	<42C4298B.1070108@gmail.com> <42C468F2.9090107@endace.com>
+Message-ID: <99057B77-4AF3-44BA-84FD-FDB475D63183@alum.mit.edu>
+
+
+On Jun 30, 2005, at 2:49 PM, Stephen Donnelly wrote:
+
+> I think having a SPB may be useful in some environments. When  
+> capturing at high packet rates having unused option fields present  
+> is expensive in bandwidth and space.
+
+4 bytes of 0's per packet is all that the option field adds if there  
+aren't any options.  Is that overhead sufficient to make an SPB that  
+*only* lacks an option field useful?  For a simple capture on only  
+one interface, the interface ID is unnecessary; if the drops count is  
+also unnecessary, that eliminates 4 more bytes.  If that capture is  
+done without a snapshot length, you can also get rid of the Captured  
+Len field.
+
+> Having the SPB not support the addition of optional fields also  
+> simplifies parsing and should save time when reading the file.
+
+All blocks begin with a type and length field, so the options don't  
+have to be parsed when reading the file - you can just skip over the  
+remaining bytes.  If the application *does* care about the options,  
+the option parsing code needs to be there anyway, so the only benefit  
+might be not running that code on an SPB - but checking for the 4  
+bytes of 0 might not add enough overhead to make a difference.
+
+From guy at alum.mit.edu  Fri Jul  1 00:45:21 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jul  1 00:45:35 2005
+Subject: [ntar-workers] Why is there an "end of options list" option?
+Message-ID: <64185957-E9DB-4711-A70D-D2D8B5BB9069@alum.mit.edu>
+
+As the option list is always at the end of the block, the length of  
+the option list should always be the length of the block, minus 8  
+(for the block length and type), minus the length of stuff before the  
+option list.
+
+You have to check to make sure you don't run past the end of the  
+block in any case - there's no guarantee that a given block will be  
+valid, so there's no guarantee that there's an end-of-options option  
+before the end of the block - so it'd be simpler to have the loop  
+that processes options just check to see whether there are any bytes  
+of option left.
+
+From chema at cs.berkeley.edu  Fri Jul  1 01:37:56 2005
+From: chema at cs.berkeley.edu (Jose M. Gonzalez)
+Date: Fri Jul  1 01:38:03 2005
+Subject: [ntar-workers] Packet Compression (was NTAR - PCAP next generation
+	dump file format)
+In-Reply-To: <42C423A0.3030208@gmail.com>
+References: <42C29872.2020204@counterstorm.com> <42C423A0.3030208@gmail.com>
+Message-ID: <20050701013756.GA15135@cs.berkeley.edu>
+
+I like Alex's third choice, i.e., leaving packet headers outside of the 
+bzip2/zip compression. That would only force carrying out uncompression 
+when the parser needs to read the packet contents. 
+
+I'm actually trying to think on which scenarios will benefit from 
+compressing traces.
+
+
+- first one is when you have a large trace and want to make it smaller. 
+	You want to zip it w/o requiring unzipping the full trace to use it 
+	again. 
+
+	For this scenario, I think Alex 3rd approach will work. A possible 
+	implementation is to have a CompressedPacketBlock with the type 
+	"Packets Compressed Using Alex Idea." This CPB will contain a body with 
+	the following structure:
+	
+	+-------------------+------------------------+
+	| raw packet header | compressed packet data |
+	+-------------------+------------------------+
+
+	A raw packet header would include the same info than a Packet Block 
+	(interface_id, drops_count, timestamp, caplen, len), plus the length 
+	of the compressed data. 
+
+	In order to accommodate uncompressed L2-L4 data, the first X bytes 
+	of the packet could be left uncompressed. 
+
+	+-------------------+--------------------+---------------------+
+	| raw packet header | raw data beginning | zipped rest of data |
+	+-------------------+--------------------+---------------------+
+
+	To support this, the raw packet header could be extended with a "length 
+	of the uncompressed data" word. 
+
+
+- second one is a dumper trying to squeeze only a few bytes from every 
+	packet. For this scenario, I think a GoPBlock with the type "Compressed 
+	Packets" will be a better idea (you save bytes in exchange of limiting 
+	browing to only the forward direction). Packets will be compressed by
+	using the snaplen to cut them. 
+
+	This is a case of lossy compression, focusing in the beginning of 
+	every packet, and throwing out the rest. In my case (and I assume this 
+	may be just my experience), I've been interested in keeping just the 
+	L3-L4 headers (I was doing network monitoring). For me, the L7 contents 
+	were useless. 
+
+	A GoPBlock will contain lots of packets, whose structure will be as 
+	follows: 
+
+	+-------------------+--------------------+
+	| raw packet header | raw data beginning |
+	+-------------------+--------------------+
+
+	This is the same idea than the previous approach, with a snaplen="length 
+	of the uncompressed data," and using a GoPBlock instead of lots of 
+	PacketBlocks. We should go to around 28+14+20+40 ~ 100 bytes/pkt
+
+
+- If 100 bytes/packet is still too much data, we could try to go further, 
+	compressing the data beginning using an adhoc, content-based compression 
+	method. I doubt that this is ever useful, though. 
+
+
+Regards, 
+-Chema
+
+
+
+
+Loris Degioanni wrote:
+> >2. multiple compression blocks (with or without multiple section 
+> >headers) - this allows chunking of the compression, and allows a limited 
+> >random access comparable to splitting a classic capture file and 
+> >compressing them independently.
+> >
+> >A third choice that I'm surprised isn't supported (or, apparently, 
+> >supportable) is one where only the packet data is contained in a 
+> >compression block; with the packet block header remaining uncompressed.  
+> >This sort of thing would be especially useful for full-packet captures, 
+> >which can get very large, and really need compression.  While a 
+> >simplistic implementation would probably not provide great compression, 
+> >due to the duplication of compression algorithm header data in each 
+> >packet, a more sophisticated approach might provide a common compression 
+> >dictionary block that could be used to decompress each of the individual 
+> >packets.
+> 
+> That's a good idea. When defining the file format, I tought about 
+> per-packet compression, but I rejected it because of:
+> 
+> - the overhead to set-up compression for every packet
+> - the limited amount of compression obtained
+> 
+> The issues I still see in your approach are:
+> - it's quite complex to implement. In particular, is there any library 
+> we can rely on?
+> - the location of the compression dictionary block. The beginning of the 
+> file? In that case you have to jump back in order to update it. The end 
+> of the file? You run the risk of loosing a lot of information if 
+> something goes wrong while you write it.
+> 
+> >This third choice is also limited by the types of data that can be 
+> >represented in the (uncompressed) packet block headers - currently this 
+> >is only timestamp, (capture) length, inbound/outbound and error flags, 
+> >and packet hash.  For random or packet selection access, it would be 
+> >very useful if it were possible to include address features of the 
+> >captured packet, e.g. IP or MAC src/dst addresses, TCP/UDP src/dst 
+> >ports, etc.  This could be done using new options, 
+> 
+> ... or by an additional block that will contain this kind of information 
+> for one (or more?) packet blocks.
+> 
+> Loris
+> 
+> >although the fact 
+> >that options follow packet data is mildly annoying in this case (I 
+> >understand the reasoning for that, and am not suggesting changing it - 
+> >it's just that for this (ab)use of options, having to seek past the 
+> >packet data is inconvenient).
+> >
+> >@alex
+> >_______________________________________________
+> >ntar-workers mailing list
+> >ntar-workers@winpcap.org
+> >https://www.winpcap.org/mailman/listinfo/ntar-workers
+> >
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+From chema at cs.berkeley.edu  Fri Jul  1 01:39:21 2005
+From: chema at cs.berkeley.edu (Jose M. Gonzalez)
+Date: Fri Jul  1 01:39:26 2005
+Subject: [ntar-workers] Generic Comments on NTAR format
+In-Reply-To: <34DEA116-F5CA-4363-8115-3E0488B912B7@alum.mit.edu>
+References: <20050630075023.GA20544@cs.berkeley.edu>
+	<42C4310B.2030203@gmail.com>
+	<8577.1120157180@marajade.sandelman.ottawa.on.ca>
+	<20050630231754.GA10736@cs.berkeley.edu>
+	<34DEA116-F5CA-4363-8115-3E0488B912B7@alum.mit.edu>
+Message-ID: <20050701013921.GB15135@cs.berkeley.edu>
+
+Guy Harris wrote:
+>     http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html
+Rats! I was using an older version of the Draft. I hope I'm the only one. 
+
+-Chema
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:11:43 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:12:02 2005
+Subject: [ntar-workers] Re: NTAR - PCAP next generation dump file format
+References: <42C29872.2020204@counterstorm.com>
+Message-ID: <00d901c57dfb$60a422c0$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Alexander Dupuy" <alex.dupuy@counterstorm.com>
+To: <ntar-workers@winpcap.org>
+Sent: Wednesday, June 29, 2005 5:47 AM
+Subject: [ntar-workers] Re: NTAR - PCAP next generation dump file format
+
+
+> Christian Kreibich writes:
+>> While I think nothing's wrong with a good "toc" structure for the new
+>> format, I think it's at least as important to provide good clues to free
+>> fseek()s to find their way back into the entity sequence.
+>
+> One of the issues with the existing tcpdump trace format files is that 
+> this sort of random access is not really feasible when the capture file is 
+> compressed, since with most common compression schemes (compress, gzip, 
+> bzip2) the data must be decompressed sequentially starting at the 
+> beginning of the file in any case.
+>
+> It's promising to see that the PCAP-NG spec includes compression blocks, 
+> but as they are marked "experimental" I suspect that the NTAR 
+> implementation doesn't (yet) support them; furthermore they are still 
+> somewhat lacking.  Essentially, you have two choices for using compression 
+> with the current spec:
+
+No, at the moment they are not supported. Basically, I chose to implement 
+the "framework" of the pcap-ng, plus the needed blocks used to test the 
+library. i.e. the IDB and the packet blocks.
+Moreover, the draft does actually specifies how the compression block work.
+
+>
+> 1. a compression block that spans the entire file (except for the section 
+> header) - this doesn't provide much benefit over simply compressing a 
+> regular PCAP-NG capture file using an external compression program, only 
+> that the file is identified as PCAP-NG, and possibly some applications may 
+> find it easier to handle compressed and uncompressed files uniformly.
+
+I agree 100%.
+
+>
+> 2. multiple compression blocks (with or without multiple section 
+> headers) - this allows chunking of the compression, and allows a limited 
+> random access comparable to splitting a classic capture file and 
+> compressing them independently.
+>
+> A third choice that I'm surprised isn't supported (or, apparently, 
+> supportable) is one where only the packet data is contained in a 
+> compression block; with the packet block header remaining uncompressed. 
+> This sort of thing would be especially useful for full-packet captures, 
+> which can get very large, and really need compression.  While a simplistic 
+> implementation would probably not provide great compression, due to the 
+> duplication of compression algorithm header data in each packet, a more 
+> sophisticated approach might provide a common compression dictionary block 
+> that could be used to decompress each of the individual packets.
+
+This approach is quite interesting, and maybe could be implemented quite 
+easily in ntar, as well (I'm not completely sure, however...).
+
+>
+> This third choice is also limited by the types of data that can be 
+> represented in the (uncompressed) packet block headers - currently this is 
+> only timestamp, (capture) length, inbound/outbound and error flags, and 
+> packet hash.  For random or packet selection access, it would be very 
+> useful if it were possible to include address features of the captured 
+> packet, e.g. IP or MAC src/dst addresses, TCP/UDP src/dst ports, etc. 
+> This could be done using new options, although the fact that options 
+> follow packet data is mildly annoying in this case (I understand the 
+> reasoning for that, and am not suggesting changing it - it's just that for 
+> this (ab)use of options, having to seek past the packet data is 
+> inconvenient).
+
+Well, I don't think this is a big deal. I think it's possible to just jump 
+the compressed packet and retrieve the options with a seek. From my point of 
+view, the actual problem is that we want to add some "dissected" fields of 
+the packet in the packet block itself, through options. Personally I don't 
+like this approach for two reasons:
+1. we are mixing raw (i.e. not "dissected") packets with "dissected" data 
+(e.g. ip src/dst and so on)
+2. even if 1. is acceptable, what are the fields that we want to support in 
+the options? I'm pretty sure that some users will want MACs and IPs, others 
+will want to add TCP ports, and so we will need to add the L4 protocol type, 
+and then some others will want another field because they think it's 
+interesting/useful/whatever. Conclusion: we will end up having tons of 
+different options to store all the possible protocol fields one may think 
+of...
+
+Have a nice day
+GV
+
+>
+> @alex
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:28:54 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:29:11 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com>
+Message-ID: <00fe01c57dfd$c6a4bc90$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Loris Degioanni" <loris.degioanni@gmail.com>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 10:45 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+>
+>
+> Jose M. Gonzalez wrote:
+>> Hi, My 2 cents on the markers&bookmarks issue: - I think we should add 2 
+>> new block types that facilitate faster navigation on NTAR traces, namely 
+>> backward and forward blocks (REW, FF).
+>> Both REW and FF blocks will just be composed of an offset to the next 
+>> marker.
+>>
+>>           /---------------------------------\
+>>           |                                 |
+>> +-------+-|--+-------+-------+-----+-------+v------+-----
+>> | block | FF | block | block | ... | block | block | ...
+>> +-------+----+-------+-------+-----+-------+-------+-----
+>>
+>> - This solution permits just fast navigation, without the use of Vern's 
+>> tcpslice hack, which as Christian mentioned, is not bullet-proof. - This 
+>> solution is not a bookmarking method. Bookmarking, I agree with 
+>> Christian, may require something more flexible and richer than just 
+>> timestamps. Moreover, you may want to apply different bookmarkings to the 
+>> same trace. I'd store bookmarkings as different files. - SHB can't be 
+>> used for this, as they are a complete reset of the dumping process. This 
+>> means you must repeat the interface blocks after every new SHB. I prefer 
+>> adding FF/REW blocks. Same functionality than SHBs, no need for repeating 
+>> interface blocks.
+>
+> I like the FF/REW blocks idea, and it should be quite simple to implement. 
+> However, do you really think that repeating interface blocks will be a big 
+> overhead or performance hit? It's really not cler to me.
+
+I like the idea, too. And, as loris said, I don't know what is the actual 
+benefit (in terms of pure speedup in the seek operations) that we can obtain 
+with this approach vs. one using multiple sections (and duplicated IDBs). I 
+hope to find some time in the next weeks to make some tests, and see what 
+happens.
+
+GV
+
+
+>
+> Loris
+>
+>> Moreover, you can spaghetti several index chains together, if you so 
+>> like. - I won't add packets/bytes/timestamps information to the REW and 
+>> FF blocks. The goal of REW and FF blocks is to permit jumping several 
+>> blocks in one step, not counting the information on them. In the forward 
+>> marker case, and assuming the file is written sequentially, I can't see 
+>> how to decide how many packets/bytes will be before the next marker when 
+>> writing the FF marker. - If the block pointed by an FF is a REW pointing 
+>> back to the FF block, and the block following the REW is another FF, 
+>> navigating in both directions would be extremely easy. This should be 
+>> made "good practice," or maybe even made mandatory if using FF/REW at 
+>> all. OTOH, using FF/REW should never be
+>> made mandatory (it may be to expensive). 
+>> /---------------------------------\      /----->
+>>                 |                                 |      |
+>> +-------------+-|--+-------+-------+-----+-------+v----+-|--+--
+>> | block | REW | FF | block | block | ... | block | REW | FF |...
+>> +---------|---+^---+-------+-------+-----+-------+-|---+----+--
+>>           |    |                                   |
+>>       <---/    \-----------------------------------/
+>>
+>> - It's easy for a dumper to add FF blocks in a sequential fashion. In 
+>> order to add a FF block, it decides the oofset it wants to use, and 
+>> writes the FF block with such offset. Then, it starts writing blocks, 
+>> decrementing the offset with each one. Following LEGO's idea, the dumper 
+>> stops dumping packets when it reaches zero. It may have to pad the rest 
+>> (yes, we need a padding block). The next block is a REW with the same 
+>> offset than the previous FF. Repeat the process until the end. 
+>> Regards. -Chema
+>>
+>> _______________________________________________
+>> ntar-workers mailing list
+>> ntar-workers@winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/ntar-workers
+>>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:39:09 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:39:28 2005
+Subject: [ntar-workers] Seekable file layouts etc
+References: <1120091506.2998.370.camel@localhost> <42C4286F.9050706@gmail.com>
+Message-ID: <011b01c57dff$35175060$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Loris Degioanni" <loris.degioanni@gmail.com>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 10:14 AM
+Subject: Re: [ntar-workers] Seekable file layouts etc
+
+
+>
+>
+> Christian Kreibich wrote:
+>> Hi,
+>>
+>> here's my input on the seekable file format discussion.
+>>
+>> - We have: a structured but extensible file format which defines a file
+>> as a sequence of top-level blocks which can contain nested blocks.
+>> Blocks contain fields showing the blocks' size at the beginning and end
+>> of the block, so backward seeks are basically feasible. The only fixed
+>> requirement for block content at the moment is the Section Header Block
+>> (SHB).
+>>
+>> - We want: to be able to nail down the packets in a particular
+>> timeframe, particularly the start time, much faster than through
+>> sequential reads, while keeping life as simple as possible for packet
+>> dumpers.
+>>
+>> Here's what I don't like:
+>>
+>> - I don't like the idea of markers at fixed offsets in the file +
+>> padding etc. Too complicated, and it simply doesn't fit in well with the
+>> otherwise clean nestable structure.
+>>
+>> - I don't like the idea of a flat row of markers dispersed through the
+>> file for speeding up seeking to someplace. I believe that to make this
+>> truly fast you want to allow more sophisticated structures, e.g., tree-
+>> type approaches. See below for more on this.
+>>
+>> - I don't think timestamps are the only search criterion that's handy. I
+>> wouldn't be surprised if some applications would like "bookmarks" for
+>> all kinds of things (and a timeframe of packets really is just
+>> equivalent to two such bookmarks). I work a lot with IDSs and I know for
+>> a fact that we'd often love to label the first packet of individual
+>> flows as "suspicious", "scanner", "worm", etc. Being able to index those
+>> as a component of the file format would rock.
+>
+> This could be achieved easily through a "marker" block before the 
+> suspiciuos.
+>
+>> Now, I definitely like Ronnie's suggestion of having a "PacketsBlock"
+>> that contains a sequence of packets. So
+>>
+>> 1) Let's have the dumpers partition the stream of packets into such
+>> blocks by some amount specified in the SHB. The size isn't as important
+>> as in the previous approaches because it will only serve as the *basic*
+>> granularity at which parts can be skipped, but not the *only* one.
+>>
+>> 2) The SHB already has a special meaning. Why don't we complement it by
+>> a mandatory Section End Block (SEB)? I think that would be an ideal
+>> location to store:
+>>
+>>       * Section size.  Useful so you can quickly get back to the
+>>         corresponding SHB. Notice that backward navigation so far is
+>>         only possible at the block level.
+>>
+>>       * Statistics.  The dumpers chalk up their stats as they pump out
+>>         the packets, while chunking up the packet sequence into Packet
+>>         Blocks at some suitable interval (the size of which probably
+>>         depends on whether this is used in 2005 or 2015 -- the current
+>>         format has been around for a decade!). * Navigation data.  Let's 
+>> have special blocks for that, with
+>>         suitable encodings of lookup structures. Could be flat lists of
+>>         offsets relative to the SHB of packet blocks, or for best
+>>         performance, the app can encode a tree-like search structure in
+>>         those blocks. The tree's nodes label individual PacketsBlocks
+>>         (and optionally packet counts into those blocks) for
+>>         bookmarking.
+>
+> This is really cool, but opens a problem: what happens if the capture is 
+> truncated before writing the SEB?
+
+Well, in any case if a trace file is truncated (for any reason, download 
+error, dumper app crashing....), it's not a valid pcap-ng file. If you 
+concatenate such a file with another (even correct) one, you end having 
+garbage.
+
+GV
+
+
+> One of the goals of pcap-NG is to support concatenating trace files: What 
+> happens if a file is without the SEB?
+>
+>> Sample illustration:
+>>
+>> SHB: Section Header Block
+>> IDB: Interface Description Block
+>> SEB: Section End Block
+>> PSB: PacketsBlock
+>> PB:  PacketBlock
+>>
+>> <-- Section ---------------------------------------------------->|<--..
+>>
+>> +---+---+--+--------------+------+--------------+----------------+----
+>> |SHB|IFB|  |PSB +--+  +--+|PSB   |PSB +--+  +--+| SEB +-----+---+|SHB
+>> |   |   |..|    |PB|..|PB||    ..|    |PB|..|PB||     |Stats|Nav||   ..
+>> |   |   |  |    +--+  +--+|      |    +--+  +--+|     +-----+---+|
+>> +---+---+--+--------------+------+--------------+----------------+----
+>>
+>> The only assumption I make is that there aren't too many sections in a
+>> file, so that you can quickly find all the SEBs (you find them from the
+>> end of the file, not the beginning). Once there, you check if there are
+>> any Nav Blocks that suit your purpose, and use their structure to
+>> quickly walk to or iterate over the points in the PSBs indexed.
+>
+> The problem of this structure is that it's gerarchical, and ntar at the 
+> moment doesn't support blocks nesting.
+> (Why? I proposed blocks nesting last year as one of the first features of 
+> pcap-NG, but nobody liked it because they tought it was too heavy to 
+> support and pretty much useless. Therefore, I removed it from the specs 
+> and ntar now doesn't support it).
+> On the other side, the structure you propose should work ok if the PSB 
+> could be a marker and not a container. In every case, I don't perfectly 
+> understand the precise use of the PSB, and why using it is better than 
+> just having more sections (I don't see a big overhead in it).
+>
+>
+>> At the very least, this proposal clearly gets the Best ASCII Art Award
+>> so far.
+>
+> I totally agree with that. My complments. :-)
+>
+> Loris
+>
+>
+>> Cheers,
+>> Christian.
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:48:57 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:49:13 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu>	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com>
+Message-ID: <016401c57e00$938e8d60$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Stephen Donnelly" <stephen@endace.com>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 2:34 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> Christian Kreibich wrote:
+>> On Thu, 2005-06-30 at 13:32 -0700, Jose M. Gonzalez wrote:
+>>
+>>>   /-----------\  /-\  /--\  /-\  /-\  /-\  /--\  /-\  /->
+>>> |             ||   ||    ||   ||   ||   ||    ||   ||
+>>> +|------------+v|--+v|---+v|--+v|--+|---+|----+|---+|---+----
+>>> | PacketBlock | PB | REW | FF | PB | PB | REW | FF | PB | ...
+>>> +-------------+----+-----+^|--+----+----+-----+^|--+----+----
+>>>                           ||                   ||
+>>>           ---------------/  \-----------------/  \---->
+>>
+>>
+>> Damn Chema, stop competing with my ASCII art! ;)
+>>
+>> (The FWs/REWs are good stuff btw!)
+>>
+>>
+>>>Note: this is not indexing at all. I agree with Christian that indexing 
+>>>is better done offline, in a separate file.
+>>
+>>
+>> No no, I want no separate files. I just want a dedicated type of block
+>> for indexing, essentially leaving it up the the application how indexing
+>> is done, and store such blocks in the SEB.
+>
+> I agree, separate files are too ease to lose. Better to keep everything in 
+> one place.
+>
+> Allowing the indexing data to be added to the capture file in a post 
+> processing step (if there is no time to do it at capture time) would seem 
+> a better approach.
+>
+> This could either be via fields that can be left blank/undefined at 
+> capture time (still wastes space/bandwidth), or by inserting index records 
+> later (requires recomputing and updating offsets in existing navigation 
+> fields).
+
+In general, I like the idea of having some indexing records to the file. And 
+maybe they could be put at the very end of a section, in order to avoid 
+recomputing the offsets). My question is: what is the best/most useful 
+indexing scheme we should use? I think it heavily depends on the application 
+processing the trace file. Maybe the best approach is to put some very 
+simple markers (as several folks here on the mailing list proposed) at 
+*reasonable* places (optional, of course), leaving the application to build 
+its own tree/db/whatever data structure to fast access the data. I think 
+that the problem of indexing such data is similar to the indexing problems 
+in databases... anyone knowing something about it? (my knowledge about DBs 
+is close to zero).
+
+GV
+
+>
+> Stephen.
+> -- 
+> -----------------------------------------------------------------------
+>     Stephen Donnelly BCMS PhD           email: sfd@endace.com
+>     Endace Technology Ltd           phone: +64 7 839 0540
+>     Hamilton, New Zealand               cell:  +64 21 1104378
+> -----------------------------------------------------------------------
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:52:44 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:53:02 2005
+Subject: [ntar-workers] Simple packet block
+References: <1120091506.2998.370.camel@localhost>	<1120092025.2998.374.camel@localhost>	<20050630083545.GA23997@net.informatik.tu-muenchen.de><42C4298B.1070108@gmail.com>
+	<42C468F2.9090107@endace.com>
+Message-ID: <016d01c57e01$1affb580$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Stephen Donnelly" <stephen@endace.com>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 2:49 PM
+Subject: Re: [ntar-workers] Simple packet block
+
+
+> Loris Degioanni wrote:
+>> Robin Sommer wrote:
+>>> On Wed, Jun 29, 2005 at 17:40 -0700, Christian Kreibich wrote:
+>>>> - I don't like the distinction in Packet Block and Simple Packet Block.
+>>>
+>>> I second that. In particular, I am not sure if the SPB will be
+>>> helpful at all as it is not going to include any timestamps. The
+>>> specification says:
+>>>
+>>> --------- cut -------------------------------------------------------
+>>> The Simple Packet Block does not contain the timestamp because this
+>>> is often one of the most costly operations on PCs. Additionally,
+>>> there are applications that do not require it; e.g. an Intrusion
+>>> Detection System is interested in packets, not in their timestamp.
+>>> --------- cut -------------------------------------------------------
+>>>
+>>> Unfortunately, this is wrong wrt to intrusion detection: without
+>>> timing information, an IDS is not able to perform any reasonable
+>>> analysis. More generally, I believe that packet timestamps are one
+>>> of the most valuable information contained in a packet trace.
+>>> Essentially, almost all applications do need them.
+>>
+>> So almost all applications will use normal packet blocks.
+>> However, as Stephen wrote a couple of days ago, there are some 
+>> applications for which compactness and performance (any additional field 
+>> can have a remarkable weight if you capture at millions pps) are of basic 
+>> importance. They will use the simple packet block.
+>
+> I think having a SPB may be useful in some environments. When capturing at 
+> high packet rates having unused option fields present is expensive in 
+> bandwidth and space. Having the SPB not support the addition of optional 
+> fields also simplifies parsing and should save time when reading the file.
+>
+> I'm not sure if it's reasonable for the SPB to not have a timestamp. I can 
+> imagine there may be cases where one is not necessary, but in many cases 
+> they are, even when size is at a premium. In these cases the SPB could not 
+> be used, so we are forced back to the normal PB.
+>
+> For DAG cards the timestamp is generated in hardware so that operation is 
+> is not expensive. Not writing the provided timestamp to disk would save 
+> disk bandwidth/space, but may lower the utility of the collected trace too 
+> much. I suspect most of our users would end up not using the SPB if it did 
+> not have a timestamp.
+>
+> Are we left with three PB types, 'normal', 'simple', and 'simple+ts'? Some 
+> of these surely would seldom be used, and the cost in parsing/application 
+> support may be too high (accessor functions?).
+
+I agree 100%: it's acceptable to have 2 packet blocks, but 3 is too much. 
+For a very simple reason, in my opinion: it's confusing (= you end up having 
+3 packet blocks because basically noone was able to decide which ones were 
+better...)
+
+Regarding the problem od supporting 2 or 3 packet blocks, I don't see a big 
+overhead in that.
+
+GV
+
+
+>
+> Thoughts?
+>
+> Regards,
+> Stephen.
+> -- 
+> -----------------------------------------------------------------------
+>     Stephen Donnelly BCMS PhD           email: sfd@endace.com
+>     Endace Technology Ltd           phone: +64 7 839 0540
+>     Hamilton, New Zealand               cell:  +64 21 1104378
+> -----------------------------------------------------------------------
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 05:56:35 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 05:56:52 2005
+Subject: [ntar-workers] Anonymization Support
+References: <20050630212058.GA7200@cs.berkeley.edu>
+	<1592BB3C-6425-48F0-B857-719DAFE98012@alum.mit.edu>
+Message-ID: <017a01c57e01$a4339c40$0200a8c0@NELSON2>
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 2:54 PM
+Subject: Re: [ntar-workers] Anonymization Support
+
+
+>
+> On Jun 30, 2005, at 2:20 PM, Jose M. Gonzalez wrote:
+>
+>> Another interesting feature in the NTAR model would be some sort of 
+>> support
+>> for anonymization. At minimum, I'd appreciate being able to know  whether
+>> any sort of anonymization has been carried out in the trace. Maybe an
+>> ASCII option in the IDB that explains what was done.
+>
+> Why the IDB?  Anonymization isn't necessarily per-interface.
+>
+> And why does anonymization need a special type of flag?  I think  multiple 
+> comment options are supported for blocks, so an anonymizer  could add one 
+> to the SDB saying "IP and MAC addresses anonymized by  TraceScrubber 1.5" 
+> or whatever, and that wouldn't overwrite, say, a  comment added by the 
+> user doing the capture saying "Trace of HTTPS  problem with IE 7.0" or 
+> whatever.
+
+I agree. All these informations can be saved as comments in either the IDB 
+or the packet blocks. Maybe the only reason for having a flag (in the IDB? 
+or in the packet blocks?) is that a comment (i.e. a string) is basically 
+some opaque information that is only human readable (unless you use a 
+predefined string) while a flag is understandable by an application, as 
+well.
+
+Have a nice day
+GV
+
+
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  1 06:00:25 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  1 06:00:43 2005
+Subject: [ntar-workers] Simple packet block
+References: <1120091506.2998.370.camel@localhost><1120092025.2998.374.camel@localhost><20050630083545.GA23997@net.informatik.tu-muenchen.de><42C4298B.1070108@gmail.com>
+	<42C468F2.9090107@endace.com>
+	<99057B77-4AF3-44BA-84FD-FDB475D63183@alum.mit.edu>
+Message-ID: <019501c57e02$2d88c6a0$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 5:20 PM
+Subject: Re: [ntar-workers] Simple packet block
+
+
+>
+> On Jun 30, 2005, at 2:49 PM, Stephen Donnelly wrote:
+>
+>> I think having a SPB may be useful in some environments. When  capturing 
+>> at high packet rates having unused option fields present  is expensive in 
+>> bandwidth and space.
+>
+> 4 bytes of 0's per packet is all that the option field adds if there 
+> aren't any options.  Is that overhead sufficient to make an SPB that 
+> *only* lacks an option field useful?  For a simple capture on only  one 
+> interface, the interface ID is unnecessary; if the drops count is  also 
+> unnecessary, that eliminates 4 more bytes.  If that capture is  done 
+> without a snapshot length, you can also get rid of the Captured  Len 
+> field.
+>
+>> Having the SPB not support the addition of optional fields also 
+>> simplifies parsing and should save time when reading the file.
+>
+> All blocks begin with a type and length field, so the options don't  have 
+> to be parsed when reading the file - you can just skip over the  remaining 
+> bytes.  If the application *does* care about the options,  the option 
+> parsing code needs to be there anyway, so the only benefit  might be not 
+> running that code on an SPB - but checking for the 4  bytes of 0 might not 
+> add enough overhead to make a difference.
+
+
+Uhm, maybe I didn't understand your reasoning...
+
+...when I implemented ntar, I used the "end of option" option (i.e. 4 
+0-bytes) only when "real" options do exist. If a block does not have 
+options, nothing is written after the data (i.e. no 4 0-bytes). I'm almost 
+sure this is how some network protocols do with their options, but I don't 
+remember which one(s).
+
+Have a nice day
+GV
+
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From guy at alum.mit.edu  Fri Jul  1 06:19:46 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jul  1 06:19:48 2005
+Subject: [ntar-workers] Simple packet block
+In-Reply-To: <019501c57e02$2d88c6a0$0200a8c0@NELSON2>
+References: <1120091506.2998.370.camel@localhost><1120092025.2998.374.camel@localhost><20050630083545.GA23997@net.informatik.tu-muenchen.de><42C4298B.1070108@gmail.com>	<42C468F2.9090107@endace.com>	<99057B77-4AF3-44BA-84FD-FDB475D63183@alum.mit.edu>
+	<019501c57e02$2d88c6a0$0200a8c0@NELSON2>
+Message-ID: <42C4E082.5000205@alum.mit.edu>
+
+Gianluca Varenni wrote:
+
+> Uhm, maybe I didn't understand your reasoning...
+> 
+> ...when I implemented ntar, I used the "end of option" option (i.e. 4 
+> 0-bytes) only when "real" options do exist. If a block does not have 
+> options, nothing is written after the data (i.e. no 4 0-bytes).
+
+OK, so if there are no options, you don't even have those extra 4 bytes 
+of 0.
+
+> I'm almost sure this is how some network protocols do with their options, 
+> but I don't remember which one(s).
+
+It is, and it complicates Ethereal dissectors, because, as noted, the 
+dissector has to check to make sure it doesn't run past the end of the 
+packet (or of the IP or TCP header) when processing options, *and* has 
+to check for the "end of options" indication.
+
+I was saying that, given that the code to read NTAR files has to check 
+whether it runs past the end of the record *anyway* (so that it catches 
+malformed records that have no end-of-option option, rather than just, 
+for example, running past the end of the buffer for the record), it 
+might as well just use *that* as the way to determine the end of the 
+options, given that the options are at the end of the record.  It's 
+simpler to just check for the end of the record than to check for the 
+end of the record and for the end-of-options record.  (It also saves 4 
+bytes in packets that *do* have options.)
+From christian at whoop.org  Sat Jul  2 02:21:53 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Sat Jul  2 02:19:13 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <016401c57e00$938e8d60$0200a8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+Message-ID: <1120270914.2998.673.camel@localhost>
+
+Ciao Gianluca,
+
+On Thu, 2005-06-30 at 22:48 -0700, Gianluca Varenni wrote:
+>
+> In general, I like the idea of having some indexing records to the file. And 
+> maybe they could be put at the very end of a section, in order to avoid 
+> recomputing the offsets).
+
+cool! That was exactly my plan with the Section End Block.
+
+> My question is: what is the best/most useful 
+> indexing scheme we should use? I think it heavily depends on the application 
+> processing the trace file. Maybe the best approach is to put some very 
+> simple markers (as several folks here on the mailing list proposed) at 
+> *reasonable* places (optional, of course), leaving the application to build 
+> its own tree/db/whatever data structure to fast access the data.
+
+So what's the verdict on the PacketsBlock/GoPBlock idea? Given that, I
+think it wouldn't be that hard to do the following:
+
+- Fix a baseline granularity for indexing, say a GoPBlock size on the
+order of a few megabytes. We build and index on the timestamps of the
+first packet in GoPBlocks, yielding the start offsets of those
+GoPBlocks.
+- The contents of an index block would encode a search tree structure.
+For small sections, this'll be equivalent to a list, and as the traces
+grow bigger, represent more and more complex trees -- think B-tree. Each
+node contains a number of slots (encoding of their number, or whether it
+can be fixed etc, to be discussed etc), each of which is labelled by a
+timestamp and either pointing to another node or containing a file
+offset.
+
+Internal node:
+
+   0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                 	      Tree node ID                       |0|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                       |x|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                                 ...                               
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                       |x|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                         |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+
+Leaf node:
+
+   0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                 	      Tree node ID                       |1|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                       File Offset (High)                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                       File Offset (Low)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+(MSB of first word = node type, internal (0) or leaf (1). x = unused)
+
+To navigate, you read the index block into memory, building up the tree
+structure, and then walk the tree to find the GoPBlock closest to what
+you need by comparing the timestamp you're looking for to the ones
+stored inside the node slots. Inside that resulting GoPBlock, you search
+sequentially.
+
+The other way round, you could build up the tree structure in memory as
+you pump out the packets and GoPBlocks, and when you stop the capture,
+you serialize it out as an index block inside the SEB.
+
+A 1TB file would have roughly 200K 5MB GoPBlocks. Even with generous
+node sizes the entire tree structure should fit within a few megabytes.
+(Thinking *very* back-of-envelope -- don't yell at me :)
+
+I'm pretty shafted at the moment but if you like the idea I could likely
+offer around a day or so per week in July to hack this up.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From gianluca.varenni at gmail.com  Tue Jul  5 01:54:59 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul  5 01:55:19 2005
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+References: <20050630075016.GA17747@cs.berkeley.edu>
+Message-ID: <07a101c58104$8da39f10$0200a8c0@NELSON2>
+
+----- Original Message ----- 
+From: "Jose M. Gonzalez" <chema@cs.berkeley.edu>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Thursday, June 30, 2005 12:50 AM
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+
+
+> Hi,
+>
+> Here's my input on the PacketBlock and PacketsBlock issue:
+>
+> - I think the having each packet encapsulated in a block is a good idea,
+> as it permits mixing up packets and information on the capture
+> process. For example, the dumper may realize that it has dropped
+> some packets, or that some network event has happened that changes
+> the meaning of the capture process. We want that information in
+> sequential order with the packet capture process. I'd nevertheless
+> change the name from PacketBlock to something like ExtendedPacketBlock,
+> or FullPacketBlock.
+>
+> - Once this has been said, I understand the 12 byte overhead may be too
+> much in some scenarios. I don't think that's the case when dumping
+> non-compressed packets, though. You must anyway add 5 words (see
+> Figure 5), the packet header, and the packet data. 3 extra bytes
+> shouldn't kill you.
+>
+> IMO, the overhead is important when using compression. To take into
+> consideration this case, I'd use Ronnie's idea of a block of packets.
+> I'd suggest the (MPEG-inspired) terminology GoPBlock, for "Group of
+> Packets," which somebody could find less confusing than PacketsBlock
+> (I'd avoid using the word "compressed," as some uses of GoPs w/o
+> compression may also make sense).
+>
+> A GoPBlock body will follow the following structure:
+>
+>       0                   1                   2                   3
+>       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      |                       GoPBlock type                           /
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>      / packet header/packet data/packet header/packet data...        /
+>      /                                                               /
+>      /          /* variable length, aligned to 32 bits */            /
+>      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>
+> - The GoPBlock type will determine the packet header/packet data 
+> structure.
+>
+> - I'd make mandatory at least one GoPBlock type, "old-pcap", that would
+> correspond to the old 4-word pcap header format (ts_sec, ts_usec, len,
+> caplen), followed by the captured data. This will allow fast conversion
+> of old pcap traces to the new format.
+
+Uhm, why adding such backwards compatibility? I don't see a big issue in 
+converting the old pcap format in the new one, converting every single 
+old-pcap header in the pcap-ng blocks (it can be done offline). Instead, 
+having another type of packet block adds unneeded complexity to either to 
+ntar, or to the app sitting on top of it.
+
+In general, as Loris pointed out, the idea of pcap-ng is to not 
+hierarchical, in general (and at the moment I've not seen a clear advantage 
+in these proposal of "groups of packets blocks"). As I already said, I'm ok 
+for the markers and/or indexing blocks, but I think that the sections are 
+maybe enough to group the packets.
+
+
+>
+> - Vern and I added packet compression to pktd, a packet capture and 
+> injection
+> daemon (there's a paper in PAM 2003). The compression was based on
+> Van Jacobson's CSLIP, and it managed to squeeze traces up to less than
+> 10 bytes per packet. I'll try to provide the details tomorrow (I have
+> to take the dust off my notes).
+>
+> - Some notes on this GopBlock idea:
+> - If the trace reader knows about the GoPBlock type, it can easily
+> get the TSofFirstPacket and TSofLastPacket that Ronnie wanted. For
+> the TSofFirstPacket, read the first packet. For the TSofLastPacket,
+> get the next GoPBlock, ExtendedPacketBlock, or SimplePacketBlock,
+> and the (first) packet timestamp shouldn't be that far from
+> TSofLastPacket.
+> - If an ntar trace reader doesn't know about the GoPBlock type, it can
+> only infer that it skipped some packets, not how many, or anything
+> about the packets themselves.
+
+Well, I don't thiink this is a great idea, independently of the fact that I 
+like (or not) the groups of packets concept. The objective of ntar (or 
+better, of the pcap-ng format) is to store packets. If a trace reader is not 
+able to deal with all the possible representation of packets (excluding 
+custom packet blocks created by a third party), it's not a real trace 
+reader....
+
+Have a nice day
+GV
+
+
+> - Packets in a GoPBlock would be browsable only in a sequential
+> fashion (excepting tcpslice-like hacks when possible) . That's a fair
+> cost for the space savings.
+>
+> Regards.
+> -Chema
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Tue Jul  5 02:21:39 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul  5 02:22:19 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu><42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com><016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+Message-ID: <07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Friday, July 01, 2005 7:21 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> Ciao Gianluca,
+>
+> On Thu, 2005-06-30 at 22:48 -0700, Gianluca Varenni wrote:
+>>
+>> In general, I like the idea of having some indexing records to the file. 
+>> And
+>> maybe they could be put at the very end of a section, in order to avoid
+>> recomputing the offsets).
+>
+> cool! That was exactly my plan with the Section End Block.
+>
+>> My question is: what is the best/most useful
+>> indexing scheme we should use? I think it heavily depends on the 
+>> application
+>> processing the trace file. Maybe the best approach is to put some very
+>> simple markers (as several folks here on the mailing list proposed) at
+>> *reasonable* places (optional, of course), leaving the application to 
+>> build
+>> its own tree/db/whatever data structure to fast access the data.
+>
+> So what's the verdict on the PacketsBlock/GoPBlock idea?
+
+My verdict would be to use markers and sections, and not make use of 
+GoPBlocks. Actually, I'm still thinking of what is the best approach. In 
+general GoPBlocks introduce a real hierarchy of blocks in the file format, 
+and a hierarchical file format was discarded last year when the pcap-ng was 
+first discussed.
+
+> Given that, I
+> think it wouldn't be that hard to do the following:
+>
+> - Fix a baseline granularity for indexing, say a GoPBlock size on the
+> order of a few megabytes. We build and index on the timestamps of the
+> first packet in GoPBlocks, yielding the start offsets of those
+> GoPBlocks.
+> - The contents of an index block would encode a search tree structure.
+> For small sections, this'll be equivalent to a list, and as the traces
+> grow bigger, represent more and more complex trees -- think B-tree. Each
+> node contains a number of slots (encoding of their number, or whether it
+> can be fixed etc, to be discussed etc), each of which is labelled by a
+> timestamp and either pointing to another node or containing a file
+> offset.
+>
+> Internal node:
+>
+>   0                   1                   2                   3
+>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                       Tree node ID                       |0|
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                          Node pointer                       |x|
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (High)                       |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (Low)                        |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>                                 ...
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                          Node pointer                       |x|
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (High)                       |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                        Timestamp (Low)                        |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                          Node pointer                         |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>
+>
+> Leaf node:
+>
+>   0                   1                   2                   3
+>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                       Tree node ID                       |1|
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                       File Offset (High)                      |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>   |                       File Offset (Low)                       |
+>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>
+> (MSB of first word = node type, internal (0) or leaf (1). x = unused)
+>
+> To navigate, you read the index block into memory, building up the tree
+> structure, and then walk the tree to find the GoPBlock closest to what
+> you need by comparing the timestamp you're looking for to the ones
+> stored inside the node slots. Inside that resulting GoPBlock, you search
+> sequentially.
+>
+> The other way round, you could build up the tree structure in memory as
+> you pump out the packets and GoPBlocks, and when you stop the capture,
+> you serialize it out as an index block inside the SEB.
+>
+> A 1TB file would have roughly 200K 5MB GoPBlocks. Even with generous
+> node sizes the entire tree structure should fit within a few megabytes.
+> (Thinking *very* back-of-envelope -- don't yell at me :)
+>
+> I'm pretty shafted at the moment but if you like the idea I could likely
+> offer around a day or so per week in July to hack this up.
+
+I think that the idea of the indexing block is worth more discussion, maybe 
+before trying to implement it; moreover, I'm still working quite heavily on 
+the library to clean it and offer some missing features that are needed for 
+these new block types (in particular, something to allow random access to 
+the blocks of a file).
+
+Some random issues/ideas/thoughts that came to my mind in the last days:
+- do we really need markers? can the indexing block can point to packet 
+blocks?
+- we should remember that two ntar files can be concatenated using "cat". As 
+a consequence, the file offsets should be relative.
+- can the indexing block index block in multiple sections? There can be byte 
+order and interface id issues.
+- Is the timestamp information to seek in the file enough for the majority 
+of apps?
+- how is the timestamp represented? pcap-ng does not have a fixed 
+representation for the timestamp precision: the interface description block 
+contains a specific option that tells the precision of the timestamps for 
+the packets captured on that interface. By default it's microseconds.
+
+Have a nice day
+GV
+
+
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From alex.dupuy at counterstorm.com  Wed Jul  6 12:54:37 2005
+From: alex.dupuy at counterstorm.com (Alexander Dupuy)
+Date: Wed Jul  6 12:54:51 2005
+Subject: [ntar-workers] Seekable file layouts etc
+Message-ID: <42CBD48D.6020501@counterstorm.com>
+
+Gianluca Varenni writes:
+> Well, in any case if a trace file is truncated (for any reason, download
+> error, dumper app crashing....), it's not a valid pcap-ng file. If you
+> concatenate such a file with another (even correct) one, you end having
+> garbage.
+
+Unfortunately, truncated trace files are quite common, generally as a result of 
+leaving packet capture running until the filesystem fills up...  And, 
+inevitably, those trace files get concatenated.
+
+I actually modified libpcap's savefile support to allow it to resynchronize in 
+cases like this; basically, when a packet header seemed to be garbage (capture 
+length > packet length, non-zero timezone offset field [never used by any 
+version of libpcap/tcpdump], or some other failed sanity check) it would look 
+backwards in the (saved) previous packet data searching for a file header.  (I 
+also modified it to handle the special case of concatenated non-truncated 
+capture files, where a file header appeared in place of a packet header, but it 
+sounds like NTAR already deals well with this.)
+
+This did not require a seek, or even special stdio buffering, it just used the 
+library buffers for packet header and data, so that the capture data from the 
+last packet was still available after reading the next packet header.  This 
+approach was not 100% reliable, but did allow recovery from most cases of 
+concatenated trace files.
+
+It would be very nice if there was some similar sanity checking that could be 
+performed on NTAR packet block headers (I suspect the best bet would be a valid 
+option field - either four bytes of zeros or a complete chain ending in EOOB). 
+  With the special magic for SPB headers, resynchronization in this case should 
+not be too difficult.
+
+@alex
+-- 
+mailto:dupuy@counterstorm.com
+From alex.dupuy at counterstorm.com  Wed Jul  6 13:10:35 2005
+From: alex.dupuy at counterstorm.com (Alexander Dupuy)
+Date: Wed Jul  6 13:10:41 2005
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+Message-ID: <42CBD84B.2070105@counterstorm.com>
+
+>> - I'd make mandatory at least one GoPBlock type, "old-pcap", that would 
+>> correspond to the old 4-word pcap header format (ts_sec, ts_usec, len, 
+>> caplen), followed by the captured data. This will allow fast conversion of
+>> old pcap traces to the new format.
+
+Gianluca Varenni replies:
+> Uhm, why adding such backwards compatibility? I don't see a big issue in
+> converting the old pcap format in the new one, converting every single
+> old-pcap header in the pcap-ng blocks (it can be done offline). Instead,
+> having another type of packet block adds unneeded complexity to either to
+> ntar, or to the app sitting on top of it.
+
+One reason to support an old-pcap format compatibility mode might be to support 
+cases where new and old-style captures are accidentally concatenated.  I'm not 
+saying that it should be done, just that such mismatched concatenation will 
+happen, and if it doesn't make things intolerably complicated, it could be useful.
+
+Incidentally, one of my pet peeves with the existing tcpdump capture format is 
+that there is no consistent convention for file extension for these, I have 
+seen .dmp, .dump, .tcp, .tcpdump, random others, and no extension at all.  If 
+possible, it would be really nice if the ntar library would use a default file 
+extension (perhaps overridable by an application or user) for all files that 
+are generated.  Having some consistency for this would greatly reduce the 
+likelihood of accidental concatenation of new and old trace format files.
+
+At the very very least, there should be a suggested file extension in the NTAR 
+specification.  (I don't really care if it is .ntr or .ntar or something else, 
+as long as everybody uses the same one.)
+
+@alex
+-- 
+mailto:dupuy@counterstorm.com
+From gianluca.varenni at gmail.com  Thu Jul  7 16:25:45 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Thu Jul  7 16:26:02 2005
+Subject: [ntar-workers] Seekable file layouts etc
+References: <42CBD48D.6020501@counterstorm.com>
+Message-ID: <00f401c58310$87da4030$1a4da8c0@NELSON2>
+
+Hello Alex.
+
+
+----- Original Message ----- 
+From: "Alexander Dupuy" <alex.dupuy@counterstorm.com>
+To: <ntar-workers@winpcap.org>
+Sent: Wednesday, July 06, 2005 5:54 AM
+Subject: Re: [ntar-workers] Seekable file layouts etc
+
+
+> Gianluca Varenni writes:
+>> Well, in any case if a trace file is truncated (for any reason, download
+>> error, dumper app crashing....), it's not a valid pcap-ng file. If you
+>> concatenate such a file with another (even correct) one, you end having
+>> garbage.
+>
+> Unfortunately, truncated trace files are quite common, generally as a 
+> result of leaving packet capture running until the filesystem fills up... 
+> And, inevitably, those trace files get concatenated.
+>
+> I actually modified libpcap's savefile support to allow it to 
+> resynchronize in cases like this; basically, when a packet header seemed 
+> to be garbage (capture length > packet length, non-zero timezone offset 
+> field [never used by any version of libpcap/tcpdump], or some other failed 
+> sanity check) it would look backwards in the (saved) previous packet data 
+> searching for a file header.  (I also modified it to handle the special 
+> case of concatenated non-truncated capture files, where a file header 
+> appeared in place of a packet header, but it sounds like NTAR already 
+> deals well with this.)
+
+Yes. This is one of the features of the pcap-ng file format.
+
+>
+> This did not require a seek, or even special stdio buffering, it just used 
+> the library buffers for packet header and data, so that the capture data 
+> from the last packet was still available after reading the next packet 
+> header.  This approach was not 100% reliable, but did allow recovery from 
+> most cases of concatenated trace files.
+>
+> It would be very nice if there was some similar sanity checking that could 
+> be performed on NTAR packet block headers (I suspect the best bet would be 
+> a valid option field - either four bytes of zeros or a complete chain 
+> ending in EOOB). With the special magic for SPB headers, resynchronization 
+> in this case should not be too difficult.
+
+Uhm, can you elaborate on that? Do you mean adding something at the end of a 
+block? At the moment every block has a trailer containing the block size; 
+this trailer can be used for both backward seeks in the file, and for sanity 
+check.
+
+What do you mean by "special magic for SPB headers?" SPB is the simple 
+packet block (so a "normal" block), and it should have nothing to do with 
+synchronization.
+
+In any case, it would be interesting to have some mechanism to resynchronize 
+a tracefile obtained out of truncated captures, I don't know if it's so easy 
+(basically you need to find a new SHB where you were expecting the data of a 
+block). Basically, apart from detecting the "jamming" in the tracefile, the 
+library should be able to continue its work flawlessy; I'm thinking for 
+example of seeks and random accesses to the file (which NTAR will support as 
+soon as I find some time to work on that). Maybe the best idea in this case 
+would be to have some sort of "recovery mode" in ntar, where all "cool" 
+features (backward seeks, random access to blocks, indexes/markers) are 
+disabled. You basically use this mode to take the corrupted trace file and 
+regenerate a good trace file (cutting out all the garbage).
+
+GV
+
+
+>
+> @alex
+> -- 
+> mailto:dupuy@counterstorm.com
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Thu Jul  7 16:32:58 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Thu Jul  7 16:40:34 2005
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+References: <42CBD84B.2070105@counterstorm.com>
+Message-ID: <00f901c58311$89e9a2c0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Alexander Dupuy" <alex.dupuy@counterstorm.com>
+To: <ntar-workers@winpcap.org>
+Sent: Wednesday, July 06, 2005 6:10 AM
+Subject: Re: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+
+
+>>> - I'd make mandatory at least one GoPBlock type, "old-pcap", that would 
+>>> correspond to the old 4-word pcap header format (ts_sec, ts_usec, len, 
+>>> caplen), followed by the captured data. This will allow fast conversion 
+>>> of
+>>> old pcap traces to the new format.
+>
+> Gianluca Varenni replies:
+>> Uhm, why adding such backwards compatibility? I don't see a big issue in
+>> converting the old pcap format in the new one, converting every single
+>> old-pcap header in the pcap-ng blocks (it can be done offline). Instead,
+>> having another type of packet block adds unneeded complexity to either to
+>> ntar, or to the app sitting on top of it.
+>
+> One reason to support an old-pcap format compatibility mode might be to 
+> support cases where new and old-style captures are accidentally 
+> concatenated.  I'm not saying that it should be done, just that such 
+> mismatched concatenation will happen, and if it doesn't make things 
+> intolerably complicated, it could be useful.
+
+I know that it will probably happen, but I think that (at least for the 
+moment) we should "ignore" the problem. I think that adding the support in 
+NTAR for detecting/reading mixed mode trace files (i.e. pcap-ng sections 
+mixed with old-pcap traces) adds unneeded complexity (I would say "crap") to 
+the library. What we can "easily" do is add some detection code in ntar that 
+is (usually) able to detect the beginning of an old-pcap trace file (using 
+the old-pcap magic numbers) when a section header block was expected.
+
+>
+> Incidentally, one of my pet peeves with the existing tcpdump capture 
+> format is that there is no consistent convention for file extension for 
+> these, I have seen .dmp, .dump, .tcp, .tcpdump, random others, and no 
+> extension at all.  If possible, it would be really nice if the ntar 
+> library would use a default file extension (perhaps overridable by an 
+> application or user) for all files that are generated.  Having some 
+> consistency for this would greatly reduce the likelihood of accidental 
+> concatenation of new and old trace format files.
+>
+> At the very very least, there should be a suggested file extension in the 
+> NTAR specification.  (I don't really care if it is .ntr or .ntar or 
+> something else, as long as everybody uses the same one.)
+
+I agree 100%. I don't know if such information should go in the pcap-ng file 
+format draft, or in the ntar documentation (ntar is *one* library that 
+supports the pcap-ng format, maybe in the future there will be other 
+implementations of the file format).
+
+I usually use .ntar as the extension, but any other one is ok for me.
+
+Have a nice day
+GV
+
+>
+> @alex
+> -- 
+> mailto:dupuy@counterstorm.com
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From christian at whoop.org  Thu Jul  7 18:06:06 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Thu Jul  7 18:03:15 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+Message-ID: <1120759566.15529.93.camel@localhost>
+
+Hey Gianluca,
+
+On Mon, 2005-07-04 at 19:21 -0700, Gianluca Varenni wrote:
+>
+> > So what's the verdict on the PacketsBlock/GoPBlock idea?
+> 
+> My verdict would be to use markers and sections, and not make use of 
+> GoPBlocks. Actually, I'm still thinking of what is the best approach. In 
+> general GoPBlocks introduce a real hierarchy of blocks in the file format, 
+> and a hierarchical file format was discarded last year when the pcap-ng was 
+> first discussed.
+
+mhmm unfortunately I cannot recall that discussion any more. Note though
+that I don't mean arbitrary recursive nesting -- just packet blocks
+contained in a grouping block. This was on the assumption that it might
+be useful to have a grouping mechanism for a bunch of packets on a finer
+granularity than sections. So in a sense a GoPBlock is similar to a
+marker block that is valid until the next marker, with GoPBlocks having
+the added benefit that you can potentially have end-of-GoP content more
+naturally.
+
+> I think that the idea of the indexing block is worth more discussion, maybe 
+> before trying to implement it; moreover, I'm still working quite heavily on 
+> the library to clean it and offer some missing features that are needed for 
+> these new block types (in particular, something to allow random access to 
+> the blocks of a file).
+
+Isn't that just the indexing we're discussing here (including Chema's
+navigation blocks proposal)?
+
+> Some random issues/ideas/thoughts that came to my mind in the last days:
+> - do we really need markers? can the indexing block can point to packet 
+> blocks?
+
+I believe yes, as long as the indexing structure in the end just points
+to file offsets (relative to section starts), it can point to pretty
+much anything.
+
+> - we should remember that two ntar files can be concatenated using "cat". As 
+> a consequence, the file offsets should be relative.
+
+Yep.
+
+> - can the indexing block index block in multiple sections? There can be byte 
+> order and interface id issues.
+
+I'd really really really keep sections self-contained.
+
+> - Is the timestamp information to seek in the file enough for the majority 
+> of apps?
+
+Imho, yes. If the trace gets big, time becomes the primary mechanism for
+selections. Even if you're indexing semantically different items (say
+markers identifying the beginning of malicious flows, etc) you'll likely
+still use time to navigate among multiple instances. I'd love to hear
+counterexamples though.
+
+> - how is the timestamp represented? pcap-ng does not have a fixed 
+> representation for the timestamp precision: the interface description block 
+> contains a specific option that tells the precision of the timestamps for 
+> the packets captured on that interface. By default it's microseconds.
+
+I think it doesn't matter too much as long as comparison operations work
+universally.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Thu Jul  7 20:02:02 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Thu Jul  7 19:59:12 2005
+Subject: [ntar-workers] Seekable file layouts etc
+In-Reply-To: <00f401c58310$87da4030$1a4da8c0@NELSON2>
+References: <42CBD48D.6020501@counterstorm.com>
+	<00f401c58310$87da4030$1a4da8c0@NELSON2>
+Message-ID: <1120766522.15529.130.camel@localhost>
+
+On Thu, 2005-07-07 at 09:25 -0700, Gianluca Varenni wrote:
+>
+> What do you mean by "special magic for SPB headers?" SPB is the simple 
+> packet block (so a "normal" block), and it should have nothing to do with 
+> synchronization.
+
+I think you can use any kind of header implicitly for testing whether
+you are back in sync with the flow of blocks, by applying best-possible
+heuristics and attempting to walk the block sequence per
+tcpslice/libpcapnav's approach.
+
+> In any case, it would be interesting to have some mechanism to resynchronize 
+> a tracefile obtained out of truncated captures, I don't know if it's so easy 
+> (basically you need to find a new SHB where you were expecting the data of a 
+> block).
+
+I think once you detect corruption you simply have to start from the
+last valid block and do a byte-by-byte scan and test whether the
+parseable sequence of blocks looks decent, per the above. From that you
+should be able to fix the block size fields in situ to restore correct
+sequencing (if you don't want to duplicate a 5GB trace), or ...
+
+> You basically use this mode to take the corrupted trace file and 
+> regenerate a good trace file (cutting out all the garbage).
+
+... do as you say, if performance allows it.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Thu Jul  7 20:18:20 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Thu Jul  7 20:15:27 2005
+Subject: [ntar-workers] PacketBlock, PacketsBlock, GoPBlock
+In-Reply-To: <00f901c58311$89e9a2c0$1a4da8c0@NELSON2>
+References: <42CBD84B.2070105@counterstorm.com>
+	<00f901c58311$89e9a2c0$1a4da8c0@NELSON2>
+Message-ID: <1120767500.15529.136.camel@localhost>
+
+On Thu, 2005-07-07 at 09:32 -0700, Gianluca Varenni wrote:
+>
+> > One reason to support an old-pcap format compatibility mode might be to 
+> > support cases where new and old-style captures are accidentally 
+> > concatenated.  I'm not saying that it should be done, just that such 
+> > mismatched concatenation will happen, and if it doesn't make things 
+> > intolerably complicated, it could be useful.
+> 
+> I know that it will probably happen, but I think that (at least for the 
+> moment) we should "ignore" the problem. I think that adding the support in 
+> NTAR for detecting/reading mixed mode trace files (i.e. pcap-ng sections 
+> mixed with old-pcap traces) adds unneeded complexity (I would say "crap") to 
+> the library. What we can "easily" do is add some detection code in ntar that 
+> is (usually) able to detect the beginning of an old-pcap trace file (using 
+> the old-pcap magic numbers) when a section header block was expected.
+
+Yeah. Do at most that. The format is looking to good to bloat it with
+serious backward compatibility. 
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From loris.degioanni at gmail.com  Fri Jul  8 05:42:11 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Fri Jul  8 05:42:19 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <1120759566.15529.93.camel@localhost>
+References: <20050630075028.GA19801@cs.berkeley.edu>	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>	<1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com>	<016401c57e00$938e8d60$0200a8c0@NELSON2>	<1120270914.2998.673.camel@localhost>	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>
+Message-ID: <42CE1233.5080907@gmail.com>
+
+Christian Kreibich wrote:
+
+> Hey Gianluca,
+> 
+> On Mon, 2005-07-04 at 19:21 -0700, Gianluca Varenni wrote:
+> 
+>>>So what's the verdict on the PacketsBlock/GoPBlock idea?
+>>
+>>My verdict would be to use markers and sections, and not make use of 
+>>GoPBlocks. Actually, I'm still thinking of what is the best approach. In 
+>>general GoPBlocks introduce a real hierarchy of blocks in the file format, 
+>>and a hierarchical file format was discarded last year when the pcap-ng was 
+>>first discussed.
+> 
+> 
+> mhmm unfortunately I cannot recall that discussion any more. Note though
+> that I don't mean arbitrary recursive nesting -- just packet blocks
+> contained in a grouping block. This was on the assumption that it might
+> be useful to have a grouping mechanism for a bunch of packets on a finer
+> granularity than sections. So in a sense a GoPBlock is similar to a
+> marker block that is valid until the next marker, with GoPBlocks having
+> the added benefit that you can potentially have end-of-GoP content more
+> naturally.
+> 
+> 
+>>I think that the idea of the indexing block is worth more discussion, maybe 
+>>before trying to implement it; moreover, I'm still working quite heavily on 
+>>the library to clean it and offer some missing features that are needed for 
+>>these new block types (in particular, something to allow random access to 
+>>the blocks of a file).
+> 
+> 
+> Isn't that just the indexing we're discussing here (including Chema's
+> navigation blocks proposal)?
+
+No, I think what Gianluca is talking about is really going back and 
+forth in the file: fseek and friends. Implementing them in a portable 
+and 64-bit-friendly way (since the specification requires 64-bit 
+support) is really complicated. Moreover, fseek seems to be very slow 
+(slower than reading everything) on several platforms.
+
+> 
+>>Some random issues/ideas/thoughts that came to my mind in the last days:
+>>- do we really need markers? can the indexing block can point to packet 
+>>blocks?
+> 
+> 
+> I believe yes, as long as the indexing structure in the end just points
+> to file offsets (relative to section starts), it can point to pretty
+> much anything.
+> 
+> 
+>>- we should remember that two ntar files can be concatenated using "cat". As 
+>>a consequence, the file offsets should be relative.
+> 
+> 
+> Yep.
+> 
+> 
+>>- can the indexing block index block in multiple sections? There can be byte 
+>>order and interface id issues.
+> 
+> 
+> I'd really really really keep sections self-contained.
+> 
+> 
+>>- Is the timestamp information to seek in the file enough for the majority 
+>>of apps?
+> 
+> 
+> Imho, yes. If the trace gets big, time becomes the primary mechanism for
+> selections. Even if you're indexing semantically different items (say
+> markers identifying the beginning of malicious flows, etc) you'll likely
+> still use time to navigate among multiple instances. I'd love to hear
+> counterexamples though.
+
+I kind of like the idea of using time to navigate inside traces, it 
+could have many cool applications. The other important indexing method 
+in my opinion is the number of packets: you probably want to know how 
+many packets you skip if you jump to the next GoPBlock. I think for 
+example about tools like Ethereal, which could reserve the right space 
+in the list of packets with a quick scan, without even reading the packets.
+By the way, would it make sense to report the number of packets of a 
+GoPBlock in the following GoPBlock marker? This would prevent us from 
+having to go back in the file.
+
+Christian, if you are still interested in working on this, we could come 
+up with a more precise definition, and then write it down in the specs. 
+At that point, we would be ready to start the implementation. What do 
+you think?
+
+Loris
+
+
+> 
+>>- how is the timestamp represented? pcap-ng does not have a fixed 
+>>representation for the timestamp precision: the interface description block 
+>>contains a specific option that tells the precision of the timestamps for 
+>>the packets captured on that interface. By default it's microseconds.
+> 
+> 
+> I think it doesn't matter too much as long as comparison operations work
+> universally.
+> 
+> Cheers,
+> Christian.
+From guy at alum.mit.edu  Fri Jul  8 08:30:31 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Jul  8 08:30:39 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <42CE1233.5080907@gmail.com>
+References: <20050630075028.GA19801@cs.berkeley.edu>	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>	<1120164312.2998.448.camel@localhost>	<42C46561.3030906@endace.com>	<016401c57e00$938e8d60$0200a8c0@NELSON2>	<1120270914.2998.673.camel@localhost>	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>	<1120759566.15529.93.camel@localhost>
+	<42CE1233.5080907@gmail.com>
+Message-ID: <42CE39A7.2010807@alum.mit.edu>
+
+Loris Degioanni wrote:
+
+> Moreover, fseek seems to be very slow 
+> (slower than reading everything) on several platforms.
+
+What platforms are those?  I would not expect that to be true on any 
+UN*X; is there some version of Windows, and some C runtime library for a 
+Windows C compiler, for which it's true?  Or is this some other OS?
+From gianluca.varenni at gmail.com  Fri Jul  8 15:22:09 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  8 15:22:18 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu>	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>	<1120164312.2998.448.camel@localhost>	<42C46561.3030906@endace.com>	<016401c57e00$938e8d60$0200a8c0@NELSON2>	<1120270914.2998.673.camel@localhost>	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>	<1120759566.15529.93.camel@localhost><42CE1233.5080907@gmail.com>
+	<42CE39A7.2010807@alum.mit.edu>
+Message-ID: <006c01c583d0$cfc7c820$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Friday, July 08, 2005 1:30 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> Loris Degioanni wrote:
+>
+>> Moreover, fseek seems to be very slow (slower than reading everything) on 
+>> several platforms.
+>
+> What platforms are those?  I would not expect that to be true on any UN*X; 
+> is there some version of Windows, and some C runtime library for a Windows 
+> C compiler, for which it's true?  Or is this some other OS?
+
+I'm seeing something strange on windows when I perform some "short" (less 
+than 100 bytes) seeks while jumping from a block to another. As Loris said, 
+such seeks are much slower than simply reading the data with an fread(). I'm 
+not sure it has anything to do with the particular CRT I'm using. I do not 
+have any results on linux or other OSes, I plan to have some tests on linux 
+during the weekend.
+
+Have a nice day
+GV
+
+
+
+
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  8 15:48:41 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  8 15:48:53 2005
+Subject: [ntar-workers] Seekable file layouts etc
+References: <42CBD48D.6020501@counterstorm.com><00f401c58310$87da4030$1a4da8c0@NELSON2>
+	<1120766522.15529.130.camel@localhost>
+Message-ID: <009b01c583d4$846368e0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Thursday, July 07, 2005 1:02 PM
+Subject: Re: [ntar-workers] Seekable file layouts etc
+
+
+> On Thu, 2005-07-07 at 09:25 -0700, Gianluca Varenni wrote:
+>>
+>> What do you mean by "special magic for SPB headers?" SPB is the simple
+>> packet block (so a "normal" block), and it should have nothing to do with
+>> synchronization.
+>
+> I think you can use any kind of header implicitly for testing whether
+> you are back in sync with the flow of blocks, by applying best-possible
+> heuristics and attempting to walk the block sequence per
+> tcpslice/libpcapnav's approach.
+>
+>> In any case, it would be interesting to have some mechanism to 
+>> resynchronize
+>> a tracefile obtained out of truncated captures, I don't know if it's so 
+>> easy
+>> (basically you need to find a new SHB where you were expecting the data 
+>> of a
+>> block).
+>
+> I think once you detect corruption you simply have to start from the
+> last valid block and do a byte-by-byte scan and test whether the
+> parseable sequence of blocks looks decent, per the above. From that you
+> should be able to fix the block size fields in situ to restore correct
+> sequencing (if you don't want to duplicate a 5GB trace), or ...
+
+If you can do this only if the corrupted block size is a multiple of 32 
+bits. Every block is aligned to 32 bits, and the block size in the header 
+tells the actual size of the block (i.e. without the padding used to reach a 
+32bit aligned block). In any case, such corrupted block should be marked as 
+garbage using some reserved block type (in order to avoid headaches when 
+dissecting such blocks).
+
+Have a nice day
+GV
+
+>
+>> You basically use this mode to take the corrupted trace file and
+>> regenerate a good trace file (cutting out all the garbage).
+>
+> ... do as you say, if performance allows it.
+
+
+
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Fri Jul  8 15:57:51 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Fri Jul  8 15:58:08 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu><42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com><016401c57e00$938e8d60$0200a8c0@NELSON2><1120270914.2998.673.camel@localhost><07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>
+Message-ID: <00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Thursday, July 07, 2005 11:06 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> Hey Gianluca,
+>
+> On Mon, 2005-07-04 at 19:21 -0700, Gianluca Varenni wrote:
+>>
+>> > So what's the verdict on the PacketsBlock/GoPBlock idea?
+>>
+>> My verdict would be to use markers and sections, and not make use of
+>> GoPBlocks. Actually, I'm still thinking of what is the best approach. In
+>> general GoPBlocks introduce a real hierarchy of blocks in the file 
+>> format,
+>> and a hierarchical file format was discarded last year when the pcap-ng 
+>> was
+>> first discussed.
+>
+> mhmm unfortunately I cannot recall that discussion any more. Note though
+> that I don't mean arbitrary recursive nesting -- just packet blocks
+> contained in a grouping block. This was on the assumption that it might
+> be useful to have a grouping mechanism for a bunch of packets on a finer
+> granularity than sections. So in a sense a GoPBlock is similar to a
+> marker block that is valid until the next marker, with GoPBlocks having
+> the added benefit that you can potentially have end-of-GoP content more
+> naturally.
+
+...and the disadvantage that if the capture file is truncated, the entire 
+GoPBlock can be almost unusable (since you don't have the GoPBlock trailer).
+
+>
+>> I think that the idea of the indexing block is worth more discussion, 
+>> maybe
+>> before trying to implement it; moreover, I'm still working quite heavily 
+>> on
+>> the library to clean it and offer some missing features that are needed 
+>> for
+>> these new block types (in particular, something to allow random access to
+>> the blocks of a file).
+>
+> Isn't that just the indexing we're discussing here (including Chema's
+> navigation blocks proposal)?
+
+Not exactly. It's a (missing) feature by which you can
+- ask the offset of a block relative to the section/file
+- reuse such offset to open a specified block (something like 
+"ntar_open_block_at_offset()")
+
+I'm still thinking on how to implement it with a clean and yet powerful 
+inteface (one of the problems is trying to open a block in a section that 
+it's different from the one you are actually in. Is it allowed? What are the 
+implications?).
+
+>
+>> Some random issues/ideas/thoughts that came to my mind in the last days:
+>> - do we really need markers? can the indexing block can point to packet
+>> blocks?
+>
+> I believe yes, as long as the indexing structure in the end just points
+> to file offsets (relative to section starts), it can point to pretty
+> much anything.
+>
+>> - we should remember that two ntar files can be concatenated using "cat". 
+>> As
+>> a consequence, the file offsets should be relative.
+>
+> Yep.
+>
+>> - can the indexing block index block in multiple sections? There can be 
+>> byte
+>> order and interface id issues.
+>
+> I'd really really really keep sections self-contained.
+>
+>> - Is the timestamp information to seek in the file enough for the 
+>> majority
+>> of apps?
+>
+> Imho, yes. If the trace gets big, time becomes the primary mechanism for
+> selections. Even if you're indexing semantically different items (say
+> markers identifying the beginning of malicious flows, etc) you'll likely
+> still use time to navigate among multiple instances. I'd love to hear
+> counterexamples though.
+>
+>> - how is the timestamp represented? pcap-ng does not have a fixed
+>> representation for the timestamp precision: the interface description 
+>> block
+>> contains a specific option that tells the precision of the timestamps for
+>> the packets captured on that interface. By default it's microseconds.
+>
+> I think it doesn't matter too much as long as comparison operations work
+> universally.
+
+Yes, provided that the user does not try to compare indexing timestamps with 
+the packet timestamps directly...
+
+Have a nice day
+GV
+
+
+
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From alex.dupuy at counterstorm.com  Fri Jul  8 17:14:05 2005
+From: alex.dupuy at counterstorm.com (Alexander Dupuy)
+Date: Fri Jul  8 17:14:11 2005
+Subject: [ntar-workers] Seekable file layouts etc
+Message-ID: <42CEB45D.9010801@counterstorm.com>
+
+I wrote:
+>> when a packet header seemed to be garbage ... it would look backwards in 
+>> the (saved) previous packet data searching for a file header.
+
+>> It would be very nice if there was some similar sanity checking that could
+>> be performed on NTAR packet block headers ... With the special magic for
+>> SPB headers, resynchronization in this case should not be too difficult.
+
+Gianluca Varenni replied:
+> Uhm, can you elaborate on that? Do you mean adding something at the end of a
+> block? At the moment every block has a trailer containing the block size; 
+> this trailer can be used for both backward seeks in the file, and for sanity
+> check.
+
+I was thinking of something at the start of the block, so that you can 
+determine sanity before you read the block data itself (as it may be long, 1-2K 
+or even more with jumbo frames).  However, the trailing block size would be 
+usable for this purpose, as you would use a valid length trailer from one block 
+to validate the next one (for truncation detection).
+
+> What do you mean by "special magic for SPB headers?" SPB is the simple 
+> packet block (so a "normal" block), and it should have nothing to do with 
+> synchronization.
+
+Sorry, I meant SHB (section header block).
+
+> In any case, it would be interesting to have some mechanism to resynchronize
+> a tracefile obtained out of truncated captures, I don't know if it's so 
+> easy (basically you need to find a new SHB where you were expecting the data
+> of a block).
+
+> Maybe the best idea in this case would be to have some sort of "recovery 
+> mode" in ntar, where all "cool" features (backward seeks, random access to 
+> blocks, indexes/markers) are disabled. You basically use this mode to take 
+> the corrupted trace file and regenerate a good trace file (cutting out all 
+> the garbage).
+
+Christian Kreibich then responded.
+> I think once you detect corruption you simply have to start from the last 
+> valid block and do a byte-by-byte scan and test whether the parseable 
+> sequence of blocks looks decent, per the above. From that you should be able
+> to fix the block size fields in situ to restore correct sequencing (if you 
+> don't want to duplicate a 5GB trace), or ...
+
+An internal recovery mode would be useful.  This might best be handled by a 
+state variable with three possible values: Unknown, Read, and Recovering.  The 
+initial state would be Unknown, and it would be reset to Unknown after any API 
+seek is performed, and would disable any attempt at recovery.  When in Unknown 
+state, any successful block read would set the state to Read.  The Recovering 
+state would be set when truncation is detected, and would disable all 
+operations that perform file i/o, except for block/section/file close, and 
+get_next_section/get_next_block.
+
+Detection and recovery from an invalid (truncated) block, could be implemented 
+using something like the following logic, without any need for seeks on the 
+ntar file (i.e. this should work even when reading from a pipe):
+
+Before block.c:read_raw_block_data returns success, it verifies non-truncation 
+by checking that the trailing length is present and matches the leading length.
+(This is an API change, currently trailer is verified only in ntar_read_section 
+and ntar_close_block [close_block_read_mode]).
+
+In Read state (only), if an invalid trailing length is present, its four bytes, 
+and 11 additional bytes read from the file are appended to the block's raw data 
+(the 11 bytes are needed in case the SHB has only been partially read, and 
+represent 3 bytes of block type, 4 bytes block length, and 4 bytes byte-order 
+magic).
+
+The raw data is scanned forwards, looking for the SHB "\r\n\n\r" palindrome, 
+and confirming that one of the possible byte-order magic numbers follows four 
+bytes later.  If an SHB is detected in the raw data, state is set to 
+Recovering, the data from the SHB palindrome to the end of the raw data is 
+copied to a recovery buffer, and a special RECOVERABLE_TRUNCATION error is 
+returned.  If no SHB is detected, this is an unrecoverable error, and a 
+MISMATCH error is returned.
+
+In Recovering mode, get_next_section and get_next_block read data from the 
+recovery buffer instead of doing freads, until the recovery buffer has been 
+exhausted, at which point the state is set to Unknown.
+
+@alex
+-- 
+mailto:dupuy@counterstorm.com
+From gianluca.varenni at gmail.com  Sun Jul 10 02:41:10 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Sun Jul 10 02:41:25 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+Message-ID: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+
+Hi all.
+
+I've just finished uploading a new version of NTAR on the website.
+
+http://www.winpcap.org/ntar
+
+The main change is a different approach to read and write from files: 
+basically all the library makes use of callbacks to read/write/seek in a 
+trace file. A user can open a file with the standard "ntar_open()" passing 
+the file name (in this case a bunch of internal callbacks is used), or using 
+"ntar_open_by_handlers()" passing such user defined read/write/seek 
+callbacks. This should allow some initial support for non-standard files, 
+like compressed/ciphered files, sockets, streams, and even memory.
+
+Some minor changes are documented in the changelog on the website: 
+http://www.winpcap.org/ntar/changelog.htm
+
+Have a nice day
+Gianluca Varenni
+
+From gianluca.varenni at gmail.com  Sun Jul 10 03:12:50 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Sun Jul 10 03:13:02 2005
+Subject: [ntar-workers] Seekable file layouts etc
+References: <42CEB45D.9010801@counterstorm.com>
+Message-ID: <02cb01c584fd$42310bb0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Alexander Dupuy" <alex.dupuy@counterstorm.com>
+To: <ntar-workers@winpcap.org>
+Sent: Friday, July 08, 2005 10:14 AM
+Subject: Re: [ntar-workers] Seekable file layouts etc
+
+
+>I wrote:
+>>> when a packet header seemed to be garbage ... it would look backwards in 
+>>> the (saved) previous packet data searching for a file header.
+>
+>>> It would be very nice if there was some similar sanity checking that 
+>>> could
+>>> be performed on NTAR packet block headers ... With the special magic for
+>>> SPB headers, resynchronization in this case should not be too difficult.
+>
+> Gianluca Varenni replied:
+>> Uhm, can you elaborate on that? Do you mean adding something at the end 
+>> of a
+>> block? At the moment every block has a trailer containing the block size; 
+>> this trailer can be used for both backward seeks in the file, and for 
+>> sanity
+>> check.
+>
+> I was thinking of something at the start of the block, so that you can 
+> determine sanity before you read the block data itself (as it may be long, 
+> 1-2K or even more with jumbo frames).  However, the trailing block size 
+> would be usable for this purpose, as you would use a valid length trailer 
+> from one block to validate the next one (for truncation detection).
+
+Exactly. The library should check for the correct trailing block size (ntar 
+does that while closing the block with "ntar_close_block()"); actually I've 
+just discovered that such check is not done when the file supports seeks 
+(basically I skip the entire block data, including the trailer). I'll fix it 
+tomorrow.
+
+>
+>> What do you mean by "special magic for SPB headers?" SPB is the simple 
+>> packet block (so a "normal" block), and it should have nothing to do with 
+>> synchronization.
+>
+> Sorry, I meant SHB (section header block).
+>
+>> In any case, it would be interesting to have some mechanism to 
+>> resynchronize
+>> a tracefile obtained out of truncated captures, I don't know if it's so 
+>> easy (basically you need to find a new SHB where you were expecting the 
+>> data
+>> of a block).
+>
+>> Maybe the best idea in this case would be to have some sort of "recovery 
+>> mode" in ntar, where all "cool" features (backward seeks, random access 
+>> to blocks, indexes/markers) are disabled. You basically use this mode to 
+>> take the corrupted trace file and regenerate a good trace file (cutting 
+>> out all the garbage).
+>
+> Christian Kreibich then responded.
+>> I think once you detect corruption you simply have to start from the last 
+>> valid block and do a byte-by-byte scan and test whether the parseable 
+>> sequence of blocks looks decent, per the above. From that you should be 
+>> able
+>> to fix the block size fields in situ to restore correct sequencing (if 
+>> you don't want to duplicate a 5GB trace), or ...
+>
+> An internal recovery mode would be useful.  This might best be handled by 
+> a state variable with three possible values: Unknown, Read, and 
+> Recovering.  The initial state would be Unknown, and it would be reset to 
+> Unknown after any API seek is performed, and would disable any attempt at 
+> recovery.  When in Unknown state, any successful block read would set the 
+> state to Read.  The Recovering state would be set when truncation is 
+> detected, and would disable all operations that perform file i/o, except 
+> for block/section/file close, and get_next_section/get_next_block.
+
+I think I'm dumb.... what is the point of having two separate states 
+"unknown" and "read"?
+
+>
+> Detection and recovery from an invalid (truncated) block, could be 
+> implemented using something like the following logic, without any need for 
+> seeks on the ntar file (i.e. this should work even when reading from a 
+> pipe):
+>
+> Before block.c:read_raw_block_data returns success, it verifies 
+> non-truncation by checking that the trailing length is present and matches 
+> the leading length.
+> (This is an API change, currently trailer is verified only in 
+> ntar_read_section and ntar_close_block [close_block_read_mode]).
+
+This should be quite trivial to implement.
+
+>
+> In Read state (only), if an invalid trailing length is present, its four 
+> bytes, and 11 additional bytes read from the file are appended to the 
+> block's raw data (the 11 bytes are needed in case the SHB has only been 
+> partially read, and represent 3 bytes of block type, 4 bytes block length, 
+> and 4 bytes byte-order magic).
+
+Correct.
+
+>
+> The raw data is scanned forwards, looking for the SHB "\r\n\n\r" 
+> palindrome, and confirming that one of the possible byte-order magic 
+> numbers follows four bytes later.  If an SHB is detected in the raw data, 
+> state is set to Recovering, the data from the SHB palindrome to the end of 
+> the raw data is copied to a recovery buffer, and a special 
+> RECOVERABLE_TRUNCATION error is returned.  If no SHB is detected, this is 
+> an unrecoverable error, and a MISMATCH error is returned.
+
+Ok.
+
+>
+> In Recovering mode, get_next_section and get_next_block read data from the 
+> recovery buffer instead of doing freads, until the recovery buffer has 
+> been exhausted, at which point the state is set to Unknown.
+
+In general, the idea should work (independently of having the two states 
+"read" and "unknown", or only one). I'm only a bit worried about the 
+recovery buffer, it's possible that it adds a lot of complexity to the code 
+(basically I need to add some code that checks if I need to read data from 
+the recovery buffer or from the file). However, after my callback based 
+implementation of reads (I've just released a new version of ntar), this 
+should be *much* easier: basically we substitute the "normal" read callback 
+with a fake one that reads data from the recovery buffer (until data are 
+present), and then "backpatches" the read callback to the original one when 
+all the bits in the recovery buffer have been processed. Sounds cool!
+
+What do you think?
+
+Have a nice day
+GV
+
+
+
+>
+> @alex
+> -- 
+> mailto:dupuy@counterstorm.com
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From christian at whoop.org  Mon Jul 11 20:47:02 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Mon Jul 11 20:44:18 2005
+Subject: [ntar-workers] Seekable file layouts etc
+In-Reply-To: <009b01c583d4$846368e0$1a4da8c0@NELSON2>
+References: <42CBD48D.6020501@counterstorm.com>
+	<00f401c58310$87da4030$1a4da8c0@NELSON2>
+	<1120766522.15529.130.camel@localhost>
+	<009b01c583d4$846368e0$1a4da8c0@NELSON2>
+Message-ID: <1121114822.11923.11.camel@localhost>
+
+On Fri, 2005-07-08 at 08:48 -0700, Gianluca Varenni wrote:
+>
+> > I think once you detect corruption you simply have to start from the
+> > last valid block and do a byte-by-byte scan and test whether the
+> > parseable sequence of blocks looks decent, per the above. From that you
+> > should be able to fix the block size fields in situ to restore correct
+> > sequencing (if you don't want to duplicate a 5GB trace), or ...
+> 
+> If you can do this only if the corrupted block size is a multiple of 32 
+> bits. Every block is aligned to 32 bits, and the block size in the header 
+> tells the actual size of the block (i.e. without the padding used to reach a 
+> 32bit aligned block). In any case, such corrupted block should be marked as 
+> garbage using some reserved block type (in order to avoid headaches when 
+> dissecting such blocks).
+
+Hey I like that idea -- would it be okay to overwrite it with a garbage
+marker block that needn't necessarily be 32-bit aligned? I think all
+counters are still on byte units and not 32-bit words, right? I think it
+would be very very nice if we could fix a file without having to
+duplicate it.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Mon Jul 11 20:55:14 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Mon Jul 11 20:52:18 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+In-Reply-To: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+Message-ID: <1121115314.11923.14.camel@localhost>
+
+On Sat, 2005-07-09 at 19:41 -0700, Gianluca Varenni wrote:
+> Hi all.
+> 
+> I've just finished uploading a new version of NTAR on the website.
+> 
+> http://www.winpcap.org/ntar
+
+Cool, thanks -- who are CACE Technologies and Condor Engineering,
+btw? :)
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From gianluca.varenni at gmail.com  Mon Jul 11 22:12:31 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Mon Jul 11 22:12:53 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+	<1121115314.11923.14.camel@localhost>
+Message-ID: <065f01c58665$a2d1bb40$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Monday, July 11, 2005 1:55 PM
+Subject: Re: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+
+
+> On Sat, 2005-07-09 at 19:41 -0700, Gianluca Varenni wrote:
+>> Hi all.
+>>
+>> I've just finished uploading a new version of NTAR on the website.
+>>
+>> http://www.winpcap.org/ntar
+>
+> Cool, thanks -- who are CACE Technologies and Condor Engineering,
+> btw? :)
+
+Well, CACE is a newly formed company based in Davis, CA, where me and Loris 
+work (no website yet, sorry...).
+
+Condor Engineering sponsored the development of NTAR, and let me release it 
+to the public with a BSD license.
+
+Have a nice day
+GV
+
+
+
+
+
+
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From guy at alum.mit.edu  Mon Jul 11 22:17:10 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Jul 11 22:17:23 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+In-Reply-To: <1121115314.11923.14.camel@localhost>
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+	<1121115314.11923.14.camel@localhost>
+Message-ID: <30FE5056-B599-4FCE-A282-6E15836E126B@alum.mit.edu>
+
+
+On Jul 11, 2005, at 1:55 PM, Christian Kreibich wrote:
+
+> Cool, thanks -- who are CACE Technologies
+
+Google is your friend:
+
+     http://www.winpcap.org/install/silent.htm
+
+"CACE Technologies is a new company formed by the primary developers  
+of WinPcap.  CACE Technologies is committed to continued support of  
+the WinPcap site including future enhancements to the site and  
+related products and services."
+
+> and Condor Engineering,
+
+The only "Condor Engineering" I could find is a company in Santa  
+Barbara, California, USA that appears to be a maker of military  
+avionics.
+
+From christian at whoop.org  Tue Jul 12 01:14:00 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Tue Jul 12 01:11:06 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <42CE1233.5080907@gmail.com>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>  <42CE1233.5080907@gmail.com>
+Message-ID: <1121130840.11923.108.camel@localhost>
+
+On Thu, 2005-07-07 at 22:42 -0700, Loris Degioanni wrote:
+>
+> > Isn't that just the indexing we're discussing here (including Chema's
+> > navigation blocks proposal)?
+> 
+> No, I think what Gianluca is talking about is really going back and 
+> forth in the file: fseek and friends. Implementing them in a portable 
+> and 64-bit-friendly way (since the specification requires 64-bit 
+> support) is really complicated. Moreover, fseek seems to be very slow 
+> (slower than reading everything) on several platforms.
+
+Ewww that sucks. :(
+
+> > Imho, yes. If the trace gets big, time becomes the primary mechanism for
+> > selections. Even if you're indexing semantically different items (say
+> > markers identifying the beginning of malicious flows, etc) you'll likely
+> > still use time to navigate among multiple instances. I'd love to hear
+> > counterexamples though.
+> 
+> I kind of like the idea of using time to navigate inside traces, it 
+> could have many cool applications. The other important indexing method 
+> in my opinion is the number of packets: you probably want to know how 
+> many packets you skip if you jump to the next GoPBlock.
+
+Yeah, that'd be nice, also for finding the total number of packets in a
+trace faster than by scanning all the packet blocks.
+
+> I think for 
+> example about tools like Ethereal, which could reserve the right space 
+> in the list of packets with a quick scan, without even reading the packets.
+> By the way, would it make sense to report the number of packets of a 
+> GoPBlock in the following GoPBlock marker? This would prevent us from 
+> having to go back in the file.
+
+I like that. I think I have a preference for end-of-block blocks, just
+like with the Section End Block for sections that I proposed earlier.
+Just end the GoPBlock with a separate block that can contain stats etc.
+
+> Christian, if you are still interested in working on this, we could come 
+> up with a more precise definition, and then write it down in the specs. 
+> At that point, we would be ready to start the implementation. What do 
+> you think?
+
+Sure, my offer of around 1 day/week stands. I've started to look at the
+ntar code.
+
+Best,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Tue Jul 12 01:14:13 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Tue Jul 12 01:11:15 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>
+	<00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+Message-ID: <1121130853.11923.109.camel@localhost>
+
+On Fri, 2005-07-08 at 08:57 -0700, Gianluca Varenni wrote:
+>
+> > mhmm unfortunately I cannot recall that discussion any more. Note though
+> > that I don't mean arbitrary recursive nesting -- just packet blocks
+> > contained in a grouping block. This was on the assumption that it might
+> > be useful to have a grouping mechanism for a bunch of packets on a finer
+> > granularity than sections. So in a sense a GoPBlock is similar to a
+> > marker block that is valid until the next marker, with GoPBlocks having
+> > the added benefit that you can potentially have end-of-GoP content more
+> > naturally.
+> 
+> ...and the disadvantage that if the capture file is truncated, the entire 
+> GoPBlock can be almost unusable (since you don't have the GoPBlock trailer).
+
+I think you would be in no worse a situation than without the GoP block
+trailer. Corruption yields a broken final block, whatever it is, likely
+a packet block. Corrupted blocks will have to be detected at a "low"
+level in the library anyway. I wouldn't put vital information in the
+trailer, only stats or whatever your app might willingly put there. Same
+for the Section End Block, btw. If it has stats and indexing structures,
+yay; if not, too bad, you'll have to seek.
+
+Reconstruction of corrupted files will involve a re-scan of the last
+section (as the baseline granularity of the file) anyway. This will be
+sped up while valid GoP blocks exist because they can be skipped as a
+whole, and slower for the last GoP. Packet counters could be re-
+established on the fly there.
+
+Would you feel better about optional end-of-GoP bocks? That might be an
+option, though I think Section End Blocks should be required.
+
+I do agree btw that in-situ file restoration is made harder by end-of-
+{GoP,Section} blocks. It's still doable though -- you overwrite a bit
+more at the end with new valid blocks (needn't be more than 12 bytes
+each -- a type and two null length fields) and mark the last block
+before that as unusable.
+
+> > Isn't that just the indexing we're discussing here (including Chema's
+> > navigation blocks proposal)?
+> 
+> Not exactly. It's a (missing) feature by which you can
+> - ask the offset of a block relative to the section/file
+> - reuse such offset to open a specified block (something like 
+> "ntar_open_block_at_offset()")
+
+Ah, I see. Thanks.
+
+> I'm still thinking on how to implement it with a clean and yet powerful 
+> inteface (one of the problems is trying to open a block in a section that 
+> it's different from the one you are actually in. Is it allowed? What are the 
+> implications?).
+
+You could wrap the concept of an offset in an opaque handle. In the
+handle implementation, include a pointer to the section it belongs to,
+and in the function abort if an offset handle is passed in that doesn't
+match the session handle. Would that work? Kind of a poor-man's type
+checking?
+
+> > I think it doesn't matter too much as long as comparison operations work
+> > universally.
+> 
+> Yes, provided that the user does not try to compare indexing timestamps with 
+> the packet timestamps directly...
+
+Yeah, that's true.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From gianluca.varenni at gmail.com  Tue Jul 12 05:16:16 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul 12 05:16:29 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu><42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com><016401c57e00$938e8d60$0200a8c0@NELSON2><1120270914.2998.673.camel@localhost><07aa01c58108$547dcfe0$0200a8c0@NELSON2><1120759566.15529.93.camel@localhost>
+	<42CE1233.5080907@gmail.com> <1121130840.11923.108.camel@localhost>
+Message-ID: <070901c586a0$d5625d90$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Monday, July 11, 2005 6:14 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> On Thu, 2005-07-07 at 22:42 -0700, Loris Degioanni wrote:
+>>
+>> > Isn't that just the indexing we're discussing here (including Chema's
+>> > navigation blocks proposal)?
+>>
+>> No, I think what Gianluca is talking about is really going back and
+>> forth in the file: fseek and friends. Implementing them in a portable
+>> and 64-bit-friendly way (since the specification requires 64-bit
+>> support) is really complicated. Moreover, fseek seems to be very slow
+>> (slower than reading everything) on several platforms.
+>
+> Ewww that sucks. :(
+
+Yes, or better, I think that short seeks (<100bytes) badly affect the 
+buffering mechanism of the "FILE" calls (fread/fwrite/fseek) that are 
+currently used in ntar. In particular, during the weekend I performed some 
+(incomplete) tests to see what happens with fast SCSI disks on windows and 
+linux, I plan to post the results in a day or so. It could be a good 
+starting point for future optimizations...
+
+>
+>> > Imho, yes. If the trace gets big, time becomes the primary mechanism 
+>> > for
+>> > selections. Even if you're indexing semantically different items (say
+>> > markers identifying the beginning of malicious flows, etc) you'll 
+>> > likely
+>> > still use time to navigate among multiple instances. I'd love to hear
+>> > counterexamples though.
+>>
+>> I kind of like the idea of using time to navigate inside traces, it
+>> could have many cool applications. The other important indexing method
+>> in my opinion is the number of packets: you probably want to know how
+>> many packets you skip if you jump to the next GoPBlock.
+>
+> Yeah, that'd be nice, also for finding the total number of packets in a
+> trace faster than by scanning all the packet blocks.
+>
+>> I think for
+>> example about tools like Ethereal, which could reserve the right space
+>> in the list of packets with a quick scan, without even reading the 
+>> packets.
+>> By the way, would it make sense to report the number of packets of a
+>> GoPBlock in the following GoPBlock marker? This would prevent us from
+>> having to go back in the file.
+>
+> I like that. I think I have a preference for end-of-block blocks, just
+> like with the Section End Block for sections that I proposed earlier.
+> Just end the GoPBlock with a separate block that can contain stats etc.
+>
+>> Christian, if you are still interested in working on this, we could come
+>> up with a more precise definition, and then write it down in the specs.
+>> At that point, we would be ready to start the implementation. What do
+>> you think?
+>
+> Sure, my offer of around 1 day/week stands. I've started to look at the
+> ntar code.
+
+That's really nice! I would really like to have someone reviewing that code 
+(and give me an opinion on the API and the general architecture, I'm not 
+sure of some architectural details in that library, especially the plugin 
+stuff).
+
+In any case, in order to implement the GoP stuff, we should definitely add a 
+spec for such blocks in the draft. Christian, would it be possible for you 
+to write down a sort of summary of the GoP block, so that we can discuss all 
+the details and refine it?
+
+Have a nice day
+GV
+
+
+
+>
+> Best,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Tue Jul 12 05:43:54 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul 12 05:44:09 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu><42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com><016401c57e00$938e8d60$0200a8c0@NELSON2><1120270914.2998.673.camel@localhost><07aa01c58108$547dcfe0$0200a8c0@NELSON2><1120759566.15529.93.camel@localhost><00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+	<1121130853.11923.109.camel@localhost>
+Message-ID: <070e01c586a4$b1821ce0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Monday, July 11, 2005 6:14 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> On Fri, 2005-07-08 at 08:57 -0700, Gianluca Varenni wrote:
+>>
+>> > mhmm unfortunately I cannot recall that discussion any more. Note 
+>> > though
+>> > that I don't mean arbitrary recursive nesting -- just packet blocks
+>> > contained in a grouping block. This was on the assumption that it might
+>> > be useful to have a grouping mechanism for a bunch of packets on a 
+>> > finer
+>> > granularity than sections. So in a sense a GoPBlock is similar to a
+>> > marker block that is valid until the next marker, with GoPBlocks having
+>> > the added benefit that you can potentially have end-of-GoP content more
+>> > naturally.
+>>
+>> ...and the disadvantage that if the capture file is truncated, the entire
+>> GoPBlock can be almost unusable (since you don't have the GoPBlock 
+>> trailer).
+>
+> I think you would be in no worse a situation than without the GoP block
+> trailer. Corruption yields a broken final block, whatever it is, likely
+> a packet block. Corrupted blocks will have to be detected at a "low"
+> level in the library anyway. I wouldn't put vital information in the
+> trailer, only stats or whatever your app might willingly put there. Same
+> for the Section End Block, btw. If it has stats and indexing structures,
+> yay; if not, too bad, you'll have to seek.
+>
+> Reconstruction of corrupted files will involve a re-scan of the last
+> section (as the baseline granularity of the file) anyway. This will be
+> sped up while valid GoP blocks exist because they can be skipped as a
+> whole, and slower for the last GoP. Packet counters could be re-
+> established on the fly there.
+>
+> Would you feel better about optional end-of-GoP bocks? That might be an
+> option, though I think Section End Blocks should be required.
+
+Actually, I'm realizing now that maybe we have different concepts of 
+grouping. I imagined a *strict* grouping of packets into GoP (i.e. a packet 
+block cannot live outside a GoP, thus strict nesting). Instead maybe your 
+vision is a more "relaxed" one: a section can groups packets using markers, 
+using a Begin_GoP block and an End_GoP block. A good (i.e. easy to navigate) 
+file will have packets surrounded by Begin/End_GoP blocks every now and 
+then, but a file without Begin/End_GoP blocks, or with packets "floating" 
+outside those blocks, is still well-formed.
+
+Example of a well formed file:
+
+SHB
+---
+IDB
+---
+PacketBlock
+---
+PacketBlock
+---
+...
+EndOfFile
+
+
+Example of a "good" file:
+
+SHB
+---
+IDB
+---
+Begin_GoP
+---
+Packet
+---
+...
+---
+End_GoP
+---
+Begin_GoP
+---
+Packet
+---
+...
+---
+End_GoP
+---
+EndOfFile
+
+Is this what you mean? In any case, I really love this idea.
+
+>
+> I do agree btw that in-situ file restoration is made harder by end-of-
+> {GoP,Section} blocks. It's still doable though -- you overwrite a bit
+> more at the end with new valid blocks (needn't be more than 12 bytes
+> each -- a type and two null length fields) and mark the last block
+> before that as unusable.
+
+The only real issue I see in in-situ restoration is alignment. The spec 
+clearly states that every block should be aligned to 32bit boundaries. We 
+can have ntar (or any other implementation of pcap-ng) ignore this detail, 
+create non-aligned "garbage" blocks to fix the truncated captures, and tweak 
+the code to deal with "garbage" blocks differently (by spec, the block 
+header contains the "useful" block length, that can be unaligned to 32 bits, 
+but the actual block size is ALIGN_TO_32BITS(block_unaligned_size)), but in 
+any case you have a file that cannot be made well-formed.
+
+
+>
+>> > Isn't that just the indexing we're discussing here (including Chema's
+>> > navigation blocks proposal)?
+>>
+>> Not exactly. It's a (missing) feature by which you can
+>> - ask the offset of a block relative to the section/file
+>> - reuse such offset to open a specified block (something like
+>> "ntar_open_block_at_offset()")
+>
+> Ah, I see. Thanks.
+>
+>> I'm still thinking on how to implement it with a clean and yet powerful
+>> inteface (one of the problems is trying to open a block in a section that
+>> it's different from the one you are actually in. Is it allowed? What are 
+>> the
+>> implications?).
+>
+> You could wrap the concept of an offset in an opaque handle. In the
+> handle implementation, include a pointer to the section it belongs to,
+> and in the function abort if an offset handle is passed in that doesn't
+> match the session handle. Would that work? Kind of a poor-man's type
+> checking?
+
+It could work. The advantage of offsets is that they are integral values, 
+usually returned by value (so no dynamic memory allocation is involved), or 
+however allocated by the caller (i.e. you have something like 
+offset=ntar_get_block_offset() or result=ntar_get_block_offset(..., 
+&offset,...)), while an opaque handle (being opaque) is allocated by the 
+callee, so you have something like offset_handle = 
+ntar_get_block_offset_handle() and then 
+ntar_close_offset_handle(offset_handle). If your app maintains several (= 
+possibly thousands) handles, it can be troublesome (lots of mallocs or 
+handle pools, possible leaks because the app forgets to close the handles).
+
+In general, even a simple offset can be tested: when you open a section, you 
+know its offset in the file and the length (well, the section length is 
+optional), so you can easily check if
+section_start < requested_block_offset < section_start + section_length.
+
+Have a nice day
+GV
+
+
+
+
+
+
+>
+>> > I think it doesn't matter too much as long as comparison operations 
+>> > work
+>> > universally.
+>>
+>> Yes, provided that the user does not try to compare indexing timestamps 
+>> with
+>> the packet timestamps directly...
+>
+> Yeah, that's true.
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From loris.degioanni at gmail.com  Tue Jul 12 06:18:20 2005
+From: loris.degioanni at gmail.com (Loris Degioanni)
+Date: Tue Jul 12 06:18:25 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+In-Reply-To: <30FE5056-B599-4FCE-A282-6E15836E126B@alum.mit.edu>
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>	<1121115314.11923.14.camel@localhost>
+	<30FE5056-B599-4FCE-A282-6E15836E126B@alum.mit.edu>
+Message-ID: <42D360AC.8070300@gmail.com>
+
+Guy Harris wrote:
+
+> 
+> On Jul 11, 2005, at 1:55 PM, Christian Kreibich wrote:
+> 
+>> Cool, thanks -- who are CACE Technologies
+> 
+> 
+> Google is your friend:
+> 
+>     http://www.winpcap.org/install/silent.htm
+> 
+> "CACE Technologies is a new company formed by the primary developers  of 
+> WinPcap.  CACE Technologies is committed to continued support of  the 
+> WinPcap site including future enhancements to the site and  related 
+> products and services."
+
+Yeah, something better than just that (like a real website) will 
+hopefully be ready soon.
+By the way, if anybody on this list is interested in a network 
+monitoring-related job, we're looking for people. :-)
+
+>> and Condor Engineering,
+> 
+> 
+> The only "Condor Engineering" I could find is a company in Santa  
+> Barbara, California, USA that appears to be a maker of military  avionics.
+
+We created ntar with their support during the development of their AFDX 
+(Avionics Full Duplex Ethernet, the networking technology of the Airbus 
+A380) board:
+http://www.condoreng.com/products/protocols/arinc/cnic.shtml
+
+Loris
+
+
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers
+> 
+From gianluca.varenni at gmail.com  Tue Jul 12 06:31:47 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul 12 06:31:57 2005
+Subject: [ntar-workers] Some perf test results on NTAR.
+Message-ID: <072201c586ab$6222bae0$1a4da8c0@NELSON2>
+
+Hello everyone.
+
+During the weekend I run some tests to have a rough idea of the performance
+of ntar on windows and linux, and check the issue of "slow" seeks me and
+Loris were talking about in some other threads of the mailing lists.
+
+Basically, I used two tests (test017 and test018, included in the latest
+NTAR release I've put on the website), that respectively create sintetic
+traces, and read traces (the test reads the type of each block, only, the
+block data are *not* retrieved).
+
+As you can see from the data below, I used a quite powerful DELL server
+using performing SCSI disks. All the traces were saved/read from a freshly
+formatted HD (with NTFS or ext2), in order to avoid fragmentation issues.
+Moreover, I used some tricks before performing each read test, in order to
+empty all the OS and disk caches (the results change a lot if you don't pay
+attention to this detail).
+
+The read tests (test018) were run using the standard (vanilla) NTAR library,
+and a modified one that does *not* use seeks to jump from a block to another
+(instead, I read all the data from each block in a fake buffer).
+
+The results are shown below.
+
+Some thoughts about the tests:
+- the tests are rather incomplete, it would be interesting to repeat the
+  tests
+  + with other linux filesystems
+  + tuning the cluster size of the NTFS filesystems
+  + trying RAID 0
+  + using another read app, that actually reads the block contents.
+- the performance of test017 (dump) is pretty much the same on linux&windows
+- considering an ethernet link type, the write performance is about 400Mbps
+  (+/-20Mbps) for packets between 64 and 1518 bytes.
+- on windows test018 (read) is heavily (badly) affected by seeks, especially
+  if seeks are short. The same tests with seeks disabled show an impressive
+  improvement. I think this is mainly due to the buffering used by the FILE
+  calls (fwrite/fread/fseeks), which are currently used by NTAR. It would be
+  very interesting (and it's quite easy to do) to implement the
+  read/write/seek NTAR callbacks using the native windows
+ReadFile/WriteFile/
+  ???seek???.
+- on linux test018 (read) is somewhat affected by short seeks (but much less
+  that windows). Again, I think this is mainly due to the buffering used by
+  the FILE calls (fwrite/fread/fseeks), which are currently used by NTAR. It
+  would be very interesting (and it's quite easy to do) to implement the
+  read/write/seek NTAR callbacks using the native posix read/write/??seek??.
+- in general, read operations seem to be comparable between windows and
+  linux with big packets and using the "no-seek optimization" under windows.
+  When small packets are involved, linux seems to be better. I would like to
+  investigate the problem, trying to reimplement the read/write/seek
+  callbacks using some more low level calls, and see what happens.
+- CPU load: arghh, it's quite a pain to measure it. Basically, the CPU load
+  tends to be quite variable, going from 0% to some peak value, and I was
+  not able to compute a mean value for that in most cases. Under Windows, in
+  any case, the CPU load seems to be concentrated on one single CPU. Under
+  linux, I tried using "top" to measure the cpu load, and I had some strange
+  results (maybe strange for me because I'm not so used to it). Basically,
+  during some of the tests the cpu load for the test processes (test017 or
+  test018) was very high (85%), but the total load of every single CPU in
+  the system (hitting "1" while top runs) was much lower. I think I'm
+  missing something...
+
+Any comment or idea for new tests (or volunteers for tests) is extremely
+well accepted.
+
+Have a nice day
+GV
+
+PS. Sorry for the *extremely* long mail...
+
+
+------------------------------------------------------------------
+
+Platform: DELL PowerEdge 2850
+Dual XEON 3GHz Hyperthreading (=4 virtual CPUs)
+1 GB RAM
+1 x Seagate Cheetah 15k rpm 36GB SCSI (OS)
+1 x Seagate Cheetah 15k rpm 36GB SCSI (trace files)
+
+
+==============================Windows==============================
+
+OS: Windows Server 2003
+Trace file disk formatted with NTFS, standard cluster size.
+
+Test 017-A (Dump of packets to disk)
+------------------------------------
+
+Vanilla NTAR 1.1.0.190 (static VC7 CRT)
+
+PacketSize  NumPackets  Time(runA,runB)  1 CPU load estimate
+64           10M         17,  14         0-100% (variable)
+64          100M        147, 161         0-100% (variable)
+1518          1M         29,  25         0-40% (variable)
+1518         10M        293, 263         0-40% (variable)
+
+
+Test 017-B (Dump of packets to disk)
+------------------------------------
+
+NTAR 1.1.0.190 compiled with DLL VC7 CRT (msvcrt71.dll)
+
+PacketSize  NumPackets  Time(runA,runB)  1 CPU load estimate
+64           10M         11,  11         0-100% (variable)
+64          100M        151, 146         0-100% (variable)
+1518          1M         21,  18         0-40% (variable)
+1518         10M        300, 257         0-40% (variable)
+
+Test 018-A (Read of blocks from disk)
+------------------------------------
+
+Vanilla NTAR 1.1.0.190 (static VC7 CRT, all seeks enabled)
+
+PacketSize  NumPackets  Time(runA,runB)  1 CPU load estimate
+64           10M         77,  79         80%
+64          100M        788, 793         80%
+1518          1M         41,  44         30%
+1518         10M        387, 395         30%
+
+Test 018-B (Read of blocks from disk)
+------------------------------------
+
+NTAR 1.1.0.190 (static VC7 CRT, seeks to jump from a block to
+                                another disabled)
+
+PacketSize  NumPackets  Time(runA,runB)  1 CPU load estimate
+64           10M          24,  24        100%
+64          100M         241, 242        100%
+1518          1M          22,  22        30%
+1518         10M         231, 231        30%
+
+
+===============================Linux===============================
+OS: Linux Fedora CORE 3, kernel 2.6.11.something
+Trace file disk formatted with Linux LVM filesystem + ext2.
+
+Test 017 (Dump of packets to disk)
+------------------------------------
+
+Vanilla NTAR 1.1.0.190
+
+PacketSize  NumPackets  Time(runA,runB)  "top" CPU load estimate
+64           10M         10,   7, 13     ????
+64          100M        142, 147         ????
+1518          1M         14,  24         ????
+1518         10M        302, 296         ????
+
+
+Test 018-A (Read of blocks from disk)
+------------------------------------
+
+Vanilla NTAR 1.1.0.190 (all seeks enabled)
+
+PacketSize  NumPackets  Time(runA,runB)  "top" CPU load estimate
+64           10M         19,  18         85%
+64          100M        176, 168         85%
+1518          1M         27,  26         ????
+1518         10M        227, 227         ????
+
+Test 018-B (Read of blocks from disk)
+------------------------------------
+
+NTAR 1.1.0.190 (reads to jump from a block to another disabled)
+
+PacketSize  NumPackets  Time(runA,runB)  "top" CPU load estimate
+64           10M         15,  15         85%
+64          100M        129, 141         85%
+1518          1M         27,  26         ????
+1518         10M        223, 227         ????
+
+
+From guy at alum.mit.edu  Tue Jul 12 07:55:56 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jul 12 07:56:04 2005
+Subject: [ntar-workers] Some perf test results on NTAR.
+In-Reply-To: <072201c586ab$6222bae0$1a4da8c0@NELSON2>
+References: <072201c586ab$6222bae0$1a4da8c0@NELSON2>
+Message-ID: <42D3778C.6040108@alum.mit.edu>
+
+Gianluca Varenni wrote:
+
+> The read tests (test018) were run using the standard (vanilla) NTAR 
+> library,
+> and a modified one that does *not* use seeks to jump from a block to 
+> another
+> (instead, I read all the data from each block in a fake buffer).
+
+The original AT&T "standard I/O library" routines, at least in some 
+version of AT&T UNIX, would, as I remember, discard all buffered 
+information on an fseek(), do an lseek(), and either fill the buffer or 
+rely on the next read to fill the buffer - it wouldn't check whether it 
+could seek within the buffer.
+
+It might be that the MSVC++ or GNU libc standard I/O library do the same 
+thing.  For long seeks, this would probably be more efficient, when 
+moving forward through the file, than just reading forward, as you don't 
+read all the intermediate data.  For *short* seeks, however, you might 
+be likely to be doing a seek within the buffer, in which case reading 
+forward means you just skip stuff in the buffer, while an fseek() will 
+throw out the buffered data and cause it to be re-read, causing extra I/Os.
+
+For applications that only need to access the capture file sequentially, 
+just using the "standard I/O" library (FILE *) routines is probably good 
+enough.
+
+For applications that don't, if there's a performance issue with random 
+access, the right answer would probably be to use custom accessors with 
+NTAR, and have the application do its own buffering and handle seeks 
+within the buffer sanely.  (For Ethereal, there are other reasons, such 
+as handling compressed data and handling seeks on a pipe so we can read 
+from a pipe - Ethereal's Wiretap library does seeks even when reading 
+sequentially, both to try to open files as various file types and to 
+implement various heuristics to, for example, handle various annoying 
+mutant libpcap formats that use the standard magic number but don't use 
+the standard record format - why we'd ultimately want to do that.)  That 
+does, of course, mean that the accessor routines would have to include a 
+seek routine.
+
+BTW, this brings to mind something I remember from my youth (when, for 
+fun, I'd order OS/360 manuals from IBM and read them).  OS/360's QSAM 
+(Queued Sequential Access Mechanism, which did buffered I/O, along the 
+lines of what you get with the FILE * routines, as I remember) had what 
+they called "locate mode" and "move mode"; in "move mode", a read would 
+copy data from the QSAM buffer to the application's buffer, while, in 
+"locate mode", a read would just return a pointer to the record in the 
+QSAM buffer.  (Records weren't split across blocks; block sizes are 
+variable on IBM's disks, although the count/key/data stuff might now be 
+implemented in disk controller firmware atop modern fixed-length-sector 
+disks.)
+
+If NTAR were to do its own buffering, it could, in theory, offer "locate 
+mode", although for those records that were split across buffer blocks, 
+it'd have to reassemble the record in its own buffer and supply a 
+pointer to it in that buffer.  I don't know whether this would be worth 
+doing; the buffer would probably have to be big enough to hold several 
+records to make it worth doing (so that the chances of a record being 
+split across a buffer block are low enough that a significant number of 
+reads require no data copying).
+From guy at alum.mit.edu  Tue Jul 12 18:31:19 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jul 12 18:31:27 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+In-Reply-To: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+Message-ID: <75DAE0DE-6FCE-4B5F-9BAC-CB50AF7AEB26@alum.mit.edu>
+
+
+On Jul 9, 2005, at 7:41 PM, Gianluca Varenni wrote:
+
+> I've just finished uploading a new version of NTAR on the website.
+
+I see an error code NTAR_FAILURE_INVALID_ID, for which the comment is  
+"The identifier of a block or an option is not valid or unknown."
+
+Presumably this is never returned for "unknown" when reading - NTAR  
+should simply ignore unknown blocks or options when reading so that  
+it can read files written by newer versions of NTAR (or perhaps  
+somehow supply them as opaque data, so an application that reads and  
+processes a pcap-NG file and writes the results to another pcap-NG  
+file can just blindly copy unknown blocks and options).
+
+From christian at whoop.org  Tue Jul 12 18:46:13 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Tue Jul 12 18:43:23 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <070901c586a0$d5625d90$1a4da8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost> <42CE1233.5080907@gmail.com>
+	<1121130840.11923.108.camel@localhost>
+	<070901c586a0$d5625d90$1a4da8c0@NELSON2>
+Message-ID: <1121193973.11923.226.camel@localhost>
+
+Hi Gianluca,
+
+On Mon, 2005-07-11 at 22:16 -0700, Gianluca Varenni wrote:
+>
+> > Sure, my offer of around 1 day/week stands. I've started to look at the
+> > ntar code.
+> 
+> That's really nice! I would really like to have someone reviewing that code 
+> (and give me an opinion on the API and the general architecture, I'm not 
+> sure of some architectural details in that library, especially the plugin 
+> stuff).
+
+no problem. I'll let you know once I have read the whole thing.
+
+> In any case, in order to implement the GoP stuff, we should definitely add a 
+> spec for such blocks in the draft. Christian, would it be possible for you 
+> to write down a sort of summary of the GoP block, so that we can discuss all 
+> the details and refine it?
+
+Sure thing, let's just make sure the discussion has settled on the same
+thing. You're welcome to send me the sources of the draft, otherwise
+I'll just send you some raw text.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Tue Jul 12 18:47:48 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Tue Jul 12 18:44:46 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <070e01c586a4$b1821ce0$1a4da8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>
+	<00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+	<1121130853.11923.109.camel@localhost>
+	<070e01c586a4$b1821ce0$1a4da8c0@NELSON2>
+Message-ID: <1121194069.11923.229.camel@localhost>
+
+On Mon, 2005-07-11 at 22:43 -0700, Gianluca Varenni wrote:
+>
+> > Would you feel better about optional end-of-GoP bocks? That might be an
+> > option, though I think Section End Blocks should be required.
+> 
+> Actually, I'm realizing now that maybe we have different concepts of 
+> grouping. I imagined a *strict* grouping of packets into GoP (i.e. a packet 
+> block cannot live outside a GoP, thus strict nesting). Instead maybe your 
+> vision is a more "relaxed" one: a section can groups packets using markers, 
+> using a Begin_GoP block and an End_GoP block. A good (i.e. easy to navigate) 
+> file will have packets surrounded by Begin/End_GoP blocks every now and 
+> then, but a file without Begin/End_GoP blocks, or with packets "floating" 
+> outside those blocks, is still well-formed.
+>
+[snip sketch ]
+> 
+> Is this what you mean? In any case, I really love this idea.
+
+Yes, exactly. Strict GoP blocks are ideal, but packet blocks without
+surrounding GoP blocks would of course still be valid. After all, a
+normal tcpdump-like sequential scan would just go through block by block
+and report every packet block found. I believe the trace-creating app
+could create the "strict" layout without much overhead though?
+
+> > I do agree btw that in-situ file restoration is made harder by end-of-
+> > {GoP,Section} blocks. It's still doable though -- you overwrite a bit
+> > more at the end with new valid blocks (needn't be more than 12 bytes
+> > each -- a type and two null length fields) and mark the last block
+> > before that as unusable.
+> 
+> The only real issue I see in in-situ restoration is alignment. The spec 
+> clearly states that every block should be aligned to 32bit boundaries. We 
+> can have ntar (or any other implementation of pcap-ng) ignore this detail, 
+> create non-aligned "garbage" blocks to fix the truncated captures, and tweak 
+> the code to deal with "garbage" blocks differently (by spec, the block 
+> header contains the "useful" block length, that can be unaligned to 32 bits, 
+> but the actual block size is ALIGN_TO_32BITS(block_unaligned_size)), but in 
+> any case you have a file that cannot be made well-formed.
+
+Mhmm that is true. Why exactly is 32bit alignment required? Speedier
+mmapped access? 
+
+> > You could wrap the concept of an offset in an opaque handle. In the
+> > handle implementation, include a pointer to the section it belongs to,
+> > and in the function abort if an offset handle is passed in that doesn't
+> > match the session handle. Would that work? Kind of a poor-man's type
+> > checking?
+> 
+> It could work. The advantage of offsets is that they are integral values, 
+> usually returned by value (so no dynamic memory allocation is involved), or 
+> however allocated by the caller (i.e. you have something like 
+> offset=ntar_get_block_offset() or result=ntar_get_block_offset(..., 
+> &offset,...)), while an opaque handle (being opaque) is allocated by the 
+> callee, so you have something like offset_handle = 
+> ntar_get_block_offset_handle() and then 
+> ntar_close_offset_handle(offset_handle). If your app maintains several (= 
+> possibly thousands) handles, it can be troublesome (lots of mallocs or 
+> handle pools, possible leaks because the app forgets to close the handles).
+
+It's a big tradeoff -- if you give users bare values, they can screw
+them up. If you give them opaque handles, they can screw up memory
+management. I'm personally fine with either, tending to prefer the
+offset handles. In my experience it's not that hard to have allocation
+and deallocation of such handles together closely in the code.
+
+> In general, even a simple offset can be tested: when you open a section, you 
+> know its offset in the file and the length (well, the section length is 
+> optional), so you can easily check if
+> section_start < requested_block_offset < section_start + section_length.
+
+Yeah. You just don't know if it's an aligned offset.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From gianluca.varenni at gmail.com  Tue Jul 12 19:13:32 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul 12 19:13:47 2005
+Subject: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+References: <02ca01c584f8$d61a97b0$1a4da8c0@NELSON2>
+	<75DAE0DE-6FCE-4B5F-9BAC-CB50AF7AEB26@alum.mit.edu>
+Message-ID: <07b301c58715$cc615140$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Tuesday, July 12, 2005 11:31 AM
+Subject: Re: [ntar-workers] NTAR 1.1.0.190 is available on the website.
+
+
+>
+> On Jul 9, 2005, at 7:41 PM, Gianluca Varenni wrote:
+>
+>> I've just finished uploading a new version of NTAR on the website.
+>
+> I see an error code NTAR_FAILURE_INVALID_ID, for which the comment is 
+> "The identifier of a block or an option is not valid or unknown."
+>
+> Presumably this is never returned for "unknown" when reading - NTAR 
+> should simply ignore unknown blocks or options when reading so that  it 
+> can read files written by newer versions of NTAR (or perhaps  somehow 
+> supply them as opaque data, so an application that reads and  processes a 
+> pcap-NG file and writes the results to another pcap-NG  file can just 
+> blindly copy unknown blocks and options).
+
+No. This error is returned when you ask NTAR to decode a block whose ID is 
+unknown to the library.
+
+Basically, what you do is:
+
+//this will give you an opaque handle to the block, ntar only reads the 
+block header
+//this call will not fail with INVALID_ID
+ntar_get_next_block(..., &block_handle);
+
+//this asks NTAR to actually decode the block data (through the plugins) and 
+return such decoded info
+// this can fail if NTAR does not know the block ID
+ntar_get_block_data(block_handle, &block_data);
+
+Have a nice day
+GV
+
+
+
+
+
+
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at gmail.com  Tue Jul 12 19:20:47 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Tue Jul 12 19:20:59 2005
+Subject: [ntar-workers] Some perf test results on NTAR.
+References: <072201c586ab$6222bae0$1a4da8c0@NELSON2>
+	<42D3778C.6040108@alum.mit.edu>
+Message-ID: <07c001c58716$cfb4f3a0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Tuesday, July 12, 2005 12:55 AM
+Subject: Re: [ntar-workers] Some perf test results on NTAR.
+
+
+> Gianluca Varenni wrote:
+>
+>> The read tests (test018) were run using the standard (vanilla) NTAR 
+>> library,
+>> and a modified one that does *not* use seeks to jump from a block to 
+>> another
+>> (instead, I read all the data from each block in a fake buffer).
+>
+> The original AT&T "standard I/O library" routines, at least in some 
+> version of AT&T UNIX, would, as I remember, discard all buffered 
+> information on an fseek(), do an lseek(), and either fill the buffer or 
+> rely on the next read to fill the buffer - it wouldn't check whether it 
+> could seek within the buffer.
+>
+> It might be that the MSVC++ or GNU libc standard I/O library do the same 
+> thing.  For long seeks, this would probably be more efficient, when moving 
+> forward through the file, than just reading forward, as you don't read all 
+> the intermediate data.  For *short* seeks, however, you might be likely to 
+> be doing a seek within the buffer, in which case reading forward means you 
+> just skip stuff in the buffer, while an fseek() will throw out the 
+> buffered data and cause it to be re-read, causing extra I/Os.
+
+Probably. Fortunately enough, MS ships the source of the CRT with VSNET2003 
+(at least the sources for the static CRT), so I'll have a look at how they 
+implement that stuff.
+Another idea I have is to actually disable the FILE buffering using 
+setbuf(), and see what happens. At least on Windows, I expect an 
+improvement, because in any case the OS has its own global file caching 
+mechanism.
+
+I'll try this approach as soon as I find time.
+
+Have a nice day
+GV
+
+>
+> For applications that only need to access the capture file sequentially, 
+> just using the "standard I/O" library (FILE *) routines is probably good 
+> enough.
+>
+> For applications that don't, if there's a performance issue with random 
+> access, the right answer would probably be to use custom accessors with 
+> NTAR, and have the application do its own buffering and handle seeks 
+> within the buffer sanely.  (For Ethereal, there are other reasons, such as 
+> handling compressed data and handling seeks on a pipe so we can read from 
+> a pipe - Ethereal's Wiretap library does seeks even when reading 
+> sequentially, both to try to open files as various file types and to 
+> implement various heuristics to, for example, handle various annoying 
+> mutant libpcap formats that use the standard magic number but don't use 
+> the standard record format - why we'd ultimately want to do that.)  That 
+> does, of course, mean that the accessor routines would have to include a 
+> seek routine.
+>
+> BTW, this brings to mind something I remember from my youth (when, for 
+> fun, I'd order OS/360 manuals from IBM and read them).  OS/360's QSAM 
+> (Queued Sequential Access Mechanism, which did buffered I/O, along the 
+> lines of what you get with the FILE * routines, as I remember) had what 
+> they called "locate mode" and "move mode"; in "move mode", a read would 
+> copy data from the QSAM buffer to the application's buffer, while, in 
+> "locate mode", a read would just return a pointer to the record in the 
+> QSAM buffer.  (Records weren't split across blocks; block sizes are 
+> variable on IBM's disks, although the count/key/data stuff might now be 
+> implemented in disk controller firmware atop modern fixed-length-sector 
+> disks.)
+>
+> If NTAR were to do its own buffering, it could, in theory, offer "locate 
+> mode", although for those records that were split across buffer blocks, 
+> it'd have to reassemble the record in its own buffer and supply a pointer 
+> to it in that buffer.  I don't know whether this would be worth doing; the 
+> buffer would probably have to be big enough to hold several records to 
+> make it worth doing (so that the chances of a record being split across a 
+> buffer block are low enough that a significant number of reads require no 
+> data copying).
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From guy at alum.mit.edu  Tue Jul 12 19:26:25 2005
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Jul 12 19:26:33 2005
+Subject: [ntar-workers] Some perf test results on NTAR.
+In-Reply-To: <07c001c58716$cfb4f3a0$1a4da8c0@NELSON2>
+References: <072201c586ab$6222bae0$1a4da8c0@NELSON2>
+	<42D3778C.6040108@alum.mit.edu>
+	<07c001c58716$cfb4f3a0$1a4da8c0@NELSON2>
+Message-ID: <1A84E126-1F89-472A-A535-8BD6C885D2A8@alum.mit.edu>
+
+
+On Jul 12, 2005, at 12:20 PM, Gianluca Varenni wrote:
+
+> Probably. Fortunately enough, MS ships the source of the CRT with  
+> VSNET2003 (at least the sources for the static CRT), so I'll have a  
+> look at how they implement that stuff.
+> Another idea I have is to actually disable the FILE buffering using  
+> setbuf(), and see what happens. At least on Windows, I expect an  
+> improvement, because in any case the OS has its own global file  
+> caching mechanism.
+
+The same is true on UN*X systems, but it's probably still more  
+expensive to copy data from a kernel-mode buffer with a read()/ 
+ReadFile() than to copy it from a user-mode buffer, as you don't have  
+the system call overhead or the overhead for finding various OS  
+kernel data structures for the file and the page in question.  That's  
+one reason why the FILE * routines exist - to avoid making a read()  
+call on every read.
+
+From gianluca.varenni at gmail.com  Wed Jul 13 04:33:39 2005
+From: gianluca.varenni at gmail.com (Gianluca Varenni)
+Date: Wed Jul 13 04:33:51 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+References: <20050630075028.GA19801@cs.berkeley.edu><42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu><1120164312.2998.448.camel@localhost>
+	<42C46561.3030906@endace.com><016401c57e00$938e8d60$0200a8c0@NELSON2><1120270914.2998.673.camel@localhost><07aa01c58108$547dcfe0$0200a8c0@NELSON2><1120759566.15529.93.camel@localhost>
+	<42CE1233.5080907@gmail.com><1121130840.11923.108.camel@localhost><070901c586a0$d5625d90$1a4da8c0@NELSON2>
+	<1121193973.11923.226.camel@localhost>
+Message-ID: <085b01c58764$0bc338f0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Christian Kreibich" <christian@whoop.org>
+To: "NTAR workers" <ntar-workers@winpcap.org>
+Sent: Tuesday, July 12, 2005 11:46 AM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+> Hi Gianluca,
+>
+> On Mon, 2005-07-11 at 22:16 -0700, Gianluca Varenni wrote:
+>>
+>> > Sure, my offer of around 1 day/week stands. I've started to look at the
+>> > ntar code.
+>>
+>> That's really nice! I would really like to have someone reviewing that 
+>> code
+>> (and give me an opinion on the API and the general architecture, I'm not
+>> sure of some architectural details in that library, especially the plugin
+>> stuff).
+>
+> no problem. I'll let you know once I have read the whole thing.
+>
+>> In any case, in order to implement the GoP stuff, we should definitely 
+>> add a
+>> spec for such blocks in the draft. Christian, would it be possible for 
+>> you
+>> to write down a sort of summary of the GoP block, so that we can discuss 
+>> all
+>> the details and refine it?
+>
+> Sure thing, let's just make sure the discussion has settled on the same
+> thing. You're welcome to send me the sources of the draft, otherwise
+> I'll just send you some raw text.
+
+Hi Christian.
+
+I've put the source XML file for that draft on the ntar website, at
+
+http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.xml
+
+You can generate the html version using xml2rfc, available online at
+
+http://xml.resource.org/
+
+
+Have a nice day
+GV
+
+
+
+
+>
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                          http://www.cl.cam.ac.uk/~cpk25
+>                                                    http://www.whoop.org
+>
+>
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From christian at whoop.org  Wed Jul 13 21:03:42 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Wed Jul 13 21:01:00 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <070e01c586a4$b1821ce0$1a4da8c0@NELSON2>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost>
+	<00a801c583d5$cc5a7480$1a4da8c0@NELSON2>
+	<1121130853.11923.109.camel@localhost>
+	<070e01c586a4$b1821ce0$1a4da8c0@NELSON2>
+Message-ID: <1121288622.11923.619.camel@localhost>
+
+On Mon, 2005-07-11 at 22:43 -0700, Gianluca Varenni wrote:
+>
+> The only real issue I see in in-situ restoration is alignment. The spec 
+> clearly states that every block should be aligned to 32bit boundaries. We 
+> can have ntar (or any other implementation of pcap-ng) ignore this detail, 
+> create non-aligned "garbage" blocks to fix the truncated captures, and tweak 
+> the code to deal with "garbage" blocks differently (by spec, the block 
+> header contains the "useful" block length, that can be unaligned to 32 bits, 
+> but the actual block size is ALIGN_TO_32BITS(block_unaligned_size)), but in 
+> any case you have a file that cannot be made well-formed.
+
+Does anyone have observations on what typically causes truncated files,
+and whether the resulting sizes are truly random (as opposed to
+multiples of some granularity)?
+
+I was just thinking that maybe we could be lucky in the sense that if
+truncation does typically happen on the "boundaries" of buffered output
+then truncated files could be alignable on 32 bit more often (since
+buffered output certainly happens on multiples of 32bit).
+
+Note I'm not saying that this is in any way to be relied upon etc, just
+that we might be lucky a bit more often than it seems?
+
+Of course this could all be total nonsense :)
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From christian at whoop.org  Thu Jul 14 00:45:28 2005
+From: christian at whoop.org (Christian Kreibich)
+Date: Thu Jul 14 00:42:31 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <1121193973.11923.226.camel@localhost>
+References: <20050630075028.GA19801@cs.berkeley.edu>
+	<42C42FAC.8000404@gmail.com><20050630203214.GA5940@cs.berkeley.edu>
+	<1120164312.2998.448.camel@localhost> <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost> <42CE1233.5080907@gmail.com>
+	<1121130840.11923.108.camel@localhost>
+	<070901c586a0$d5625d90$1a4da8c0@NELSON2>
+	<1121193973.11923.226.camel@localhost>
+Message-ID: <1121301929.11923.737.camel@localhost>
+
+On Tue, 2005-07-12 at 11:46 -0700, Christian Kreibich wrote:
+>
+> > In any case, in order to implement the GoP stuff, we should definitely add a 
+> > spec for such blocks in the draft. Christian, would it be possible for you 
+> > to write down a sort of summary of the GoP block, so that we can discuss all 
+> > the details and refine it?
+> 
+> Sure thing, let's just make sure the discussion has settled on the same
+> thing. You're welcome to send me the sources of the draft, otherwise
+> I'll just send you some raw text.
+
+Chema and I just had another discussion about GoP blocks. So it seems
+what we all want is a way to group packets and encode metadata about
+them, without making the application read all the packets (so that they
+could remain compressed as whole, can be skipped efficiently, etc).
+
+We haven't really agreed on what a GoP block looks like and how to
+encode its size etc, have we? It clearly brings back memories from the
+start of this list but I don't think that discussion converged on a
+final verdict.
+
+Self-contained GoP blocks
+-------------------------
+
+What Chema and I would really love is this:
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                    Block Type (GoP Block)                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                      Block Total Length                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   /                                                               /
+   /             Packet blocks, markers, metadata, etc.            /
+   /                                                               /
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                       (Padding block)                         |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                      Block Total Length                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+A nested sequence of packets (not arbitrarily nested -- no GoP blocks
+inside GoP blocks) with valid length fields covering the entire
+contents. Of course the problem is knowing the length value at the
+beginning of the block before writing the packets.
+
+We like the idea of a final padding block. So an app like tcpdump would
+do the following:
+
+(1) Create a new blank file (or start with an existing one) by appending
+a SHB and interface info etc, anything it needs to write out before
+writing actual packets.
+
+(2) Write the beginning of a GoP block with a fixed size N for the
+block, say 5MB. I'd say any size within which sequential scanning is
+deemed appropriate for lookups is a good value.
+
+(3) Write packet blocks for all the packets as they are captured.
+
+(4) Towards the end of N, optionally write a stats block with additional
+info not available before the packets are seen (such as their number).
+
+(5) Pad with a padding block to size N.
+
+(6) Terminate GoP Block.
+
+(7) Start over at (2).
+
+(8) If user Ctrl-C's the process or when max number of packets is
+reached, terminate the current GoP block, rewind to the beginning of the
+block, fill in correct length, return to end of file, and (pending
+further discussion) for example terminate with a Section End Block
+containing indexing structures etc.
+
+A trace-reading app would have to be liberal in what it accepts and
+essentially any sequence of packet blocks is fine. GoP blocks, if
+present, help seeking but if they're not there the trace is still
+perfectly valid.
+
+Regarding compression etc: details on the contained sequence of blocks
+could be stored in a sequence of options after the initial length field
+of the block.
+
+Markers
+-------
+
+Here a GoPBlock is a small-size block, just another plain block. 
+
+    +-----+-------+-------+-------+-------+-----+-------+-----+-- 
+    | GoP | block | block | block | block | ... | block | GoP |...
+    +-----+-------+-------+-------+-------+-----+-------+-----+-- 
+
+Simple markers would effectively represent "soft" SHBs. These would be
+more lightweight and could still encode metadata that would be valid for
+the future blocks up to the next marker block.
+
+We much prefer the former suggestion. What do you guys think?
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          http://www.cl.cam.ac.uk/~cpk25
+                                                    http://www.whoop.org
+
+
+From chema at cs.berkeley.edu  Thu Jul 14 01:01:11 2005
+From: chema at cs.berkeley.edu (Jose M. Gonzalez)
+Date: Thu Jul 14 01:01:22 2005
+Subject: [ntar-workers] On Markers and Bookmarks
+In-Reply-To: <1121301929.11923.737.camel@localhost>
+References: <42C46561.3030906@endace.com>
+	<016401c57e00$938e8d60$0200a8c0@NELSON2>
+	<1120270914.2998.673.camel@localhost>
+	<07aa01c58108$547dcfe0$0200a8c0@NELSON2>
+	<1120759566.15529.93.camel@localhost> <42CE1233.5080907@gmail.com>
+	<1121130840.11923.108.camel@localhost>
+	<070901c586a0$d5625d90$1a4da8c0@NELSON2>
+	<1121193973.11923.226.camel@localhost>
+	<1121301929.11923.737.camel@localhost>
+Message-ID: <20050714010111.GC11321@cs.berkeley.edu>
+
+Just a small detail: 
+
+Christian Kreibich wrote:
+> Chema and I just had another discussion about GoP blocks. So it seems
+> what we all want is a way to group packets and encode metadata about
+> them, without making the application read all the packets (so that they
+> could remain compressed as whole, can be skipped efficiently, etc).
+> 
+> We haven't really agreed on what a GoP block looks like and how to
+> encode its size etc, have we? It clearly brings back memories from the
+> start of this list but I don't think that discussion converged on a
+> final verdict.
+> 
+> Self-contained GoP blocks
+> -------------------------
+> 
+> What Chema and I would really love is this:
+> 
+>     0                   1                   2                   3
+>     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |                    Block Type (GoP Block)                     |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |                      Block Total Length                       |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    /                                                               /
+>    /             Packet blocks, markers, metadata, etc.            /
+>    /                                                               /
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |                       (Padding block)                         |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |                      Block Total Length                       |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> 
+> A nested sequence of packets (not arbitrarily nested -- no GoP blocks
+> inside GoP blocks) with valid length fields covering the entire
+> contents. Of course the problem is knowing the length value at the
+> beginning of the block before writing the packets.
+Actually the word "block" in "Packet block" and "Padding block" is 
+misleading. The goal of a GoPBlock is to have the possibility of 
+avoiding a per-packet {type, size, ..., type} block structure. This 
+is a must if you want to include compressed packets, where 12 bytes 
+may be too much, or traces generated with specific hardware that 
+cannot be changed to use the mainstream NTAR block structure (I'm 
+thinking in DAG cards spitting ERF files). 
+
+There can be different internal formats to organize GoPBlocks (an 
+ERF GoPBlock, a GoPBlock following any weird compression system). 
+
+
+> We like the idea of a final padding block. 
+This is also the case outside of a GoPBlock. It's not clear how to write 
+the contents of FF markers without the possibility of adding PadBlocks, 
+as the distance to a future block is unknown in advance. 
+
+Imagine the following case. I'm writing a trace, and my previous FF 
+marker block stats "there is a block beginning in 1000 bytes." I've 
+written 900 bytes, so I have only 100 bytes left. The next packet is 
+200 bytes long, so I cannot write it right away, as the previous FF 
+marker will point to the middle of a packet. The solution is to add 
+a 100-byte long PadBlock (actually the inside of the PadBlock is 
+100-12 bytes, to make space for the block frame). 
+
+> So an app like tcpdump would
+> do the following:
+> 
+> (1) Create a new blank file (or start with an existing one) by appending
+> a SHB and interface info etc, anything it needs to write out before
+> writing actual packets.
+> 
+> (2) Write the beginning of a GoP block with a fixed size N for the
+> block, say 5MB. I'd say any size within which sequential scanning is
+> deemed appropriate for lookups is a good value.
+> 
+> (3) Write packet blocks for all the packets as they are captured.
+> 
+> (4) Towards the end of N, optionally write a stats block with additional
+> info not available before the packets are seen (such as their number).
+> 
+> (5) Pad with a padding block to size N.
+> 
+> (6) Terminate GoP Block.
+> 
+> (7) Start over at (2).
+> 
+> (8) If user Ctrl-C's the process or when max number of packets is
+> reached, terminate the current GoP block, rewind to the beginning of the
+> block, fill in correct length, return to end of file, and (pending
+> further discussion) for example terminate with a Section End Block
+> containing indexing structures etc.
+> 
+> A trace-reading app would have to be liberal in what it accepts and
+> essentially any sequence of packet blocks is fine. GoP blocks, if
+> present, help seeking but if they're not there the trace is still
+> perfectly valid.
+> 
+> Regarding compression etc: details on the contained sequence of blocks
+> could be stored in a sequence of options after the initial length field
+> of the block.
+> 
+> Markers
+> -------
+> 
+> Here a GoPBlock is a small-size block, just another plain block. 
+> 
+>     +-----+-------+-------+-------+-------+-----+-------+-----+-- 
+>     | GoP | block | block | block | block | ... | block | GoP |...
+>     +-----+-------+-------+-------+-------+-----+-------+-----+-- 
+> 
+> Simple markers would effectively represent "soft" SHBs. These would be
+> more lightweight and could still encode metadata that would be valid for
+> the future blocks up to the next marker block.
+> 
+> We much prefer the former suggestion. What do you guys think?
+> 
+> Cheers,
+> Christian.
+> -- 
+> ________________________________________________________________________
+>                                           http://www.cl.cam.ac.uk/~cpk25
+>                                                     http://www.whoop.org
+> 
+> 
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers

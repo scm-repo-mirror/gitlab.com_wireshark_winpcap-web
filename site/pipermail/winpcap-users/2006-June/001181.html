@@ -1,0 +1,152 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet timestamp strangeness
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Packet%20timestamp%20strangeness&In-Reply-To=44A55933.4090101%40dataq.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001178.html">
+   <LINK REL="Next"  HREF="001179.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet timestamp strangeness</H1>
+    <B>Richard Hansen</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Packet%20timestamp%20strangeness&In-Reply-To=44A55933.4090101%40dataq.com"
+       TITLE="[Winpcap-users] Packet timestamp strangeness">pcap-ri at scientician.org
+       </A><BR>
+    <I>Fri Jun 30 22:11:03 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001178.html">[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)
+</A></li>
+        <LI>Next message: <A HREF="001179.html">[Winpcap-users] pcap_sendqueue_transmit NOT respecting timestamp
+	even if sync is true &lt;please help&gt;??
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1181">[ date ]</a>
+              <a href="thread.html#1181">[ thread ]</a>
+              <a href="subject.html#1181">[ subject ]</a>
+              <a href="author.html#1181">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+&gt;<i> Second, the problem of the &quot;delay&quot; of 7-15ms is perfectly normal.  15ms is
+</I>&gt;<i> the scheduling time slice on NT SMP.  The timestamp that you obtain from
+</I>&gt;<i> GetSystemTime or GetSystemTimeAsFileTime is updated every time slice, so
+</I>&gt;<i> every 10 or 15ms (depending on the kernel you are using).
+</I>
+Ah ha!  That's why it's happening.  Thanks for the info!
+
+Ioan Popescu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ipopescu at dataq.com</A>&gt; wrote:
+&gt;<i> Gianluca Varenni wrote:
+</I>&gt;&gt;<i> WinPcap instead uses KeQueryPerformanceCounter to obtain the timestamps
+</I>&gt;&gt;<i> (usually).   &lt;snip&gt;
+</I>&gt;<i> 
+</I>&gt;<i> &quot;Ke&quot; prefixed APIs are only callable from drivers.  You can, however, use
+</I>&gt;<i> the &quot;user mode&quot; equivalent of those calls.  There are two APIs you'll 
+</I>&gt;<i> need to use in order to make use of the high resolution time.
+</I>
+I found QueryPerformanceCounter and QueryPerformanceFrequency (which, when combined, seem to do exactly what KeQueryPerformanceCounter does).  These are what you are referring to, correct?
+
+Gianluca Varenni &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt; wrote:
+&gt;<i> Moreover, consider that there's a delay between when we timetag the 
+</I>&gt;<i> packets and put in the buffer, and when the app receives them.  This 
+</I>&gt;<i> behavior is controlled by the timeout you set in pcap_open_live and by 
+</I>&gt;<i> the mintocopy parameter that you can set with pcap_setmintocopy().  
+</I>&gt;<i> Please be careful modifying these parameters, as they can affect a 
+</I>&gt;<i> lot the CPU load.  I suggest you to search through the winpcap-users 
+</I>&gt;<i> archives for more details on mintocopy.
+</I>
+Thank you for the information.  I think I'll start out by setting to_ms to -1 and mintocopy to 0 to aid in understanding and debugging.  I'll adjust up as I learn more about the effect of these settings.
+
+Ioan Popescu &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ipopescu at dataq.com</A>&gt; wrote:
+&gt;<i> Use &quot;-1&quot; as the timeout to return immediately.
+</I>
+That's very good to know.  I don't recall the documentation mentioning that fact.  Does it work on all the platforms supported by libpcap?  If so, that would be great.
+
+
+So here is my current understanding:
+
+KeQueryPerformanceCounter is not related to the current date and time (wall-clock time), so I believe WinPcap performs the following algorithm:
+
+1.  When the interface is opened:
+  a.  get and save the current wall-clock time (using KeGetSystemTime)
+  b.  get and save the current counter value (using 
+      KeQueryPerformanceCounter)
+
+2.  When a packet comes in:
+  a.  grab the current counter value and counter frequency (using 
+      KeQueryPerformanceCounter)
+  b.  subtract the initial counter value from the current counter value
+  c.  divide that result by the counter frequency  (btw, what happens when 
+      the CPU frequency changes, such as on a laptop?)
+  d.  add that result to the wall-clock time saved when the interface was 
+      opened
+  e.  use that result as the timestamp value
+
+Is this correct?
+
+If it is correct, I can use QueryPerformanceCounter to get precise time differences.  However, I would have to somehow sync up with WinPcap's time to get accurate differences.  Regarding this, I have a few questions:
+
+1.  How can I get the wall time and starting counter time used by WinPcap to calculate the timestamps?
+
+2.  Do QueryPerformanceCounter and KeQueryPerformanceCounter use the same underlying counter (such that one returns the same value as if the other was called instead)?  The docs for QueryPerformanceCounter suggest that the value is possibly CPU-dependent on multi-CPU systems.  How do I know which CPU is the right CPU to query?
+
+If it's not possible to easily grab the time and counter values used by WinPcap, I should be able to do a fairly accurate time synchronization by doing the following:
+
+1.  When the interface is opened:
+  a.  get and save the current wall time (using GetSystemTimeAsFileTime)
+  b.  get and save the current counter value (using 
+      QueryPerformanceCounter)
+  c.  initialize a boolean value &quot;myClockIsBehind&quot; to false
+
+2.  When a packet comes in:
+  a.  grab the current counter value (using QueryPerformanceCounter)
+  b.  grab the current counter frequency (using QueryPerformanceFrequency)
+  c.  subtract the initial counter value from the current counter value
+  d.  divide that result by the counter frequency
+  e.  add that result to the wall time I saved when the interface was 
+      opened
+  f.  if my time is less than the time stamp, set &quot;myClockIsBehind&quot; to 
+      true and add the difference to the wall time I saved when the 
+      interface was opened
+  g.  otherwise, if &quot;myClockIsBehind&quot; is false and my time is greater 
+      than the timestamp, subtract the difference from the wall time I 
+      saved when the interface was opened
+
+Over time, this would sync my clock to within the shortest amount of time between timestamping the packet and calling the packet handler callback.
+
+What do you think?  Is this a good approach?
+
+Thank you all very much for your information and help!
+
+Richard
+
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001178.html">[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)
+</A></li>
+	<LI>Next message: <A HREF="001179.html">[Winpcap-users] pcap_sendqueue_transmit NOT respecting timestamp
+	even if sync is true &lt;please help&gt;??
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1181">[ date ]</a>
+              <a href="thread.html#1181">[ thread ]</a>
+              <a href="subject.html#1181">[ subject ]</a>
+              <a href="author.html#1181">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

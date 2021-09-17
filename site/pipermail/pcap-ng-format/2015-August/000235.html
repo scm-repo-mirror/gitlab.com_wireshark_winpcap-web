@@ -1,0 +1,168 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Need to figure out what to do	with	Experimental Blocks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Need%20to%20figure%20out%20what%20to%20do%0A%09with%09Experimental%20Blocks&In-Reply-To=%3CF17273F9-D554-4E24-B216-0D255DEEE48A%40utulsa.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000231.html">
+   <LINK REL="Next"  HREF="000264.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Need to figure out what to do	with	Experimental Blocks</H1>
+    <B>Michael Haney</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Need%20to%20figure%20out%20what%20to%20do%0A%09with%09Experimental%20Blocks&In-Reply-To=%3CF17273F9-D554-4E24-B216-0D255DEEE48A%40utulsa.edu%3E"
+       TITLE="[pcap-ng-format] Need to figure out what to do	with	Experimental Blocks">michael-haney at utulsa.edu
+       </A><BR>
+    <I>Sun Aug 23 00:38:48 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000231.html">[pcap-ng-format] Need to figure out what to do with	Experimental Blocks
+</A></li>
+        <LI>Next message: <A HREF="000264.html">[pcap-ng-format] Need to figure out what to do with	Experimental Blocks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#235">[ date ]</a>
+              <a href="thread.html#235">[ thread ]</a>
+              <a href="subject.html#235">[ subject ]</a>
+              <a href="author.html#235">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Wait, wait, hold everything.  I graduated in May with a Ph.D. in computer science, and have been moving and starting a new job and otherwise stressing out on life.  This summer I've been improving the prototype code and getting ready for a public release.  ...  So it's time to break radio silence. My dissertation was on privacy in network surveillance and 'lawful intercept' and is based entirely on pcapng.
+
+I have developed a detailed spec for the Crypto Block, including multiple supported algorithms.  You're absolutely right about hashing for integrity. So I developed details for the Hash Option of the EPB, supporting multiple message digest algorithms.  Basically the body of the encrypted block decrypts to the full Enhanced Packet Block. And then checking the hash after decrypt is done to verify.  The hash is taken of all the EPB required fields and none of the options.  So the hash is an option itself, comments are okay, and option order doesn't matter. 
+
+The real kicker is the way you specify the keys for the encrypted blocks.  Asymmetric crypto could be used, but I've implemented symmetric key because it's so much faster and lighter.  A serial number is used to reference the key for later decryption.  And I use a unique key for each network flow.
+
+Thus I've also designed a Flow Block which gives the details (5-tuple for most packet types)  of each network session and uses a sort of serial number to identify the crypto blocks that go together in a network flow.  I stopped short of implementing all of IPFIX/Netflow but basically use the same techniques of wireshark's 'follow stream'.  
+
+In short, packet capture process encrypts everything recorded, separate key for each flow, writes a flow block for each flow with a flow ID, hashes each packet and encrypts to a crypto block, and tags the block with its flow ID.  The  keys necessary to decrypt are protected in hardware and can be 'checked out' if some authorization is granted.  
+
+This can all be done in software or done differently with a few compatible operational changes.  But the full design I intended to support law enforcement or corporate large-scale full packet capture and preserve greater levels of privacy requires a hardware approach.  I (and the University of Tulsa) have filed a patent for the hardware and am building prototypes.  But I always intended to release the pcapng specs and the software open source.  
+
+Please excuse the typos and lack of detail.  You guys caught me on my tiny phone keyboard and my thumbs are cramping up.  This week I'll send much better write-ups with more detailed explanations of the components.  But don't drop the Ceypto Block just yet.  I'm more than happy to support pcapng as a 1.0 version RFC and intend to make that one of my research focus areas for my faculty appointment.  So I'm now getting paid to help out. :-) 
+
+Nice to meet you all.
+
+Regards,
+Michael
+
+
+On August 22, 2015 5:43:12 PM MDT, Jasper Bongertz &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">jasper at packet-foo.com</A>&gt; wrote:
+&gt;<i>Sunday, August 23, 2015, 12:39:12 AM, Hadriel Kaplan wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> If we're going to publish this doc - either through the IETF, or even
+</I>&gt;&gt;<i> independently create a &quot;version 1.0&quot; - the Experimental Blocks have
+</I>&gt;<i>to
+</I>&gt;&gt;<i> go. Their formats and semantics are incomplete, they don't have
+</I>&gt;&gt;<i> reserved codes, etc. They just take up space, and add confusion.
+</I>&gt;<i>
+</I>&gt;<i>I fully agree; I had proposed to do that last year during Sharkfest if
+</I>&gt;<i>I
+</I>&gt;<i>remember correctly; in the current state they are more like idea
+</I>&gt;<i>drafts, not really specs. AFAIK nobody has even tried to implement any
+</I>&gt;<i>of this as they're to unspecific.
+</I>&gt;<i>
+</I>&gt;&gt;<i> For each Experimental Block, we need to decide to either:
+</I>&gt;<i>
+</I>&gt;&gt;<i> 1. Complete it and make it no longer experimental, or...
+</I>&gt;&gt;<i> 2. Remove it from the file and add it to this github repo's wiki
+</I>&gt;<i>pages
+</I>&gt;&gt;<i> in a &quot;Future Work&quot; section or some such.
+</I>&gt;<i>
+</I>&gt;<i>We can maybe think about completing
+</I>&gt;<i>
+</I>&gt;<i>- Compression Block
+</I>&gt;<i>  - need to define compression algorithms and compression type byte
+</I>&gt;<i>  - Maybe there is an interest for this as it can reduce file size
+</I>&gt;<i>without having to gz the whole pcapng file
+</I>&gt;<i>- Wireshark/libpcap would have to support it to have any chance of
+</I>&gt;<i>being
+</I>&gt;<i>used
+</I>&gt;<i>
+</I>&gt;<i>- Crypto Block
+</I>&gt;<i>  - need to define encryption algorithms and encryption type byte id
+</I>&gt;<i>- Maybe there is an interest for this, e.g. for secure lawful
+</I>&gt;<i>interception
+</I>&gt;<i>  file storage
+</I>&gt;<i>- would also need some sort of hashing to prevent modification of the
+</I>&gt;<i>crypted data
+</I>&gt;<i>- Wireshark/libpcap would have to support it to have any chance of
+</I>&gt;<i>being
+</I>&gt;<i>used
+</I>&gt;<i>
+</I>&gt;<i>otherwise, push those two to &quot;Future Work&quot; and get 1.0 done with the
+</I>&gt;<i>block types we already have (and know to be working).
+</I>&gt;<i>
+</I>&gt;<i>I'd vote to remove/&quot;Future work&quot;:
+</I>&gt;<i>
+</I>&gt;<i>- Fixed Length Block
+</I>&gt;<i>  - I'm not sure who/what may benefit from this; maybe some
+</I>&gt;<i>specialized hardware capture device that has a file system that needs
+</I>&gt;<i>this?
+</I>&gt;<i>
+</I>&gt;<i>- Directory Block
+</I>&gt;<i>  - needs to be defined; maybe in a later RFC if use case comes up
+</I>&gt;<i>
+</I>&gt;<i>- Traffic Statistics and Monitoring Block
+</I>&gt;<i>  - needs to be defined; maybe in a later RFC if use case comes up
+</I>&gt;<i>
+</I>&gt;<i>- Event/Security Block
+</I>&gt;<i>  - needs to be defined; maybe in a later RFC if use case comes up
+</I>&gt;<i>
+</I>&gt;<i>That way we'd get a clean specification with block types that we know
+</I>&gt;<i>are already implemented and working (if maybe not to the last little
+</I>&gt;<i>detail). We can always add more block types later in another RFC (or
+</I>&gt;<i>newer document version).
+</I>&gt;<i>
+</I>&gt;<i>Just may 2 cents :-)
+</I>&gt;<i>
+</I>&gt;<i>Cheers,
+</I>&gt;<i>Jasper
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>------------------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i>_______________________________________________
+</I>&gt;<i>pcap-ng-format mailing list
+</I>&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">pcap-ng-format at winpcap.org</A>
+</I>&gt;<i><A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">https://www.winpcap.org/mailman/listinfo/pcap-ng-format</A>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150822/8c90dd78/attachment.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150822/8c90dd78/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000231.html">[pcap-ng-format] Need to figure out what to do with	Experimental Blocks
+</A></li>
+	<LI>Next message: <A HREF="000264.html">[pcap-ng-format] Need to figure out what to do with	Experimental Blocks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#235">[ date ]</a>
+              <a href="thread.html#235">[ thread ]</a>
+              <a href="subject.html#235">[ subject ]</a>
+              <a href="author.html#235">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

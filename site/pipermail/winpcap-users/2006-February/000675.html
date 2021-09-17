@@ -1,0 +1,412 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> SV: [Winpcap-users] how to open the IP packet data
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=SV%3A%20%5BWinpcap-users%5D%20how%20to%20open%20the%20IP%20packet%20data&In-Reply-To=000501c62e50%24bcd5d6f0%240201a8c0%40MarioLaptop">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000674.html">
+   <LINK REL="Next"  HREF="000676.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>SV: [Winpcap-users] how to open the IP packet data</H1>
+    <B>Vidar Evenrud Seeberg</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=SV%3A%20%5BWinpcap-users%5D%20how%20to%20open%20the%20IP%20packet%20data&In-Reply-To=000501c62e50%24bcd5d6f0%240201a8c0%40MarioLaptop"
+       TITLE="SV: [Winpcap-users] how to open the IP packet data">vseeberg at netcom.no
+       </A><BR>
+    <I>Sun Feb 12 14:03:17 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000674.html">SV: [Winpcap-users] how to open the IP packet data
+</A></li>
+        <LI>Next message: <A HREF="000676.html">[Winpcap-users] determinist / speed up the transmission with winpcap ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#675">[ date ]</a>
+              <a href="thread.html#675">[ thread ]</a>
+              <a href="subject.html#675">[ subject ]</a>
+              <a href="author.html#675">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>(u_char *) is correct as Martin says. Sorry about the mistyping.
+ 
+Vidar
+
+  _____  
+
+Fra: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] P&#229; vegne av Mario und Martina
+M&#252;ller
+Sendt: 10. februar 2006 15:46
+Til: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Emne: SV: [Winpcap-users] how to open the IP packet data
+
+
+Hello,
+ 
+thank yo for your help.
+ 
+i added the code, but i get the error-message:
+&quot;invalid conversion from `int' to `char*' &quot; in the codeline:
+payload = (u_char)pkt_data + SIZE_ETHERNET + size_ip + size_tcp;
+ 
+i dont know whats wrong.
+to see the packet data it must be a string and not an integer.
+how can i see the packet data?
+ 
+Here is the compled sourcecode:
+THANK YOU FOR HELP
+ 
+#include &quot;pcap.h&quot;
+#include &lt;windows.h&gt;
+ 
+#define ETHER_ADDR_LEN 6
+struct ethernet_header {
+        u_char  ether_dhost[ETHER_ADDR_LEN];    /* destination host address
+*/
+        u_char  ether_shost[ETHER_ADDR_LEN];    /* source host address */
+        u_short ether_type;                     /* IP? ARP? RARP? etc */
+};
+ 
+// 6 byte MAC Address 
+typedef struct mac_address { 
+    u_char byte1; 
+    u_char byte2; 
+    u_char byte3; 
+    u_char byte4; 
+ u_char byte5; 
+ u_char byte6; 
+}mac_address; 
+ 
+
+// 4 bytes IP address 
+typedef struct ip_address{ 
+    u_char byte1; 
+    u_char byte2; 
+    u_char byte3; 
+    u_char byte4; 
+}ip_address; 
+ 
+
+// 20 bytes IP Header 
+typedef struct ip_header{ 
+    u_char ver_ihl; // Version (4 bits) + Internet header length (4 bits) 
+    u_char tos; // Type of service 
+    u_short tlen; // Total length 
+    u_short identification; // Identification 
+    u_short flags_fo; // Flags (3 bits) + Fragment offset (13 bits) 
+    u_char ttl; // Time to live 
+    u_char proto; // Protocol 
+    u_short crc; // Header checksum 
+    ip_address saddr; // Source address 
+    ip_address daddr; // Destination address 
+ // u_int op_pad; // Option + Padding -- NOT NEEDED! 
+}ip_header; 
+ 
+//&quot;Simple&quot; struct for TCP
+typedef struct tcp_header { 
+ u_short sport; // Source port 
+ u_short dport; // Destination port 
+ u_int seqnum; // Sequence Number 
+ u_int acknum; // Acknowledgement number 
+ u_char th_off; // Header length 
+ u_char flags; // packet flags 
+ u_short win; // Window size 
+ u_short crc; // Header Checksum 
+ u_short urgptr; // Urgent pointer...still don't know what this is...
+ 
+}tcp_header;  
+typedef struct udp_header{
+    u_short sport;          // Source port
+    u_short dport;          // Destination port
+    u_short len;            // Datagram length
+    u_short crc;            // Checksum
+}udp_header;
+ 
+int main()
+{
+ pcap_if_t *alldevs;
+ pcap_if_t *d;
+ int inum;
+ int i=0;
+ pcap_t *adhandle;
+ int res;
+ char errbuf[PCAP_ERRBUF_SIZE];
+ struct tm *ltime;
+ char timestr[16];
+ struct pcap_pkthdr *header;
+ const u_char *pkt_data;
+  
+    
+ /* Retrieve the device list */
+ if(pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+ {
+  fprintf(stderr,&quot;Error in pcap_findalldevs: %s\n&quot;, errbuf);
+  return -1;
+ }
+    
+    /* Print the list */
+    for(d=alldevs; d; d=d-&gt;next)
+    {
+        printf(&quot;%d. %s&quot;, ++i, d-&gt;name);
+        if (d-&gt;description)
+            printf(&quot; (%s)\n&quot;, d-&gt;description);
+        else
+            printf(&quot; (No description available)\n&quot;);
+    }
+ 
+    if(i==0)
+    {
+        printf(&quot;\nNo interfaces found! Make sure WinPcap is installed.\n&quot;);
+        return -1;
+    }
+    
+    printf(&quot;Enter the interface number (1-%d):&quot;,i);
+    scanf(&quot;%d&quot;, &amp;inum);
+    
+    if(inum &lt; 1 || inum &gt; i)
+    {
+        printf(&quot;\nInterface number out of range.\n&quot;);
+        /* Free the device list */
+        pcap_freealldevs(alldevs);
+        return -1;
+    }
+ 
+    /* Jump to the selected adapter */
+    for(d=alldevs, i=0; i&lt; inum-1 ;d=d-&gt;next, i++);
+    
+ /* Open the adapter */
+ if ((adhandle= pcap_open_live(d-&gt;name, // name of the device
+        65536,   // portion of the packet to capture. 
+           // 65536 grants that the whole packet will be captured on all the
+MACs.
+        0,    // promiscuous mode (nonzero means promiscuous)
+        1000,   // read timeout
+        errbuf   // error buffer
+        )) == NULL)
+ {
+  fprintf(stderr,&quot;\nUnable to open the adapter. %s is not supported by
+WinPcap\n&quot;, d-&gt;name);
+  /* Free the device list */
+  pcap_freealldevs(alldevs);
+  return -1;
+ }
+    
+    printf(&quot;\nlistening on %s...\n&quot;, d-&gt;description);
+ 
+    /* At this point, we don't need any more the device list. Free it */
+    pcap_freealldevs(alldevs);
+ 
+ /* Retrieve the packets */
+ 
+int size_ip;
+int size_tcp;
+int SIZE_ETHERNET;
+    ip_header *ih;
+    tcp_header *tcph;
+    udp_header *uh;
+    u_int ip_len;
+    u_short sport,dport;
+ while((res = pcap_next_ex( adhandle, &amp;header, &amp;pkt_data)) &gt;= 0){ 
+  if(res == 0)
+   /* Timeout elapsed */
+   continue;
+ 
+    
+    const struct ethernet_header *ethernet; /* The ethernet header */
+const struct ip_header *ip;   /* The IP header */
+const struct tcp_header *tcp;   /* The TCP header */
+char *payload;     /* Pointer to packet payload
+*/
+ethernet = (struct ethernet_header*)(pkt_data);
+ip = (struct ip_header*)(pkt_data + SIZE_ETHERNET);
+size_ip = (ip-&gt;ver_ihl &amp; 0xf) * 4; //Gets length of IP header with options
+if (size_ip &lt; 20) {
+ printf(&quot;   * Invalid IP header length: %u bytes\n&quot;, size_ip);
+ return NULL;
+}
+tcp = (struct tcp_header*)(pkt_data + SIZE_ETHERNET + size_ip); //TCP header
+size_tcp = tcp-&gt;th_off/4;
+if (size_tcp &lt; 20) {
+ printf(&quot;   * Invalid TCP header length: %u bytes\n&quot;, size_tcp);
+ return  NULL;
+}
+payload = (u_char)pkt_data + SIZE_ETHERNET + size_ip + size_tcp;
+ 
+    
+     
+  /* convert the timestamp to readable format */
+  ltime=localtime(&amp;header-&gt;ts.tv_sec);
+  strftime( timestr, sizeof timestr, &quot;%H:%M:%S&quot;, ltime);
+      ih = (ip_header *) (pkt_data +
+        14);
+    ip_len = (ih-&gt;ver_ihl &amp; 0xf) * 4;
+    uh = (udp_header *) ((u_char*)ih + ip_len);
+ 
+    /* convert from network byte order to host byte order */
+    sport = ntohs( uh-&gt;sport );
+    dport = ntohs( uh-&gt;dport );
+  printf(&quot;%s: %d.%d.%d.%d:%d --&gt;  %d.%d.%d.%d:%d  - &quot;, timestr,
+ih-&gt;saddr.byte1,ih-&gt;saddr.byte2,ih-&gt;saddr.byte3,ih-&gt;saddr.byte4,sport,ih-&gt;da
+ddr.byte1,ih-&gt;daddr.byte2,ih-&gt;daddr.byte3,ih-&gt;daddr.byte4,dport);
+       if (ih-&gt;proto == 0) {               
+       printf(&quot;!!! Reserved !!!\n&quot;); }
+       if (ih-&gt;proto == 1) {               
+       printf(&quot;ICMP\n&quot;);
+       MessageBox(NULL,&quot;ICMP-Packet(s) found!&quot;,&quot;WARNING&quot;,MB_OK); }
+    
+       if (ih-&gt;proto == 2) {               
+       printf(&quot;IGMP\n&quot;); }
+  
+       if (ih-&gt;proto == 3) {               
+       printf(&quot;GGP\n&quot;); 
+       MessageBox(NULL,&quot;Gateway-to-Gateway-Packet(s)
+found!&quot;,&quot;WARNING&quot;,MB_OK);}
+    
+       if (ih-&gt;proto == 4) {               
+       printf(&quot;IP\n&quot;);
+       MessageBox(NULL,&quot;IP-in-IP-Packet(s) found!&quot;,&quot;WARNING&quot;,MB_OK); }
+    
+       if (ih-&gt;proto == 5) {               
+       printf(&quot;ST\n&quot;); }
+    
+       if (ih-&gt;proto == 6) {               
+       printf(&quot;TCP\n&quot;); }
+    
+       if (ih-&gt;proto == 7) {               
+       printf(&quot;UCL\n&quot;); }
+    
+       if (ih-&gt;proto == 8) {               
+       printf(&quot;EGP\n&quot;); }
+    
+       if (ih-&gt;proto == 9) {               
+       printf(&quot;IGP\n&quot;); }
+    
+       if (ih-&gt;proto == 10) {               
+       printf(&quot;BBN-RCC-MON\n&quot;); }
+  
+       if (ih-&gt;proto == 11) {               
+       printf(&quot;NVP-II\n&quot;); }
+    
+       if (ih-&gt;proto == 12) {               
+       printf(&quot;PUP\n&quot;); }
+    
+       if (ih-&gt;proto == 13) {               
+       printf(&quot;ARGUS\n&quot;); }
+    
+       if (ih-&gt;proto == 14) {               
+       printf(&quot;EMCON\n&quot;); }
+    
+       if (ih-&gt;proto == 15) {               
+       printf(&quot;XNET\n&quot;); }
+    
+       if (ih-&gt;proto == 16) {               
+       printf(&quot;!!! CHAOS !!!\n&quot;);
+       MessageBox(NULL,&quot;CHAOS-Packet(s) found!&quot;,&quot;WARNING&quot;,MB_OK); }
+    
+       if (ih-&gt;proto == 17) {               
+       printf(&quot;UDP\n&quot;); }
+    
+       if (ih-&gt;proto == 18) {               
+       printf(&quot;MUX\n&quot;); }
+    
+       if (ih-&gt;proto == 19) {               
+       printf(&quot;DCN-MEAS\n&quot;); }
+    
+       if (ih-&gt;proto == 20) {               
+       printf(&quot;HMP\n&quot;); }
+    
+       if (ih-&gt;proto == 21) {               
+       printf(&quot;PRM\n&quot;); }
+    
+       if (ih-&gt;proto == 22) {               
+       printf(&quot;XNS-IDP\n&quot;); }
+    
+       if (ih-&gt;proto == 23) {               
+       printf(&quot;TRUNK-1\n&quot;); }
+  
+       if (ih-&gt;proto == 24) {               
+       printf(&quot;TRUNK-2\n&quot;); }
+  
+       if (ih-&gt;proto == 25) {               
+       printf(&quot;LEAF-1\n&quot;); }
+    
+       if (ih-&gt;proto == 26) {               
+       printf(&quot;LEAF-2\n&quot;); }
+    
+       if (ih-&gt;proto == 27) {               
+       printf(&quot;RDP\n&quot;); }
+    
+       if (ih-&gt;proto == 28) {               
+       printf(&quot;IRTP\n&quot;); }
+    
+       if (ih-&gt;proto == 29) {               
+       printf(&quot;ISO-TP4\n&quot;); }
+    
+       if (ih-&gt;proto == 30) {               
+       printf(&quot;NETBLT\n&quot;); }
+    
+       if (ih-&gt;proto == 31) {               
+       printf(&quot;MFE-NSP\n&quot;); }
+    
+       if (ih-&gt;proto == 32) {               
+       printf(&quot;MERIT-INP\n&quot;); }
+    
+       if (ih-&gt;proto == 33) {               
+       printf(&quot;SEP\n&quot;); }
+    
+       if (ih-&gt;proto == 34) {               
+       printf(&quot;3PC\n&quot;); }
+    
+       if (ih-&gt;proto == 35) {               
+       printf(&quot;IDPR\n&quot;); }
+    
+       if (ih-&gt;proto &gt;= 36) {               
+       printf(&quot;!!! UNKOWN !!!\n&quot;);
+       MessageBox(NULL,&quot;UNKOWN Packetformat found!&quot;,&quot;WARNING&quot;,MB_OK); }
+      //printf(tcph-&gt;data);
+}
+         
+ 
+ if(res == -1){
+  printf(&quot;Error reading the packets: %s\n&quot;, pcap_geterr(adhandle));
+  return -1;
+ }
+ 
+   pcap_close(adhandle);  
+   return 0;
+}
+ 
+
+ 
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060212/df0e1df0/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060212/df0e1df0/attachment-0001.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000674.html">SV: [Winpcap-users] how to open the IP packet data
+</A></li>
+	<LI>Next message: <A HREF="000676.html">[Winpcap-users] determinist / speed up the transmission with winpcap ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#675">[ date ]</a>
+              <a href="thread.html#675">[ thread ]</a>
+              <a href="subject.html#675">[ subject ]</a>
+              <a href="author.html#675">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,99 @@
+<tt>
+&lt;div&gt;Hello&nbsp;Michael,&nbsp;Thanks&nbsp;for&nbsp;your&nbsp;response.&nbsp;&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;What&nbsp;kind&nbsp;of&nbsp;data&nbsp;rates&nbsp;are&nbsp;you&nbsp;throwing&nbsp;at&nbsp;the&nbsp;interfaces?&lt;/div&gt;&lt;div&gt; --&gt;&nbsp;I&nbsp;am&nbsp;not&nbsp;sure&nbsp;i&nbsp;am&nbsp;getting&nbsp;you&nbsp;right&nbsp;here.&nbsp;but&nbsp;this&nbsp;sniffer&nbsp;i&nbsp;am&nbsp;working&nbsp;on&nbsp;is&nbsp;used&nbsp;for&nbsp;voice&nbsp;logger&nbsp;and&nbsp;the&nbsp;signals&nbsp;are&nbsp;port&nbsp;mirrored&nbsp;from&nbsp;the&nbsp;switch&nbsp;to&nbsp;the&nbsp;respective&nbsp;configured&nbsp;Interfaces&nbsp;on&nbsp;my&nbsp;testing&nbsp;server.&nbsp;this&nbsp;snifffer&nbsp;should&nbsp;pretty&nbsp;much&nbsp;interested&nbsp;in&nbsp;TCP&nbsp;and&nbsp;UDP&nbsp;packets.&nbsp;TCP&nbsp;for&nbsp;call&nbsp;data&nbsp;like&nbsp;caller id&nbsp;etc., and&nbsp;UDP&nbsp;for&nbsp;Voice&nbsp;payloads.&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;&lt;div&gt;These&nbsp;are&nbsp;two&nbsp;NIC&nbsp;cards&nbsp;i&nbsp;have&nbsp;in&nbsp;my&nbsp;testing&nbsp;server,&nbsp;&lt;/div&gt;&lt;div&gt;Intel(R)&nbsp;PRO/1000&nbsp;PL&nbsp;Network&nbsp;Connection&lt;br&gt;Intel(R)&nbsp;82566DM-2&nbsp;Gigabit&nbsp;NEtwork&nbsp;Connection&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;2.&nbsp;What&nbsp;kind&nbsp;of&nbsp;CPU&nbsp;usage&nbsp;do&nbsp;you&nbsp;see&nbsp;when&nbsp;running&nbsp;single&nbsp;and&nbsp;multiple&nbsp;threads?&lt;br&gt;<br>
+&lt;/div&gt;&lt;div&gt;I&nbsp;have&nbsp;implemented&nbsp;the&nbsp;Producer&nbsp;Consumer&nbsp;Architecture&nbsp;in&nbsp;Threads.&nbsp;&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;Producer&nbsp;thread&nbsp;will&nbsp;read&nbsp;the&nbsp;packets&nbsp;from&nbsp;winpcap&nbsp;buffer&nbsp;and&nbsp;stored&nbsp;in&nbsp;STL&nbsp;List&nbsp;FIFO&nbsp;pointer&nbsp;and&nbsp;then&nbsp;consumer&nbsp;thread&nbsp;will&nbsp;process&nbsp;the&nbsp;packets&nbsp;from&nbsp;the&nbsp;list.&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;&lt;div&gt;When&nbsp;sniffing&nbsp;multtiple&nbsp;interfaces using&nbsp;single Producer&nbsp;and single&nbsp;consumer&nbsp;architecture i&nbsp;had&nbsp;100%&nbsp;CPU&nbsp;usage&nbsp;but&nbsp;i&nbsp;get&nbsp;rid&nbsp;of&nbsp;that&nbsp;by&nbsp;putting&nbsp;a&nbsp;sleep(1)&nbsp;in&nbsp;the&nbsp;consumer&nbsp;thread.&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;Everything&nbsp;works&nbsp;fine untill&nbsp;i&nbsp;sniff&nbsp;single&nbsp;interface.&nbsp;But&nbsp;when&nbsp;i&nbsp;try&nbsp;to&nbsp;sniff&nbsp;on&nbsp;multiple&nbsp;interfaces&nbsp;it&nbsp;loss&nbsp;huge&nbsp;amount&nbsp;of&nbsp;packets.&nbsp;&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;&lt;div&gt;I&nbsp;have&nbsp;Read&nbsp;lot&nbsp;of&nbsp;stuffs&nbsp;about&nbsp;the&nbsp;timeout&nbsp;used&nbsp;in&nbsp;the&nbsp;pcap_open_live &nbsp;but&nbsp;it&nbsp;getting&nbsp;more&nbsp;confused&nbsp;and&nbsp;could&nbsp;nt&nbsp;know&nbsp;how&nbsp;to&nbsp;use&nbsp;this&nbsp;timeout.&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;Here&nbsp;is&nbsp;the&nbsp;complete&nbsp;code&nbsp;i&nbsp;am&nbsp;using&nbsp;in&nbsp;the&nbsp;producer&nbsp;thread&nbsp;to&nbsp;packet&nbsp;sniff&nbsp;from&nbsp;mutiple&nbsp;interface,&nbsp;&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;//&nbsp;open&nbsp;the&nbsp;interfaces&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;m_hPcap1&nbsp;=&nbsp;pcap_open_live(lpszDeviceName,&nbsp;1500,&nbsp;1,&nbsp;1,&nbsp;error); &nbsp;&lt;br&gt;m_hPcap2&nbsp;=&nbsp;pcap_open_live(lpszDeviceName,&nbsp;1500,&nbsp;1,&nbsp;1,&nbsp;error);&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;<br>
+ &lt;/div&gt;&lt;div&gt;//&nbsp;producer&nbsp;thread.&lt;br&gt;unsigned&nbsp;long&nbsp;CWinpCap::Run()&lt;br&gt;{&lt;br&gt; OutputDebugString(&quot;Entered&nbsp;into&nbsp;CWinpCap::Run()&quot;);&lt;br&gt; if(m_hPcap1&nbsp;==&nbsp;NULL&nbsp;||&nbsp;m_hPcap2&nbsp;==&nbsp;NULL)&lt;br&gt; {&lt;br&gt;  OutputDebugString(&quot;m_hPcap1&nbsp;or&nbsp;2&nbsp;is&nbsp;null&nbsp;and&nbsp;it&nbsp;is&nbsp;returned&nbsp;form&nbsp;run&nbsp;func.&quot;);&lt;br&gt;<br>
+  return&nbsp;0;&lt;br&gt; }&lt;/div&gt;&lt;div&gt; HANDLE&nbsp;hThread&nbsp;=&nbsp;GetCurrentThread();&lt;br&gt; if(hThread)&lt;br&gt; {&lt;br&gt;  if(!&nbsp;SetThreadPriority(hThread,THREAD_PRIORITY_HIGHEST))&lt;br&gt;   OutputDebugString(&quot;Thread&nbsp;Boosting&nbsp;Failed&quot;);&lt;br&gt;  &lt;br&gt; }&lt;/div&gt;<br>
+&lt;div&gt; &lt;br&gt; &lt;/div&gt;&lt;div&gt; int&nbsp;PacketSize;&lt;br&gt; while(IsRunning())&nbsp;&lt;br&gt; {&nbsp;&lt;br&gt; &lt;br&gt;  pcap_pkthdr*&nbsp;header;&lt;br&gt;  const&nbsp;u_char*&nbsp;pkt_data;&lt;br&gt;  bool&nbsp;bProcess&nbsp;=&nbsp;true;&lt;/div&gt;&lt;div&gt;  if(pcap_next_ex(m_hPcap1,&amp;header,&amp;pkt_data)&nbsp;&gt;=&nbsp;0)&lt;br&gt;<br>
+  {&lt;br&gt;    ETHERNETHEADER*&nbsp;pEthernetHeader&nbsp;=&nbsp;(ETHERNETHEADER&nbsp;*)&nbsp;pkt_data;&lt;br&gt;    IPHEADER*&nbsp;pIpHeader&nbsp;=&nbsp;(IPHEADER*)((char*)pEthernetHeader&nbsp;+&nbsp;sizeof(ETHERNETHEADER));&lt;br&gt;    u_char*&nbsp;ipPacketEnd&nbsp;=&nbsp;(u_char*)pIpHeader&nbsp;+&nbsp;ntohs(pIpHeader-&gt;ip_len);&lt;br&gt;<br>
+    PacketSize&nbsp;=&nbsp;(ipPacketEnd&nbsp;-&nbsp;pkt_data)+100; //&nbsp;winpcap&nbsp;padding&lt;/div&gt;&lt;div&gt;    &lt;br&gt;    u_char*&nbsp;pPacket&nbsp;=&nbsp;(u_char*)&nbsp;malloc(PacketSize);&lt;br&gt;    memcpy(pPacket,pkt_data,PacketSize);&lt;/div&gt;&lt;div&gt;    m_SafeQueue.Enqueue(pPacket);&lt;/div&gt;<br>
+&lt;div&gt;  }&lt;/div&gt;&lt;div&gt;  if(pcap_next_ex(m_hPcap2,&amp;header,&amp;pkt_data)&nbsp;&gt;=&nbsp;0)&lt;br&gt;  {&lt;br&gt;    ETHERNETHEADER*&nbsp;pEthernetHeader&nbsp;=&nbsp;(ETHERNETHEADER&nbsp;*)&nbsp;pkt_data;&lt;br&gt;    IPHEADER*&nbsp;pIpHeader&nbsp;=&nbsp;(IPHEADER*)((char*)pEthernetHeader&nbsp;+&nbsp;sizeof(ETHERNETHEADER));&lt;br&gt;<br>
+    u_char*&nbsp;ipPacketEnd&nbsp;=&nbsp;(u_char*)pIpHeader&nbsp;+&nbsp;ntohs(pIpHeader-&gt;ip_len);&lt;br&gt;    PacketSize&nbsp;=&nbsp;(ipPacketEnd&nbsp;-&nbsp;pkt_data)+100; //&nbsp;winpcap&nbsp;padding&lt;/div&gt;&lt;div&gt;    &lt;br&gt;    u_char*&nbsp;pPacket&nbsp;=&nbsp;(u_char*)&nbsp;malloc(PacketSize);&lt;br&gt;    memcpy(pPacket,pkt_data,PacketSize);&lt;/div&gt;<br>
+&lt;div&gt;    m_SafeQueue.Enqueue(pPacket);&lt;/div&gt;&lt;div&gt;  }&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;  //&nbsp;skinny&nbsp;&lt;br&gt; // Sleep(1);&nbsp;  &lt;br&gt; }&lt;/div&gt;&lt;div&gt; m_SafeQueue.Release();&lt;br&gt; return&nbsp;0;&lt;br&gt;}&lt;/div&gt;&lt;div&gt;&lt;br&gt;What&nbsp;i&nbsp;am&nbsp;doing&nbsp;wrong&nbsp;in&nbsp;the&nbsp;above? &lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;&lt;div&gt;Thanks&lt;/div&gt;&lt;div&gt; &lt;/div&gt;&lt;div&gt;&lt;br&gt; &lt;/div&gt;&lt;div&nbsp;class=&quot;gmail_quote&quot;&gt;On&nbsp;Wed,&nbsp;Nov&nbsp;21,&nbsp;2012&nbsp;at&nbsp;6:52&nbsp;PM,&nbsp;Black,&nbsp;Michael&nbsp;(IS)&nbsp;&lt;span&nbsp;dir=&quot;ltr&quot;&gt;&lt;&lt;a&nbsp;href=&quot;mailto:Michael.Black2@ngc.com&quot;&nbsp;target=&quot;_blank&quot;&gt;Michael.Black2@ngc.com&lt;/a&gt;&gt;&lt;/span&gt;&nbsp;wrote:&lt;br&gt;<br>
+<br>
+&lt;blockquote&nbsp;style=&quot;margin:0px&nbsp;0px&nbsp;0px&nbsp;0.8ex;padding-left:1ex;border-left-color:rgb(204,204,204);border-left-width:1px;border-left-style:solid&quot;&nbsp;class=&quot;gmail_quote&quot;&gt;<br>
+<br>
+<br>
+<br>
+<br>
+&lt;div&gt;<br>
+&lt;div&nbsp;style=&quot;font-family:Tahoma;font-size:10pt;direction:ltr&quot;&gt;What&nbsp;kind&nbsp;of&nbsp;data&nbsp;rates&nbsp;are&nbsp;you&nbsp;throwing&nbsp;at&nbsp;the&nbsp;interfaces?&lt;br&gt;<br>
+What&nbsp;kind&nbsp;of&nbsp;CPU&nbsp;usage&nbsp;do&nbsp;you&nbsp;see&nbsp;when&nbsp;running&nbsp;single&nbsp;and&nbsp;multiple&nbsp;threads?&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;div&gt;&lt;br&gt;<br>
+&lt;div&nbsp;style=&quot;font-family:Tahoma;font-size:13px&quot;&gt;<br>
+&lt;p&gt;Michael&nbsp;D.&nbsp;Black&lt;br&gt;<br>
+Senior&nbsp;Scientist&lt;br&gt;<br>
+Advanced&nbsp;Analytics&nbsp;Directorate&lt;br&gt;<br>
+Advanced&nbsp;GEOINT&nbsp;Solutions&nbsp;Operating&nbsp;Unit&lt;br&gt;<br>
+Northrop&nbsp;Grumman&nbsp;Information&nbsp;Systems&lt;br&gt;<br>
+&lt;/p&gt;<br>
+&lt;/div&gt;<br>
+&lt;/div&gt;<br>
+&lt;div&nbsp;style=&quot;font-family:Times&nbsp;New&nbsp;Roman;font-size:16px&quot;&gt;<br>
+&lt;hr&gt;<br>
+&lt;div&nbsp;style=&quot;direction:ltr&quot;&gt;&lt;font&nbsp;color=&quot;#000000&quot;&nbsp;face=&quot;Tahoma&quot;&gt;&lt;b&gt;From:&lt;/b&gt;&nbsp;&lt;a&nbsp;href=&quot;mailto:winpcap-users-bounces@winpcap.org&quot;&nbsp;target=&quot;_blank&quot;&gt;winpcap-users-bounces@winpcap.org&lt;/a&gt;&nbsp;[&lt;a&nbsp;href=&quot;mailto:winpcap-users-bounces@winpcap.org&quot;&nbsp;target=&quot;_blank&quot;&gt;winpcap-users-bounces@winpcap.org&lt;/a&gt;]&nbsp;on&nbsp;behalf&nbsp;of&nbsp;Vasanth&nbsp;Neel&nbsp;[&lt;a&nbsp;href=&quot;mailto:vsn.vasanth@gmail.com&quot;&nbsp;target=&quot;_blank&quot;&gt;vsn.vasanth@gmail.com&lt;/a&gt;]&lt;br&gt;<br>
+<br>
+<br>
+&lt;b&gt;Sent:&lt;/b&gt;&nbsp;Wednesday,&nbsp;November&nbsp;21,&nbsp;2012&nbsp;2:11&nbsp;AM&lt;br&gt;<br>
+&lt;b&gt;To:&lt;/b&gt;&nbsp;&lt;a&nbsp;href=&quot;mailto:winpcap-users@winpcap.org&quot;&nbsp;target=&quot;_blank&quot;&gt;winpcap-users@winpcap.org&lt;/a&gt;&lt;br&gt;<br>
+&lt;b&gt;Subject:&lt;/b&gt;&nbsp;EXT&nbsp;:[Winpcap-users]&nbsp;sniffing&nbsp;multiple&nbsp;interfaces&lt;br&gt;<br>
+&lt;/font&gt;&lt;br&gt;<br>
+&lt;/div&gt;&lt;div&gt;&lt;div&gt;<br>
+&lt;div&gt;&lt;/div&gt;<br>
+&lt;div&gt;<br>
+&lt;div&gt;Hello&nbsp;Everyone,&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;<br>
+&lt;div&gt;I&nbsp;had&nbsp;a&nbsp;requirement&nbsp;to&nbsp;sniff&nbsp;multiple&nbsp;interfaces&nbsp;to&nbsp;rtp&nbsp;pckets.&nbsp;Our&nbsp;application&nbsp;is&nbsp;stable&nbsp;when&nbsp;we&nbsp;sniff&nbsp;single&nbsp;interface&nbsp;but&nbsp;when&nbsp;i&nbsp;try&nbsp;to&nbsp;sniff&nbsp;multiple&nbsp;interface&nbsp;from&nbsp;single&nbsp;or&nbsp;multiple&nbsp;thread&nbsp;each&nbsp;opens&nbsp;the&nbsp;pcap_t&nbsp;devices&nbsp;seperately&nbsp;and&nbsp;uses&nbsp;pcap_next_ex<br>
+&nbsp;to&nbsp;read&nbsp;the&nbsp;packets&nbsp;i&nbsp;got&nbsp;packet&nbsp;loss&nbsp;in&nbsp;large&nbsp;amount.&nbsp;i&nbsp;have&nbsp;tried&nbsp;to&nbsp;set&nbsp;the&nbsp;timeot&nbsp;to&nbsp;different&nbsp;levels&nbsp;like&nbsp;from&nbsp;1&nbsp;to&nbsp;500&nbsp;nothing&nbsp;seems&nbsp;to&nbsp;work..&nbsp;here&nbsp;is&nbsp;the&nbsp;code&nbsp;sample&nbsp;that&nbsp;process&nbsp;the&nbsp;the&nbsp;multiple&nbsp;interfaces,&lt;/div&gt;<br>
+<br>
+<br>
+&lt;div&gt; &lt;/div&gt;<br>
+&lt;div&gt;while(IsRunning())&nbsp;&lt;br&gt;<br>
+ {&nbsp;&lt;br&gt;<br>
+ &lt;br&gt;<br>
+  pcap_pkthdr*&nbsp;header;&lt;br&gt;<br>
+  const&nbsp;u_char*&nbsp;pkt_data;&lt;br&gt;<br>
+  bool&nbsp;bProcess&nbsp;=&nbsp;true;&lt;/div&gt;<br>
+&lt;div&gt;  if(pcap_next_ex(m_hPcap1,&amp;header,&amp;pkt_data)&nbsp;&gt;=&nbsp;0)&lt;br&gt;<br>
+  {&lt;br&gt;<br>
+    ETHERNETHEADER*&nbsp;pEthernetHeader&nbsp;=&nbsp;(ETHERNETHEADER&nbsp;*)&nbsp;pkt_data;&lt;br&gt;<br>
+    IPHEADER*&nbsp;pIpHeader&nbsp;=&nbsp;(IPHEADER*)((char*)pEthernetHeader&nbsp;+&nbsp;sizeof(ETHERNETHEADER));&lt;br&gt;<br>
+    u_char*&nbsp;ipPacketEnd&nbsp;=&nbsp;(u_char*)pIpHeader&nbsp;+&nbsp;ntohs(pIpHeader-&gt;ip_len);&lt;br&gt;<br>
+    PacketSize&nbsp;=&nbsp;(ipPacketEnd&nbsp;-&nbsp;pkt_data)+100; //&nbsp;winpcap&nbsp;padding&lt;/div&gt;<br>
+&lt;div&gt;    &lt;br&gt;<br>
+    u_char*&nbsp;pPacket&nbsp;=&nbsp;(u_char*)&nbsp;malloc(PacketSize);&lt;br&gt;<br>
+    memcpy(pPacket,pkt_data,PacketSize);&lt;/div&gt;<br>
+&lt;div&gt;    m_SafeQueue.Enqueue(pPacket);&lt;/div&gt;<br>
+&lt;div&gt;  }&lt;/div&gt;<br>
+&lt;div&gt;  if(pcap_next_ex(m_hPcap2,&amp;header,&amp;pkt_data)&nbsp;&gt;=&nbsp;0)&lt;br&gt;<br>
+  {&lt;br&gt;<br>
+    ETHERNETHEADER*&nbsp;pEthernetHeader&nbsp;=&nbsp;(ETHERNETHEADER&nbsp;*)&nbsp;pkt_data;&lt;br&gt;<br>
+    IPHEADER*&nbsp;pIpHeader&nbsp;=&nbsp;(IPHEADER*)((char*)pEthernetHeader&nbsp;+&nbsp;sizeof(ETHERNETHEADER));&lt;br&gt;<br>
+    u_char*&nbsp;ipPacketEnd&nbsp;=&nbsp;(u_char*)pIpHeader&nbsp;+&nbsp;ntohs(pIpHeader-&gt;ip_len);&lt;br&gt;<br>
+    PacketSize&nbsp;=&nbsp;(ipPacketEnd&nbsp;-&nbsp;pkt_data)+100; //&nbsp;winpcap&nbsp;padding&lt;/div&gt;<br>
+&lt;div&gt;    &lt;br&gt;<br>
+    u_char*&nbsp;pPacket&nbsp;=&nbsp;(u_char*)&nbsp;malloc(PacketSize);&lt;br&gt;<br>
+    memcpy(pPacket,pkt_data,PacketSize);&lt;/div&gt;<br>
+&lt;div&gt;    m_SafeQueue.Enqueue(pPacket);&lt;/div&gt;<br>
+&lt;div&gt;  }&lt;br&gt;<br>
+}&lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;<br>
+&lt;div&gt; &lt;/div&gt;<br>
+&lt;div&gt;What&nbsp;i&nbsp;am&nbsp;doing&nbsp;wrong&nbsp;in&nbsp;this?&nbsp;also&nbsp;i&nbsp;have&nbsp;seems&nbsp;some&nbsp;suggestion&nbsp;to&nbsp;use&nbsp;waitformultipleevents&nbsp;but&nbsp;i&nbsp;am&nbsp;not&nbsp;sure&nbsp;how&nbsp;to&nbsp;do&nbsp;that.&nbsp;any&nbsp;suggestions&nbsp;appreciated.&lt;/div&gt;<br>
+&lt;/div&gt;<br>
+&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;<br>
+&lt;/div&gt;<br>
+&lt;/div&gt;<br>
+<br>
+&lt;br&gt;_______________________________________________&lt;br&gt;<br>
+Winpcap-users&nbsp;mailing&nbsp;list&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;mailto:Winpcap-users@winpcap.org&quot;&nbsp;target=&quot;_blank&quot;&gt;Winpcap-users@winpcap.org&lt;/a&gt;&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;https://www.winpcap.org/mailman/listinfo/winpcap-users&quot;&nbsp;target=&quot;_blank&quot;&gt;https://www.winpcap.org/mailman/listinfo/winpcap-users&lt;/a&gt;&lt;br&gt;<br>
+&lt;br&gt;&lt;/blockquote&gt;&lt;/div&gt;&lt;br&gt;<br>
+
+</tt>

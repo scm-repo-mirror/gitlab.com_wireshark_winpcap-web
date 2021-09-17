@@ -1,0 +1,200 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Strange timestamp distribution while sniffing
+	,PPP-connections (RAS via netmonitor)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Strange%20timestamp%20distribution%20while%20sniffing%0A%09%2CPPP-connections%20%28RAS%20via%20netmonitor%29&In-Reply-To=46C428AC.4010300%40gmx.de">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002044.html">
+   <LINK REL="Next"  HREF="002045.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Strange timestamp distribution while sniffing
+	,PPP-connections (RAS via netmonitor)</H1>
+    <B>Marc Wetzel</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Strange%20timestamp%20distribution%20while%20sniffing%0A%09%2CPPP-connections%20%28RAS%20via%20netmonitor%29&In-Reply-To=46C428AC.4010300%40gmx.de"
+       TITLE="[Winpcap-users] Strange timestamp distribution while sniffing
+	,PPP-connections (RAS via netmonitor)">mwse at gmx.de
+       </A><BR>
+    <I>Tue Aug 21 11:37:27 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002044.html">[Winpcap-users] Strange timestamp distribution while sniffing
+	,PPP-connections (RAS via netmonitor)
+</A></li>
+        <LI>Next message: <A HREF="002045.html">[Winpcap-users] capturing traffic from multiple adapters and
+	storage into a common storage.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2048">[ date ]</a>
+              <a href="thread.html#2048">[ thread ]</a>
+              <a href="subject.html#2048">[ subject ]</a>
+              <a href="author.html#2048">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi pcap-users,
+
+I found a solution for my problem.
+The disturbing app seems to use the WINMM API call timeBeginPeriod(1).
+
+This sets the system wide timer to a 1ms resolution. And this seems to 
+disturb the timestamping of netmon.
+If my app also uses this resolution (by calling timeBeginPeriod(1) ) I 
+also get &quot;nice&quot; fine-grained timestamps.
+
+Gianluca, can you please verify this on your test-system? This 
+information should be added to some kind of winpcap-programmers FAQ, so 
+no one ever has to search for it again.
+It took me just 2 months to figure it out. :)
+
+HTH
+/Marc
+
+
+Marc Wetzel schrieb:
+&gt;<i> Hi Gianluca,
+</I>&gt;<i>
+</I>&gt;<i> but how could another application interfere with the scheduler?
+</I>&gt;<i> If the application is running the timestamps are looking like some 
+</I>&gt;<i> &quot;static noise&quot; is added...
+</I>&gt;<i> (in both directions, positive and negative)
+</I>&gt;<i>
+</I>&gt;<i> BR
+</I>&gt;<i> Marc
+</I>&gt;&gt;<i> Date: Tue, 14 Aug 2007 11:48:08 -0700
+</I>&gt;&gt;<i> From: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt;
+</I>&gt;&gt;<i> Subject: Re: [Winpcap-users] Strange timestamp distribution while
+</I>&gt;&gt;<i>     sniffing    PPP-connections (RAS via netmonitor)
+</I>&gt;&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;&gt;<i> Message-ID: &lt;27c501c7dea3$a85f6c90$<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">1a4da8c0 at NELSON2</A>&gt;
+</I>&gt;&gt;<i> Content-Type: text/plain; format=flowed; charset=&quot;iso-8859-15&quot;;
+</I>&gt;&gt;<i>     reply-type=response
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> ----- Original Message ----- From: &quot;Marc Wetzel&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mwse at gmx.de</A>&gt;
+</I>&gt;&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;&gt;<i> Sent: Tuesday, August 14, 2007 2:52 AM
+</I>&gt;&gt;<i> Subject: [Winpcap-users] Strange timestamp distribution while 
+</I>&gt;&gt;<i> sniffing PPP-connections (RAS via netmonitor)
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>  
+</I>&gt;&gt;&gt;<i> Hi pcap-users,
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> this mail is more a request for comments than a request for a 
+</I>&gt;&gt;&gt;<i> solution -
+</I>&gt;&gt;&gt;<i> so, please don't hesitate to answer if you have the slightest idea 
+</I>&gt;&gt;&gt;<i> of what might go on here...
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> We try to capture packets via the &quot;WAN-PPP/Slip interface&quot; using 
+</I>&gt;&gt;&gt;<i> wireshark (latest version, latest winpcap),
+</I>&gt;&gt;&gt;<i> this works quite good, but we see one problem:
+</I>&gt;&gt;&gt;<i> If some special application (a dashboard app, provided from the 
+</I>&gt;&gt;&gt;<i> mobile network operator) is running on the system,
+</I>&gt;&gt;&gt;<i> the timestamps are uniformly distributed, if this app is not running 
+</I>&gt;&gt;&gt;<i> the timestamps are distributed with a minimum gap of 10ms.
+</I>&gt;&gt;&gt;<i> The PPP-connection is started before- so, the following describes 
+</I>&gt;&gt;&gt;<i> the process in detail:
+</I>&gt;&gt;&gt;<i> - Start wireshark, start sniffing
+</I>&gt;&gt;&gt;<i> - Start Ras connection
+</I>&gt;&gt;&gt;<i> - Start a ping, or a ftp-download, or http-download
+</I>&gt;&gt;&gt;<i> - wireshark shows granulary timestamps
+</I>&gt;&gt;&gt;<i> - Start the dashboard app,
+</I>&gt;&gt;&gt;<i> - Start a ping, or a ftp-download, or http-download
+</I>&gt;&gt;&gt;<i> - wireshark shows the expected non-granulary timestamps
+</I>&gt;&gt;&gt;<i> - Close the dashboard app,
+</I>&gt;&gt;&gt;<i> - Start a ping, or a ftp-download, or http-download
+</I>&gt;&gt;&gt;<i> - wireshark shows granulary timestamps, again
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> The system is more or less idle (&lt; 5% cpu-load (with or without the 
+</I>&gt;&gt;&gt;<i> dashboard-app))
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> We have no clue what is happening here, and we need to know what 
+</I>&gt;&gt;&gt;<i> could be the cause of this.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> We thought of
+</I>&gt;&gt;&gt;<i> - windows task scheduling (but this should show a 15ms gap??)
+</I>&gt;&gt;&gt;<i>     
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I think the reason is actually this one. Depending on the specific 
+</I>&gt;&gt;<i> version of Windows *and* kernel flavor, the scheduling time can be 
+</I>&gt;&gt;<i> 10ms or even 15ms. And even if the scheduling quantum is 10 or 15ms, 
+</I>&gt;&gt;<i> the precision of such timestamps can be less than that in some 
+</I>&gt;&gt;<i> specific cases.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I just tried on my machine (pinging the other half of a pptp tunnel) 
+</I>&gt;&gt;<i> and the granularity is around 1ms (I have an XP machine with UP 
+</I>&gt;&gt;<i> kernel, FWIW).
+</I>&gt;&gt;<i> In any case, in the case of VPN/dialup, the timestamps are generated 
+</I>&gt;&gt;<i> directly by NetMon, so WinPcap does not have any control on the 
+</I>&gt;&gt;<i> precision and accuracy of them. And the MSDN documentation on the 
+</I>&gt;&gt;<i> timestamps does specify anything.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Have a nice day
+</I>&gt;&gt;<i> GV
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>  
+</I>&gt;&gt;&gt;<i> - tcp-stack intervention of some kind?
+</I>&gt;&gt;&gt;<i> - we checked several Windows XP builds (with or without service 
+</I>&gt;&gt;&gt;<i> packs, standard netmonitor or latest update)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>     
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>  
+</I>&gt;&gt;&gt;<i> What could interfere in such a way that the timestamps are touched?
+</I>&gt;&gt;&gt;<i> How does the netmonitor-api gets the timestamps? (pcap on ethernet 
+</I>&gt;&gt;&gt;<i> timestamps are configurable via the registry IIRC)
+</I>&gt;&gt;&gt;<i> I already inspected the winpcap source parts... and I see that the 
+</I>&gt;&gt;&gt;<i> timestamps are just pass-thru - only some conversion in
+</I>&gt;&gt;&gt;<i> unix-timestamps is done.
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> BTW: Sniffing on any ethernet works perfectly (regarding the 
+</I>&gt;&gt;&gt;<i> timestamp distribution)
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Thank you in advance for all the ideas you might have,
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Regards
+</I>&gt;&gt;&gt;<i> Marc
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;&gt;<i> Winpcap-users mailing list
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>     
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002044.html">[Winpcap-users] Strange timestamp distribution while sniffing
+	,PPP-connections (RAS via netmonitor)
+</A></li>
+	<LI>Next message: <A HREF="002045.html">[Winpcap-users] capturing traffic from multiple adapters and
+	storage into a common storage.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2048">[ date ]</a>
+              <a href="thread.html#2048">[ thread ]</a>
+              <a href="subject.html#2048">[ subject ]</a>
+              <a href="author.html#2048">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

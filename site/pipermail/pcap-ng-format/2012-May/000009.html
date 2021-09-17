@@ -1,0 +1,127 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Adding more options to the specification
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Adding%20more%20options%20to%20the%20specification&In-Reply-To=%3C4FAD0A98.2090405%40flane.de%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000007.html">
+   <LINK REL="Next"  HREF="000011.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Adding more options to the specification</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Adding%20more%20options%20to%20the%20specification&In-Reply-To=%3C4FAD0A98.2090405%40flane.de%3E"
+       TITLE="[pcap-ng-format] Adding more options to the specification">jasper.bongertz at flane.de
+       </A><BR>
+    <I>Fri May 11 05:48:24 PDT 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000007.html">[pcap-ng-format] Adding more options to the specification
+</A></li>
+        <LI>Next message: <A HREF="000011.html">[pcap-ng-format] Adding more options to the specification
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#9">[ date ]</a>
+              <a href="thread.html#9">[ thread ]</a>
+              <a href="subject.html#9">[ subject ]</a>
+              <a href="author.html#9">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On 10.05.2012 19:47, Guy Harris wrote:
+&gt;<i> On May 10, 2012, at 12:50 AM, Jasper Bongertz wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i>   My question is this: there are already optional fields in most block types,
+</I>&gt;&gt;<i>   and I wonder if it is still possible to add one or two more without breaking
+</I>&gt;&gt;<i>   support in Wireshark?
+</I>&gt;<i> That particular question is best asked on the wireshark-dev mailing list.  This list is, I think, intended for discussion of the file format, rather than of particular code that reads or writes the format.
+</I>
+Yes, correct, I was just carefully starting my topic with what I assume,
+just to be sure :-)
+
+&gt;<i> Your subsequent questions are the ones
+</I>&gt;<i>
+</I>&gt;&gt;<i>   As far as I understand the specifications it SHOULD be
+</I>&gt;&gt;<i>   possible, since an option is to be ignored if not understood.
+</I>&gt;<i> Yes, Wireshark and libpcap will both ignore unknown options.  (Note that &quot;will ignore&quot; implies &quot;will not preserve if you use the software in question to process the file&quot;.)  I can't speak for arbitrary code that reads pcap-ng files, but one would hope that the developers of that code won't screw up and make it fail if it encounters unknown options.
+</I>Agree. We cannot expect arbitrary software to preserve options they do
+not understand when reading a pcap-ng file, so those options will most
+likely be discarded when writing to a different file after processing.
+
+&gt;<i>
+</I>&gt;&gt;<i>   For example: I'd like to add an text option to the SHB to write down what
+</I>&gt;&gt;<i>   program did the capture. There is already an option called &quot;shb_userappl&quot;,
+</I>&gt;&gt;<i>   but that is the application name that wrote the section. If (like it is in my
+</I>&gt;&gt;<i>   case) I want to write a pcap-ng file with my own tool, I'd use that option to
+</I>&gt;&gt;<i>   specify my own application name, loosing the original one written by dumpcap
+</I>&gt;&gt;<i>   (or whatever capture program really wrote the capture in the first place). So
+</I>&gt;&gt;<i>   maybe we can add an option called &quot;shb_captureappl&quot; that can be used to write
+</I>&gt;&gt;<i>   down what capture process originally captured the file?
+</I>&gt;<i> This is arguably a bigger issue - a capture file can be created by version A1 of application A, read and processed by version A2 of that application, further read and processed by version B1 of application B, and so on.  Perhaps, for example, pcap-ng should support multiple shb_userappl options, and specify that each application that writes the file should add a new shb_userappl option after the existing ones.
+</I>
+Okay, that would be possible - but am I looking at this the wrong way
+when I assume that the initial capture process is always done by a
+single application? What I want to do is to preserve what application
+did the initial capture to be able to deduct the quality of the capture
+from what I know about the application, and that is usually the
+application that took the frames from the medium and wrote it to file in
+the first place. Of course it would also be nice to keep track of what
+applications read and write the file afterwards, so I guess we could go
+with multiple shb_userappl options. Maybe in that case we just need to
+mention in the format specifications that there maybe a chaining of
+shb_userappl options containing that kind of history.
+
+&gt;<i>
+</I>&gt;&gt;<i>   Also, for EPB's I'd like to add an option called &quot;epb_history&quot; (also a text
+</I>&gt;&gt;<i>   option) that can be used to track changes to a packet. For example &quot;IP
+</I>&gt;&gt;<i>   address anonymized&quot; or something like that. There is a comment field, but I
+</I>&gt;&gt;<i>   feel that it should not be abused for change tracking because it is reserved
+</I>&gt;&gt;<i>   for users to take notes about packets. The format of the history might be
+</I>&gt;&gt;<i>   something like &quot;change1&quot;,&quot;change2&quot;,&quot;change3&quot;... so that there can be multiple
+</I>&gt;&gt;<i>   changes separated by comma and enclosed in quotation marks, with the latest
+</I>&gt;&gt;<i>   change at the end of the list.
+</I>&gt;<i> Perhaps that's another case where multiple instances of the option should be used, rather than having the option be a comma-separated list of changes.
+</I>
+You're right, that's probably a better solution than having a
+substructure in an option.
+&gt;<i>
+</I>&gt;&gt;<i>   Third (and last): can we assign block types to compression and encryption
+</I>&gt;&gt;<i>   blocks, or is there a reason why they do not have any?
+</I>&gt;<i> I assume that it's because they're not official block types, but proposals for block types, put forth for further investigation.
+</I>Wouldn't further investigation need a block type first so that it can be
+tested? On the other hand... a test implementation could probably just
+use any free block type number and change it later to whatever ends up
+in the specification (if at all).
+
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000007.html">[pcap-ng-format] Adding more options to the specification
+</A></li>
+	<LI>Next message: <A HREF="000011.html">[pcap-ng-format] Adding more options to the specification
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#9">[ date ]</a>
+              <a href="thread.html#9">[ thread ]</a>
+              <a href="subject.html#9">[ subject ]</a>
+              <a href="author.html#9">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

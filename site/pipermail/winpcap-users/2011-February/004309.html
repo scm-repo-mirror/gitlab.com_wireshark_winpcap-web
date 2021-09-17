@@ -1,0 +1,232 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] EXT : WinPCAP Packet ordering
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20EXT%20%3A%20WinPCAP%20Packet%20ordering&In-Reply-To=%3CAANLkTikSkdRU5wUf%3DgaZ6HDeo5Z_rGf33WTORTOehFRh%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004308.html">
+   <LINK REL="Next"  HREF="004310.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] EXT : WinPCAP Packet ordering</H1>
+    <B>Dustin Johnson</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20EXT%20%3A%20WinPCAP%20Packet%20ordering&In-Reply-To=%3CAANLkTikSkdRU5wUf%3DgaZ6HDeo5Z_rGf33WTORTOehFRh%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] EXT : WinPCAP Packet ordering">dustin at dustinj.us
+       </A><BR>
+    <I>Fri Feb 25 11:55:46 PST 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004308.html">[Winpcap-users] EXT : WinPCAP Packet ordering
+</A></li>
+        <LI>Next message: <A HREF="004310.html">[Winpcap-users] EXT : WinPCAP Packet ordering
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4309">[ date ]</a>
+              <a href="thread.html#4309">[ thread ]</a>
+              <a href="subject.html#4309">[ subject ]</a>
+              <a href="author.html#4309">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Neil,
+
+    Just thinking out load, but here are a couple quick and dirty
+tests you might consider to get a better idea of what is causing you
+pain:
+        - Configure your packet source to send to the broadcast IP
+address for your network and get two computers to read out what order
+the packets arrive in.  If the problem really is arbitrary reordering
+(possibly due to core balancing) then you would likely not see the
+same reordering on both computers.
+        - Create a down and dirty application that opens a UDP socket
+for your traffic.  Since your sequence number is in the UDP payload,
+the application will be able to determine if it too is receiving out
+of order data.  Since Winsock and WinPcap are siblings in the network
+stack, the reordering as perceived by WinPcap and the UDP socket
+should happen at the same time.
+
+    I don't think either of these tests will conclusively prove much,
+but they might help you understand what is happening and where.
+
+-DJ
+
+On Fri, Feb 25, 2011 at 5:04 AM, Black, Michael (IS)
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Michael.Black2 at ngc.com</A>&gt; wrote:
+&gt;<i> I've been trying to tell you that UDP does NOT guarantee ordering.&#160; And
+</I>&gt;<i> guess what you found...it's out of order.
+</I>&gt;<i>
+</I>&gt;<i> It also doesn't guarantee delivery.&#160; Your lucky you're not dropping
+</I>&gt;<i> packets...if you overrun the IP queue you would be dropping them.&#160; You
+</I>&gt;<i> shouldb be using TCP.&#160; Or...you need a sequence number in the packet so you
+</I>&gt;<i> can reassemble the order yourself.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> That's why its nickname is &quot;Unreliable Datagram Protocol&quot;.
+</I>&gt;<i>
+</I>&gt;<i> <A HREF="http://en.wikipedia.org/wiki/User_Datagram_Protocol">http://en.wikipedia.org/wiki/User_Datagram_Protocol</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> You're probably seeing multi-core processing of packets...so it can pick
+</I>&gt;<i> them out of order since it doesn't violate the protocol.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> <A HREF="http://stackoverflow.com/questions/2533873/why-do-i-get-udp-datagrams-out-of-order-even-with-processes-runnning-locally">http://stackoverflow.com/questions/2533873/why-do-i-get-udp-datagrams-out-of-order-even-with-processes-runnning-locally</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Michael D. Black
+</I>&gt;<i>
+</I>&gt;<i> Senior Scientist
+</I>&gt;<i>
+</I>&gt;<i> NG Information Systems
+</I>&gt;<i>
+</I>&gt;<i> Advanced Analytics Directorate
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> ________________________________
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>]
+</I>&gt;<i> on behalf of neil.powell neil.powell [<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">neil.powell at HERRHAIR.COM</A>]
+</I>&gt;<i> Sent: Friday, February 25, 2011 2:44 AM
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Cc: neil.powell neil.powell
+</I>&gt;<i> Subject: EXT :[Winpcap-users] WinPCAP Packet ordering
+</I>&gt;<i>
+</I>&gt;<i> Hello,
+</I>&gt;<i>
+</I>&gt;<i> I would like to ask a question to the mailing list; I apologise if this has
+</I>&gt;<i> been
+</I>&gt;<i> answered before I did search the archive but didn't see anything relating to
+</I>&gt;<i> my
+</I>&gt;<i> question.
+</I>&gt;<i>
+</I>&gt;<i> Firstly let me explain what I am trying to achieve...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> I am writing a Windows application that is targeting Windows 7 64bit
+</I>&gt;<i> multiprocessor machines.&#160; The basic idea is as follows....&#160; I have a piece
+</I>&gt;<i> of
+</I>&gt;<i> hardware (FPGA based) that is delivering layer II packets over a Gbit
+</I>&gt;<i> network;
+</I>&gt;<i> each packet is NO more than 1500 bytes.&#160; The data rate pushed out of the
+</I>&gt;<i> FPGA is
+</I>&gt;<i> typically 50Mbytes per sec or lower.
+</I>&gt;<i>
+</I>&gt;<i> The purpose of the Windows application is the capture each packet off the
+</I>&gt;<i> network, do some quick data integrity checks on the payload and dump it to
+</I>&gt;<i> disk
+</I>&gt;<i> ASAP.&#160; The FPGA has a 12bit packet counter (0-4095); this count is placed
+</I>&gt;<i> inside
+</I>&gt;<i> our bespoke payload so that the data can be reconstituted on the PC. During
+</I>&gt;<i> the
+</I>&gt;<i> data integrity checks I check the packet count to ensure the packets are in
+</I>&gt;<i> order before I begin reconstituting the data; I also sanity check the
+</I>&gt;<i> timestamp
+</I>&gt;<i> of each packet to make sure it too is increasing.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> &#160;Here is my question/problem.....
+</I>&gt;<i> &#160;On multicore 64 bit machines (with a 64 bit OS) can the packets come out of
+</I>&gt;<i> order?
+</I>&gt;<i> &#160;My justification for the question is as follows. During debug of the
+</I>&gt;<i> windows
+</I>&gt;<i> application I report the timestamp and pkt number of each packet.&#160; Whilst it
+</I>&gt;<i> appears that I do not drop packets I do see packets numbers come out of
+</I>&gt;<i> order.
+</I>&gt;<i> Here is a debug trace.
+</I>&gt;<i>
+</I>&gt;<i> &#160;&#160; Timestamp&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160; &#160;&#160;&#160;&#160;Pkt #
+</I>&gt;<i> &#160;&#160; 15:38:40:415412&#160;&#160; 2222
+</I>&gt;<i> &#160;&#160; 15:38:40:415413&#160;&#160; 2223
+</I>&gt;<i> &#160;&#160; 15:38:40:415424&#160;&#160; 2224
+</I>&gt;<i> &#160;&#160; 15:38:40:415425&#160;&#160; 2225
+</I>&gt;<i> &#160;&#160; 15:38:40:415426&#160;&#160; 2226
+</I>&gt;<i> &#160;&#160; 15:38:40:415428&#160;&#160; 2227
+</I>&gt;<i> &#160;&#160; 15:38:40:415428&#160;&#160; Found Packet: 2236 Expecting Packet: 2228
+</I>&gt;<i> &#160;&#160; 15:38:40:415430&#160;&#160; 2237
+</I>&gt;<i> &#160;&#160; 15:38:40:415431&#160;&#160; 2238
+</I>&gt;<i> &#160;&#160; 15:38:40:415433&#160;&#160; 2239
+</I>&gt;<i> &#160;&#160; 15:38:40:415433&#160;&#160; Found Packet: 2228 Expecting Packet: 2240
+</I>&gt;<i> &#160;&#160; 15:38:40:415434&#160;&#160; 2229
+</I>&gt;<i> &#160;&#160; 15:38:40:415445&#160;&#160; 2230
+</I>&gt;<i> &#160;&#160; 15:38:40:415447&#160;&#160; 2231
+</I>&gt;<i> &#160;&#160; 15:38:40:415447&#160;&#160; 2232
+</I>&gt;<i> &#160;&#160; 15:38:40:415448&#160;&#160; 2233
+</I>&gt;<i> &#160;&#160; 15:38:40:415451&#160;&#160; 2234
+</I>&gt;<i> &#160;&#160; 15:38:40:415452&#160;&#160; 2235
+</I>&gt;<i> &#160;&#160; 15:38:40:415453&#160;&#160; Found Packet: 2240 Expecting Packet: 2236
+</I>&gt;<i> &#160;&#160; 15:38:40:415454&#160;&#160; 2241
+</I>&gt;<i> &#160;&#160; 15:38:40:415456&#160;&#160; 2242
+</I>&gt;<i> &#160;&#160; 15:38:40:415457&#160;&#160; 2243
+</I>&gt;<i> &#160;&#160; 15:38:40:415467&#160;&#160; 2244
+</I>&gt;<i> &#160;&#160; 15:38:40:415469&#160;&#160; 2245
+</I>&gt;<i> &#160;&#160; 15:38:40:415471&#160;&#160; 2246
+</I>&gt;<i>
+</I>&gt;<i> If you follow the trace you can see that I don't drop packets but they are
+</I>&gt;<i> indeed out of order.
+</I>&gt;<i> I must stress that this situation is NOT frequent but is exacerbated by high
+</I>&gt;<i> data rates or heavy disk usage.
+</I>&gt;<i> I have spent some time eliminating all the obvious&#8230; debug output buffering,
+</I>&gt;<i> FPGA output and disk writes all of which have drawn a blank.
+</I>&gt;<i>
+</I>&gt;<i> I am using WinPCAP in the following manner:
+</I>&gt;<i>
+</I>&gt;<i> pcap_open:
+</I>&gt;<i> snaplen = 1500;
+</I>&gt;<i> flags =
+</I>&gt;<i> PCAP_OPENFLAG_PROMISCUOUS|PCAP_OPENFLAG_NOCAPTURE_LOCAL|PCAP_OPENFLAG_MAX_RESPONSIVENESS;
+</I>&gt;<i> read_timeout = 0;
+</I>&gt;<i>
+</I>&gt;<i> pcap_setbuff:
+</I>&gt;<i> 100Mb
+</I>&gt;<i>
+</I>&gt;<i> pcap_setmintocopy:
+</I>&gt;<i> 0
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Thank you in advance
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Neil Powell
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I></PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004308.html">[Winpcap-users] EXT : WinPCAP Packet ordering
+</A></li>
+	<LI>Next message: <A HREF="004310.html">[Winpcap-users] EXT : WinPCAP Packet ordering
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4309">[ date ]</a>
+              <a href="thread.html#4309">[ thread ]</a>
+              <a href="subject.html#4309">[ subject ]</a>
+              <a href="author.html#4309">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

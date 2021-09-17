@@ -1,0 +1,177 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3C00b201cbec3e%248eac11c0%24ac043540%24%40org%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004335.html">
+   <LINK REL="Next"  HREF="004343.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8</H1>
+    <B>Fish&quot; (David B. Trout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3C00b201cbec3e%248eac11c0%24ac043540%24%40org%3E"
+       TITLE="[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8">fish at infidels.org
+       </A><BR>
+    <I>Sat Mar 26 22:19:27 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004335.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+        <LI>Next message: <A HREF="004343.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4342">[ date ]</a>
+              <a href="thread.html#4342">[ thread ]</a>
+              <a href="subject.html#4342">[ subject ]</a>
+              <a href="author.html#4342">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Gianluca Varenni wrote:
+
+&gt;<i> Using the direct IOCTLs will not help at all:
+</I>&gt;<i> 1. BIOCSRTIMEOUT is no longer used (as the timeout is
+</I>&gt;<i> implemented in user mode)
+</I>
+
+That's not what I'm seeing:
+
+
+NTSTATUS NPF_IoControl(IN PDEVICE_OBJECT DeviceObject,IN PIRP Irp)
+{
+  [...]
+
+  case BIOCSRTIMEOUT: //set the timeout on the read calls
+      
+    timeout = *((PULONG)Irp-&gt;AssociatedIrp.SystemBuffer);
+    if(timeout == (ULONG)-1)
+      Open-&gt;TimeOut.QuadPart=(LONGLONG)IMMEDIATE;
+    else
+    {
+      Open-&gt;TimeOut.QuadPart = (LONGLONG)timeout;
+      Open-&gt;TimeOut.QuadPart *= 10000;
+      Open-&gt;TimeOut.QuadPart = -Open-&gt;TimeOut.QuadPart;
+    }
+
+    SET_RESULT_SUCCESS(0);		
+    break;
+
+
+NDIS_STATUS NPF_tap (IN NDIS_HANDLE ProtocolBindingContext,
+                     IN NDIS_HANDLE MacReceiveContext,
+                     IN PVOID HeaderBuffer,
+                     IN UINT HeaderBufferSize,
+                     IN PVOID LookaheadBuffer,
+                     IN UINT LookaheadBufferSize,
+                     IN UINT PacketSize)
+{
+  [...]
+
+    InterlockedExchangeAdd(&amp;LocalData-&gt;Free, (ULONG)(-(LONG)increment));
+    if(Open-&gt;Size - LocalData-&gt;Free &gt;= Open-&gt;MinToCopy)
+    {
+      if(Open-&gt;mode &amp; MODE_DUMP)
+        NdisSetEvent(&amp;Open-&gt;DumpEvent);
+      else
+      {		
+        if (Open-&gt;ReadEvent != NULL)
+        {
+          KeSetEvent(Open-&gt;ReadEvent,0,FALSE);	
+        }
+      }
+    }
+
+
+NTSTATUS NPF_Read(IN PDEVICE_OBJECT DeviceObject,IN PIRP Irp)
+{
+  [...]
+
+  //See if the buffer is full enough to be copied
+  if( Occupation &lt;= Open-&gt;MinToCopy*g_NCpu || Open-&gt;mode &amp; MODE_DUMP )
+  {
+    if (Open-&gt;ReadEvent != NULL)
+    {
+      //wait until some packets arrive or the timeout expires		
+      if(Open-&gt;TimeOut.QuadPart != (LONGLONG)IMMEDIATE)
+        KeWaitForSingleObject(Open-&gt;ReadEvent,
+          UserRequest,
+          KernelMode,
+          TRUE,
+          (Open-&gt;TimeOut.QuadPart == (LONGLONG)0) ?
+                NULL: &amp;(Open-&gt;TimeOut));
+
+      KeClearEvent(Open-&gt;ReadEvent);
+    }		
+
+
+
+&gt;<i> 2. using BIOCSMINTOCOPY is equivalent to calling PacketSetMinToCopy
+</I>
+Yes.
+
+
+&gt;<i> 3. BIOCSETEVENTHANDLE should not be used directly (the other Packet
+</I>&gt;<i> APIs might stop working properly).
+</I>
+How so?!  Please explain!
+
+
+&gt;<i> 4. If I remember well, he was having problems when capturing from PPP.
+</I>&gt;<i> PPP interfaces are not managed by the NPF driver, they are managed by
+</I>&gt;<i> Netmon (and we use the netmon API to control that).
+</I>
+Yes. I missed that. My bad. Sorry.
+
+BUT...  for non-dialup connections my sample pseudo-code *should* (IMO) work
+quite well.  Why do you (apparently) feel otherwise?
+
+
+
+&gt;<i> 5. IOCTLs are completely unsupported and can change from version to
+</I>&gt;<i> version of WinPcap.
+</I>
+Knew that.  That's why I ended my post with the disclaimer:
+
+  &quot;Note: ... is for illustrative purposes only. you should use the
+  official packet.dll functions and not call the driver directly.&quot;
+
+
+-- 
+&quot;Fish&quot;&#160;(David B. Trout) 
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004335.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+	<LI>Next message: <A HREF="004343.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4342">[ date ]</a>
+              <a href="thread.html#4342">[ thread ]</a>
+              <a href="subject.html#4342">[ subject ]</a>
+              <a href="author.html#4342">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

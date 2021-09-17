@@ -1,0 +1,150 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] open question: exact timing with	pcap_sendqueue_transmit
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20open%20question%3A%20exact%20timing%20with%0A%09pcap_sendqueue_transmit&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003566.html">
+   <LINK REL="Next"  HREF="003563.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] open question: exact timing with	pcap_sendqueue_transmit</H1>
+    <B>Noam Cohen</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20open%20question%3A%20exact%20timing%20with%0A%09pcap_sendqueue_transmit&In-Reply-To="
+       TITLE="[Winpcap-users] open question: exact timing with	pcap_sendqueue_transmit">Noam.Cohen at harmonicinc.com
+       </A><BR>
+    <I>Sun Nov  8 12:42:01 PST 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003566.html">[Winpcap-users] pcap_open_offline and unicode charsets
+</A></li>
+        <LI>Next message: <A HREF="003563.html">[Winpcap-users] OEM pcap installation problem
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3560">[ date ]</a>
+              <a href="thread.html#3560">[ thread ]</a>
+              <a href="subject.html#3560">[ subject ]</a>
+              <a href="author.html#3560">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi
+Somehow my question was left unanswered. Can anyone from the developers relate to it ?(and to the PS below)
+Thanks
+Noam Cohen
+
+-----Original Message-----
+From: Noam Cohen 
+Sent: Sunday, November 01, 2009 9:24 AM
+To: '<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>'
+Subject: RE: Winpcap-users Digest, Vol 55, Issue 22
+
+Adding a (special) packet to the first call of pcap_sendqueue_transmit() in order to 'link' the time with the second call is problematic
+since not always the caller can know the required transmission time of the second call during the first call.
+
+Why not adding a flag that will say &quot;use same time base since first call&quot;: pcap_sendqueue_transmit(... , bool usePreviousTimeBase = false),
+ or even better: add a new function pcap_set_sendqueue_time_base(timeval* origin). If this function is called, all transmissions will use this time base.
+
+PS: how do people transmit long files? Use your own busy loop? 
+
+Noam
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Fri, 30 Oct 2009 07:22:59 +0530
+From: Adagio Grazioso &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">adagiograzioso at gmail.com</A>&gt;
+Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Message-ID:
+	&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">239eee8d0910291852o1a49fa00ue4c2b5e994f76939 at mail.gmail.com</A>&gt;
+Content-Type: text/plain; charset=&quot;iso-8859-1&quot;
+
+GV,
+To work around this, can we have a 'feature' which allows adding pkts to a
+send queue with a caplen/len of 0? If this is supported, we can add a pkt
+with a len of 0 to the end of the first sendqueue with the appropriate
+timestamp.
+Adagio
+On Fri, Oct 30, 2009 at 12:30 AM,  &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>&gt;
+wrote:
+
+&gt;<i> Date: Wed, 28 Oct 2009 16:06:33 -0700
+</I>&gt;<i> From: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt;
+</I>&gt;<i> Subject: Re: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Message-ID: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">51CCC9A0A65248C88F022BB28D90AFA3 at NELSON3</A>&gt;
+</I>&gt;<i> Content-Type: text/plain; format=flowed; charset=&quot;iso-8859-1&quot;;
+</I>&gt;<i>        reply-type=original
+</I>&gt;<i>
+</I>&gt;<i> The usage is correct, indeed. However, pcap_sendqueue_transmit respects
+</I>the
+&gt;<i> timestamps within the queue, but not between two different calls to the
+</I>same
+&gt;<i> function.
+</I>&gt;<i>
+</I>&gt;<i> Suppose that the last packet in the queue has a timestamp of 10s, and the
+</I>&gt;<i> first packet of the next queue has a timestamp of 11s. When
+</I>&gt;<i> pcap_sendqueue_transmit transmits the second queue, it will not respect
+</I>the
+&gt;<i> timestamp of the first packet(11s), it will send it immediately.
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;<i> ----- Original Message -----
+</I>&gt;<i> From: &quot;Noam Cohen&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Noam.Cohen at harmonicinc.com</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Tuesday, October 27, 2009 4:09 AM
+</I>&gt;<i> Subject: [Winpcap-users] correct usage of pcap_sendqueue_transmit?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> GV,
+</I>&gt;&gt;<i> I have a PCAP file of 400MB which has to be played in endless loop. I
+</I>read
+&gt;&gt;<i> a packet and send it using the Transmit() described in the pseudo code.
+</I>&gt;&gt;<i> In the wireshark tutorial, &quot;sendcap&quot;, the whole file is added into the
+</I>&gt;&gt;<i> transmit queue and then transmitted. This does not work with large files
+</I>&gt;&gt;<i> (or when a loop play is needed).
+</I>&gt;&gt;<i> In the Transmit(), I fill the queue with packets and when near fullness,
+</I>&gt;&gt;<i> call pcap_sendqueue_transmit(). I would expect it to *clear* the queue
+</I>but
+&gt;&gt;<i> it does not happen. The only way I see to reuse the queue is to destroy
+</I>&gt;&gt;<i> and then allocate it again. Is this the way it is meant to be ?!
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Are the packets which are added to the queue actually copied? I assume so
+</I>&gt;&gt;<i> since there is no other mechanism to keep the memory valid.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Thanks
+</I>&gt;&gt;<i> Noam
+</I>&gt;&gt;<i> _______________________________________________
+</I>
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003566.html">[Winpcap-users] pcap_open_offline and unicode charsets
+</A></li>
+	<LI>Next message: <A HREF="003563.html">[Winpcap-users] OEM pcap installation problem
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3560">[ date ]</a>
+              <a href="thread.html#3560">[ thread ]</a>
+              <a href="subject.html#3560">[ subject ]</a>
+              <a href="author.html#3560">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,199 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Seekable file layouts etc
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000055.html">
+   <LINK REL="Next"  HREF="000057.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Seekable file layouts etc</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Seekable%20file%20layouts%20etc&In-Reply-To="
+       TITLE="[ntar-workers] Seekable file layouts etc">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Fri Jul  1 05:39:09 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000055.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000057.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#56">[ date ]</a>
+              <a href="thread.html#56">[ thread ]</a>
+              <a href="subject.html#56">[ subject ]</a>
+              <a href="author.html#56">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Loris Degioanni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">loris.degioanni at gmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Thursday, June 30, 2005 10:14 AM
+Subject: Re: [ntar-workers] Seekable file layouts etc
+
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Christian Kreibich wrote:
+</I>&gt;&gt;<i> Hi,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> here's my input on the seekable file format discussion.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - We have: a structured but extensible file format which defines a file
+</I>&gt;&gt;<i> as a sequence of top-level blocks which can contain nested blocks.
+</I>&gt;&gt;<i> Blocks contain fields showing the blocks' size at the beginning and end
+</I>&gt;&gt;<i> of the block, so backward seeks are basically feasible. The only fixed
+</I>&gt;&gt;<i> requirement for block content at the moment is the Section Header Block
+</I>&gt;&gt;<i> (SHB).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - We want: to be able to nail down the packets in a particular
+</I>&gt;&gt;<i> timeframe, particularly the start time, much faster than through
+</I>&gt;&gt;<i> sequential reads, while keeping life as simple as possible for packet
+</I>&gt;&gt;<i> dumpers.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Here's what I don't like:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - I don't like the idea of markers at fixed offsets in the file +
+</I>&gt;&gt;<i> padding etc. Too complicated, and it simply doesn't fit in well with the
+</I>&gt;&gt;<i> otherwise clean nestable structure.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - I don't like the idea of a flat row of markers dispersed through the
+</I>&gt;&gt;<i> file for speeding up seeking to someplace. I believe that to make this
+</I>&gt;&gt;<i> truly fast you want to allow more sophisticated structures, e.g., tree-
+</I>&gt;&gt;<i> type approaches. See below for more on this.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> - I don't think timestamps are the only search criterion that's handy. I
+</I>&gt;&gt;<i> wouldn't be surprised if some applications would like &quot;bookmarks&quot; for
+</I>&gt;&gt;<i> all kinds of things (and a timeframe of packets really is just
+</I>&gt;&gt;<i> equivalent to two such bookmarks). I work a lot with IDSs and I know for
+</I>&gt;&gt;<i> a fact that we'd often love to label the first packet of individual
+</I>&gt;&gt;<i> flows as &quot;suspicious&quot;, &quot;scanner&quot;, &quot;worm&quot;, etc. Being able to index those
+</I>&gt;&gt;<i> as a component of the file format would rock.
+</I>&gt;<i>
+</I>&gt;<i> This could be achieved easily through a &quot;marker&quot; block before the 
+</I>&gt;<i> suspiciuos.
+</I>&gt;<i>
+</I>&gt;&gt;<i> Now, I definitely like Ronnie's suggestion of having a &quot;PacketsBlock&quot;
+</I>&gt;&gt;<i> that contains a sequence of packets. So
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 1) Let's have the dumpers partition the stream of packets into such
+</I>&gt;&gt;<i> blocks by some amount specified in the SHB. The size isn't as important
+</I>&gt;&gt;<i> as in the previous approaches because it will only serve as the *basic*
+</I>&gt;&gt;<i> granularity at which parts can be skipped, but not the *only* one.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 2) The SHB already has a special meaning. Why don't we complement it by
+</I>&gt;&gt;<i> a mandatory Section End Block (SEB)? I think that would be an ideal
+</I>&gt;&gt;<i> location to store:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>       * Section size.  Useful so you can quickly get back to the
+</I>&gt;&gt;<i>         corresponding SHB. Notice that backward navigation so far is
+</I>&gt;&gt;<i>         only possible at the block level.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>       * Statistics.  The dumpers chalk up their stats as they pump out
+</I>&gt;&gt;<i>         the packets, while chunking up the packet sequence into Packet
+</I>&gt;&gt;<i>         Blocks at some suitable interval (the size of which probably
+</I>&gt;&gt;<i>         depends on whether this is used in 2005 or 2015 -- the current
+</I>&gt;&gt;<i>         format has been around for a decade!). * Navigation data.  Let's 
+</I>&gt;&gt;<i> have special blocks for that, with
+</I>&gt;&gt;<i>         suitable encodings of lookup structures. Could be flat lists of
+</I>&gt;&gt;<i>         offsets relative to the SHB of packet blocks, or for best
+</I>&gt;&gt;<i>         performance, the app can encode a tree-like search structure in
+</I>&gt;&gt;<i>         those blocks. The tree's nodes label individual PacketsBlocks
+</I>&gt;&gt;<i>         (and optionally packet counts into those blocks) for
+</I>&gt;&gt;<i>         bookmarking.
+</I>&gt;<i>
+</I>&gt;<i> This is really cool, but opens a problem: what happens if the capture is 
+</I>&gt;<i> truncated before writing the SEB?
+</I>
+Well, in any case if a trace file is truncated (for any reason, download 
+error, dumper app crashing....), it's not a valid pcap-ng file. If you 
+concatenate such a file with another (even correct) one, you end having 
+garbage.
+
+GV
+
+
+&gt;<i> One of the goals of pcap-NG is to support concatenating trace files: What 
+</I>&gt;<i> happens if a file is without the SEB?
+</I>&gt;<i>
+</I>&gt;&gt;<i> Sample illustration:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> SHB: Section Header Block
+</I>&gt;&gt;<i> IDB: Interface Description Block
+</I>&gt;&gt;<i> SEB: Section End Block
+</I>&gt;&gt;<i> PSB: PacketsBlock
+</I>&gt;&gt;<i> PB:  PacketBlock
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &lt;-- Section ----------------------------------------------------&gt;|&lt;--..
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> +---+---+--+--------------+------+--------------+----------------+----
+</I>&gt;&gt;<i> |SHB|IFB|  |PSB +--+  +--+|PSB   |PSB +--+  +--+| SEB +-----+---+|SHB
+</I>&gt;&gt;<i> |   |   |..|    |PB|..|PB||    ..|    |PB|..|PB||     |Stats|Nav||   ..
+</I>&gt;&gt;<i> |   |   |  |    +--+  +--+|      |    +--+  +--+|     +-----+---+|
+</I>&gt;&gt;<i> +---+---+--+--------------+------+--------------+----------------+----
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> The only assumption I make is that there aren't too many sections in a
+</I>&gt;&gt;<i> file, so that you can quickly find all the SEBs (you find them from the
+</I>&gt;&gt;<i> end of the file, not the beginning). Once there, you check if there are
+</I>&gt;&gt;<i> any Nav Blocks that suit your purpose, and use their structure to
+</I>&gt;&gt;<i> quickly walk to or iterate over the points in the PSBs indexed.
+</I>&gt;<i>
+</I>&gt;<i> The problem of this structure is that it's gerarchical, and ntar at the 
+</I>&gt;<i> moment doesn't support blocks nesting.
+</I>&gt;<i> (Why? I proposed blocks nesting last year as one of the first features of 
+</I>&gt;<i> pcap-NG, but nobody liked it because they tought it was too heavy to 
+</I>&gt;<i> support and pretty much useless. Therefore, I removed it from the specs 
+</I>&gt;<i> and ntar now doesn't support it).
+</I>&gt;<i> On the other side, the structure you propose should work ok if the PSB 
+</I>&gt;<i> could be a marker and not a container. In every case, I don't perfectly 
+</I>&gt;<i> understand the precise use of the PSB, and why using it is better than 
+</I>&gt;<i> just having more sections (I don't see a big overhead in it).
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> At the very least, this proposal clearly gets the Best ASCII Art Award
+</I>&gt;&gt;<i> so far.
+</I>&gt;<i>
+</I>&gt;<i> I totally agree with that. My complments. :-)
+</I>&gt;<i>
+</I>&gt;<i> Loris
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> Cheers,
+</I>&gt;&gt;<i> Christian.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000055.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000057.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#56">[ date ]</a>
+              <a href="thread.html#56">[ thread ]</a>
+              <a href="subject.html#56">[ subject ]</a>
+              <a href="author.html#56">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

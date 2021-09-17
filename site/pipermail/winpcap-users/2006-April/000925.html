@@ -1,0 +1,125 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: linked list problem urgent help needed!
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20linked%20list%20problem%20urgent%20help%20needed%21&In-Reply-To=BAY112-F20F80E7FDA08C184790EBFD6BE0%40phx.gbl">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000926.html">
+   <LINK REL="Next"  HREF="000927.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: linked list problem urgent help needed!</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20linked%20list%20problem%20urgent%20help%20needed%21&In-Reply-To=BAY112-F20F80E7FDA08C184790EBFD6BE0%40phx.gbl"
+       TITLE="[Winpcap-users] Re: linked list problem urgent help needed!">guy at alum.mit.edu
+       </A><BR>
+    <I>Mon Apr 24 22:47:35 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000926.html">[Winpcap-users] Re: linked list problem urgent help needed!
+</A></li>
+        <LI>Next message: <A HREF="000927.html">[Winpcap-users] URGENTLY NEEDED FOR PROJECT
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#925">[ date ]</a>
+              <a href="thread.html#925">[ thread ]</a>
+              <a href="subject.html#925">[ subject ]</a>
+              <a href="author.html#925">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Apr 24, 2006, at 3:07 PM, Steve Mc Donnell wrote:
+
+&gt;&gt;<i> You *are* allocating new &quot;pcap_pkthdr&quot; structures for each new  
+</I>&gt;&gt;<i> packet, right?  (I presume, from
+</I>&gt;<i>
+</I>&gt;<i> I think so, if pcap_pkthdr is one of the fields in the packet struct:
+</I>&gt;<i> typedef struct packet{
+</I>&gt;<i> 		int packet_number;
+</I>&gt;<i>                struct pcap_pkthdr *pkt_header; //points to the  
+</I>&gt;<i> header of a packet
+</I>&gt;<i>                const u_char *pkt_data; //packet data
+</I>&gt;<i> 		struct packet *next; //pointer to next node in list
+</I>&gt;<i> 	} packet;
+</I>
+It's not.
+
+A *pointer* to a &quot;struct pcap_pkthdr&quot; is one of the fields in the  
+packet structure.  That pointer has to point to something.
+
+If you're using pcap_dispatch() or pcap_loop() to read or capture  
+packets, your callback routine gets handed a pointer to a &quot;struct  
+pcap_pkthdr&quot;.  You must allocate a new &quot;struct pcap_pkthdr&quot;, copy the  
+pcap_pkthdr pointer to by your callback routine's argument into the  
+newly-allocated &quot;struct pcap_pkthdr&quot;, and set the &quot;pkt_header&quot;  
+pointer to point to the *copy*.  You can't set it to the value that  
+was handed to your callback - that pointer points to a structure that  
+can get reused for future packets, so it might get *overwritten* when  
+a new packet is captured.
+
+If you're using pcap_next() to read or capture packets, you pass to  
+pcap_next() a pointer to a &quot;struct pcap_pkthdr&quot; that gets filled in.   
+You must allocate a new one for each packet, and pass a pointer to  
+that newly-allocated structure to pcap_next_ex().
+
+If you're using pcap_next_ex() to read or capture packets, you pass  
+to pcap_next_ex() a pointer to a pointer to a &quot;struct pcap_pkthdr&quot;;  
+that pointer gets set to point to a structure that gets reused for  
+each new packet, so it gets overwritten when a new packet is  
+captured.  Therefore, you'd have to allocate a new structure and copy  
+the value of the structure to the newly-allocated structure.
+
+&gt;<i> and if I'm creating a new one of these nodes for each packet that  
+</I>&gt;<i> should cover it right?
+</I>
+Because there isn't a &quot;struct pcap_pkthdr&quot; in a packet structure, no,  
+it won't cover it.
+
+&gt;&gt;<i> I'm a C programmer rather than a C++ programmer, but it sounds  
+</I>&gt;&gt;<i> like you're copying the pointer to the header record rather than  
+</I>&gt;&gt;<i> the entire struct.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Specifically, does
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> tail-&gt;pkt_header = this-&gt;SniffEther-&gt;pkt_header;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> copy just the pointer to the header or the entire struct?
+</I>
+It copies only the pointer, which means that if &quot;this-&gt;SniffEther- 
+ &gt;pkt_header&quot; points to one of those structures that can get  
+overwritten, that's not good enough.
+
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000926.html">[Winpcap-users] Re: linked list problem urgent help needed!
+</A></li>
+	<LI>Next message: <A HREF="000927.html">[Winpcap-users] URGENTLY NEEDED FOR PROJECT
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#925">[ date ]</a>
+              <a href="thread.html#925">[ thread ]</a>
+              <a href="subject.html#925">[ subject ]</a>
+              <a href="author.html#925">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

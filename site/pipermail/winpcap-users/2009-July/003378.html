@@ -1,0 +1,670 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Possible Culprits of Packet Disappearance
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Possible%20Culprits%20of%20Packet%20Disappearance&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003373.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Possible Culprits of Packet Disappearance</H1>
+    <B>Denis Kourktchan</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Possible%20Culprits%20of%20Packet%20Disappearance&In-Reply-To="
+       TITLE="[Winpcap-users] Possible Culprits of Packet Disappearance">dennis.kg at gmail.com
+       </A><BR>
+    <I>Fri Jul 31 22:40:55 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003373.html">[Winpcap-users] Packet From Application?
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3378">[ date ]</a>
+              <a href="thread.html#3378">[ thread ]</a>
+              <a href="subject.html#3378">[ subject ]</a>
+              <a href="author.html#3378">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi Everybody!
+
+ 
+
+Thanks for reading my post. I have somewhat of a multi-layered problem. I am
+using winpcap to capture UDP broadcast messages on my network in promiscuous
+mode. All captured packets are sent to a program level filter (i.e. the
+winpcap's filtering capabilities are not used, all code is included at the
+end of this post) in a separate thread. I have been using my current setup
+for some time now but then I started noticing missing messages, A LOT of
+them. I am by no means an expert programmer ( I picked up C++ thru online
+tutorial a year ago ) so I am at a loss as to why I am losing the packets.
+So far I have a few suspicions:
+
+ 
+
+1.       Messages are not queued  in the thread that runs the
+pcap_dispatch() or pcap_loop() so perhaps if the computer is having a hiccup
+there might be a drop of packets post capture.
+
+2.       The packets are filtered out elsewhere in the program before they
+hit the destination function.
+
+ 
+
+I would appreciate any and all feedback on my code and possible problems,
+like I said I am not expert so please chew it up as much as possible.
+
+ 
+
+I have conducted several tests to provide you with extra information:
+
+ 
+
+1.       The same code ran on 4 different PC on the same network and
+produced 4 different results.
+
+2.       Three instances of the same code ran on the same computer on the
+same network and produced 3 different results.
+
+3.       A number of variations of buffer sizes and function choices (_loop
+vs. _dispatch vs. _next_ex) produced different results on the same computer.
+
+4.       An application that the messages were intended for actually
+receives the messages fine while my program does not.
+
+5.       The packets seem to entirely stop coming in at random times.
+
+ 
+
+ 
+
+Thank you in advance for your help,
+
+ 
+
+-          Dennis
+
+ 
+
+My specs are:
+
+OS:
+
+WinXP SP3
+
+ 
+
+Compiler :
+
+Microsoft Visual Studio 2005
+
+Version 8.0.50727.762 
+
+Microsoft Visual C++ 2005 SP1
+
+ 
+
+Pcap: 
+
+ 
+
+V3.1 And later V4.1beta5
+
+ 
+
+ 
+
+Here is my code: 
+
+ 
+
+THIS IS THE FIRST FUNCTION LAUNCHED WHEN &quot;GO BUTTON&quot; is hit, it does the
+&quot;background&quot; winpcap stuff and before launching a separate thread to process
+the captured packets.
+
+ 
+
+ 
+
+int CForReal::Go(int adapter)
+
+{
+
+ 
+
+ 
+
+      (*m_mainDlg-&gt;m_debugOf) &lt;&lt; endl &lt;&lt; &quot; GO BUTTON IS HIT &quot; &lt;&lt; endl;
+
+      string cmdLineStr;
+
+ 
+
+      for (int i=0; m_lpCmdLine[i] != 0; ++i)
+
+      {
+
+            cmdLineStr = cmdLineStr + (char)(m_lpCmdLine[i]);
+
+      }
+
+ 
+
+      if (cmdLineStr.length() != 0)
+
+      {
+
+            //AfxBeginThread(WorkerThreadOldDataProc, NULL);
+
+      }
+
+      else
+
+      {
+
+            (*m_mainDlg-&gt;m_debugOf) &lt;&lt; endl &lt;&lt; &quot; GO BUTTON IS HIT ,
+LAUNCHING LIVE VERSION &quot; &lt;&lt; endl;
+
+            // IF Command Line is empty launch Live Version, Lauch WinPCap
+
+            pcap_if_t *alldevs;
+
+            char errbuf[PCAP_ERRBUF_SIZE];
+
+            pcap_if_t *d;
+
+            int i;
+
+            pcap_t *adhandle;
+
+            u_int netmask;
+
+            struct bpf_program fcode;
+
+            char packet_filter[] = &quot;ip and udp or tcp&quot;;
+
+            /* Retrieve the device list */
+
+            if(pcap_findalldevs(&amp;alldevs, errbuf) == -1)
+
+            {
+
+                  fprintf(stderr,&quot;Error in pcap_findalldevs: %s\n&quot;, errbuf);
+
+                  exit(1);
+
+            }
+
+            /* Jump to the selected adapter */
+
+            for(d=alldevs, i=0; i&lt; adapter ;d=d-&gt;next, i++);
+
+            printf(&quot;\nBefore pcap_open_live\n&quot;);
+
+ 
+
+            /* Open the adapter */
+
+            if ((adhandle= pcap_open_live(d-&gt;name,    // name of the device
+
+                                                 65536,                 //
+portion of the packet to capture. 
+
+                                                                        //
+65536 grants that the whole packet will be captured on all the MACs.
+
+                                                 1,                     //
+promiscuous mode (nonzero means promiscuous)
+
+                                                 500,             // read
+timeout
+
+                                                 errbuf                 //
+error buffer
+
+                                                 )) == NULL)
+
+            {
+
+                  fprintf(stderr,&quot;\nUnable to open the adapter. %s is not
+supported by WinPcap\n&quot;);
+
+                  /* Free the device list */
+
+                  pcap_freealldevs(alldevs);
+
+                  return -1;
+
+            }
+
+ 
+
+            if (pcap_setbuff(adhandle, 41943040) != 0)
+
+            {
+
+                  fprintf(stderr,&quot;\nUnable to expand the buffer size. %s is
+not supported by WinPcap\n&quot;);
+
+                  /* Free the device list */
+
+                  pcap_freealldevs(alldevs);
+
+                  return -1;
+
+            }
+
+ 
+
+                  
+
+            printf(&quot;\nBefore pcap_datalink\n&quot;);
+
+            /* Check the link layer. We support only Ethernet for
+simplicity. */
+
+            if(pcap_datalink(adhandle) != DLT_EN10MB)
+
+            {
+
+                  fprintf(stderr,&quot;\nThis program works only on Ethernet
+networks.\n&quot;);
+
+                  /* Free the device list */
+
+                  pcap_freealldevs(alldevs);
+
+                  return -1;
+
+            }
+
+            if(d-&gt;addresses != NULL)
+
+                  /* Retrieve the mask of the first address of the interface
+*/
+
+                  netmask=((struct sockaddr_in
+*)(d-&gt;addresses-&gt;netmask))-&gt;sin_addr.S_un.S_addr;
+
+            else
+
+                  /* If the interface is without addresses we suppose to be
+in a C class network */
+
+                  netmask=0xffffff; 
+
+ 
+
+            printf(&quot;\nBefore pcap_compile\n&quot;);
+
+            //compile the filter
+
+            if (pcap_compile(adhandle, &amp;fcode, packet_filter, 1, netmask) &lt;0
+)
+
+            {
+
+                  fprintf(stderr,&quot;\nUnable to compile the packet filter.
+Check the syntax.\n&quot;);
+
+                  /* Free the device list */
+
+                  pcap_freealldevs(alldevs);
+
+                  return -1;
+
+            }
+
+            printf(&quot;\nBefore pcap_setfilter\n&quot;);
+
+            //set the filter
+
+            if (pcap_setfilter(adhandle, &amp;fcode)&lt;0)
+
+            {
+
+                  fprintf(stderr,&quot;\nError setting the filter.\n&quot;);
+
+                  /* Free the device list */
+
+                  pcap_freealldevs(alldevs);
+
+                  return -1;
+
+            }
+
+            printf(&quot;\nlistening on %s...\n&quot;, d-&gt;description);
+
+            
+
+            /* At this point, we don't need any more the device list. Free
+it */
+
+            pcap_freealldevs(alldevs);
+
+            printf(&quot;\nBefore pcap_loop\n&quot;);
+
+            /* start the capture */
+
+            
+
+            theApp.m_adhandle = adhandle;
+
+            ///!!!4!!! Launches a LIVE READER
+
+            AfxBeginThread(WorkerThreadProc, NULL);
+
+            
+
+ 
+
+      }
+
+      return 0;
+
+}
+
+ 
+
+ 
+
+THIS is the function launching pcap_loop:
+
+ 
+
+UINT WorkerThreadProc( LPVOID Param ) {
+
+      
+
+      pcap_loop(theApp.m_adhandle, 0, packet_handler, NULL);
+
+      
+
+}
+
+ 
+
+The packet_handler()
+
+ 
+
+ 
+
+void CMainDlg::packet_handler(u_char *param, const struct pcap_pkthdr
+*header, const u_char *pkt_data) 
+
+{
+
+ 
+
+      //struct tm *ltime;
+
+      //char timestr[16];
+
+      ip_header *ih;
+
+      udp_header *uh;
+
+      u_int ip_len;
+
+      u_short sport,dport;
+
+ 
+
+      //u_int gg;
+
+      //u_char letter;
+
+ 
+
+ 
+
+      /* convert the timestamp to readable format */
+
+      //ltime=localtime(&amp;header-&gt;ts.tv_sec);
+
+      //strftime( timestr, sizeof timestr, &quot;%H:%M:%S&quot;, ltime);
+
+ 
+
+      /* print timestamp and length of the packet */
+
+      //printf(&quot;%d.%.6d len:%d &quot;, header-&gt;ts.tv_sec, header-&gt;ts.tv_usec,
+header-&gt;len);
+
+ 
+
+      /* retireve the position of the ip header */
+
+      ih = (ip_header *) (pkt_data +
+
+            14); //length of ethernet header
+
+ 
+
+      /* retireve the position of the udp header */
+
+      ip_len = (ih-&gt;ver_ihl &amp; 0xf) * 4;
+
+      uh = (udp_header *) ((u_char*)ih + ip_len);
+
+ 
+
+      /* convert from network byte order to host byte order */
+
+      sport = ntohs( uh-&gt;sport );
+
+      dport = ntohs( uh-&gt;dport );
+
+ 
+
+ 
+
+      // FIRST possible reason to lose packets (ih-&gt;proto mess  up)
+
+      if (ih-&gt;proto == 6) { // TCP
+
+            //unsigned int jjj = sizeof(tcp_Header);
+
+            u_char * data_start = ((u_char *) uh) + 20;
+
+            u_short data_length = header-&gt;len - ( (u_char *)uh - pkt_data) -
+20;
+
+            if (data_start[0] == 'G' &amp;&amp;
+
+                  data_start[1] == 'I' &amp;&amp;
+
+                  data_start[2] == 'O' &amp;&amp;
+
+                  data_start[3] == 'P' 
+
+                  )           
+
+            {
+
+//                AnalyzeGiop(data_start, data_length);
+
+            }
+
+ 
+
+      } else { // UDP
+
+ 
+
+            u_char * data_start = ((u_char *) uh) + 8;
+
+            u_short data_length = header-&gt;len - ( (u_char *)uh - pkt_data) -
+8;
+
+ 
+
+            if (dport == 3874)
+
+            {
+
+                  HandleConfirmationPacket(data_start, data_length);
+
+            } 
+
+            // SECOND possible reason for packet loss dport mess up
+
+            else if (dport == 1874)
+
+            {
+
+                  //*m_debugOf &lt;&lt; &quot;Before Handling UDP 1874&quot; &lt;&lt; endl;
+
+ 
+
+                  data_start = ((u_char *) data_start) + 24;
+
+                  data_length = data_length - 24;
+
+ 
+
+                  if (data_length &gt; 1 &amp;&amp; data_start[0] == 0x78 &amp;&amp;
+data_start[1] == 0x9c)
+
+                  {
+
+                        unsigned char decompressed_data_start[30000];
+
+                        unsigned short decompressed_data_length;
+
+ 
+
+                        //*m_debugOf &lt;&lt; &quot;Before DecompressPacket&quot; &lt;&lt; endl;
+
+                        int ret = DecompressPacket(data_start, data_length,
+decompressed_data_start, &amp;decompressed_data_length);
+
+                        if (ret != Z_OK) 
+
+                        {
+
+                              *m_debugOf &lt;&lt; &quot;Decompression error!!!!!!!!!
+code: &quot; &lt;&lt; ret &lt;&lt; endl;
+
+                        }
+
+                        //*m_debugOf &lt;&lt; &quot;After DecompressPacket&quot; &lt;&lt; endl;
+
+                        HandlePacket(decompressed_data_start,
+decompressed_data_length);
+
+                  } 
+
+                  else
+
+                  {
+
+                        HandlePacket(data_start, data_length);
+
+                  }
+
+ 
+
+                  //*m_debugOf &lt;&lt; &quot;After Handling UDP 1874&quot; &lt;&lt; endl;
+
+            }
+
+      }
+
+}
+
+ 
+
+ 
+
+And Last but not least before the function before the final destination:
+
+ 
+
+void CMainDlg::HandlePacket(u_char * data_start, u_short data_length) 
+
+{
+
+      deque&lt;string *&gt; * list = new deque&lt;string *&gt;();
+
+      string * str = new string();
+
+      for (u_int gg=3; gg &lt; data_length ; ++gg) {
+
+            
+
+            u_char letter = *(data_start + gg);
+
+            if (letter == 0 || letter == 0x1e) {
+
+                  if (str-&gt;length() &gt; 0) {
+
+                        list-&gt;push_back(str);
+
+                        str = new string();
+
+                  }
+
+            } else {
+
+                  str-&gt;push_back(letter);
+
+                  printf(&quot;%c&quot;, letter &lt; 32 || letter &gt;=0x80 ? '.' : letter);
+
+            }
+
+      }
+
+      delete str;
+
+      
+
+ 
+
+      deque&lt;string *&gt;::const_iterator it;
+
+      for (it = list-&gt;begin(); it != list-&gt;end(); ++it) {
+
+            ProcessStockInfo(*it); //this is the destination function
+
+      }
+
+      for (it = list-&gt;begin(); it != list-&gt;end(); ++it) {
+
+            delete *it;
+
+      }
+
+      delete list;
+
+}
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20090801/df1efd20/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20090801/df1efd20/attachment-0001.htm</A> 
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003373.html">[Winpcap-users] Packet From Application?
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3378">[ date ]</a>
+              <a href="thread.html#3378">[ thread ]</a>
+              <a href="subject.html#3378">[ subject ]</a>
+              <a href="author.html#3378">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

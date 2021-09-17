@@ -1,0 +1,224 @@
+#
+# libpcap Makefile for MingWin32 gcc
+# <gvanem@broadpark.no>
+#
+.SUFFIXES: .dll .l .y .cpp .def .rc .res
+
+RC_VERSION = "4, 1, 0, 1452"
+
+VPATH = Win32/src Win32/src/WanPacket Win32/keyparser Missing/netdnet bpf/net rpcapd
+
+#
+# Pthreads if needed for ENABLE_PCAP_REMOTE=1
+#
+PTHREADS_ROOT = ../../pthreads-w32-2-8-0-release
+
+#
+# WinPcap base path
+#
+WINPCAP_ROOT = ./WinPcap
+
+#
+# AirPcap base path for HAVE_AIRPCAP_API
+#
+AIRPCAP_ROOT = ./AirPcap
+
+#
+# Set "ENABLE_PCAP_REMOTE=1" to enable remote packet-capture
+#
+ENABLE_PCAP_REMOTE = 0
+
+#
+# Set "HAVE_AIRPCAP=1" to enable AirPcap WiFi sniffing.
+#
+HAVE_AIRPCAP = 1
+
+#
+# Set to 1 to build with WanPacket.cpp (doesn't work with MingW).
+#
+HAVE_WANPACKET = 0
+
+#
+# Final location of wpcap2.dll + rpcapd.exe
+#
+TARGET_DIR = $(subst \,/,$(MINGW32)/bin)
+
+#
+# Include trace in Packet32.c.
+#
+USE_DEBUG = 0
+
+
+VPATH += $(WINPCAP_ROOT)/PacketNtx/Dll $(WINPCAP_ROOT)/Common \
+         $(WINPCAP_ROOT)/wpcap/Win32-Extensions $(WINPCAP_ROOT)/wpcap/libpcap
+
+#
+# Flex/Yacc commands
+#
+YY_PREFIX = pcap_
+FLEX      = flex -7 -P$(YY_PREFIX)
+FLEXPP    = flex++ -7 -P$(YY_PREFIX)
+YACC      = bison -p $(YY_PREFIX)
+
+OBJ_DIR = MingW32_obj
+
+#
+# The '2' targets are combinations of traditional libpcap + WinPcap
+#
+TARGETS = libwpcap.a     libwpcap2.a \
+          libwpcap.dll.a libwpcap2.dll.a \
+          wpcap.dll      wpcap2.dll \
+          findalldevstest.exe
+
+CC     = gcc
+CFLAGS = -O2 -Wall -W -DWIN32 -DWPCAP -DHAVE___ATTRIBUTE__ \
+         -DHAVE_LIMITS_H -DHAVE_STRERROR -DEAFNOSUPPORT=WSAEAFNOSUPPORT \
+         -DHAVE_SNPRINTF -DHAVE_VSNPRINTF -DHAVE_SOCKADDR_STORAGE -Dyylval=pcap_lval \
+         -DYY_NEVER_INTERACTIVE -DDECNETLIB  -D_U_='__attribute__((unused))' \
+         -DHAVE_VERSION_H -D_WIN32_WINNT=0x0501 -DHAVE_IPHELPER_API \
+         -DHAVE_STRUCT_IN6_ADDR -Du_int64_t='unsigned long long' -Dint64_t='long long' \
+         -DLIBPCAP_EXPORTS
+
+CFLAGS += -DINET6 -DHAVE_ADDRINFO -DHAVE_TC_API \
+          -I. -I./Win32/Src -I./Win32/Include -I./Win32/keyparser -I./Missing \
+          -I$(WINPCAP_ROOT)/Common -I$(WINPCAP_ROOT)/PacketNtx/Dll \
+          -I$(WINPCAP_ROOT)/wpcap/libpcap
+
+ifeq ($(USE_DEBUG),1)
+  CFLAGS += -D_DEBUG_TO_FILE
+  RC_FEAT = "Debug code"
+else
+  RC_FEAT = "No debug code"
+endif
+
+ifeq ($(HAVE_AIRPCAP),1)
+  CFLAGS += -DHAVE_AIRPCAP_API -I$(AIRPCAP_ROOT)/include
+endif
+
+ifeq ($(ENABLE_PCAP_REMOTE),1)
+  CFLAGS  += -DPCAP_REMOTE -DHAVE_REMOTE -DLOGON32_LOGON_NETWORK=3
+  C_SRC   += pcap-new.c pcap-remote.c sockutils.c Win32/keyparser/key_parser.c
+  CPP_SRC += Win32/keyparser/key_formatter.cpp
+  TARGETS += rpcapd.exe
+  EX_LIBS += -lpthreadGC
+  RC_FEAT += ", Remote capture"
+else
+  RC_FEAT += ", No remote capture"
+endif
+
+C_SRC += bpf_dump.c bpf_image.c etherent.c scanner.c grammar.c \
+         fad-win32.c gencode.c inet.c nametoaddr.c optimize.c  \
+         pcap-win32.c pcap.c savefile.c bpf/net/bpf_filter.c   \
+         Win32/src/ffs.c       Win32/src/getnetbynm.c          \
+         Win32/src/getnetent.c Win32/src/getservent.c          \
+         Win32/src/inet_aton.c Win32/src/inet_net.c            \
+         Win32/src/inet_pton.c Missing/netdnet/getnodebyname.c
+
+C_SRC += $(WINPCAP_ROOT)/PacketNtx/Dll/Packet32.c  \
+         $(WINPCAP_ROOT)/PacketNtx/Dll/AdInfo.c    \
+         $(WINPCAP_ROOT)/PacketNtx/Dll/NpfImExt.c  \
+         $(WINPCAP_ROOT)/wpcap/libpcap/pcap-tc.c \
+         $(WINPCAP_ROOT)/wpcap/Win32-Extensions/Win32-Extensions.c
+
+ifeq ($(HAVE_AIRPCAP),1)
+  VPATH  += $(AIRPCAP_ROOT)/src
+  # C_SRC  += $(AIRPCAP_ROOT)/src/airpcap.c Doesn't build with MingW
+  CFLAGS +=
+endif
+
+ifeq ($(HAVE_WANPACKET),1)
+  VPATH   += $(WINPCAP_ROOT)/PacketNtx/Dll/WanPacket
+  CFLAGS  += -DHAVE_WANPACKET_API
+  C_SRC   += WanPacketFake.c
+  CPP_SRC += # $(WINPCAP_ROOT)/PacketNtx/Dll/WanPacket/WanPacket.cpp
+endif
+
+OBJECTS = $(addprefix $(OBJ_DIR)/, $(notdir $(C_SRC:.c=.o))) \
+          $(addprefix $(OBJ_DIR)/, $(notdir $(CPP_SRC:.cpp=.o)))
+
+ifeq ($(ENABLE_PCAP_REMOTE),1)
+  CFLAGS     += -I$(PTHREADS_ROOT)
+  RPCAP_SRC   = $(addprefix rpcapd/, daemon.c fileconf.c rpcapd.c utils.c win32-svc.c)
+  RPCAPD_OBJS = $(addprefix $(OBJ_DIR)/, $(notdir $(RPCAP_SRC:.c=.o)))
+endif
+
+GENERATED = grammar.c scanner.c tokdefs.h
+
+EX_LIBS += -lversion -liphlpapi -lws2_32
+
+all: $(OBJ_DIR) $(TARGETS)
+	cp --update wpcap2.dll $(TARGET_DIR)
+ifeq ($(ENABLE_PCAP_REMOTE),1)
+	cp --update rpcapd.exe $(TARGET_DIR)
+endif
+	@echo Welcome to libpcap
+
+$(OBJ_DIR):
+	mkdir $@
+
+libwpcap.a: $(OBJECTS)  # fix this
+	ar rs $@ $?
+	@echo
+
+libwpcap2.a: $(OBJECTS)
+	ar rs $@ $?
+	@echo
+
+wpcap.dll libwpcap.dll.a: Win32/wpcap.def libwpcap.a
+	$(CC) -s -shared -Wl,--out-implib,libwpcap.dll.a -o wpcap.dll $^ \
+	      $(WINPCAP_ROOT)/lib/Packet.lib $(EX_LIBS)
+
+wpcap2.dll libwpcap2.dll.a: Win32/wpcap2.def libwpcap2.a $(OBJ_DIR)/wpcap2.res
+	$(CC) -s -shared -Wl,--out-implib,libwpcap2.dll.a -o wpcap2.dll $^ $(EX_LIBS)
+
+rpcapd.exe: $(RPCAPD_OBJS) libwpcap2.dll.a
+	$(CC) -o $@ $(LFLAGS) $^ $(EX_LIBS)
+
+findalldevstest.exe: findalldevstest.c libwpcap.dll.a
+	$(CC) -o $@ $(CFLAGS) -UINET6 $(LFLAGS) $^ $(EX_LIBS)
+
+scanner.c: scanner.l grammar.c
+	$(FLEX) -t scanner.l > scanner.c
+
+Win32/keyparser/key_formatter.cpp: Win32/keyparser/key_formatter.l
+	$(FLEXPP) -t $^ > $@
+
+version.h: ./VERSION
+	@echo '/* Generated from VERSION. Do not edit */' > $@
+	sed -e 's/.*/static char pcap_version_string[] = "WinPcap 4.0 (&)";/' ./VERSION >> $@
+
+grammar.c tokdefs.h: grammar.y
+	$(YACC) --yacc --defines grammar.y
+	@mv -f y.tab.c grammar.c
+	@mv -f y.tab.h tokdefs.h
+
+clean:
+	rm -f $(OBJECTS) $(GENERATED)
+
+vclean realclean: clean
+	- rm -f $(OBJ_DIR)/*.o $(OBJ_DIR)/*.res .depend
+	- rm -f libwpcap?.*.a version.h
+	- rmdir $(OBJ_DIR)
+
+$(OBJ_DIR)/%.o: %.c
+	$(CC) $(CFLAGS) -o $@ -c $<
+	@echo
+
+$(OBJ_DIR)/%.o: %.cpp
+	$(CC) $(CFLAGS) -x c++ -o $@ -c $<
+	@echo
+
+TIME_STAMP = "$(shell date.exe -u)"
+
+$(OBJ_DIR)/wpcap2.res: Win32/wpcap2.rc
+	sed -e s/@RC_VERSION@/$(RC_VERSION)/  \
+	    -e s/@BUILD_TIME@/$(TIME_STAMP)/  \
+	    -e s/@RC_FEATURES@/"$(subst ",,$(RC_FEAT))"/ < $^ > tmp.rc
+	windres -O COFF -o $@ tmp.rc
+	rm -f tmp.rc
+
+depend: scanner.c grammar.c version.h
+	$(CC) -MM $(CFLAGS) $(C_SRC) $(CPP_SRC) $(RPCAP_SRC) | \
+	sed -e 's/^\([a-zA-Z0-9_-]*\.o:\)/$$(OBJ_DIR)\/\1/' > .depend
+
+-include .depend

@@ -1,0 +1,146 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Some perf test results on NTAR.
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Some%20perf%20test%20results%20on%20NTAR.&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000090.html">
+   <LINK REL="Next"  HREF="000096.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Some perf test results on NTAR.</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Some%20perf%20test%20results%20on%20NTAR.&In-Reply-To="
+       TITLE="[ntar-workers] Some perf test results on NTAR.">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Tue Jul 12 19:20:47 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000090.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+        <LI>Next message: <A HREF="000096.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#95">[ date ]</a>
+              <a href="thread.html#95">[ thread ]</a>
+              <a href="subject.html#95">[ subject ]</a>
+              <a href="author.html#95">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Tuesday, July 12, 2005 12:55 AM
+Subject: Re: [ntar-workers] Some perf test results on NTAR.
+
+
+&gt;<i> Gianluca Varenni wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> The read tests (test018) were run using the standard (vanilla) NTAR 
+</I>&gt;&gt;<i> library,
+</I>&gt;&gt;<i> and a modified one that does *not* use seeks to jump from a block to 
+</I>&gt;&gt;<i> another
+</I>&gt;&gt;<i> (instead, I read all the data from each block in a fake buffer).
+</I>&gt;<i>
+</I>&gt;<i> The original AT&amp;T &quot;standard I/O library&quot; routines, at least in some 
+</I>&gt;<i> version of AT&amp;T UNIX, would, as I remember, discard all buffered 
+</I>&gt;<i> information on an fseek(), do an lseek(), and either fill the buffer or 
+</I>&gt;<i> rely on the next read to fill the buffer - it wouldn't check whether it 
+</I>&gt;<i> could seek within the buffer.
+</I>&gt;<i>
+</I>&gt;<i> It might be that the MSVC++ or GNU libc standard I/O library do the same 
+</I>&gt;<i> thing.  For long seeks, this would probably be more efficient, when moving 
+</I>&gt;<i> forward through the file, than just reading forward, as you don't read all 
+</I>&gt;<i> the intermediate data.  For *short* seeks, however, you might be likely to 
+</I>&gt;<i> be doing a seek within the buffer, in which case reading forward means you 
+</I>&gt;<i> just skip stuff in the buffer, while an fseek() will throw out the 
+</I>&gt;<i> buffered data and cause it to be re-read, causing extra I/Os.
+</I>
+Probably. Fortunately enough, MS ships the source of the CRT with VSNET2003 
+(at least the sources for the static CRT), so I'll have a look at how they 
+implement that stuff.
+Another idea I have is to actually disable the FILE buffering using 
+setbuf(), and see what happens. At least on Windows, I expect an 
+improvement, because in any case the OS has its own global file caching 
+mechanism.
+
+I'll try this approach as soon as I find time.
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> For applications that only need to access the capture file sequentially, 
+</I>&gt;<i> just using the &quot;standard I/O&quot; library (FILE *) routines is probably good 
+</I>&gt;<i> enough.
+</I>&gt;<i>
+</I>&gt;<i> For applications that don't, if there's a performance issue with random 
+</I>&gt;<i> access, the right answer would probably be to use custom accessors with 
+</I>&gt;<i> NTAR, and have the application do its own buffering and handle seeks 
+</I>&gt;<i> within the buffer sanely.  (For Ethereal, there are other reasons, such as 
+</I>&gt;<i> handling compressed data and handling seeks on a pipe so we can read from 
+</I>&gt;<i> a pipe - Ethereal's Wiretap library does seeks even when reading 
+</I>&gt;<i> sequentially, both to try to open files as various file types and to 
+</I>&gt;<i> implement various heuristics to, for example, handle various annoying 
+</I>&gt;<i> mutant libpcap formats that use the standard magic number but don't use 
+</I>&gt;<i> the standard record format - why we'd ultimately want to do that.)  That 
+</I>&gt;<i> does, of course, mean that the accessor routines would have to include a 
+</I>&gt;<i> seek routine.
+</I>&gt;<i>
+</I>&gt;<i> BTW, this brings to mind something I remember from my youth (when, for 
+</I>&gt;<i> fun, I'd order OS/360 manuals from IBM and read them).  OS/360's QSAM 
+</I>&gt;<i> (Queued Sequential Access Mechanism, which did buffered I/O, along the 
+</I>&gt;<i> lines of what you get with the FILE * routines, as I remember) had what 
+</I>&gt;<i> they called &quot;locate mode&quot; and &quot;move mode&quot;; in &quot;move mode&quot;, a read would 
+</I>&gt;<i> copy data from the QSAM buffer to the application's buffer, while, in 
+</I>&gt;<i> &quot;locate mode&quot;, a read would just return a pointer to the record in the 
+</I>&gt;<i> QSAM buffer.  (Records weren't split across blocks; block sizes are 
+</I>&gt;<i> variable on IBM's disks, although the count/key/data stuff might now be 
+</I>&gt;<i> implemented in disk controller firmware atop modern fixed-length-sector 
+</I>&gt;<i> disks.)
+</I>&gt;<i>
+</I>&gt;<i> If NTAR were to do its own buffering, it could, in theory, offer &quot;locate 
+</I>&gt;<i> mode&quot;, although for those records that were split across buffer blocks, 
+</I>&gt;<i> it'd have to reassemble the record in its own buffer and supply a pointer 
+</I>&gt;<i> to it in that buffer.  I don't know whether this would be worth doing; the 
+</I>&gt;<i> buffer would probably have to be big enough to hold several records to 
+</I>&gt;<i> make it worth doing (so that the chances of a record being split across a 
+</I>&gt;<i> buffer block are low enough that a significant number of reads require no 
+</I>&gt;<i> data copying).
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000090.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+	<LI>Next message: <A HREF="000096.html">[ntar-workers] Some perf test results on NTAR.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#95">[ date ]</a>
+              <a href="thread.html#95">[ thread ]</a>
+              <a href="subject.html#95">[ subject ]</a>
+              <a href="author.html#95">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,213 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20Packet%20timestamp%20strangeness%20%28Richard%20Hansen%29&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001180.html">
+   <LINK REL="Next"  HREF="001176.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)</H1>
+    <B>Mark Buchanan</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20RE%3A%20Packet%20timestamp%20strangeness%20%28Richard%20Hansen%29&In-Reply-To="
+       TITLE="[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)">Mark.Buchanan at giffels.com
+       </A><BR>
+    <I>Fri Jun 30 14:34:34 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001180.html">[Winpcap-users] timming analisy
+</A></li>
+        <LI>Next message: <A HREF="001176.html">[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1175">[ date ]</a>
+              <a href="thread.html#1175">[ thread ]</a>
+              <a href="subject.html#1175">[ subject ]</a>
+              <a href="author.html#1175">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I have worked with Ethereal/WinPCAP extensively in a large application.
+I've had to analyze countless packet captures looking at the timing of
+incoming and outgoing packets (my application both sends and receives
+packets - does an entire protocol). To make things work I had to queue
+some of the outgoing packets and put in a delay between packets in the
+order of micro seconds. I have no reason to doubt the time stamp of the
+packets that are captured - looks very accurate down to the us level. 
+
+Take a close look at the initial set up of the adapter (pcap_open or
+pcap_open_live function) - the read timeout parameter is critical to
+what you are trying to do. The lowest value of 1 ms might not be fast
+enough for you. Check the documentation - if set to 0 this might return
+immediately on every packet.
+
+Try running your packet capture application in real time mode as well. I
+don't know how to do this in C++ but I did this in my .NET application
+and it made an enormous difference.
+
+
+
+
+--------------------------------------------------------
+
+ 
+Mark Buchanan
+
+
+Senior Engineer, Controls Systems
+Giffels Associates Limited
+
+
+ 
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Mark.Buchanan at giffels.com</A> |  T 416 675 9750 Ext. 5253  |  F 416 798 5559  |  giffels.com
+ 
+
+    This communication is intended solely for the addressee(s) and contains information that is privileged, confidential
+    and subject to copyright. Any unauthorized use, copying, review or disclosure is prohibited. If received in error,
+    please notify us immediately by return e-mail.
+ 
+
+--------------------------------------------------------
+
+-----Original Message-----
+
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+[mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>
+Sent: Friday, June 30, 2006 8:01 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Winpcap-users Digest, Vol 15, Issue 24
+
+
+Send Winpcap-users mailing list submissions to
+	<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+or, via email, send a message with subject or body 'help' to
+	<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-request at winpcap.org</A>
+
+You can reach the person managing the list at
+	<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-owner at winpcap.org</A>
+
+When replying, please edit your Subject line so it is more specific than
+&quot;Re: Contents of Winpcap-users digest...&quot;
+
+
+Today's Topics:
+
+   1. Packet timestamp strangeness (Richard Hansen)
+
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: Fri, 30 Jun 2006 01:26:14 -0400
+From: &quot;Richard Hansen&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">pcap-ri at scientician.org</A>&gt;
+Subject: [Winpcap-users] Packet timestamp strangeness
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Message-ID: &lt;006701c69c05$b5d3bd40$<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">0201a8c0 at reno</A>&gt;
+Content-Type: text/plain;	charset=&quot;us-ascii&quot;
+
+Hi all,
+
+I'm having trouble determining how the packet timestamp is calculated,
+and I'm wondering if someone would be so kind as to enlighten me.  I
+spent a good amount of time poring over the source code, but I'm not
+familiar enough with the internals of WinPcap to understand what's going
+on (I even saw some assembly code (!) in a function that I suspected
+might be related to setting the timestamp).
+
+I'm writing a proxy program that will likely be dealing with latency
+sensitive applications.  I'm concerned that packets will become stale
+when my system is too loaded to pull them out of the kernel buffer
+rapidly.  I'm trying to insert some code at the very beginning of my
+pcap_loop callback function that gets the current time, compares it with
+the packet timestamp, and drops the packet if the difference is above
+some user-configurable threshold.
+
+Unfortunately, I'm getting significant inaccuracies when I calculate the
+time difference.  The reported difference between packet timestamp and
+current time ranges between negative (!) ~600us and positive ~10ms, with
+~7ms being typical.  I know that anything over about 1.5ms can't be
+right because I implemented a simple ping reply application that
+dissects ICMP echo requests arriving via WinPcap and generates ICMP echo
+replies.  Pinging from another box on the LAN shows about 1.5ms round
+trip time.  Therefore, the actual time difference must be ~1.5ms minus
+the amount of time it takes to dissect the ICMP packets and construct a
+reply minus the time spent on the wire.
+
+I'm getting the current system time by using GetSystemTimeAsFileTime and
+then correcting for Microsoft's use of January 1, 1601 as epoch.  Of
+course the system time can bounce around due to something like NTP, but
+I figured it wouldn't change very often.  What I would really like is a
+function like pcap_getcurrenttime() that returns the current time using
+whatever method pcap is using to set the timestamp.
+
+Here's a sample callback function that illustrates how I'm calculating
+the time difference:
+
+
+void callback(u_char* param, const struct pcap_pkthdr *header, const
+u_char *pkt_data) { #define EPOCH_OFFSET (__int64)11644473600000000LL
+    FILETIME FileTime;
+    __int64 packetTime = (__int64)((header-&gt;ts.tv_sec
+        * (__int64)1000000LL) + header-&gt;ts.tv_usec + timeout);
+    GetSystemTimeAsFileTime(&amp;FileTime);
+    currentTime = (__int64)(((((ULARGE_INTEGER*)(&amp;FileTime))-&gt;QuadPart)
+        / 10) - EPOCH_OFFSET);
+    fprintf(stderr, &quot;Time difference: %lli\n&quot;, currentTime -
+packetTime);
+
+    /* ICMP echo reply code goes here */
+}
+
+
+Does anyone have any suggestions on how I can improve timing accuracy?
+
+Thank you!
+Richard
+
+
+
+
+------------------------------
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+
+End of Winpcap-users Digest, Vol 15, Issue 24
+*********************************************
+
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001180.html">[Winpcap-users] timming analisy
+</A></li>
+	<LI>Next message: <A HREF="001176.html">[Winpcap-users] RE: Packet timestamp strangeness (Richard Hansen)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1175">[ date ]</a>
+              <a href="thread.html#1175">[ thread ]</a>
+              <a href="subject.html#1175">[ subject ]</a>
+              <a href="author.html#1175">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,1 @@
+﻿ScanMail detected and removed a file named "Test_pcap_close_crash.zip" that violated attachment blocking policy from the original mail entity. You can safely save or delete this replacement attachment.

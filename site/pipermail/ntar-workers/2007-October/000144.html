@@ -1,0 +1,130 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Re: Bug in http.cap.ntar file?!?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20Bug%20in%20http.cap.ntar%20file%3F%21%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000143.html">
+   <LINK REL="Next"  HREF="000145.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Re: Bug in http.cap.ntar file?!?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20Bug%20in%20http.cap.ntar%20file%3F%21%3F&In-Reply-To="
+       TITLE="[ntar-workers] Re: Bug in http.cap.ntar file?!?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Tue Oct  9 20:13:39 GMT 2007</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000143.html">[ntar-workers] Re: Bug in http.cap.ntar file?!?
+</A></li>
+        <LI>Next message: <A HREF="000145.html">[ntar-workers] Re: Bug in http.cap.ntar file?!?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#144">[ date ]</a>
+              <a href="thread.html#144">[ thread ]</a>
+              <a href="subject.html#144">[ subject ]</a>
+              <a href="author.html#144">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Ulf Lamping&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ulf.lamping at web.de</A>&gt;
+To: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at cacetech.com</A>&gt;; 
+&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Tuesday, October 09, 2007 12:43 PM
+Subject: Re: Bug in http.cap.ntar file?!?
+
+
+&gt;<i> Hi List!
+</I>&gt;<i>
+</I>&gt;<i> This was a ntar related discussion between me and Gianluca about ntar 
+</I>&gt;<i> development and inclusion into Wireshark. I'll CC this to the ntar-workers 
+</I>&gt;<i> list from now to find a point to sync this discussion into this list. I 
+</I>&gt;<i> guess you won't understand much right now, but this hopefully will clarify 
+</I>&gt;<i> the next days as I expect more Mails ...
+</I>&gt;<i>
+</I>&gt;<i> I'm currently implementing an ntar / pcapng implementation for inclusion 
+</I>&gt;<i> into Wireshark ...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Gianluca send me an example ntar capture file and there's discussion about 
+</I>&gt;<i> it, so let the mails flow now .............
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Gianluca Varenni schrieb:
+</I>&gt;&gt;<i> I just checked the NTAR implementation of this. And the value does not 
+</I>&gt;&gt;<i> get aligned.
+</I>&gt;<i> Which I guess is the bug.
+</I>&gt;&gt;<i> The specification doesn't actually say the Block Total Length field 
+</I>&gt;&gt;<i> should be 32bit aligned.
+</I>&gt;<i> Ack
+</I>&gt;&gt;<i> Section 2.1 (General Block Structure) says that the Block Body should be 
+</I>&gt;&gt;<i> 32bit aligned (Figure 1). But it doesn't say anything about the Block 
+</I>&gt;&gt;<i> Total Length. I can be wrong, but the Block Total Length should not 
+</I>&gt;&gt;<i> actually account for the padding bytes at all. Without that, there is no 
+</I>&gt;&gt;<i> way to understand if the Block Body contains an alignment or not (the 
+</I>&gt;&gt;<i> only way would be to decode the Block Body itself).
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Does it make sense to you?
+</I>&gt;<i> Unsure ;-) There is no ambitious thing I can see here! Section &quot;2.1. 
+</I>&gt;<i> General Block Structure&quot; states that a block starts with &quot;Block Type&quot; and 
+</I>&gt;<i> ends with the *second* &quot;Block Type Length&quot; - after that block. So this 
+</I>&gt;<i> means that the &quot;Block Body&quot; is always 32 bit aligned regardless of the 
+</I>&gt;<i> block content and therefore the &quot;Block Total Length&quot; *must be* a multiple 
+</I>&gt;<i> of 4.
+</I>&gt;<i>
+</I>&gt;<i> Or do we speak about the same thing? ;-)
+</I>
+The block body is always 32 bit aligned (i.e. if it's not aligned, alignment 
+bytes are to be added), *but* the block total length (both the instances of 
+the field, at the beginning and at the end of the block itself) indicate the 
+effective block length. This is how I interpreted the spec when I 
+implemented ntar (since this is how other &quot;length&quot; fields work in other 
+places of the spec when padding is required). Maybe I was wrong. I just 
+tried to be consistent.
+
+Ciao
+GV
+
+&gt;&gt;<i>
+</I>&gt;&gt;<i> Having said that, the trace I sent you is wrong in any case, as the 
+</I>&gt;&gt;<i> packet block itself includes the padding. I think I found the bug in the 
+</I>&gt;&gt;<i> ntar code and fixed it. Attached you can find a new version of the trace 
+</I>&gt;&gt;<i> file.
+</I>&gt;<i> I'll have a look tomorrow ...
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> PS: I finally have someone finding the bugs in the ntar library by using 
+</I>&gt;&gt;<i> a different pcapng implementation :-)
+</I>&gt;<i> I thought about the same - so implementing it a second time is at least 
+</I>&gt;<i> not a waste of it ;-)))
+</I>&gt;<i>
+</I>&gt;<i> Regards, ULFL 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000143.html">[ntar-workers] Re: Bug in http.cap.ntar file?!?
+</A></li>
+	<LI>Next message: <A HREF="000145.html">[ntar-workers] Re: Bug in http.cap.ntar file?!?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#144">[ date ]</a>
+              <a href="thread.html#144">[ thread ]</a>
+              <a href="subject.html#144">[ subject ]</a>
+              <a href="author.html#144">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

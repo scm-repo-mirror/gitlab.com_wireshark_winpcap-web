@@ -1,0 +1,201 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PCAP-NG%20/%20Interface%20ID%20size%20/%20Drops%20Counter%20size%20%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   
+   <LINK REL="Next"  HREF="000123.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PCAP-NG%20/%20Interface%20ID%20size%20/%20Drops%20Counter%20size%20%3F&In-Reply-To="
+       TITLE="[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sun Mar  5 20:07:19 GMT 2006</I>
+    <P><UL>
+        
+        <LI>Next message: <A HREF="000123.html">[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#122">[ date ]</a>
+              <a href="thread.html#122">[ thread ]</a>
+              <a href="subject.html#122">[ subject ]</a>
+              <a href="author.html#122">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>First of all, sorry for the long delay, I was really busy last weeks at 
+work.
+
+Regarding the extension of timestamps, after I received this mail, I had a 
+quick look at the specification of the current packet block (to make some 
+computations on the largest date we can represent now).
+
+And I discovered a sort of ambiguity: I interpreted the spec in some way, 
+and now I realize that others may have interpreted in a totally different 
+way.
+
+Basically the original version says
+
+...
+Precision of timestamps. If the Most Significant Bit is equal to zero, the 
+remaining bits indicates the accuracy as as a negative power of 10 (e.g. 6 
+means microsecond accuracy). If the Most Significant Bit is equal to zero, 
+the remaining bits indicates the accuracy as as negative power of 2 (e.g. 10 
+means 1/1024 of second). If this option is not present, a precision of 10^-6 
+is assumed.
+...
+
+and then
+
+...
+a.. Timestamp (High): the most significative part of the timestamp. in 
+standard Unix format, i.e. from 1/1/1970.
+a.. Timestamp (Low): the less significative part of the timestamp. The way 
+to interpret this field is specified by the 'ts_accur' option (see Figure 
+4Interface Description Block format.) of the Interface Description block 
+referenced by this packet. If the Interface Description block does not 
+contain a 'ts_accur' option, then this field is expressed in microseconds.
+...
+
+Then there was a fix last summer to the first paragraph, so now it says:
+
+....
+Precision of timestamps (fraction of seconds). Bla bla bla
+                        ^^^^^^^^^^^^^^^^^^^^^
+....
+
+Basically I interpreted the sentence &quot;in standard unix format, i.e. from 
+1/1/1970&quot; as &quot;ok, the origin is 1/1/1970, AND most 
+Timestamp(low)/timestamp(high) represent the low/high 32 bits of a 64bit 
+timestamp, with the precision specified in the interface description block&quot; 
+(the spec does not say &quot;in standard unix format, i.e. seconds and subseconds 
+from 1/1/1970&quot;).
+
+As a consequence, when I used NTAR within the Cpcap library (Cpcap is the 
+avionics library using NTAR) I saved timestamps as low/high 32bits of a 
+64bit word representing nanoseconds.
+
+&gt;<i>From the last mails instead it seems to me that the &quot;common belief&quot; was that 
+</I>timestamps(high) meant seconds, and timestamps(low) meant subseconds (ms, 
+us, ns, depending on the precision in the IDB).
+
+The first question is &quot;what is the right interpretation for the current 
+Packet Block timestamps?&quot;
+
+Second, you Hannes were proposing to extend timestamp(high) to 64 bits 
+(assuming that they represent seconds since 1/1/1970)  in order to overcome 
+the y2038 issue. This is acceptable to me.
+But for the same reason, maybe we should extend timestamp(low) to 64 bits, 
+as 32 bits allow us a precision of about 1/4ns. Will 1/4ns be enough in the 
+next couple of years, when we will have 100Gbps/1Tbps networks? Maybe no. 
+This means that we actually reserve 128 bits for timestamps (too many bits 
+for a single packet?). Is it too much? 128bit means that you can probably 
+store timestamps with sub-picosecond precision for the next thousands of 
+years without wrap around. Do we really need it? Moreover, is the 
+seconds/sub-seconds representation the best one? I'm not an expert, but I 
+can imagine that for a HW device maybe maintaining a single 64/128 counter 
+of nanoseconds (or whatever other precision) is easier than maintaining 
+seconds+subseconds. And this is without considering the waste in bits that 
+we usually have storing seconds+subseconds.
+
+Do you think it's acceptable to reserve 128 bits per packet for the 
+timestamps? I'm thinking about the overhead...
+
+Since captures do not span years (I think they span hours, days), an 
+approach that came to my mind, *if* we want to use 64bit instead of 128 bits 
+for timestamps, is:
+
+1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 64 
+bit counter
+2. maintain the spec of the precision of this timestamp as it is now in the 
+IDB
+3. add an option in the IDB that specifies an (optional) offset for the 
+timestamps of packets related to that interface
+
+In this way you can for example store a capture with picosecond precision, 
+with a maximum length of about 5000 hours (if my computations are not 
+wrong).
+
+Any opinions on this?
+
+GV
+
+
+
+----- Original Message ----- 
+From: &quot;Hannes Gredler&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">hannes at juniper.net</A>&gt;
+To: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">guy at alum.mit.edu</A>&gt;
+Cc: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">risso at polito.it</A>&gt;; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Tuesday, February 21, 2006 10:26 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Guy Harris wrote:
+</I>&gt;&gt;<i> (I'm not sure if Hannes is on ntar-workers; if not, he might want to 
+</I>&gt;&gt;<i> join....)
+</I>&gt;<i>
+</I>&gt;<i> just did that - tx for the note;
+</I>&gt;<i>
+</I>&gt;&gt;<i> On Feb 21, 2006, at 2:05 PM, Gianluca Varenni wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> My opinion is that we should add a new packet block to the spec, 
+</I>&gt;&gt;&gt;<i> similar to the current packet block:
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i>    0                   1                   2                   3
+</I>&gt;&gt;&gt;<i>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;&gt;&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;&gt;&gt;<i>   |                          Interface ID                         |
+</I>&gt;&gt;&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;&gt;&gt;<i>   |                        Timestamp (High)                       |
+</I>&gt;&gt;&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;&gt;&gt;<i>   |                        Timestamp (Low)                        |
+</I>&gt;&gt;&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>     ...
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> If we're adding a new packet block to the spec, should the Timestamp 
+</I>&gt;&gt;<i> (High) field be extended to 64 bits, or do we expect that this file 
+</I>&gt;&gt;<i> format won't still be used in 2038?
+</I>&gt;<i>
+</I>&gt;<i> makes sense - or at least reserve 32-bits ahead of the Timestamp high.
+</I>&gt;<i>
+</I>&gt;<i> /hannes
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	
+	<LI>Next message: <A HREF="000123.html">[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#122">[ date ]</a>
+              <a href="thread.html#122">[ thread ]</a>
+              <a href="subject.html#122">[ subject ]</a>
+              <a href="author.html#122">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

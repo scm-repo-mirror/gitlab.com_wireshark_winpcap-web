@@ -1,0 +1,220 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap in Intanium machine
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003508.html">
+   <LINK REL="Next"  HREF="003509.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap in Intanium machine</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To="
+       TITLE="[Winpcap-users] Winpcap in Intanium machine">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sun Oct 11 23:55:56 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003508.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+        <LI>Next message: <A HREF="003509.html">[Winpcap-users] (attachment) RE:  Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3511">[ date ]</a>
+              <a href="thread.html#3511">[ thread ]</a>
+              <a href="subject.html#3511">[ subject ]</a>
+              <a href="author.html#3511">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Fish&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at infidels.org</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Saturday, October 10, 2009 4:09 PM
+Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+&gt;<i> -----BEGIN PGP SIGNED MESSAGE-----
+</I>&gt;<i> Hash: SHA1
+</I>&gt;<i>
+</I>&gt;<i> Gianluca Varenni wrote:
+</I>&gt;&gt;<i> Fish wrote:
+</I>&gt;&gt;<i> &gt; Forgive me for asking, but WHY does WinPcap *rely* on
+</I>&gt;&gt;<i> &gt; unaligned access?!
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> There are a number of reasons for that, but one of them is
+</I>&gt;&gt;<i> simply that WinPcap was developed over the years by people
+</I>&gt;&gt;<i> (including myself) that were still learning about problems
+</I>&gt;&gt;<i> like misaligned access.
+</I>&gt;<i>
+</I>&gt;<i> Ah. Okay. Sorry. Been there myself. :)
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> In general there are two reasons for misaligned access in
+</I>&gt;&gt;<i> the WinPcap driver:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> 1. due to an implementation choice, the packets are stored
+</I>&gt;&gt;<i> in the ring buffer without any padding, so the header prepended
+</I>&gt;&gt;<i> to each packet can start at a non-aligned address. This is
+</I>&gt;&gt;<i> what probably causes the crash that the OP is experiencing.
+</I>&gt;<i>
+</I>&gt;<i> Sounds likely.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> This can be changed (by putting padding bytes at the right
+</I>&gt;&gt;<i> spots) but requires touching a very critical part of the
+</I>&gt;&gt;<i> capture engine (the ring buffer code).
+</I>&gt;<i>
+</I>&gt;<i> Critical or not, it needs to be done from the sounds of it.
+</I>
+Well, if the code needs to run on Itanium, there are two options: fix the 
+ring buffer code by adding padding or use macros for the unaligned access to 
+those fields. Being the first option the best one.
+
+&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i> 2. when we access the packet contents for filtering, the
+</I>&gt;&gt;<i> header fields are inevitably misaligned. In that case the
+</I>&gt;&gt;<i> only solution would be using macros when reading the header
+</I>&gt;&gt;<i> fields from the packets to avoid misalignment errors on
+</I>&gt;&gt;<i> architectures like Itanium (this is exactly what wireshark
+</I>&gt;&gt;<i> does).
+</I>&gt;<i> Right! That's what we do in our Hercules project as well. [*]
+</I>&gt;<i>
+</I>
+As Guy correctly pointed out, it's actually already done in the driver, I 
+simply forgot about that...
+
+&gt;<i>
+</I>&gt;&gt;<i> Since we decided not to support Itanium, we relied on the
+</I>&gt;&gt;<i> fact that unaligned accesses are supported on x86/x64 (the
+</I>&gt;&gt;<i> platforms that we support).
+</I>&gt;<i>
+</I>&gt;<i> I understand. But my point is regardless of whether it works or not it's
+</I>&gt;<i> arguably *incorrect* (or at the very least quite inefficient).
+</I>&gt;<i>
+</I>
+It's definitely inefficient compared to aligned accesses. But if I remember 
+well, I made the choice of not padding the headers because the ring buffer 
+code was definitely much easier. If I were implementing the same code now, I 
+would put padding.
+
+&gt;<i>
+</I>&gt;&gt;<i> I hope this answers your questions.
+</I>&gt;<i>
+</I>&gt;<i> It does.
+</I>&gt;<i>
+</I>&gt;<i> But I'm as yet still unconvinced as to the validity of your reasoning 
+</I>&gt;<i> behind
+</I>&gt;<i> your apparent reluctance to change it. One should not, IMO, be so 
+</I>&gt;<i> reluctant
+</I>&gt;<i> to change critical code if the situation warrants it (and IMO it does).
+</I>&gt;<i>
+</I>&gt;<i> Now I understand the decision is ultimately yours to make and that you 
+</I>&gt;<i> know
+</I>&gt;<i> what your capabilities are as well as what's best for WinPcap, etc. I
+</I>&gt;<i> understand all that.
+</I>
+Sorry if I looked stubborn and reluctant in changing the code. It was not my 
+intention. It's definitely something that I can work on in the next weeks, 
+but it won't be available in the next release of WinPcap (which will be out 
+in a week).
+
+&gt;<i>
+</I>&gt;<i> I'm just trying to gently convince you otherwise, that's all. :)
+</I>&gt;<i>
+</I>&gt;<i> You seem to be a very conscientious and skilled developer which I guess is
+</I>&gt;<i> why I'm so surprised about your apparent reluctance to properly address 
+</I>&gt;<i> this
+</I>&gt;<i> issue. I haven't looked at WinPcap's driver code in a long while now but I
+</I>&gt;<i> certainly hope this particular piece of code isn't in the gawd-awful messy
+</I>&gt;<i> state it was in many years ago. If it still is then I guess I can 
+</I>&gt;<i> understand
+</I>&gt;<i> your reluctance to change it (house of cards and all that).
+</I>
+WinPcap still contains some spaghetti code here and there, and over the 
+years I slowly cleaned it. But as usual, you don't want to touch code that 
+works.
+However, the ring buffer code is pretty modularized, and can be modified 
+without affecting the rest of the driver.
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> But if it's in reasonably good shape however then I think you should
+</I>&gt;<i> seriously reconsider your decision not to change it.
+</I>&gt;<i>
+</I>&gt;<i> With that hope in mind I've attached some modified macros that we 
+</I>&gt;<i> ourselves
+</I>&gt;<i> use in our Hercules project. Today's mainframes, just like Intel and 
+</I>&gt;<i> several
+</I>&gt;<i> other architectures, can also stand unaligned accesses just fine (except 
+</I>&gt;<i> for
+</I>&gt;<i> certain very specific privileged instructions of course). Because our
+</I>&gt;<i> emulator is designed to be portable however (and thus capable of running 
+</I>&gt;<i> on
+</I>&gt;<i> pretty much ANY host platform/architecture), we use the attached 
+</I>&gt;<i> portability
+</I>&gt;<i> macros when accessing any area of emulated storage. (Note: they also
+</I>&gt;<i> portably handle host platform endianess issues too and didn't bother
+</I>&gt;<i> removing that part even though that's probably not an issue for you).
+</I>&gt;<i>
+</I>&gt;<i> I hope you find it useful as an example of how you should be able to 
+</I>&gt;<i> easily
+</I>&gt;<i> accomplish your goal with minimal risk and maximal efficiency/payoff.
+</I>&gt;<i>
+</I>&gt;<i> Respectfully submitted,
+</I>&gt;<i> - -- 
+</I>&gt;<i> &quot;Fish&quot; (David B. Trout) - <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i> Fight Spam! Join CAUCE! &lt;<A HREF="http://www.cauce.org/">http://www.cauce.org/</A>&gt;
+</I>&gt;<i> 7 reasons why HTML email is a bad thing
+</I>&gt;<i> <A HREF="http://www.georgedillon.com/web/html_email_is_evil.shtml">http://www.georgedillon.com/web/html_email_is_evil.shtml</A>
+</I>&gt;<i> PGP key fingerprints:
+</I>&gt;<i> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+</I>&gt;<i> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+</I>&gt;<i>
+</I>&gt;<i> [*] <A HREF="http://www.turbohercules.com,">http://www.turbohercules.com,</A> <A HREF="http://www.hercules-390.org">http://www.hercules-390.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----BEGIN PGP SIGNATURE-----
+</I>&gt;<i> Version: PGP Desktop 9.8.0 (Build 2158)
+</I>&gt;<i> Charset: us-ascii
+</I>&gt;<i>
+</I>&gt;<i> wj8DBQFK0RQ3SPXX9MTuPioRAmE8AJ9Z5btaDLR/jtAsKLTXJIkAjBFEgwCg35Dx
+</I>&gt;<i> XQ1NQDy9fCr6JXPI9GVo18o=
+</I>&gt;<i> =Aksr
+</I>&gt;<i> -----END PGP SIGNATURE-----
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003508.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+	<LI>Next message: <A HREF="003509.html">[Winpcap-users] (attachment) RE:  Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3511">[ date ]</a>
+              <a href="thread.html#3511">[ thread ]</a>
+              <a href="subject.html#3511">[ subject ]</a>
+              <a href="author.html#3511">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

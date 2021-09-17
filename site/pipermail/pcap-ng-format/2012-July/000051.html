@@ -1,0 +1,209 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] TODO in pcap-ng specifications
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C5E2103B2-4444-4648-B06C-2B215CF78C5F%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000058.html">
+   <LINK REL="Next"  HREF="000057.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] TODO in pcap-ng specifications</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20TODO%20in%20pcap-ng%20specifications&In-Reply-To=%3C5E2103B2-4444-4648-B06C-2B215CF78C5F%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] TODO in pcap-ng specifications">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Jul 24 19:45:37 PDT 2012</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000058.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+        <LI>Next message: <A HREF="000057.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#51">[ date ]</a>
+              <a href="thread.html#51">[ thread ]</a>
+              <a href="subject.html#51">[ subject ]</a>
+              <a href="author.html#51">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jul 24, 2012, at 6:49 AM, Jasper Bongertz wrote:
+
+&gt;<i> I've just spent a little time in the specs and searched for all TODOs to
+</I>&gt;<i> see what can be done about them. I have created a text document with my
+</I>&gt;<i> thoughts, and maybe some of you can take a look at it and we can start a
+</I>&gt;<i> discussion about it to get things going.
+</I>
+	...
+
+&gt;<i> Text: &quot;TODO: mention for each option, if it can/shouldn't appear more than one time. The option list is terminated by a Option which uses the special 'End of Option' code (opt_endofopt).&quot;
+</I>&gt;<i> 
+</I>&gt;<i> Options appearing more than once make the file parsing process more difficult since you can't assume that there will be only one value (or none at all) for each option, but on the other hand it gives greater flexibility, e.g. to store multiple comments in case a file was processed etc. This may be a way to get around adding more option fields each time someone needs to store additional information by just adding them. 
+</I>&gt;<i> A problem might be that we will have to force writing options in the same order as they were read to prevent something like sequential comments getting out of order after writing the file again.
+</I>&gt;<i> 
+</I>&gt;<i> The TODO asks for each option if they can appear multiple times, so here are my suggestions:
+</I>&gt;<i> 
+</I>&gt;<i> opt_endofopt			only once, if at all
+</I>
+That's somewhat implicit - if opt_endofopt is the end of the options, there are no options after it, which means there are no opt_endofopt options after it.
+
+&gt;<i> opt_comment			multiple
+</I>
+Yes.
+
+&gt;<i> shb_hardware			multiple  
+</I>&gt;<i> shb_os				multiple
+</I>&gt;<i> shb_userappl			multiple
+</I>
+That would require some way of determining, for instance of one of those options, which instances of the other options go along with it, if any.  If the capture program only supplied shb_hardware and shb_os, and the first program that processed the file after that only supplied shb_userappl, a naive program might think that was the application that captured the trace.  (Either that, or we should mandate that if any of those are present all should be present, but it might be tricky to get some of them on some platforms; I guess we could say &quot;a zero-length string is OK, and it means &quot;I have no clue&quot;&quot;.)
+
+&gt;<i> if_name				once
+</I>
+&gt;<i> if_description			once
+</I>
+Yes.
+
+&gt;<i> if_IPv4addr			multiple
+</I>&gt;<i> if_IPv6addr			multiple
+</I>
+Yes - the spec explicitly says so, as per my mail to Anders.
+
+&gt;<i> if_MACaddr			once
+</I>&gt;<i> if_EUIaddr			once
+</I>
+I think so - an interface might be set up to handle multiple *multicast* addresses, but I don't know whether any adapters can be given multiple individual addresses.
+
+&gt;<i> if_speed			once
+</I>&gt;<i> if_tsresol			once
+</I>&gt;<i> if_tzone			once
+</I>
+Yes.
+
+&gt;<i> if_filter			once
+</I>
+Yes, as that's the *capture* filter, not any filter applied to a capture file after the capture.
+
+&gt;<i> if_os				once
+</I>&gt;<i> if_fcslen			once
+</I>&gt;<i> if_tsoffset 			once
+</I>
+Yes.
+
+&gt;<i> epb_flags			once
+</I>&gt;<i> epb_hash			once
+</I>&gt;<i> epb_dropcount			once
+</I>&gt;<i> pack_flags			once
+</I>&gt;<i> pack_hash			once
+</I>
+Yes.
+
+&gt;<i> ns_dnsname			multiple
+</I>&gt;<i> ns_dnsIP4addr			multiple
+</I>&gt;<i> ns_dnsIP6addr			multiple
+</I>
+Yes - many resolvers can be configured to have more than one DNS server.
+
+&gt;<i> isb_starttime			once
+</I>&gt;<i> isb_endtime			once
+</I>&gt;<i> isb_ifrecv			once
+</I>&gt;<i> isb_ifdrop			once
+</I>&gt;<i> isb_filteraccept		once
+</I>&gt;<i> isb_osdrop			once
+</I>&gt;<i> isb_usrdeliv			once
+</I>
+Yes.
+
+(Note, BTW, that the table above assumes 8-space tabs; I suspect your table assumed 4-space tabs.  For better or worse, neither 4-space tabs nor 8-space tabs are a universal standard.)
+
+&gt;<i> Text: &quot;(TODO - It would be nice, to have a &quot;invalid Interface ID&quot; defined, e.g. 0xFFFFFFFF&quot;
+</I>&gt;<i> 
+</I>&gt;<i> I guess we can just say &quot;Use 0xFFFFFFFF to signal an invalid Interface ID&quot; here.
+</I>
+If a Packet Block or Enhanced Packet Block has 0xFFFFFFFF as an interface ID, how is a program reading the file to determine what link-layer header type the packet has?  I'd say we should demand that all PBs and EPBs have a valid interface ID.
+
+&gt;<i> Text: &quot;Time zone for GMT support (TODO: specify better). 	TODO: give a good example&quot;
+</I>&gt;<i> 
+</I>&gt;<i> I'm not sure what the time zone is for, but I guess it can be used to track in which time zone a trace was taken. That would allow to adjust the UTC saved in the time stamps to the local time of when the capture was made. I think the best way to specify this would be to just note the offset from UTC in minutes, like &quot;UTC+60&quot; (for a trace taking in Germany) or just &quot;60&quot;. Storing it in minutes instead of hours takes care of offsets that are fractional, (e.g. Iran has a time zone of UTC+4.5)
+</I>&gt;<i> 
+</I>&gt;<i> For daylight saving time I'd just write the UTC offset including the additional minutes.
+</I>
+What if a change to or from DST/summer time takes place during the capture?  Handling that would require something such as an Olson/IANA time zone database:
+
+	<A HREF="http://www.iana.org/time-zones/">http://www.iana.org/time-zones/</A>
+
+zone name (or a POSIX TZ specification), which would also specify the offset(s) from UTC.
+
+&gt;<i> By the way, I just scanned the whole document to find the specification that all timestamps have to be written in UTC and didn't find it. Did I miss it, or is it really not specified at the moment? If so, this is probably a critical topic to add, isn't it?
+</I>
+Well, the EPB specification says
+
+&gt;<i> Timestamp (High) and Timestamp (Low): high and low 32-bits of a 64-bit quantity representing the timestamp. The timestamp is a single 64-bit unsigned integer representing the number of units since 1/1/1970. The way to interpret this field is specified by the 'if_tsresol' option (see Figure 9) of the Interface Description block referenced by this packet. Please note that differently from the libpcap file format, timestamps are not saved as two 32-bit values accounting for the seconds and microseconds since 1/1/1970. They are saved as a single 64-bit quantity saved as two 32-bit words.
+</I>
+but what they really presumably meant is &quot;since 1/1/1970 00:00:00 UTC&quot;.
+
+Of course, that then raises the question of whether that count is a strict count of seconds and fractions of a second, counting up by 1 every second, or if the clock stops during a positive leap second and jumps by two over a negative leap second.  My strong inclination is not to address that question right now, given that people wanting to do calculations of elapsed time between packets would want &quot;strict count of seconds&quot; and people forced to implement packet capture on OSes either forced to do weird things during leap seconds by POSIX or by compatibility would want the former.  I might be sorely tempted to, in a future version of the spec:
+
+	add a new packet block type, wherein the time stamp is a strict count of seconds and fractions of a second since the capture started;
+
+	add an option to the SHB for &quot;time the capture started&quot;, and perhaps specify that as year/month/day/hour/minute/second/fraction UTC (and duck as people ask whether, if the capture starts during a positive leap second, &quot;second&quot; can be 60 :-)), thus perhaps allowing us to punt on leap second hell (other than the aforementioned issue) *AND* not have to worry about what happens if the clock gets changed during the capture (for POSIX weenies, think of the packet block containing a CLOCK_MONOTONIC rather than CLOCK_REALTIME value), or, alternatively, use if_tsoffset for that.
+
+(But don't get me started about POSIX and leap seconds and what &quot;UTC&quot; means....)
+
+&gt;<i> Text: &quot;The filter (e.g. &quot;capture only TCP traffic&quot;) used to capture traffic. The first byte of the Option Data keeps a code of the filter used (e.g. if this is a libpcap string, or BPF bytecode, and more). More details about this format will be presented in Appendix XXX (TODO). (TODO: better use different options for different fields? e.g. if_filter_pcap, if_filter_bpf, ...)&quot;
+</I>&gt;<i> 
+</I>&gt;<i> Maybe this is something for someone who is more specialized in the capture filter business. I'm not sure if we need different fields for this.
+</I>
+I don't think so.  For one thing, what if you have more than one such option?  Is a program that cares about it required to assume that, say, an if_filter_bpf value is the result of compiling, on the machine on which the compilation was done, the if_filter_pcap value, or does it need to decide which of those filters was the one actually used?
+
+We *should*, however, nail down the code for the first byte.
+
+&gt;<i> 3.3 Enhanced Packet Block
+</I>&gt;<i> 
+</I>&gt;<i> Text: &quot;(TODO: the text above uses &quot;first bit&quot;, but shouldn't this be &quot;first byte&quot;?!?)&quot;
+</I>&gt;<i> 
+</I>&gt;<i> I think it is already fixed, so this TODO is deprecated. Or am I missing something here?
+</I>
+It's not fixed in
+
+	<A HREF="http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html">http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html</A>
+
+Are you referring to a newer version in SVN?
+</PRE>
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000058.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+	<LI>Next message: <A HREF="000057.html">[pcap-ng-format] TODO in pcap-ng specifications
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#51">[ date ]</a>
+              <a href="thread.html#51">[ thread ]</a>
+              <a href="subject.html#51">[ subject ]</a>
+              <a href="author.html#51">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

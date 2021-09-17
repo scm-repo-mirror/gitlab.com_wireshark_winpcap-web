@@ -1,0 +1,160 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] linked list problem urgent help needed!
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20linked%20list%20problem%20urgent%20help%20needed%21&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000918.html">
+   <LINK REL="Next"  HREF="000920.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] linked list problem urgent help needed!</H1>
+    <B>David Chang</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20linked%20list%20problem%20urgent%20help%20needed%21&In-Reply-To="
+       TITLE="[Winpcap-users] linked list problem urgent help needed!">dchang at fsautomation.com
+       </A><BR>
+    <I>Mon Apr 24 16:38:17 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000918.html">[Winpcap-users] linked list problem urgent help needed!
+</A></li>
+        <LI>Next message: <A HREF="000920.html">[Winpcap-users] linked list problem urgent help needed!
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#919">[ date ]</a>
+              <a href="thread.html#919">[ thread ]</a>
+              <a href="subject.html#919">[ subject ]</a>
+              <a href="author.html#919">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I'm a C programmer rather than a C++ programmer, but it sounds like you're 
+copying the pointer to the header record rather than the entire struct.
+
+Specifically, does
+
+tail-&gt;pkt_header = this-&gt;SniffEther-&gt;pkt_header;
+
+copy just the pointer to the header or the entire struct?
+
+DC
+
+----- Original Message ----- 
+From: &quot;Steve Mc Donnell&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">s-mc-d at hotmail.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Monday, April 24, 2006 7:42 AM
+Subject: [Winpcap-users] linked list problem urgent help needed!
+
+
+&gt;<i> I'm having a serious problem using a linked list at the moment. I'm using 
+</I>&gt;<i> Visual C++ .NET 2003. When a packet is captured it is added to a linked 
+</I>&gt;<i> list, the structure for this is:
+</I>&gt;<i> typedef struct packet{
+</I>&gt;<i> int packet_number;
+</I>&gt;<i>                struct pcap_pkthdr *pkt_header; //points to the header of a 
+</I>&gt;<i> packet
+</I>&gt;<i>                const u_char *pkt_data; //packet data
+</I>&gt;<i> struct packet *next; //pointer to next node in list
+</I>&gt;<i> } packet;
+</I>&gt;<i>
+</I>&gt;<i> the original pkt_header and pkt_data retrieved are part of a class, and 
+</I>&gt;<i> these get added to the linked list with this:
+</I>&gt;<i>
+</I>&gt;<i> //below the packet is added to linked list
+</I>&gt;<i> //done even if a real time update is checked
+</I>&gt;<i> if(head==NULL)
+</I>&gt;<i>        {          //create the first node in the linked list
+</I>&gt;<i>          head =new packet;
+</I>&gt;<i>          tail=head;
+</I>&gt;<i>          tail-&gt;next=NULL;
+</I>&gt;<i>        }
+</I>&gt;<i>        else
+</I>&gt;<i>        {
+</I>&gt;<i>          tail-&gt;next= new packet;
+</I>&gt;<i>          tail=tail-&gt;next;
+</I>&gt;<i>          tail-&gt;next=NULL;
+</I>&gt;<i>        }
+</I>&gt;<i>        tail-&gt;packet_number =packet_num++;         //add the packet to 
+</I>&gt;<i> linked list
+</I>&gt;<i>        tail-&gt;pkt_header = this-&gt;SniffEther-&gt;pkt_header;
+</I>&gt;<i>        tail-&gt;pkt_data = this-&gt;SniffEther-&gt;pkt_data;
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> The data is eventually displayed in a listview control. This listview is 
+</I>&gt;<i> filled with a function 'fillPacketList(const struct pcap_pkthdr 
+</I>&gt;<i> *header,const u_char *pkt_data);' The user is given the option to update 
+</I>&gt;<i> the gui in real time or it can be filled when the capture has taken place. 
+</I>&gt;<i> When its updated in real time the packet header and data is taken directly 
+</I>&gt;<i> from the originals and not from the linked list. To fill the listview 
+</I>&gt;<i> after a capture, I loop through each packet in the linked list and pass it 
+</I>&gt;<i> to the fillPacketList function with this code:
+</I>&gt;<i>
+</I>&gt;<i> current = head;
+</I>&gt;<i>
+</I>&gt;<i> while(current)
+</I>&gt;<i> {
+</I>&gt;<i> fillPacketList(current-&gt;pkt_header,current-&gt;pkt_data);
+</I>&gt;<i> current=current-&gt;next;
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i> When I update the list in real time everything is fine and displays the 
+</I>&gt;<i> data correctly, but when I update the listview by using the above code the 
+</I>&gt;<i> data from the header is the same for every single packet, they all have 
+</I>&gt;<i> the exact same timestamp, length and time to live, yet data taken from 
+</I>&gt;<i> pkt_data seems to be correct for each packet!! Saving packets with this:
+</I>&gt;<i>
+</I>&gt;<i> while(current)
+</I>&gt;<i> {
+</I>&gt;<i>     pcap_dump((unsigned char *)dumpfile, current-&gt;pkt_header, 
+</I>&gt;<i> current-&gt;pkt_data);
+</I>&gt;<i>     current=current-&gt;next;
+</I>&gt;<i>
+</I>&gt;<i> }
+</I>&gt;<i>
+</I>&gt;<i> Shows the same behaviour when reopened, all packets act as if they have 
+</I>&gt;<i> the same header &gt;:(
+</I>&gt;<i> Can anyone please help!!
+</I>&gt;<i>
+</I>&gt;<i> _________________________________________________________________
+</I>&gt;<i> Is your PC infected? Get a FREE online computer virus scan from McAfee&#174; 
+</I>&gt;<i> Security. <A HREF="http://clinic.mcafee.com/clinic/ibuy/campaign.asp?cid=3963">http://clinic.mcafee.com/clinic/ibuy/campaign.asp?cid=3963</A>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000918.html">[Winpcap-users] linked list problem urgent help needed!
+</A></li>
+	<LI>Next message: <A HREF="000920.html">[Winpcap-users] linked list problem urgent help needed!
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#919">[ date ]</a>
+              <a href="thread.html#919">[ thread ]</a>
+              <a href="subject.html#919">[ subject ]</a>
+              <a href="author.html#919">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

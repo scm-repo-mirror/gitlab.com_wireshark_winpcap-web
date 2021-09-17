@@ -1,0 +1,109 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Captured packets buffered and not returned to the
+	application immediately
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Captured%20packets%20buffered%20and%20not%20returned%20to%20the%0A%09application%20immediately&In-Reply-To=2ff60cd60812101528y6b796d55ka26ff6a80869b49f%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002927.html">
+   <LINK REL="Next"  HREF="002922.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Captured packets buffered and not returned to the
+	application immediately</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Captured%20packets%20buffered%20and%20not%20returned%20to%20the%0A%09application%20immediately&In-Reply-To=2ff60cd60812101528y6b796d55ka26ff6a80869b49f%40mail.gmail.com"
+       TITLE="[Winpcap-users] Captured packets buffered and not returned to the
+	application immediately">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Dec 11 00:30:07 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002927.html">[Winpcap-users] Captured packets buffered and not returned
+	totheapplication immediately
+</A></li>
+        <LI>Next message: <A HREF="002922.html">[Winpcap-users] Using too many pcap_t handles causes errors?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2918">[ date ]</a>
+              <a href="thread.html#2918">[ thread ]</a>
+              <a href="subject.html#2918">[ subject ]</a>
+              <a href="author.html#2918">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Dec 10, 2008, at 3:28 PM, Oliver Zheng wrote:
+
+&gt;<i> I'm using WinPcap in an application to capture packets, but it seems  
+</I>&gt;<i> that calls made to pcap_next() do not return immediately when a  
+</I>&gt;<i> packet is received. The timeout is set to 0 (blocking indefinitely).  
+</I>&gt;<i> The packets seem to be buffered in some location, so that in order  
+</I>&gt;<i> to see a packet that just arrived, I have to capture a lot more  
+</I>&gt;<i> packets for that packet to be flushed to my application. I am  
+</I>&gt;<i> comparing my results to that of Wireshark, which seems to display  
+</I>&gt;<i> packets immediately as they are received.
+</I>&gt;<i>
+</I>
+&gt;<i> Does anyone know what could be causing it
+</I>
+To quote the WinPcap documentation of pcap_open_live():
+
+	<A HREF="http://www.winpcap.org/docs/docs_40_2/html/group__wpcapfunc.html#gae6abe06e15c87b803f69773822beca8">http://www.winpcap.org/docs/docs_40_2/html/group__wpcapfunc.html#gae6abe06e15c87b803f69773822beca8</A>
+
+&quot;to_ms specifies the read timeout in milliseconds. The read timeout is  
+used to arrange that the read not necessarily return immediately when  
+a packet is seen, but that it wait for some amount of time to allow  
+more packets to arrive and to read multiple packets from the OS kernel  
+in one operation. Not all platforms support a read timeout; on  
+platforms that don't, the read timeout is ignored. A zero value for  
+to_ms, on platforms that support a read timeout, will cause a read to  
+wait forever to allow enough packets to arrive, with no timeout.&quot;
+
+Windows is a platform that supports a read timeout (the text in  
+question appears to have come from the libpcap documentation; libpcap  
+is a multi-UN*X-platform library for capturing network traffic, and  
+WinPcap is a port of that library to Windows plus a driver to provide  
+access to NDIS for that library).
+
+This means that the read will block for as long as it takes to fill up  
+WinPcap's buffer (or *BSD/Mac OS X's BPF buffer, or Solaris's DLPI  
+buffer), so you will not see any packets until the buffer fills up.
+
+&gt;<i> and how it can be fixed?
+</I>
+Wireshark does not say &quot;block indefinitely&quot;; it specifies a timeout,  
+so that if the specified number of milliseconds pass before the buffer  
+fills, the read will complete even though the buffer isn't full.
+</PRE>
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002927.html">[Winpcap-users] Captured packets buffered and not returned
+	totheapplication immediately
+</A></li>
+	<LI>Next message: <A HREF="002922.html">[Winpcap-users] Using too many pcap_t handles causes errors?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2918">[ date ]</a>
+              <a href="thread.html#2918">[ thread ]</a>
+              <a href="subject.html#2918">[ subject ]</a>
+              <a href="author.html#2918">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,164 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Circular buffer
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Circular%20buffer&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001159.html">
+   <LINK REL="Next"  HREF="001155.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Circular buffer</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Circular%20buffer&In-Reply-To="
+       TITLE="[Winpcap-users] Circular buffer">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Fri Jun 23 18:13:17 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001159.html">[Winpcap-users] Circular buffer
+</A></li>
+        <LI>Next message: <A HREF="001155.html">[Winpcap-users] timming analisy
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1160">[ date ]</a>
+              <a href="thread.html#1160">[ thread ]</a>
+              <a href="subject.html#1160">[ subject ]</a>
+              <a href="author.html#1160">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Ioan Popescu&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">ipopescu at dataq.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, June 23, 2006 10:09 AM
+Subject: Re: [Winpcap-users] Circular buffer
+
+
+&gt;<i> -----BEGIN PGP SIGNED MESSAGE-----
+</I>&gt;<i> Hash: SHA512
+</I>&gt;<i>
+</I>&gt;<i> Loris Degioanni wrote:
+</I>&gt;&gt;<i> 2. According to the documentation, the circular buffer should
+</I>&gt;&gt;<i> overwrite the
+</I>&gt;&gt;<i> older packets with the latest &quot;wire&quot; packets while at the same time
+</I>&gt;&gt;<i> serving
+</I>&gt;&gt;<i> the oldest available packets to the application. Is my understanding
+</I>&gt;&gt;<i> correct?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> The driver overwrites a packet only after it's been &quot;consumed&quot; by the
+</I>&gt;&gt;&gt;<i> application. If the application is stuck, the driver starts dropping
+</I>&gt;&gt;&gt;<i> packets when it reaches the tail of the buffer.
+</I>&gt;<i>
+</I>&gt;<i> So these &quot;purposely&quot; dropped packets are reported in the pcap_stat
+</I>&gt;<i> structure? Is there a way to reset these stats? Besides closing and
+</I>&gt;<i> reopening the adapter. Although, I could keep track of when I check it and
+</I>&gt;<i> simply subtract off what I consider &quot;handled&quot;.
+</I>&gt;<i>
+</I>&gt;&gt;<i> 3. I have noticed something peculiar related to kernel memory size and
+</I>&gt;&gt;<i> CPU
+</I>&gt;&gt;<i> usage. As I increase the kernel (and user) buffer, the % CPU usage of my
+</I>&gt;&gt;<i> test application goes up. I'm testing this using Task Manager. The test
+</I>&gt;&gt;<i> application stays the same, it uses a command line argument to set the
+</I>&gt;&gt;<i> memory size. It also works on the same set of data. What reason's might
+</I>&gt;&gt;<i> there be for such behavior?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> How big is the buffer that you set?
+</I>&gt;&gt;&gt;<i> The driver allocates this buffer from the nonpaged memory pool, and
+</I>&gt;&gt;&gt;<i> setting it to a very big size could impact on the OS performance. Other
+</I>&gt;&gt;&gt;<i> than that, the only reason why changing the size of the buffers could
+</I>&gt;&gt;&gt;<i> slow your application down is caching issues.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> The effect is shown over a range of sizes. I've tried values from 100,000 
+</I>&gt;<i> to
+</I>&gt;<i> 50,000,000. The effect is &quot;skewed&quot; depending on the machine, but it's 
+</I>&gt;<i> still
+</I>&gt;<i> there. My first thought was that more processing needed to be done to
+</I>&gt;<i> &quot;handle&quot; the larger amount of memory, but I've not yet come up with any 
+</I>&gt;<i> good
+</I>&gt;<i> ideas as to what might cause such a thing.
+</I>
+The driver does not do any more processing for bigger buffers: apart from 
+some other details of no importance here, we basically just store a pointer 
+to the buffer, and two counters of head and tail in the buffer. It doesn't 
+matter much if the buffer is big or small.
+
+As Loris said changing buffer size could cause performance issues because of 
+caching. There's also another thing that should be taken into consideration: 
+the amount of data transferred from the kernel buffer to the user buffer at 
+every ReadFile system call. If the buffer is too small, you will probably 
+have a higher packet loss. After a certain threshold, you will probably stop 
+losing packets, and if your application processes packets at a quite 
+constant rate, the amount of bytes transferred in the read operation is more 
+or less constant, so at user level you will always use the same bytes in the 
+user buffer. In the kernel, since the buffer is circular, you will continue 
+using all the kernel buffer bytes in a sequential way, so in this case 
+caching can be the bottleneck. Last but not least, the value of mintocopy 
+and timeout you are currently using can affect the overall performance.
+
+This is just to give you an idea of all the possible reasons why changing 
+the buffer size can impact on performance. And as you've seen, a bigger 
+buffer doesn't mean better performance at all...
+
+Have a nice day
+GV
+
+
+&gt;<i>
+</I>&gt;<i> I understand your reasoning for large buffers, but why is the effect
+</I>&gt;<i> noticeable even at smaller ranges? I'll try to see if I can come up with a
+</I>&gt;<i> good size at which an &quot;outlier&quot; occurs.
+</I>&gt;<i>
+</I>&gt;<i> Is there any reason for me to test the kernel and user buffers
+</I>&gt;<i> independently? Up until now, I've set both of them to the same values.
+</I>&gt;<i>
+</I>&gt;<i> -----BEGIN PGP SIGNATURE-----
+</I>&gt;<i> Version: GnuPG v1.4.2.2 (MingW32)
+</I>&gt;<i>
+</I>&gt;<i> iQIVAwUBRJwgLHGK1KGABytRAQqUig/+Jwa2J+satKUvk9prRxIooC0i4ZA71Zmx
+</I>&gt;<i> qfD6Ftjr/Lut3BlbJYUoIivvv4ifrvvDRtZOLDMW1ErRX+2e33gfUN1KNSW+PFa4
+</I>&gt;<i> jM9r3lTc55DKD+bFqjJExbLA7cV24/V+97Phj7KPu/fTPJb7YcfycCgZgT7u6yqo
+</I>&gt;<i> uOZ/9jtx65oAOy/hGugELblYbXJW4TPrNfpzb9zGIpni9QBD2F0ccD+Cv9ad9Wwz
+</I>&gt;<i> 34/NmcpTAfwcHooVdO7TWZ79tlQzi5/wXBGN5fmp6Z/Ffpr5mBzxc79HIdcEXk7Q
+</I>&gt;<i> ScBK+SDTPSv/ZIzNEnypJX/aZjdzXMmm4N+5SWh5NdmrL3AY6iK9MGQFQ6t0VYpO
+</I>&gt;<i> o+GTw6/X1ZLC1AVyNaQ5QAh1ZDPJvPmOGS17PIjyGvgcBisHshRnpsgrSPxFoSGv
+</I>&gt;<i> suSfEyWKLXvnmUuSwbF08U5aLGqTRrY9mQ+9UA1IrSkIq1ykxXk1X8Zit8RUhFz7
+</I>&gt;<i> H6DkkcHO0wJshqpXqVdpOy5sq53nEUgFyfz3cv1SXrlipd4ReDs8Dela3iTwl9ul
+</I>&gt;<i> 4RjlfIu2G4I8Oqw7163VpLkvguldQ38s71c2B74S990LcLBOOHF3qBsa6BQszwVm
+</I>&gt;<i> LmGU1ftMdVzTr+GPwpXyDC02CeoYgCY18vthU7L+w/iz8jPUrhYMuFT/QJGmMLML
+</I>&gt;<i> u4IT/OnmbIk=
+</I>&gt;<i> =OYxb
+</I>&gt;<i> -----END PGP SIGNATURE-----
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001159.html">[Winpcap-users] Circular buffer
+</A></li>
+	<LI>Next message: <A HREF="001155.html">[Winpcap-users] timming analisy
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1160">[ date ]</a>
+              <a href="thread.html#1160">[ thread ]</a>
+              <a href="subject.html#1160">[ subject ]</a>
+              <a href="author.html#1160">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

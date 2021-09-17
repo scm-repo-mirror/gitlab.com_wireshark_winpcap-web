@@ -1,0 +1,152 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=016401c57e00%24938e8d60%240200a8c0%40NELSON2">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000057.html">
+   <LINK REL="Next"  HREF="000064.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Christian Kreibich</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=016401c57e00%24938e8d60%240200a8c0%40NELSON2"
+       TITLE="[ntar-workers] On Markers and Bookmarks">christian at whoop.org
+       </A><BR>
+    <I>Sat Jul  2 02:21:53 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000057.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000064.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#62">[ date ]</a>
+              <a href="thread.html#62">[ thread ]</a>
+              <a href="subject.html#62">[ subject ]</a>
+              <a href="author.html#62">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Ciao Gianluca,
+
+On Thu, 2005-06-30 at 22:48 -0700, Gianluca Varenni wrote:
+&gt;<i>
+</I>&gt;<i> In general, I like the idea of having some indexing records to the file. And 
+</I>&gt;<i> maybe they could be put at the very end of a section, in order to avoid 
+</I>&gt;<i> recomputing the offsets).
+</I>
+cool! That was exactly my plan with the Section End Block.
+
+&gt;<i> My question is: what is the best/most useful 
+</I>&gt;<i> indexing scheme we should use? I think it heavily depends on the application 
+</I>&gt;<i> processing the trace file. Maybe the best approach is to put some very 
+</I>&gt;<i> simple markers (as several folks here on the mailing list proposed) at 
+</I>&gt;<i> *reasonable* places (optional, of course), leaving the application to build 
+</I>&gt;<i> its own tree/db/whatever data structure to fast access the data.
+</I>
+So what's the verdict on the PacketsBlock/GoPBlock idea? Given that, I
+think it wouldn't be that hard to do the following:
+
+- Fix a baseline granularity for indexing, say a GoPBlock size on the
+order of a few megabytes. We build and index on the timestamps of the
+first packet in GoPBlocks, yielding the start offsets of those
+GoPBlocks.
+- The contents of an index block would encode a search tree structure.
+For small sections, this'll be equivalent to a list, and as the traces
+grow bigger, represent more and more complex trees -- think B-tree. Each
+node contains a number of slots (encoding of their number, or whether it
+can be fixed etc, to be discussed etc), each of which is labelled by a
+timestamp and either pointing to another node or containing a file
+offset.
+
+Internal node:
+
+   0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                 	      Tree node ID                       |0|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                       |x|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                                 ...                               
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                       |x|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                          Node pointer                         |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+
+Leaf node:
+
+   0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                 	      Tree node ID                       |1|
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                       File Offset (High)                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                       File Offset (Low)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+(MSB of first word = node type, internal (0) or leaf (1). x = unused)
+
+To navigate, you read the index block into memory, building up the tree
+structure, and then walk the tree to find the GoPBlock closest to what
+you need by comparing the timestamp you're looking for to the ones
+stored inside the node slots. Inside that resulting GoPBlock, you search
+sequentially.
+
+The other way round, you could build up the tree structure in memory as
+you pump out the packets and GoPBlocks, and when you stop the capture,
+you serialize it out as an index block inside the SEB.
+
+A 1TB file would have roughly 200K 5MB GoPBlocks. Even with generous
+node sizes the entire tree structure should fit within a few megabytes.
+(Thinking *very* back-of-envelope -- don't yell at me :)
+
+I'm pretty shafted at the moment but if you like the idea I could likely
+offer around a day or so per week in July to hack this up.
+
+Cheers,
+Christian.
+-- 
+________________________________________________________________________
+                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000057.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000064.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#62">[ date ]</a>
+              <a href="thread.html#62">[ thread ]</a>
+              <a href="subject.html#62">[ subject ]</a>
+              <a href="author.html#62">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

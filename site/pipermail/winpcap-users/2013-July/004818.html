@@ -1,0 +1,94 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Help with the WinPCap error handling
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Help%20with%20the%20WinPCap%20error%20handling&In-Reply-To=%3C00556B2F-3B97-4B18-B694-E7C5B111ABB9%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004817.html">
+   <LINK REL="Next"  HREF="004819.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Help with the WinPCap error handling</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Help%20with%20the%20WinPCap%20error%20handling&In-Reply-To=%3C00556B2F-3B97-4B18-B694-E7C5B111ABB9%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] Help with the WinPCap error handling">guy at alum.mit.edu
+       </A><BR>
+    <I>Tue Jul 23 00:53:00 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004817.html">[Winpcap-users] Help with the WinPCap error handling
+</A></li>
+        <LI>Next message: <A HREF="004819.html">[Winpcap-users] Help with the WinPCap error handling
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4818">[ date ]</a>
+              <a href="thread.html#4818">[ thread ]</a>
+              <a href="subject.html#4818">[ subject ]</a>
+              <a href="author.html#4818">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jul 23, 2013, at 12:14 AM, &quot;Sebastian Klein&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Klein_Sebastian at gmx.de</A>&gt; wrote:
+
+&gt;<i> I'm currently adding a new device to WinPCap which is called netANALYZER.
+</I>
+netANALYZER as in
+
+	<A HREF="http://www.hilscher.com/products_group_kits_NANL.html">http://www.hilscher.com/products_group_kits_NANL.html</A>
+
+?
+
+Where are you adding the device?  Are you adding it to pcap_create() in pcap-win32.c, so that a device with a name that looks like a netANALYZER device causes a create routine for netANALYZER devices to be called, setting the function pointers in the pcap_t to routines for that device?  That's more or less the standard way to add devices to newer versions of {libpcap,WinPcap}.
+
+&gt;<i> It has a status callback where it receives errors such as internal buffer is full. I would like to write these errors into the error buffer of WinPCap (errbuff).
+</I>&gt;<i> In this way the error massages would pop up in e.g. Wireshark if something happens. For me it seems like it isn't possible. Currently I can only show these errors in the debug mode. Are there any other ways to create an error massage which could be read by the application which uses WinPCap?
+</I>
+When capturing, errors are returned by the &quot;read&quot; routine for the device.  Have the &quot;read&quot; routine
+
+	1) if &quot;p&quot; is the pcap_t pointer for the device, do
+
+		snprintf(p-&gt;errbuf, PCAP_ERRBUF_SIZE, &quot;error message format string&quot;, arguments to the format string);
+
+	   to set errbuf;
+
+	2) return PCAP_ERROR.
+
+&gt;<i> You wrote: &quot;If the buffer is full when a new packet arrives, the packet is discarded and hence it's lost.&quot;
+</I>&gt;<i> (<A HREF="http://www.winpcap.org/docs/docs_40_2/html/group__NPF.html">http://www.winpcap.org/docs/docs_40_2/html/group__NPF.html</A> - Packet Capture)
+</I>&gt;<i> Do you create an error massage if packets are discarded?
+</I>
+No.  That's not treated as an &quot;error&quot; in the sense of a malfunction; if the application can't keep up with packet capture, it just won't get all the packets.
+
+However, for most devices on most OSes, the application can call pcap_stats(), and the ps_drop member of the structure it fills in is a count of packets dropped because the buffer filled up.  You would have to arrange that your device's &quot;stats&quot; routine do that.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004817.html">[Winpcap-users] Help with the WinPCap error handling
+</A></li>
+	<LI>Next message: <A HREF="004819.html">[Winpcap-users] Help with the WinPCap error handling
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4818">[ date ]</a>
+              <a href="thread.html#4818">[ thread ]</a>
+              <a href="subject.html#4818">[ subject ]</a>
+              <a href="author.html#4818">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,263 @@
+From skendric at fhcrc.org  Thu Apr 12 13:00:43 2012
+From: skendric at fhcrc.org (Stuart Kendrick)
+Date: Thu, 12 Apr 2012 13:00:43 -0700
+Subject: [Winpcap-users] time drift / Windows
+Message-ID: <4F87346B.5060405@fhcrc.org>
+
+So, I have a rough grasp of the trade-offs involved in WinPCap's concept
+of time, mostly from googling for "winpcap, time drift, gianluca
+verenni" and reading the result ... this is an issue which has appeared
+on various lists across the last decade or so ... and at root involves
+some stickiness in the options which Windows offers for tracking time
+
+http://seclists.org/wireshark/2012/Apr/85
+http://seclists.org/wireshark/2010/Aug/311
+
+As far as I can tell, twinking with the Registry as below doesn't help
+-- time still drifts (~30 seconds after two days, in the one test I've
+run), even with TimestampMode set to '2'
+
+Does anyone believe differently?  i.e. is anyone successfully running
+NPF across multiple days with Winpcap time synced to system time within
+a second or so?
+
+HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+
+Possible values are
+0 (default) -> Timestamps generated through KeQueryPerformanceCounter, less 
+reliable on SMP/HyperThreading machines, precision = some microseconds
+2 -> Timestamps generated through KeQuerySystemTime, more reliable on 
+SMP/HyperThreading machines, precision = scheduling quantum (10/15 ms)
+3 -> Timestamps generated through the i386 instruction RDTSC, less reliable 
+on SMP/HyperThreading/SpeedStep machines, precision = some microseconds
+
+
+Winpcap 4.1.2
+Win7 Enterprise 64 bit
+Wireshark 1.7.1
+
+--sk
+
+Stuart Kendrick
+FHCRC
+
+From billmoes at cs.com  Sun Apr 15 04:29:01 2012
+From: billmoes at cs.com (BILL MOES)
+Date: Sun, 15 Apr 2012 07:29:01 -0400 (EDT)
+Subject: [Winpcap-users] Fwd: winpcap and nmap
+In-Reply-To: <8CEE911A5FF2C55-5F8-A459@webmail-m155.sysops.aol.com>
+References: <8CEE911A5FF2C55-5F8-A459@webmail-m155.sysops.aol.com>
+Message-ID: <8CEE912172D3C61-5F8-A472@webmail-m155.sysops.aol.com>
+
+
+
+From: BILL MOES <billmoes at cs.com>
+To: "mailto:winpcap-users" <""mailto:winpcap-users""@winpcap.org>
+Sent: Sun, Apr 15, 2012 6:25 am
+Subject: winpcap and nmap
+
+
+these two programs keep reinstalling themselves after i uninstall both of them.  Is there any way to block them from installing or find out what program on my computer is using them and uninstall that program?  Thanks in advance for all your help!  Bill.  
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120415/b29367ea/attachment.html>
+
+From hv at itec-audio.com  Sun Apr 15 21:57:51 2012
+From: hv at itec-audio.com (Helmut Vaupotitsch)
+Date: Mon, 16 Apr 2012 06:57:51 +0200
+Subject: [Winpcap-users] time drift / Windows
+In-Reply-To: <4F87346B.5060405@fhcrc.org>
+References: <4F87346B.5060405@fhcrc.org>
+Message-ID: <4F8BA6CF.7030802@itec-audio.com>
+
+Hi Stuart,
+I faced the same problems and i don?t think that anyone is more or less 
+accurate after some days.
+Since 2 years, i stamp each captured packet by myself (My app runs NPF 
+for weeks)
+
+best Regards
+Helmut
+
+Stuart Kendrick schrieb:
+> So, I have a rough grasp of the trade-offs involved in WinPCap's concept
+> of time, mostly from googling for "winpcap, time drift, gianluca
+> verenni" and reading the result ... this is an issue which has appeared
+> on various lists across the last decade or so ... and at root involves
+> some stickiness in the options which Windows offers for tracking time
+>
+> http://seclists.org/wireshark/2012/Apr/85
+> http://seclists.org/wireshark/2010/Aug/311
+>
+> As far as I can tell, twinking with the Registry as below doesn't help
+> -- time still drifts (~30 seconds after two days, in the one test I've
+> run), even with TimestampMode set to '2'
+>
+> Does anyone believe differently?  i.e. is anyone successfully running
+> NPF across multiple days with Winpcap time synced to system time within
+> a second or so?
+>
+> HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+>
+> Possible values are
+> 0 (default) -> Timestamps generated through KeQueryPerformanceCounter, less 
+> reliable on SMP/HyperThreading machines, precision = some microseconds
+> 2 -> Timestamps generated through KeQuerySystemTime, more reliable on 
+> SMP/HyperThreading machines, precision = scheduling quantum (10/15 ms)
+> 3 -> Timestamps generated through the i386 instruction RDTSC, less reliable 
+> on SMP/HyperThreading/SpeedStep machines, precision = some microseconds
+>
+>
+> Winpcap 4.1.2
+> Win7 Enterprise 64 bit
+> Wireshark 1.7.1
+>
+> --sk
+>
+> Stuart Kendrick
+> FHCRC
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>   
+
+-- 
+----------------------------------------------------------------
+Ing. Helmut Vaupotitsch        Phone:  +43 (0)3133 3780 16
+ITEC Tontechnik und            Fax:    +43 (0)3133 3780 9
+Industrieelektronik GmbH       E-mail: hv at itec-audio.com
+A-8200 Lassnitzthal 300        URL:    http://www.itec-audio.com
+----------------------------------------------------------------
+
+
+From gamekid334 at gmail.com  Wed Apr 18 11:14:16 2012
+From: gamekid334 at gmail.com (Jay Kay)
+Date: Wed, 18 Apr 2012 13:14:16 -0500
+Subject: [Winpcap-users] WinPcap 4.1.2 Setup Error
+Message-ID: <CAP5CgrBmF-9m1f-jtnz2M7ZGjDTA7thsKWArj1K01yWjMCCbFA@mail.gmail.com>
+
+Hi,
+
+I've had WinPcap installed on my computer before but uninstalled it at some
+point, or so I thought.  I recently tried reinstalling WinPcap 4.1.2, but
+whenever I do, I get the message:
+
+"A previous version of WinPCap has been detected on the system and cannot
+be removed because in use by another application. Please close all the
+WinPcap-based applications and run the installer again."
+
+One problem:  I can't seem to find any traces of WinPcap on my computer.
+ No uninstallation executables, no DLLs, no registry keys.  What's even
+more interesting is the fact that Wireshark denies its existence,
+SmartSniff seems to recognise its presence but can't seem to use it and
+Cain can use it with absolutely no problems.
+
+I've tried everything I could dig up but to no avail, and I was hoping that
+someone here could help me.  Any suggestions?
+
+Thanks!
+ - Jay
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120418/c2923fe5/attachment.html>
+
+From skendric at fhcrc.org  Wed Apr 18 14:10:18 2012
+From: skendric at fhcrc.org (Stuart Kendrick)
+Date: Wed, 18 Apr 2012 14:10:18 -0700
+Subject: [Winpcap-users] time drift / Windows
+In-Reply-To: <4F8BA6CF.7030802@itec-audio.com>
+References: <4F87346B.5060405@fhcrc.org> <4F8BA6CF.7030802@itec-audio.com>
+Message-ID: <4F8F2DBA.80302@fhcrc.org>
+
+Hi Helmut,
+
+Got it.  Sounds like this is difficult at the winpcap level.  Thanx for
+the response.
+
+--sk
+
+On 4/15/2012 9:57 PM, Helmut Vaupotitsch wrote:
+> Hi Stuart,
+> I faced the same problems and i don?t think that anyone is more or
+> less accurate after some days.
+> Since 2 years, i stamp each captured packet by myself (My app runs NPF
+> for weeks)
+>
+> best Regards
+> Helmut
+>
+> Stuart Kendrick schrieb:
+>> So, I have a rough grasp of the trade-offs involved in WinPCap's concept
+>> of time, mostly from googling for "winpcap, time drift, gianluca
+>> verenni" and reading the result ... this is an issue which has appeared
+>> on various lists across the last decade or so ... and at root involves
+>> some stickiness in the options which Windows offers for tracking time
+>>
+>> http://seclists.org/wireshark/2012/Apr/85
+>> http://seclists.org/wireshark/2010/Aug/311
+>>
+>> As far as I can tell, twinking with the Registry as below doesn't help
+>> -- time still drifts (~30 seconds after two days, in the one test I've
+>> run), even with TimestampMode set to '2'
+>>
+>> Does anyone believe differently?  i.e. is anyone successfully running
+>> NPF across multiple days with Winpcap time synced to system time within
+>> a second or so?
+>>
+>> HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+>>
+>> Possible values are
+>> 0 (default) -> Timestamps generated through
+>> KeQueryPerformanceCounter, less reliable on SMP/HyperThreading
+>> machines, precision = some microseconds
+>> 2 -> Timestamps generated through KeQuerySystemTime, more reliable on
+>> SMP/HyperThreading machines, precision = scheduling quantum (10/15 ms)
+>> 3 -> Timestamps generated through the i386 instruction RDTSC, less
+>> reliable on SMP/HyperThreading/SpeedStep machines, precision = some
+>> microseconds
+>>
+>>
+>> Winpcap 4.1.2
+>> Win7 Enterprise 64 bit
+>> Wireshark 1.7.1
+>>
+>> --sk
+>>
+>> Stuart Kendrick
+>> FHCRC
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>>   
+>
+
+From Allen.Thurman at philips.com  Fri Apr 20 07:15:30 2012
+From: Allen.Thurman at philips.com (Thurman, Allen)
+Date: Fri, 20 Apr 2012 14:15:30 +0000
+Subject: [Winpcap-users] Wincap 4.1.2
+Message-ID: <DF95D6EAE0D6584C8FCBC745AC239DADAC51C5@011-DB3MPN1-019.MGDPHG.emi.philips.com>
+
+Hello,
+
+                I downloaded the winpcap 4.1.2 install executable (WinPcap_4_1_2.exe). I am wondering if this install supports silent installs using command line parameters?
+
+Ex.     WinPcap_4_1_2.exe -s
+
+Allen Thurman
+Software Engineer
+Philips Healthcare
+3000 minuteman rd
+Bldg 4-2-Q14
+978-659-3773
+
+
+________________________________
+The information contained in this message may be confidential and legally protected under applicable law. The message is intended solely for the addressee(s). If you are not the intended recipient, you are hereby notified that any use, forwarding, dissemination, or reproduction of this message is strictly prohibited and may be unlawful. If you are not the intended recipient, please contact the sender by return e-mail and destroy all copies of the original message.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20120420/f782e9ea/attachment.html>
+

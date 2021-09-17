@@ -1,0 +1,173 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Retireving MAC Address
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000589.html">
+   <LINK REL="Next"  HREF="000592.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Retireving MAC Address</H1>
+    <B>Alessandro Baldisserri</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Retireving%20MAC%20Address&In-Reply-To="
+       TITLE="[Winpcap-users] Retireving MAC Address">bujia at libero.it
+       </A><BR>
+    <I>Sat Jan  7 09:31:21 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000589.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+        <LI>Next message: <A HREF="000592.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#591">[ date ]</a>
+              <a href="thread.html#591">[ thread ]</a>
+              <a href="subject.html#591">[ subject ]</a>
+              <a href="author.html#591">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi!
+
+Problem solved! Buffer was little... Now I enlarge it to 2048 and it works... Thanks!
+
+There is a way to obtain MAC Address with PCAP API other than Packet API ? 
+
+Another question:
+
+- Is there a method to recognize only ethernet card from device list? I want to exlude bluetooth, wireless 802.11 and so on... I want only ethernet.
+
+Thanks in advance!
+
+Alessandro
+
+
+
+
+
+
+
+
+
+---------- Initial Header -----------
+
+&gt;<i>From      : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>To          : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Cc          : 
+Date      : Thu, 5 Jan 2006 09:09:43 -0800
+Subject : Re: [Winpcap-users] Retireving MAC Address
+
+
+
+
+
+
+
+&gt;<i> Hi Alessandro.
+</I>&gt;<i> 
+</I>&gt;<i> Maybe PacketGetAdapterNames is failing because the buffer is not big enough. 
+</I>&gt;<i> Have you looked at the value returned into nameSize?
+</I>&gt;<i> 
+</I>&gt;<i> Out of curiosity, why are you still using WinPcap 3.0, and the Packet API 
+</I>&gt;<i> (which we suggest *not* to use, because subject to change between different 
+</I>&gt;<i> versions), instead of the pcap one?
+</I>&gt;<i> 
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i> 
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Alessandro Baldisserri&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bujia at libero.it</A>&gt;
+</I>&gt;<i> To: &quot;WinPCap MailingList&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> Sent: Tuesday, January 03, 2006 6:36 AM
+</I>&gt;<i> Subject: [Winpcap-users] Retireving MAC Address
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Hi!
+</I>&gt;<i> 
+</I>&gt;<i> I'm using winpcap version 3.0.0.18
+</I>&gt;<i> I want to retrieve MAC Address from my net adapter. I use this code:
+</I>&gt;<i> 
+</I>&gt;<i>     PPACKET_OID_DATA pOidData;
+</I>&gt;<i>     LPADAPTER lpAdapter=NULL;
+</I>&gt;<i>     CHAR *pStr;
+</I>&gt;<i>     CHAR *adName = new CHAR[1024];
+</I>&gt;<i>     PTSTR adNameptstr = (PTSTR)adName;
+</I>&gt;<i>     ULONG nameSize = 1024;
+</I>&gt;<i>     BOOLEAN res;
+</I>&gt;<i>     pStr = new CHAR[sizeof(PACKET_OID_DATA)+128];
+</I>&gt;<i>     ZeroMemory(pStr, sizeof(PACKET_OID_DATA)+128);
+</I>&gt;<i>     pOidData = (PPACKET_OID_DATA) pStr;
+</I>&gt;<i>     pOidData-&gt;Oid = OID_802_3_CURRENT_ADDRESS;
+</I>&gt;<i>     pOidData-&gt;Length = 6;
+</I>&gt;<i> res = PacketGetAdapterNames(adNameptstr,&amp;nameSize);
+</I>&gt;<i> if (res==0) {
+</I>&gt;<i> // -----------------&gt; MY ERROR IS THIS!!!!
+</I>&gt;<i> printf(&quot;ERROR in PacketGetAdapterNames\n&quot;);
+</I>&gt;<i> goto ip;
+</I>&gt;<i> }
+</I>&gt;<i> lpAdapter = PacketOpenAdapter(adNameptstr);
+</I>&gt;<i> if (lpAdapter==NULL) {
+</I>&gt;<i> printf(&quot;ERROR in PacketOpenAdapter\n&quot;);
+</I>&gt;<i> goto ip;
+</I>&gt;<i> }
+</I>&gt;<i>     res = PacketRequest(lpAdapter, FALSE, pOidData);
+</I>&gt;<i> if (res==0) {
+</I>&gt;<i> printf(&quot;ERROR in PacketRequest\n&quot;);
+</I>&gt;<i> goto ip;
+</I>&gt;<i> }
+</I>&gt;<i> // In pOidData-&gt;Data[0...5] &#232; contenuto il MAC ADDRESS
+</I>&gt;<i> sprintf(host_mac_address,&quot;%02X:%02X:%02X:%02X:%02X:%02X&quot;,
+</I>&gt;<i> pOidData-&gt;Data[0],
+</I>&gt;<i> pOidData-&gt;Data[1],
+</I>&gt;<i> pOidData-&gt;Data[2],
+</I>&gt;<i> pOidData-&gt;Data[3],
+</I>&gt;<i> pOidData-&gt;Data[4],
+</I>&gt;<i> pOidData-&gt;Data[5]);
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> With this code I have an error in PacketGetAdapterName.
+</I>&gt;<i> Is this code wrong?
+</I>&gt;<i> Anyone can help me?
+</I>&gt;<i> Thanks in advance!
+</I>&gt;<i> Alex
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000589.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+	<LI>Next message: <A HREF="000592.html">[Winpcap-users] Retireving MAC Address
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#591">[ date ]</a>
+              <a href="thread.html#591">[ thread ]</a>
+              <a href="subject.html#591">[ subject ]</a>
+              <a href="author.html#591">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

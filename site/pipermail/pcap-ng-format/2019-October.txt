@@ -1,0 +1,178 @@
+From stephen at networkplumber.org  Tue Oct 15 17:02:58 2019
+From: stephen at networkplumber.org (Stephen Hemminger)
+Date: Tue, 15 Oct 2019 10:02:58 -0700
+Subject: [pcap-ng-format] representing checksum offload in pcapng
+Message-ID: <20191015100258.5c04917c@hermes.lan>
+
+Is there any proposed option for representing checksum offload
+in an enhanced packet block?  This matters when packet is truncated
+by snap length.
+
+Maybe something that has ability to indicate good and bad checksum
+for TCP, UDP, and SCTP. Could even do inner/outer checksums.
+The default should be that if option is not present, that
+means no checksum offload information is available and
+the checksum status is unknown.
+
+From guy at alum.mit.edu  Tue Oct 15 19:27:25 2019
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 15 Oct 2019 12:27:25 -0700
+Subject: [pcap-ng-format] representing checksum offload in pcapng
+In-Reply-To: <20191015100258.5c04917c@hermes.lan>
+References: <20191015100258.5c04917c@hermes.lan>
+Message-ID: <B21AA77A-3E64-4D1D-833D-E313507A2E7E@alum.mit.edu>
+
+On Oct 15, 2019, at 10:02 AM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+
+> Is there any proposed option for representing checksum offload
+> in an enhanced packet block?
+
+There isn't one yet.
+
+> This matters when packet is truncated by snap length.
+
+This also matters when the packet *isn't* truncated by the snapshot length.
+
+> Maybe something that has ability to indicate good and bad checksum
+> for TCP, UDP, and SCTP.
+
+And IP.
+
+> Could even do inner/outer checksums.
+> The default should be that if option is not present, that
+> means no checksum offload information is available and
+> the checksum status is unknown.
+
+Should there be an Interface Description Block option to indicate whether the adapter offloads IP/TCP/UDP/SCTP checksums?
+
+If so, is there a need for a per-EPB option to indicate whether the checksum was offloaded - i.e., does an adapter that does offloading either 1) only do offloading in one direction or 2) not do it for all packets?
+
+If an adapter does offloading, can it be put into a mode where it doesn't drop incoming packets with a bad checksum, but provides them to the host either to indicate the error or to provide the packets to sniffers?  If so, then, yes, a per-packet option to indicate the bad checksums would be useful.
+
+From stephen at networkplumber.org  Tue Oct 15 19:44:19 2019
+From: stephen at networkplumber.org (Stephen Hemminger)
+Date: Tue, 15 Oct 2019 12:44:19 -0700
+Subject: [pcap-ng-format] representing checksum offload in pcapng
+In-Reply-To: <B21AA77A-3E64-4D1D-833D-E313507A2E7E@alum.mit.edu>
+References: <20191015100258.5c04917c@hermes.lan>
+ <B21AA77A-3E64-4D1D-833D-E313507A2E7E@alum.mit.edu>
+Message-ID: <20191015124419.16ae7549@hermes.lan>
+
+On Tue, 15 Oct 2019 12:27:25 -0700
+Guy Harris <guy at alum.mit.edu> wrote:
+
+> On Oct 15, 2019, at 10:02 AM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+> 
+> > Is there any proposed option for representing checksum offload
+> > in an enhanced packet block?  
+> 
+> There isn't one yet.
+> 
+> > This matters when packet is truncated by snap length.  
+> 
+> This also matters when the packet *isn't* truncated by the snapshot length.
+> 
+> > Maybe something that has ability to indicate good and bad checksum
+> > for TCP, UDP, and SCTP.  
+> 
+> And IP.
+
+Less of a worry, doing IPv4 checksum in SW is trivial and the header is almost
+always present.
+
+> 
+> > Could even do inner/outer checksums.
+> > The default should be that if option is not present, that
+> > means no checksum offload information is available and
+> > the checksum status is unknown.  
+> 
+> Should there be an Interface Description Block option to indicate whether the adapter offloads IP/TCP/UDP/SCTP checksums?
+> 
+> If so, is there a need for a per-EPB option to indicate whether the checksum was offloaded - i.e., does an adapter that does offloading either 1) only do offloading in one direction or 2) not do it for all packets?
+
+That could be there as well, but then you get into GRO, TSO, LRO, tunnels and other offloads.
+I was just trying to reach parity with what AF_PACKET provides already.
+
+> If an adapter does offloading, can it be put into a mode where it doesn't drop incoming packets with a bad checksum, but provides them to the host either to indicate the error or to provide the packets to sniffers?  If so, then, yes, a per-packet option to indicate the bad checksums would be useful.
+
+Most adapters defer what to do with bad checksums to the upper layers (OS).
+
+From guy at alum.mit.edu  Tue Oct 15 20:39:55 2019
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue, 15 Oct 2019 13:39:55 -0700
+Subject: [pcap-ng-format] representing checksum offload in pcapng
+In-Reply-To: <20191015124419.16ae7549@hermes.lan>
+References: <20191015100258.5c04917c@hermes.lan>
+ <B21AA77A-3E64-4D1D-833D-E313507A2E7E@alum.mit.edu>
+ <20191015124419.16ae7549@hermes.lan>
+Message-ID: <074810FD-DF48-46E7-996C-4D90B5A03AC0@alum.mit.edu>
+
+On Oct 15, 2019, at 12:44 PM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+
+> On Tue, 15 Oct 2019 12:27:25 -0700 Guy Harris <guy at alum.mit.edu> wrote:
+> 
+>> On Oct 15, 2019, at 10:02 AM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+>> 
+>>> Maybe something that has ability to indicate good and bad checksum
+>>> for TCP, UDP, and SCTP.  
+>> 
+>> And IP.
+> 
+> Less of a worry, doing IPv4 checksum in SW is trivial and the header is almost
+> always present.
+
+But if an adapter offloads checksum *computation* for *outgoing* packets, recording that the checksum was offloaded would be useful, as sniffers that do their own checksum checking (e.g., Wireshark) will know not to bother to check the checksum of the packet in question, as the copy of the packet delivered to the sniffer won't have the checksum set.
+
+And that applies to other checksums as well.
+
+>> Should there be an Interface Description Block option to indicate whether the adapter offloads IP/TCP/UDP/SCTP checksums?
+>> 
+>> If so, is there a need for a per-EPB option to indicate whether the checksum was offloaded - i.e., does an adapter that does offloading either 1) only do offloading in one direction or 2) not do it for all packets?
+> 
+> That could be there as well, but then you get into GRO, TSO, LRO, tunnels and other offloads.
+
+And that's a good thing - it's useful to know if segmentation/reassembly offloading is being done.
+
+From stephen at networkplumber.org  Tue Oct 15 21:27:54 2019
+From: stephen at networkplumber.org (Stephen Hemminger)
+Date: Tue, 15 Oct 2019 14:27:54 -0700
+Subject: [pcap-ng-format] representing checksum offload in pcapng
+In-Reply-To: <074810FD-DF48-46E7-996C-4D90B5A03AC0@alum.mit.edu>
+References: <20191015100258.5c04917c@hermes.lan>
+ <B21AA77A-3E64-4D1D-833D-E313507A2E7E@alum.mit.edu>
+ <20191015124419.16ae7549@hermes.lan>
+ <074810FD-DF48-46E7-996C-4D90B5A03AC0@alum.mit.edu>
+Message-ID: <20191015142754.4c0d33b9@hermes.lan>
+
+On Tue, 15 Oct 2019 13:39:55 -0700
+Guy Harris <guy at alum.mit.edu> wrote:
+
+> On Oct 15, 2019, at 12:44 PM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+> 
+> > On Tue, 15 Oct 2019 12:27:25 -0700 Guy Harris <guy at alum.mit.edu> wrote:
+> >   
+> >> On Oct 15, 2019, at 10:02 AM, Stephen Hemminger <stephen at networkplumber.org> wrote:
+> >>   
+> >>> Maybe something that has ability to indicate good and bad checksum
+> >>> for TCP, UDP, and SCTP.    
+> >> 
+> >> And IP.  
+> > 
+> > Less of a worry, doing IPv4 checksum in SW is trivial and the header is almost
+> > always present.  
+> 
+> But if an adapter offloads checksum *computation* for *outgoing* packets, recording that the checksum was offloaded would be useful, as sniffers that do their own checksum checking (e.g., Wireshark) will know not to bother to check the checksum of the packet in question, as the copy of the packet delivered to the sniffer won't have the checksum set.
+> 
+> And that applies to other checksums as well.
+> 
+> >> Should there be an Interface Description Block option to indicate whether the adapter offloads IP/TCP/UDP/SCTP checksums?
+> >> 
+> >> If so, is there a need for a per-EPB option to indicate whether the checksum was offloaded - i.e., does an adapter that does offloading either 1) only do offloading in one direction or 2) not do it for all packets?  
+> > 
+> > That could be there as well, but then you get into GRO, TSO, LRO, tunnels and other offloads.  
+> 
+> And that's a good thing - it's useful to know if segmentation/reassembly offloading is being done.
+
+The right answer is a complete set of options and having it supported in wireshark.
+Don't want to start using custom private options for this (or comments)
+

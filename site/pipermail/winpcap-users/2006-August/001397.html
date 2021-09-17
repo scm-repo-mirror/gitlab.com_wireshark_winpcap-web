@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_next_ex for real time application
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20for%20real%20time%20application&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001378.html">
+   <LINK REL="Next"  HREF="001379.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_next_ex for real time application</H1>
+    <B>laurent.charreire at voila.fr</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_next_ex%20for%20real%20time%20application&In-Reply-To="
+       TITLE="[Winpcap-users] pcap_next_ex for real time application">laurent.charreire at voila.fr
+       </A><BR>
+    <I>Wed Aug 30 10:35:17 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001378.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+        <LI>Next message: <A HREF="001379.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1397">[ date ]</a>
+              <a href="thread.html#1397">[ thread ]</a>
+              <a href="subject.html#1397">[ subject ]</a>
+              <a href="author.html#1397">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>My application uses only 5% to 35% CPU, depending on what threads are working : some are more cpu consumer...
+You will find attached a copy of overall cpu used while my application is running.
+Yes, I'm looping in order to handle every packet sniffed.
+Here is a sample of my (overloaded) pcaploop method:
+void OCA_ThdFiltrage::PcapLoop() {
+    DWORD resultat = WaitForMultipleObjects(2, _tabEvt, FALSE, 0);
+    [...]
+    while (resultat != WAIT_OBJECT_0+1) {
+         RetrievePacket(_qCapture);
+    }
+[...]
+
+where RetrievePacket calls pcap_next_ex as you can see in this sample:
+void OCA_ThdFiltrage::RetrievePacket(pcap_t* pdev) {
+	struct pcap_pkthdr *pkt_header;
+	const u_char *pkt_data;
+	int res;
+
+	while((res = pcap_next_ex( pdev, &amp;pkt_header, &amp;pkt_data)) &gt;= 0){
+             [...]
+        }
+
+I pointed out that there is (fake) packets bursts, then my thread is waiting about 1 sec for new packets (~ 50 packets).
+Hence, I suppose that some packets (I logged it : there are about 50 packets) are received and buffered (somewhere in kernel space I suppose). That would be why, on the one hand, my thread is handling so quickly packets and on the other hand, the same thread is waiting for new packets because of the kernel space buffer which may not be enough filled in.
+Am I right?
+If yes, what can I do to deal with that?
+
+Rgds,
+
+Laurent Charreire
+
+
+&gt;<i> Message du 30/08/06 &#224; 10h23
+</I>&gt;<i> De : &quot;Thomas O'Hare&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at RedTile.Com</A>&gt;
+</I>&gt;<i> A : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A>, <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Copie &#224; : 
+</I>&gt;<i> Objet : Re: [Winpcap-users] pcap_next_ex for real time application
+</I>&gt;<i> 
+</I>&gt;<i> We just has a question similar in nature.  May I ask what CPU load you
+</I>&gt;<i> are using?  IOW, are you looping or using another technique.  I guess %
+</I>&gt;<i> of CPU use would be a good indicator.
+</I>&gt;<i> 
+</I>&gt;<i> Thanks,
+</I>&gt;<i> ~ Thomas O'Hare ~
+</I>&gt;<i> President, RedTile, Inc. - DBA: RedTile Software
+</I>&gt;<i> Web, Wireless, Network, Database &amp; Systems Software
+</I>&gt;<i> +1.407.295.9148 ; +49.8651.717950 ; <A HREF="http://www.RedTile.Com/">http://www.RedTile.Com/</A>
+</I>&gt;<i> Operations Manager; Virtual FoxPro User Group
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Tom at VFUG.Org</A> ; <A HREF="http://www.VFUG.Org/">http://www.VFUG.Org/</A>
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">laurent.charreire at voila.fr</A> wrote:
+</I>&gt;<i> &gt; Hello,
+</I>&gt;<i> &gt; I'm developping a real time application (multi-threading with MFC) which aims at decoding RTP packets to create audio file.
+</I>&gt;<i> &gt; I make use of pcap_next_ex() in my filtering thread.
+</I>&gt;<i> &gt; To test my program, I'm using a rtpdump file (G.711 PCMA) and rtpplay tool.
+</I>&gt;<i> &gt; I don't understand why my filtering thread handles packets faster than 20 ms (length of my packet G.711 PCMA): it detects packets every 2 ms... :(
+</I>&gt;<i> &gt; As a consequence, my decoding thread can not deal with so many bursts : buffer jitter is getting full and so on.
+</I>&gt;<i> &gt; Thanks in advance for your support.
+</I>&gt;<i> &gt; <A HREF="http://mail1.voila.fr/webmail/fr_FR/write.html#">http://mail1.voila.fr/webmail/fr_FR/write.html#</A>
+</I>&gt;<i> &gt; Envoyer
+</I>&gt;<i> &gt; Regards,
+</I>&gt;<i> &gt; 
+</I>&gt;<i> &gt; Laurent Charreire
+</I>&gt;<i> &gt; 
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>&gt;<i>
+</I>-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: cpuLoad.JPG
+Type: image/jpeg
+Size: 88685 bytes
+Desc: not available
+Url : <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060830/c460594b/cpuLoad-0001.jpeg">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060830/c460594b/cpuLoad-0001.jpeg</A>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001378.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+	<LI>Next message: <A HREF="001379.html">[Winpcap-users] pcap_next_ex for real time application
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1397">[ date ]</a>
+              <a href="thread.html#1397">[ thread ]</a>
+              <a href="subject.html#1397">[ subject ]</a>
+              <a href="author.html#1397">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

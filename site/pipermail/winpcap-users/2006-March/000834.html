@@ -1,0 +1,149 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Re: Correct Initialization for winpcap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20Correct%20Initialization%20for%20winpcap&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000833.html">
+   <LINK REL="Next"  HREF="000829.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Re: Correct Initialization for winpcap</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Re%3A%20Correct%20Initialization%20for%20winpcap&In-Reply-To="
+       TITLE="[Winpcap-users] Re: Correct Initialization for winpcap">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Mar 30 00:35:46 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000833.html">[Winpcap-users] Re: Correct Initialization for winpcap
+</A></li>
+        <LI>Next message: <A HREF="000829.html">[Winpcap-users] Setting or not promiscuous mode
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#834">[ date ]</a>
+              <a href="thread.html#834">[ thread ]</a>
+              <a href="subject.html#834">[ subject ]</a>
+              <a href="author.html#834">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+  ----- Original Message ----- 
+  From: matt jaffa 
+  To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+  Sent: Wednesday, March 29, 2006 3:23 PM
+  Subject: [Winpcap-users] Re: Correct Initialization for winpcap
+
+
+  So what I am really asking is all about the pcap_findalldevs call. Is this a neccessary call or is 
+
+Yes, if you want to know the list of available adapters.
+
+  there another call I can use? Why was pcap_lookupdev() depracated? 
+
+Because it is broken: first of all it's not thread safe at all (it returns an internal static buffer allocated by wpcap.dll), and it has a different behavior on windows vs. other platforms (if I remember well, on all the other platforms except windows it returns the first adapter, only). findalldevs returns more information like the IP addresses and the description of each adapter, if available.
+
+  Is there anyway to get the default adapter, active device on the system? 
+
+No. You need to use either pcap_findalldevs of pcap_lookupdev, which end up in calling PacketGetAdapterNames. I think there's some bug (or in any case strange behavior) in PacketGetAdapterNames that causes the problems you are encountering. Can you provide us some code that we can use to debug the issue? 
+
+Have a nice day
+GV
+ 
+  Thanks,
+  Matt
+   
+  On 3/28/06, matt jaffa &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mjaffa at gmail.com</A>&gt; wrote: 
+    Hi,
+
+    I was wondering if how I was first initially using winpcap is the correct way of doing it.
+    So I am looking up all the devices then creating a thread for each device to listen for packets on.
+    Does this code look right?  (Code is below).
+
+    Thanks,
+    Matt
+
+    pcap_if_t *alldevs;
+
+    pcap_if_t *d;
+
+
+    int i=0; 
+
+    char errbuf[PCAP_ERRBUF_SIZE]; 
+
+
+
+
+    if(pcap_findalldevs(&amp;alldevs, errbuf) == -1)    // This is where it hangs when are program is a service 
+    {
+
+    fprintf(stderr,&quot;Error in pcap_findalldevs: %s\n&quot;, errbuf);
+
+
+    return; 
+    }
+
+
+    for(d=alldevs; d; d=d-&gt;next) 
+    { 
+
+
+    char *deviceName = new char[256]; 
+    sprintf(deviceName, &quot;%s&quot;, d-&gt;name);
+
+    CreateThread(NULL, 0, &amp;StartRoutine, deviceName, 0, NULL);     // Each of these threads listen for packets on each device
+
+    }
+
+    pcap_freealldevs(alldevs);
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060329/faf760e7/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060329/faf760e7/attachment.htm</A>
+</PRE>
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000833.html">[Winpcap-users] Re: Correct Initialization for winpcap
+</A></li>
+	<LI>Next message: <A HREF="000829.html">[Winpcap-users] Setting or not promiscuous mode
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#834">[ date ]</a>
+              <a href="thread.html#834">[ thread ]</a>
+              <a href="subject.html#834">[ subject ]</a>
+              <a href="author.html#834">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

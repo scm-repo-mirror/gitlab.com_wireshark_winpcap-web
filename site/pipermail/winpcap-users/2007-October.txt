@@ -1,0 +1,2656 @@
+From prashantk at google.com  Fri Oct  5 21:40:48 2007
+From: prashantk at google.com (Prashant Kasal)
+Date: Fri Oct  5 21:41:05 2007
+Subject: [Winpcap-users] Filtering for DNS
+Message-ID: <892e86f40710051440r25b06206l37b61c6733615f64@mail.gmail.com>
+
+Hi All,
+
+I'm trying to filter the network packets to get DNS information
+
+pcap_compile( adhandle, &fcode, "dns", 1, netmask), but when I executed this
+line I'm getting the return value < 0;
+
+does anybody know how to filter the network packets for DNS?
+
+Any help would greatly appricated.
+
+-- 
+Thanks & Regds
+Prashanth Kasal
+Google Inc.,
+1600, Amphitheater
+parkway,
+Mountain View, CA-94040
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071005/fad8d790/attachment.htm
+From USahoo at ixiacom.com  Sat Oct  6 08:21:01 2007
+From: USahoo at ixiacom.com (Umesh Chandra Sahoo)
+Date: Sat Oct  6 08:21:02 2007
+Subject: [Winpcap-users] Filtering for DNS
+In-Reply-To: <892e86f40710051440r25b06206l37b61c6733615f64@mail.gmail.com>
+References: <892e86f40710051440r25b06206l37b61c6733615f64@mail.gmail.com>
+Message-ID: <4C3C777A1128A74BA27FECF4E421BCBED211AB@IXCA-EXCHANGE.ixiacom.com>
+
+Hi Prasant,
+
+ 
+
+I think u need to check ur filtering string. For protocol filtering
+things you need to mention like "proto Protocol name". I had used this
+some time b4 for tcp filtering things so u can use like as follows
+
+ 
+
+I used "proto \tcp"   
+
+So u need to use  "proto \dns"  instead of "dns" only. Another thing you
+need to check what is the pnemonics for dns. Since tcp is a keyword for
+libpcap so we need to give a "\" b4 that. U need to check this for dns.
+
+ 
+
+Another thing is dns is layer 4 protocol so if the above one is not
+working try with " protochain \dns".
+
+ 
+
+Below is the link for ur help
+
+http://www.winpcap.org/docs/docs_41b/html/group__language.html
+
+ 
+
+ 
+
+Thanks n Regds
+
+Umesh
+
+IXIA(leader in performance Network testing domain)
+
+Calcutta
+
+ 
+
+________________________________
+
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Prashant Kasal
+Sent: Saturday, October 06, 2007 3:11 AM
+To: winpcap-users@winpcap.org
+Subject: [Winpcap-users] Filtering for DNS
+
+ 
+
+Hi All,
+
+ 
+
+I'm trying to filter the network packets to get DNS information
+
+ 
+
+pcap_compile( adhandle, &fcode, "dns", 1, netmask), but when I executed
+this line I'm getting the return value < 0; 
+
+does anybody know how to filter the network packets for DNS?
+
+Any help would greatly appricated.
+
+
+-- 
+Thanks & Regds
+Prashanth Kasal 
+Google Inc.,
+1600, Amphitheater
+parkway,
+Mountain View, CA-94040 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071006/8b490e8a/attachment.htm
+From varunax at gmail.com  Mon Oct  8 12:17:35 2007
+From: varunax at gmail.com (Varuna De Silva)
+Date: Mon Oct  8 12:17:45 2007
+Subject: [Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+Message-ID: <cfaac9680710080517s7388fd69mca23486ab8ee97f5@mail.gmail.com>
+
+Hello,
+
+We have had several problems when trying to integrate our device
+with wireshark on windows. The following are the changes we made
+to the source tree of Libpcap
+
+We have done the following changes to fad-win32
+int
+pcap_findalldevs(pcap_if_t **alldevsp, char *errbuf)
+{
+
+....
+if (ret != -1) {
+           /*
+            * We haven't had any errors yet; do any platform-specific
+            * operations to add devices.
+            */
+           if (pcap_platform_finddevs(&devlist, errbuf) < 0)
+                   ret = -1;
+   }
+.....
+This comes just before.
+if (ret == -1) {
+        /*
+         * We had an error; free the list we've been constructing.
+         */
+        if (devlist != NULL) {
+            pcap_freealldevs(devlist);
+            devlist = NULL;
+        }
+    }
+
+Then we did the change to pcap-win32 as following..
+We added a pacp_find_devs() function in to it. As following
+
+int
+pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+{
+
+#ifdef HAVE_USB
+    if (muwis_platform_finddevs(alldevsp, errbuf) < 0)
+        return (-1);
+#endif /* HAVE_USB */
+
+    return (0);
+}
+
+and in our pcap-muwis.c file we have a function like below
+
+int
+muwis_platform_finddevs(pcap_if_t **devlistp, char *errbuf)
+{
+
+  const char description[512]= "MUWIS";
+  char name[512]="muwis" ;
+  int ret = 0;
+  if (pcap_add_if(devlistp, name, 0, description, errbuf) < 0){
+            /*
+             * Failure.
+             */
+            ret = -1;
+        }
+   return (ret);
+}
+
+and in the pacp_open_live() we added code to accept our device as following
+
+#ifdef HAVE_USB
+    if (strstr(device, "muwis")) {
+        return muwis_open_live(device, snaplen, promisc, to_ms, ebuf);
+    }
+#endif
+
+This is just after, #ifdef HAVE_REMOTE ..... #endif Block.
+
+This muwis_open_live() just fills the pcap_t structure and
+opens our device.
+
+When we run wireshark with our own wpcap.dll when our device is
+attached to the USB port, and when we try to start our capture,
+through capture->interfaces, in windows we get an error saying
+'dumpcap needs to be closed', and there after we cannot see any
+device in the interfaces list.
+
+What is this dumpcap ? Or why this is the problem that we face?
+Please tell us of any experiences?
+
+As I found out dumpcap is a program to get the network packets.
+But why does it crashes when I have set my device to be opened
+in muwis_open_live() function.
+
+Thanks
+
+Varuna
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/0d517680/attachment.htm
+From admin at schueler.homeip.net  Mon Oct  8 12:22:31 2007
+From: admin at schueler.homeip.net (=?ISO-8859-15?Q?David_Sch=FCler?=)
+Date: Mon Oct  8 12:23:22 2007
+Subject: [Winpcap-users] The other host terminated the connection.
+Message-ID: <470A2107.3030906@schueler.homeip.net>
+
+Hello!
+
+I'm using rpcapd on a Gentoo Box and Wireshark on a Windows machine.
+After unpacking WpcapSrc_4_0_1.zip I have compiled rpcapd by running 
+make in the winpcap/wpcap/libpcap/rpcapd directory. all comiled fine but 
+when i run ./rpcapd -n and try to connect from my wireshark using 
+"prcap://[remote.ip.add.ress]/eth0" it says that i have to check my 
+settings and on the linux side the rpcapd says:
+
+rpcapd # ./rpcapd -n
+Press CTRL + C to stop the server...
+bind(): Address already in use (code 98)
+
+I'm exiting from the child loop
+The other host terminated the connection.
+Child terminated
+
+Whats going wrong here?
+I googled around but nothing helps :(
+
+Any suggestions?
+
+David
+From bryan at kadzban.is-a-geek.net  Mon Oct  8 16:41:13 2007
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Mon Oct  8 16:41:37 2007
+Subject: [Winpcap-users] The other host terminated the connection.
+In-Reply-To: <470A2107.3030906@schueler.homeip.net>
+References: <470A2107.3030906@schueler.homeip.net>
+Message-ID: <20071008164113.GA7653@kadzban.is-a-geek.net>
+
+FYI: the error string you have in the subject line here is not the real
+error...
+
+On Mon, Oct 08, 2007 at 02:22:31PM +0200, David Sch?ler wrote:
+> rpcapd # ./rpcapd -n
+> Press CTRL + C to stop the server...
+> bind(): Address already in use (code 98)
+
+This is the real error.  rpcapd was never able to bind to whichever
+local port it normally uses, because some other program was already
+either listening on that port, or had used that port to connect to some
+other machine.
+
+Since I don't know which port rpcapd normally listens on, I'm not sure
+how to fix this.  However, the winpcap sources have a constant named
+RPCAP_DEFAULT_NETPORT whose value is 2002 -- I suspect that's the
+default port number.  You probably have to find out what's using port
+2002 on your rpcapd machine (netstat is helpful here if you're on Linux,
+or sysinternals' tcpview if you're on windows), and kill it.  (Or make
+that program use a different port.  Or make rpcapd use a different port
+-- see its command-line options for how to do that.)
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: not available
+Type: application/pgp-signature
+Size: 189 bytes
+Desc: not available
+Url : http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/aa04707d/attachment.pgp
+From admin at schueler.homeip.net  Mon Oct  8 17:27:26 2007
+From: admin at schueler.homeip.net (=?ISO-8859-15?Q?David_Sch=FCler?=)
+Date: Mon Oct  8 17:28:15 2007
+Subject: [Winpcap-users] The other host terminated the connection.
+In-Reply-To: <20071008164113.GA7653@kadzban.is-a-geek.net>
+References: <470A2107.3030906@schueler.homeip.net>
+	<20071008164113.GA7653@kadzban.is-a-geek.net>
+Message-ID: <470A687E.9010006@schueler.homeip.net>
+
+Bryan Kadzban schrieb:
+> FYI: the error string you have in the subject line here is not the real
+> error...
+
+Of course, it is!
+
+> On Mon, Oct 08, 2007 at 02:22:31PM +0200, David Sch?ler wrote:
+>> rpcapd # ./rpcapd -n
+>> Press CTRL + C to stop the server...
+>> bind(): Address already in use (code 98)
+> 
+> This is the real error.  rpcapd was never able to bind to whichever
+> local port it normally uses, because some other program was already
+> either listening on that port, or had used that port to connect to some
+> other machine.
+
+Nope. I ckecked this. Nothing is listening on port 2002. If i start 
+rpcapd with the -b option to listen on a different address (my VPN 
+address) the error doesn't come up but the problem still exists.
+
+Look:
+rpcapd # netstat -an | grep 2002
+rpcapd # ./rpcapd -b x.x.x.10
+Press CTRL + C to stop the server...
+I'm exiting from the child loop
+The other host terminated the connection.
+Child terminated
+
+I had a look into the daemon.c source file and i guess that the error 
+seems to occure here:
+if (sock_recv(pars->sockctrl, (char *) &header, sizeof(struct 
+rpcap_header), SOCK_RECEIVEALL_YES, errbuf, PCAP_ERRBUF_SIZE) == -1)
+     goto end;
+
+But i'm not a C programmer to figure this out.
+
+David
+
+From gianluca.varenni at cacetech.com  Mon Oct  8 18:35:47 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct  8 18:36:07 2007
+Subject: [Winpcap-users] Adapters MAC-address
+References: <46EA35A0.30001@gaspsys.se><050a01c7fa08$a6208560$6600a8c0@NELSON2>
+	<26743e710709211021j17fc0cf5yb42f03dd260ab71e@mail.gmail.com>
+Message-ID: <078201c809da$0b4f8360$c701a8c0@NELSON2>
+
+Unfortunately, not at the moment.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Sergey Podskokniev 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, September 21, 2007 10:21 AM
+  Subject: Re: [Winpcap-users] Adapters MAC-address
+
+
+  Are there plans for such an API to be added?! 10x
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/d0a82d43/attachment.htm
+From gianluca.varenni at cacetech.com  Mon Oct  8 18:40:43 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct  8 18:41:15 2007
+Subject: [Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+References: <cfaac9680710080517s7388fd69mca23486ab8ee97f5@mail.gmail.com>
+Message-ID: <07d601c809da$bbaf2f80$c701a8c0@NELSON2>
+
+Does windump capture with your modified wpcap.dll?
+
+I think that debugging your new version of wpcap.dll with a simpler application like windump or any of the samples in the winpcap developer's pack will ease your development.
+
+Also, I would use a debug version of wpcap.dll and attach a debugger when dumpcap.exe crashes capturing. Finally, I would probably use dumpcap.exe directly from the command line and debug from there (I don't know which parameters need to be used with dumpcap, the folks on the wireshark-users mailing list can certainly help you for that).
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Varuna De Silva 
+  To: winpcap-users@winpcap.org ; tcpdump-workers@lists.tcpdump.org 
+  Sent: Monday, October 08, 2007 5:17 AM
+  Subject: [Winpcap-users] Problems With Newly compiled Winpcap/Libpcap
+
+
+
+  Hello,
+
+  We have had several problems when trying to integrate our device 
+  with wireshark on windows. The following are the changes we made
+  to the source tree of Libpcap
+
+  We have done the following changes to fad-win32
+  int
+  pcap_findalldevs(pcap_if_t **alldevsp, char *errbuf)
+  {
+
+  ....
+  if (ret != -1) {
+             /*
+              * We haven't had any errors yet; do any platform-specific 
+              * operations to add devices.
+              */
+             if (pcap_platform_finddevs(&devlist, errbuf) < 0)
+                     ret = -1;
+     }
+  .....
+  This comes just before.
+  if (ret == -1) { 
+          /*
+           * We had an error; free the list we've been constructing.
+           */
+          if (devlist != NULL) {
+              pcap_freealldevs(devlist);
+              devlist = NULL;
+          } 
+      }
+
+  Then we did the change to pcap-win32 as following..
+  We added a pacp_find_devs() function in to it. As following
+
+  int
+  pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+  {
+      
+  #ifdef HAVE_USB
+      if (muwis_platform_finddevs(alldevsp, errbuf) < 0)
+          return (-1);
+  #endif /* HAVE_USB */
+
+      return (0);
+  }
+
+  and in our pcap-muwis.c file we have a function like below
+
+  int
+  muwis_platform_finddevs(pcap_if_t **devlistp, char *errbuf)
+  {
+
+    const char description[512]= "MUWIS";
+    char name[512]="muwis" ;
+    int ret = 0;
+    if (pcap_add_if(devlistp, name, 0, description, errbuf) < 0){ 
+              /*
+               * Failure.
+               */
+              ret = -1;
+          }
+     return (ret); 
+  }
+
+  and in the pacp_open_live() we added code to accept our device as following
+
+  #ifdef HAVE_USB      
+      if (strstr(device, "muwis")) {
+          return muwis_open_live(device, snaplen, promisc, to_ms, ebuf);
+      }
+  #endif
+
+  This is just after, #ifdef HAVE_REMOTE ..... #endif Block. 
+
+  This muwis_open_live() just fills the pcap_t structure and 
+  opens our device. 
+
+  When we run wireshark with our own wpcap.dll when our device is 
+  attached to the USB port, and when we try to start our capture,
+  through capture->interfaces, in windows we get an error saying
+  'dumpcap needs to be closed', and there after we cannot see any 
+  device in the interfaces list. 
+
+  What is this dumpcap ? Or why this is the problem that we face? 
+  Please tell us of any experiences?
+
+  As I found out dumpcap is a program to get the network packets.
+  But why does it crashes when I have set my device to be opened 
+  in muwis_open_live() function. 
+
+  Thanks 
+
+  Varuna
+
+
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071008/7ba8aed4/attachment-0001.htm
+From 31adeelz at niit.edu.pk  Tue Oct  9 04:32:54 2007
+From: 31adeelz at niit.edu.pk (31adeelz@niit.edu.pk)
+Date: Tue Oct  9 04:37:03 2007
+Subject: [Winpcap-users] Filtering for DNS
+In-Reply-To: <4C3C777A1128A74BA27FECF4E421BCBED211AB@IXCA-EXCHANGE.ixiacom.com>
+References: <892e86f40710051440r25b06206l37b61c6733615f64@mail.gmail.com>
+	<4C3C777A1128A74BA27FECF4E421BCBED211AB@IXCA-EXCHANGE.ixiacom.com>
+Message-ID: <19147.64.154.26.251.1191904374.squirrel@webmail.niit.edu.pk>
+
+Hi Prasant !
+Why dont you try using "dst port 53". DNS uses port 53 for resolving
+host/domain names. One more thing, whether your DNS query will use UDP or
+TCP will depend on the size of the name resolving query. So dont restrict
+the filter string to either TCP or UDP.
+
+On Sat, October 6, 2007 1:21 pm, Umesh Chandra Sahoo wrote:
+> Hi Prasant,
+>
+>
+>
+>
+> I think u need to check ur filtering string. For protocol filtering
+> things you need to mention like "proto Protocol name". I had used this some
+> time b4 for tcp filtering things so u can use like as follows
+>
+>
+>
+> I used "proto \tcp"
+>
+>
+> So u need to use  "proto \dns"  instead of "dns" only. Another thing you
+> need to check what is the pnemonics for dns. Since tcp is a keyword for
+> libpcap so we need to give a "\" b4 that. U need to check this for dns.
+>
+>
+>
+> Another thing is dns is layer 4 protocol so if the above one is not
+> working try with " protochain \dns".
+>
+>
+>
+> Below is the link for ur help
+>
+>
+> http://www.winpcap.org/docs/docs_41b/html/group__language.html
+>
+>
+>
+>
+>
+>
+> Thanks n Regds
+>
+>
+> Umesh
+>
+>
+> IXIA(leader in performance Network testing domain)
+>
+>
+> Calcutta
+>
+>
+>
+>
+> ________________________________
+>
+>
+> From: winpcap-users-bounces@winpcap.org
+> [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Prashant Kasal
+> Sent: Saturday, October 06, 2007 3:11 AM
+> To: winpcap-users@winpcap.org
+> Subject: [Winpcap-users] Filtering for DNS
+>
+>
+>
+>
+> Hi All,
+>
+>
+>
+>
+> I'm trying to filter the network packets to get DNS information
+>
+>
+>
+>
+> pcap_compile( adhandle, &fcode, "dns", 1, netmask), but when I executed
+> this line I'm getting the return value < 0;
+>
+> does anybody know how to filter the network packets for DNS?
+>
+> Any help would greatly appricated.
+>
+>
+>
+> --
+> Thanks & Regds
+> Prashanth Kasal
+> Google Inc.,
+> 1600, Amphitheater
+> parkway, Mountain View, CA-94040
+>
+>
+>
+> --
+> This message has been scanned for viruses and
+> dangerous content by MailScanner, and is believed to be clean.
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+
+-- 
+This message has been scanned for viruses and
+dangerous content by MailScanner, and is
+believed to be clean.
+
+From john.isaacks at eds.com  Fri Oct 12 21:01:44 2007
+From: john.isaacks at eds.com (Isaacks, John H)
+Date: Fri Oct 12 21:01:59 2007
+Subject: [Winpcap-users] I can't seem to read more than 16 bytes from an
+	offline file
+Message-ID: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com>
+
+
+I'm trying to read a captured ethereal file ( pcap ).
+My code used to work fine, but now doesn't work on any of my machines.
+I was using 3.1 but I have installed lastest 4.0.1 on my pc and I get the same results as before.
+I have reverted to simple readfile.c example and the const struct pcap_pkthdr *header->caplen is always 16 bytes ( 0x10 )
+I even tried the readfile_ex.c version and I get the same 16 bytes as the caplen.
+
+
+John Isaacks
+EDS - ITMS Production support
+MS 216
+3450 Lakeside Dr
+Miramar, FL  33027-3277
+
+ Phone:+1-954-433-6653
++ mailto:john.isaacks@eds.com
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071012/0b64695e/attachment.htm
+From gianluca.varenni at cacetech.com  Fri Oct 12 23:49:17 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri Oct 12 23:49:33 2007
+Subject: [Winpcap-users] I can't seem to read more than 16 bytes from
+	anoffline file
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com>
+Message-ID: <0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+
+I can't seem to read more than 16 bytes from an offline fileDoes wireshark/ethereal open the same file properly?
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Isaacks, John H 
+  To: winpcap-users@winpcap.org 
+  Sent: Friday, October 12, 2007 2:01 PM
+  Subject: [Winpcap-users] I can't seem to read more than 16 bytes from anoffline file
+
+
+
+
+  I'm trying to read a captured ethereal file ( pcap ). 
+  My code used to work fine, but now doesn't work on any of my machines. 
+  I was using 3.1 but I have installed lastest 4.0.1 on my pc and I get the same results as before. 
+  I have reverted to simple readfile.c example and the const struct pcap_pkthdr *header->caplen is always 16 bytes ( 0x10 )
+
+  I even tried the readfile_ex.c version and I get the same 16 bytes as the caplen. 
+
+
+
+  John Isaacks 
+  EDS - ITMS Production support 
+  MS 216 
+  3450 Lakeside Dr 
+  Miramar, FL  33027-3277 
+
+   Phone:+1-954-433-6653 
+  + mailto:john.isaacks@eds.com 
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071012/cb3391d3/attachment.htm
+From mukund_hirani at hotmail.com  Sat Oct 13 19:18:46 2007
+From: mukund_hirani at hotmail.com (Mukund Hirani)
+Date: Sat Oct 13 19:18:47 2007
+Subject: [Winpcap-users] GUI
+Message-ID: <BAY115-W216D226B499D7B9B24FF7C89A10@phx.gbl>
+
+
+
+
+Hello,
+
+I'm Currently a Windows User, what i want to do is create a GUI Interface to display the various things from windump.
+
+I Currently know a bit of Java and VB.net and a TINY bit of C. From my understanding i will need to be fluent in C++ to complete this objective, is that true? and is it possible to create a GUI on top of windump so the can view pretty pictures as well :)
+
+If it is possible, how would i go around doing this?
+
+Thanks
+
+_________________________________________________________________
+The next generation of MSN Hotmail has arrived - Windows Live Hotmail
+http://www.newhotmail.co.uk
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071013/487c6251/attachment.htm
+From john.isaacks at eds.com  Mon Oct 15 13:46:24 2007
+From: john.isaacks at eds.com (Isaacks, John H)
+Date: Mon Oct 15 13:46:29 2007
+Subject: [Winpcap-users] I can't seem to read more than 16 bytes
+	fromanoffline file
+In-Reply-To: <0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com>
+	<0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+Message-ID: <04F196AE5755DD4587D3F8AE1A9F7B400147521E@usahm213.amer.corp.eds.com>
+
+yes, I can use ethereal to view the original file, it looks fine.
+my program used to work but only lately has quit.
+I was thinking it has some type of security patch that broke it but that
+doesn't explain why ethereal can view the file without problems.
+ 
+I copied the example programs exactly and they can only read 16 bytes at
+a time.
+ 
+
+John Isaacks 
+EDS - ITMS Production support 
+
+ 
+
+
+________________________________
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: Friday, October 12, 2007 11:49 PM
+	To: winpcap-users@winpcap.org
+	Subject: Re: [Winpcap-users] I can't seem to read more than 16
+bytes fromanoffline file
+	
+	
+	Does wireshark/ethereal open the same file properly?
+	 
+	Have a nice day
+	GV
+	 
+	 
+
+		----- Original Message ----- 
+		From: Isaacks, John H <mailto:john.isaacks@eds.com>  
+		To: winpcap-users@winpcap.org 
+		Sent: Friday, October 12, 2007 2:01 PM
+		Subject: [Winpcap-users] I can't seem to read more than
+16 bytes from anoffline file
+
+
+
+		I'm trying to read a captured ethereal file ( pcap ). 
+		My code used to work fine, but now doesn't work on any
+of my machines. 
+		I was using 3.1 but I have installed lastest 4.0.1 on my
+pc and I get the same results as before. 
+		I have reverted to simple readfile.c example and the
+const struct pcap_pkthdr *header->caplen is always 16 bytes ( 0x10 )
+
+		I even tried the readfile_ex.c version and I get the
+same 16 bytes as the caplen. 
+
+
+		John Isaacks 
+		EDS - ITMS Production support 
+		MS 216 
+		3450 Lakeside Dr 
+		Miramar, FL  33027-3277 
+
+		 Phone:+1-954-433-6653 
+		+ mailto:john.isaacks@eds.com
+<mailto:john.isaacks@eds.com>  
+
+
+		
+________________________________
+
+
+		
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users@winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+		
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071015/f7c7c163/attachment.htm
+From john.isaacks at eds.com  Mon Oct 15 14:38:50 2007
+From: john.isaacks at eds.com (Isaacks, John H)
+Date: Mon Oct 15 14:38:58 2007
+Subject: [Winpcap-users] I can't seem to read more than 16 bytes
+	fromanoffline file
+In-Reply-To: <0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com>
+	<0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+Message-ID: <04F196AE5755DD4587D3F8AE1A9F7B400147529C@usahm213.amer.corp.eds.com>
+
+ 
+it seems that if I select packets out of the original file and have
+ethereal write a new file, the new file can be read by my program and
+the example programs.
+I will select all of the packets out and write a new file.
+ 
+ 
+
+John Isaacks 
+EDS - ITMS Production support 
+
+ 
+
+
+________________________________
+
+	From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+	Sent: Friday, October 12, 2007 11:49 PM
+	To: winpcap-users@winpcap.org
+	Subject: Re: [Winpcap-users] I can't seem to read more than 16
+bytes fromanoffline file
+	
+	
+	Does wireshark/ethereal open the same file properly?
+	 
+	Have a nice day
+	GV
+	 
+	 
+
+		----- Original Message ----- 
+		From: Isaacks, John H <mailto:john.isaacks@eds.com>  
+		To: winpcap-users@winpcap.org 
+		Sent: Friday, October 12, 2007 2:01 PM
+		Subject: [Winpcap-users] I can't seem to read more than
+16 bytes from anoffline file
+
+
+
+		I'm trying to read a captured ethereal file ( pcap ). 
+		My code used to work fine, but now doesn't work on any
+of my machines. 
+		I was using 3.1 but I have installed lastest 4.0.1 on my
+pc and I get the same results as before. 
+		I have reverted to simple readfile.c example and the
+const struct pcap_pkthdr *header->caplen is always 16 bytes ( 0x10 )
+
+		I even tried the readfile_ex.c version and I get the
+same 16 bytes as the caplen. 
+
+
+		John Isaacks 
+		EDS - ITMS Production support 
+		MS 216 
+		3450 Lakeside Dr 
+		Miramar, FL  33027-3277 
+
+		 Phone:+1-954-433-6653 
+		+ mailto:john.isaacks@eds.com
+<mailto:john.isaacks@eds.com>  
+
+
+		
+________________________________
+
+
+		
+
+		_______________________________________________
+		Winpcap-users mailing list
+		Winpcap-users@winpcap.org
+		https://www.winpcap.org/mailman/listinfo/winpcap-users
+		
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071015/3d6eb905/attachment.htm
+From john.isaacks at eds.com  Mon Oct 15 15:07:59 2007
+From: john.isaacks at eds.com (Isaacks, John H)
+Date: Mon Oct 15 15:07:57 2007
+Subject: FW: [Winpcap-users] I can't seem to read more than 16 bytes
+	fromanoffline file
+Message-ID: <04F196AE5755DD4587D3F8AE1A9F7B4001475305@usahm213.amer.corp.eds.com>
+
+I had ethereal write a new file then compared the two files. 
+ they are identical except for two bytes. 
+ 16 bytes into the each file, the one that reads fine has 0xFF 0xFF. 
+ the file that only reads 16 bytes per packet has 0x00 0x00
+
+	 
+
+	John Isaacks 
+	EDS - ITMS Production support 
+
+	 
+
+
+________________________________
+
+		From: Isaacks, John H 
+		Sent: Monday, October 15, 2007 2:39 PM
+		To: 'winpcap-users@winpcap.org'
+		Subject: RE: [Winpcap-users] I can't seem to read more
+than 16 bytes fromanoffline file
+		
+		
+		 
+		it seems that if I select packets out of the original
+file and have ethereal write a new file, the new file can be read by my
+program and the example programs.
+		I will select all of the packets out and write a new
+file.
+		 
+		 
+
+		John Isaacks 
+		EDS - ITMS Production support 
+
+		 
+
+
+________________________________
+
+			From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+			Sent: Friday, October 12, 2007 11:49 PM
+			To: winpcap-users@winpcap.org
+			Subject: Re: [Winpcap-users] I can't seem to
+read more than 16 bytes fromanoffline file
+			
+			
+			Does wireshark/ethereal open the same file
+properly?
+			 
+			Have a nice day
+			GV
+			 
+			 
+
+				----- Original Message ----- 
+				From: Isaacks, John H
+<mailto:john.isaacks@eds.com>  
+				To: winpcap-users@winpcap.org 
+				Sent: Friday, October 12, 2007 2:01 PM
+				Subject: [Winpcap-users] I can't seem to
+read more than 16 bytes from anoffline file
+
+
+
+				I'm trying to read a captured ethereal
+file ( pcap ). 
+				My code used to work fine, but now
+doesn't work on any of my machines. 
+				I was using 3.1 but I have installed
+lastest 4.0.1 on my pc and I get the same results as before. 
+				I have reverted to simple readfile.c
+example and the const struct pcap_pkthdr *header->caplen is always 16
+bytes ( 0x10 )
+
+				I even tried the readfile_ex.c version
+and I get the same 16 bytes as the caplen. 
+
+
+				John Isaacks 
+				EDS - ITMS Production support 
+				MS 216 
+				3450 Lakeside Dr 
+				Miramar, FL  33027-3277 
+
+				 Phone:+1-954-433-6653 
+				+ mailto:john.isaacks@eds.com
+<mailto:john.isaacks@eds.com>  
+
+
+				
+________________________________
+
+
+				
+
+	
+_______________________________________________
+				Winpcap-users mailing list
+				Winpcap-users@winpcap.org
+	
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+				
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071015/3211cf47/attachment-0001.htm
+From gianluca.varenni at cacetech.com  Mon Oct 15 15:50:22 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 15 15:50:30 2007
+Subject: [Winpcap-users] I can't seem to read more than 16
+	bytesfromanoffline file
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com><0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+	<04F196AE5755DD4587D3F8AE1A9F7B400147521E@usahm213.amer.corp.eds.com>
+Message-ID: <033801c80f43$197bfa40$1a4da8c0@NELSON2>
+
+I can't seem to read more than 16 bytes from an offline file
+  ----- Original Message ----- 
+  From: Isaacks, John H 
+  To: winpcap-users@winpcap.org 
+  Sent: Monday, October 15, 2007 6:46 AM
+  Subject: RE: [Winpcap-users] I can't seem to read more than 16 bytesfromanoffline file
+
+
+  yes, I can use ethereal to view the original file, it looks fine.
+  my program used to work but only lately has quit.
+  I was thinking it has some type of security patch that broke it but that doesn't explain why ethereal can view the file without problems.
+
+
+Wireshark does not use WinPcap to read trace files (it has its own internal routines).
+The security patch that caused the release of WinPcap 4.0.1 (I think this is what you are referring to) has nothing to do with reading trace files (it's a fix in the kernel driver).
+Can you please provide the capture file, so that I can try understanding what's going on?
+
+Have a nice day
+GV
+
+  I copied the example programs exactly and they can only read 16 bytes at a time.
+
+  John Isaacks 
+  EDS - ITMS Production support 
+
+
+
+
+
+----------------------------------------------------------------------------
+    From: winpcap-users-bounces@winpcap.org [mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Gianluca Varenni
+    Sent: Friday, October 12, 2007 11:49 PM
+    To: winpcap-users@winpcap.org
+    Subject: Re: [Winpcap-users] I can't seem to read more than 16 bytes fromanoffline file
+
+
+    Does wireshark/ethereal open the same file properly?
+
+    Have a nice day
+    GV
+
+
+      ----- Original Message ----- 
+      From: Isaacks, John H 
+      To: winpcap-users@winpcap.org 
+      Sent: Friday, October 12, 2007 2:01 PM
+      Subject: [Winpcap-users] I can't seem to read more than 16 bytes from anoffline file
+
+
+
+
+      I'm trying to read a captured ethereal file ( pcap ). 
+      My code used to work fine, but now doesn't work on any of my machines. 
+      I was using 3.1 but I have installed lastest 4.0.1 on my pc and I get the same results as before. 
+      I have reverted to simple readfile.c example and the const struct pcap_pkthdr *header->caplen is always 16 bytes ( 0x10 )
+
+      I even tried the readfile_ex.c version and I get the same 16 bytes as the caplen. 
+
+
+
+      John Isaacks 
+      EDS - ITMS Production support 
+      MS 216 
+      3450 Lakeside Dr 
+      Miramar, FL  33027-3277 
+
+       Phone:+1-954-433-6653 
+      + mailto:john.isaacks@eds.com 
+
+
+
+
+
+--------------------------------------------------------------------------
+
+
+      _______________________________________________
+      Winpcap-users mailing list
+      Winpcap-users@winpcap.org
+      https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071015/5d2271e7/attachment.htm
+From gerald at wireshark.org  Mon Oct 15 16:08:10 2007
+From: gerald at wireshark.org (Gerald Combs)
+Date: Mon Oct 15 16:07:46 2007
+Subject: FW: [Winpcap-users] I can't seem to read more than 16
+	bytes	fromanoffline file
+In-Reply-To: <04F196AE5755DD4587D3F8AE1A9F7B4001475305@usahm213.amer.corp.eds.com>
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001475305@usahm213.amer.corp.eds.com>
+Message-ID: <4713906A.7070705@wireshark.org>
+
+Isaacks, John H wrote:
+> I had ethereal write a new file then compared the two files. 
+>  they are identical except for two bytes. 
+>  16 bytes into the each file, the one that reads fine has 0xFF 0xFF. 
+>  the file that only reads 16 bytes per packet has 0x00 0x00
+
+The field at offset 16 (starting at 0) is the snapshot length: 
+http://wiki.wireshark.org/Development/LibpcapFileFormat.  What do the 
+bytes at offsets 18 and 19 look like?  The snaplen field is 4 bytes long 
+and includes them as well.
+
+(...and why are you still using Ethereal?  :-)
+From guy at alum.mit.edu  Tue Oct 16 02:10:43 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Oct 16 02:10:37 2007
+Subject: [Winpcap-users] I can't seem to read more than 16
+	bytes	fromanoffline file
+In-Reply-To: <04F196AE5755DD4587D3F8AE1A9F7B400147521E@usahm213.amer.corp.eds.com>
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com>
+	<0d0601c80d2a$811bcf10$1a4da8c0@NELSON2>
+	<04F196AE5755DD4587D3F8AE1A9F7B400147521E@usahm213.amer.corp.eds.com>
+Message-ID: <47141DA3.5040706@alum.mit.edu>
+
+Isaacks, John H wrote:
+> yes, I can use ethereal to view the original file, it looks fine.
+
+Can you use WinDump to read the file?
+From john.isaacks at eds.com  Tue Oct 16 13:57:01 2007
+From: john.isaacks at eds.com (Isaacks, John H)
+Date: Tue Oct 16 13:56:59 2007
+Subject: [Winpcap-users] I can't seem to read more than
+	16bytes	fromanoffline file
+In-Reply-To: <47141DA3.5040706@alum.mit.edu>
+References: <04F196AE5755DD4587D3F8AE1A9F7B4001440A42@usahm213.amer.corp.eds.com><0d0601c80d2a$811bcf10$1a4da8c0@NELSON2><04F196AE5755DD4587D3F8AE1A9F7B400147521E@usahm213.amer.corp.eds.com>
+	<47141DA3.5040706@alum.mit.edu>
+Message-ID: <04F196AE5755DD4587D3F8AE1A9F7B4001475839@usahm213.amer.corp.eds.com>
+
+
+It seems the process that wrote this file was not using winpcap and it
+had set the snaplen in the file header to zero
+Instead of 65535. I just patch this in the file before using winpcap to
+read it.
+
+I was just trying to resend some captured data in our lab for testing
+purposes and I wasn't able to resending because I couldn't read the
+file. Thanks for the help.
+ 
+
+
+John Isaacks
+EDS - ITMS Production support
+
+-----Original Message-----
+From: winpcap-users-bounces@winpcap.org
+[mailto:winpcap-users-bounces@winpcap.org] On Behalf Of Guy Harris
+Sent: Tuesday, October 16, 2007 2:11 AM
+To: winpcap-users@winpcap.org
+Subject: Re: [Winpcap-users] I can't seem to read more than 16bytes
+fromanoffline file
+
+Isaacks, John H wrote:
+> yes, I can use ethereal to view the original file, it looks fine.
+
+Can you use WinDump to read the file?
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users@winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gcardenas at bancodebogota.com.co  Tue Oct 16 14:43:41 2007
+From: gcardenas at bancodebogota.com.co (Cardenas Arevalo, Gustavo Antonio)
+Date: Tue Oct 16 14:43:33 2007
+Subject: [Winpcap-users] X25 OVER TCP
+In-Reply-To: <07d601c809da$bbaf2f80$c701a8c0@NELSON2>
+Message-ID: <D22AF461BF73234CBE4BBBEE7437115A017727FD@HERMESBTA01.bancodebogota.net>
+
+Skipped content of type multipart/alternative-------------- next part --------------
+An embedded message was scrubbed...
+From: unknown sender
+Subject: no subject
+Date: no date
+Size: 307
+Url: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071016/958da343/attachment.eml
+From varunax at gmail.com  Wed Oct 17 13:29:55 2007
+From: varunax at gmail.com (Varuna De Silva)
+Date: Wed Oct 17 13:30:02 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+Message-ID: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com>
+
+Hello,
+
+We have developed our device to capture ss7 traffic on a TDM link.
+
+Once we start our device, we get this message.
+
+" Couldnt set capture buffer size  Size 1MB seems to be too high for your
+machine
+ default is 1MB  Any way capture started. "
+
+and it takes some time before the packets are being displayed on the GUI.
+
+As I heard it comes with the Win32-only pcap_setbuff() routine not being set
+up to handle add-on capture interfaces such as ours. As I saw this is done
+by
+the function PacketSetBuff(p->adapter,dim), which I suspect a function to
+change the driver behaviour, for which I do not have access.
+
+Where is this PacketSetBuff() written?
+
+If its on user mode and doesnt need the ddk, can I change it so that I can
+overcome this problem. Or any way I can overcome this! :-)
+
+My next question is our GUI freezes when a live capture is going, and we are
+
+not able to stop the live capture when we need. What could be the problem
+for this? It keeps on capturing data at some speed around 128kbps.
+
+Kind regards
+
+Varuna De Silva
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071017/67375a65/attachment.htm
+From gianluca.varenni at cacetech.com  Wed Oct 17 15:23:49 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 17 15:24:16 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+References: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com>
+Message-ID: <086501c810d1$b8803b80$1a4da8c0@NELSON2>
+
+The function is implemented in Packet.dll, the sources are in \winpcap\Packetntx\dll\packet32.cpp
+It's my understanding that you implemented support for your card directly in wpcap.dll. If so, the p->adapter field is a NULL/bogus pointer, so there Packet API will receive a NULL/bogus pointer!
+
+Have a nice day
+GV
+
+
+  ----- Original Message ----- 
+  From: Varuna De Silva 
+  To: winpcap-users@winpcap.org ; wireshark-dev@wireshark.org 
+  Sent: Wednesday, October 17, 2007 6:29 AM
+  Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+
+
+  Hello,
+
+  We have developed our device to capture ss7 traffic on a TDM link.
+
+  Once we start our device, we get this message. 
+
+  " Couldnt set capture buffer size  Size 1MB seems to be too high for your machine 
+   default is 1MB  Any way capture started. "
+
+  and it takes some time before the packets are being displayed on the GUI. 
+
+  As I heard it comes with the Win32-only pcap_setbuff() routine not being set
+  up to handle add-on capture interfaces such as ours. As I saw this is done by 
+  the function PacketSetBuff(p->adapter,dim), which I suspect a function to 
+  change the driver behaviour, for which I do not have access. 
+
+  Where is this PacketSetBuff() written?
+
+  If its on user mode and doesnt need the ddk, can I change it so that I can 
+  overcome this problem. Or any way I can overcome this! :-)
+
+  My next question is our GUI freezes when a live capture is going, and we are 
+  not able to stop the live capture when we need. What could be the problem 
+  for this? It keeps on capturing data at some speed around 128kbps. 
+
+  Kind regards 
+
+  Varuna De Silva
+
+
+
+
+
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users@winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071017/fe1a4f84/attachment.htm
+From benjamin.gehr at esk.fraunhofer.de  Wed Oct 17 16:13:40 2007
+From: benjamin.gehr at esk.fraunhofer.de (Benjamin Gehr)
+Date: Wed Oct 17 16:14:06 2007
+Subject: [Winpcap-users] Function RegisterDevice is always returning 0x0
+	(Win CE 4.2)
+Message-ID: <D7DE47BD96FD64429BC9F88B7E14FD2E4C2331@mara.esk.fraunhofer.de>
+
+G?nther,
+I had the same problem and found the solution. I found three reasons for not loading the capture driver:
+
+1. Wrong NDIS Version in PKT_Init() from Packet.c:
+My device uses NDIS 4.0. Because of wrong version the NdisRegisterProtocol() cannot register the protocol with the NDIS library. The init function returns 0.
+Try changing in line 232 the correct version of your device:
+ProtocolChar.MajorNdisVersion = 0x04;
+
+2. Missing Packet.dll: 
+The driver must be in system directory "\Windows" and not in the application directory.
+
+3. Driver allready registered: 
+If the driver registered once propperly and the application crashes, it does not call DeregisterDevice(). In result the driver is already registered and can't register again. 
+
+I hope this helps.
+
+
+
+
+--
+Benjamin Gehr
+Fraunhofer-Einrichtung f?r Systeme der Kommunikationstechnik ESK
+
+Hansastra?e 32
+80686 M?nchen
+Telefon:  +49 (0)89/54 70 88-0
+Telefax:  +49 (0)89/54 70 88-220
+E-Mail:   benjamin.gehr@esk.fraunhofer.de
+Internet: http://www.esk.fraunhofer.de
+
+
+
+G?nther,
+altough we had different delvelopers contributing to the Windows CE 
+version of WinPcap, none of them gave his availability to support it and 
+answer questions on the mailing list. This is the reason why we say on 
+the website that we don't provide support for Windows CE, since the rest 
+of our team is fully booked on the mainstream NTx WinPcap.
+
+Loris
+
+
+G?ntherLackner wrote:
+> Hi!
+> 
+> I try to use the winpcap windows CE version on an iPaq hx4700 with 
+> windows ce 4.2.
+> 
+> I managed to build all necessary files and copied them to the correct 
+> places on the device.
+> 
+> The problem now is that when I try to run the "SampleApp" the 
+> coredll.dll function "RegisterDevice" ...
+> 
+>  > g_hDev = RegisterDevice (L"PKT", 0, L"PKTdrv.dll", 0x4545); <
+> 
+> ... never returns an value other than "NULL".
+> 
+> Could anybody please give me a hint how to solve this problem? Maybe 
+> there is a problem with the parameters?
+> 
+> The Error Message I get from the SampleApp is: "Windows CE failed to 
+> load the packet capture driver."
+> 
+> best regards
+> G?nther
+> 
+> -------------------------------------------------------------
+> G?nther Lackner
+> <Guenther.Lackner at iaik.tugraz.at>
+> Institute for Applied Information Processing and Communications,
+> Graz University of Technology,
+> Inffeldg. 16a, 8010 Graz, Austria
+> tel: +43 316 873-5501
+> fax: +43 316 873-5520
+> http://www.iaik.at/
+> 
+> 
+> ------------------------------------------------------------------------
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From guy at alum.mit.edu  Wed Oct 17 19:25:10 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Oct 17 19:25:31 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+In-Reply-To: <086501c810d1$b8803b80$1a4da8c0@NELSON2>
+References: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com>
+	<086501c810d1$b8803b80$1a4da8c0@NELSON2>
+Message-ID: <47166196.8070107@alum.mit.edu>
+
+Gianluca Varenni wrote:
+> The function is implemented in Packet.dll, the sources are in 
+> \winpcap\Packetntx\dll\packet32.cpp
+> It's my understanding that you implemented support for your card 
+> directly in wpcap.dll. If so, the p->adapter field is a NULL/bogus 
+> pointer, so there Packet API will receive a NULL/bogus pointer!
+
+Unfortunately, there's currently no setbuff_op entry in a pcap_t, so 
+WinPcap can only check whether the p->adapter field is null or not.
+
+I've checked a change into the libpcap 1.0 branch to add a setbuff_op 
+entry, along with setmode_op and setmintocopy_op entries, had 
+pcap_setbuff(), pcap_setmode(), and pcap_setmintocopy() use them, and 
+set up savefile.c and pcap-win32.c to set the pointers appropriately. 
+That'd let the new SS7 stuff supply its own setbuff_op routine, which 
+could just return 0 and do nothing.  A future libpcap 1.0-based WinPcap 
+will have those changes.
+
+I've attached a patch for the change I checked in.  Similar changes 
+would have to be made to the version of WinPcap to which the SS7 device 
+support is being added, and the open_live routine for the SS7 device 
+would have to set the setmode_op pointer to a routine that just returns 0.
+-------------- next part --------------
+Index: pcap-int.h
+===================================================================
+RCS file: /tcpdump/master/libpcap/pcap-int.h,v
+retrieving revision 1.85
+diff -c -r1.85 pcap-int.h
+*** pcap-int.h	29 Sep 2007 19:33:29 -0000	1.85
+--- pcap-int.h	17 Oct 2007 18:51:23 -0000
+***************
+*** 212,217 ****
+--- 212,232 ----
+  	int	(*getnonblock_op)(pcap_t *, char *);
+  	int	(*setnonblock_op)(pcap_t *, int, char *);
+  	int	(*stats_op)(pcap_t *, struct pcap_stat *);
++ #ifdef WIN32
++ 	/*
++ 	 * Win32-only; given the way the buffer size is set with BPF,
++ 	 * to make this cross-platform we'll have to set the buffer
++ 	 * size at open time.
++ 	 */
++ 	int	(*setbuff_op)(pcap_t *, int);
++ 
++ 	/*
++ 	 * These are, at least currently, specific to the Win32 NPF
++ 	 * driver.
++ 	 */
++ 	int	(*setmode_op)(pcap_t *, int);
++ 	int	(*setmintocopy_op)(pcap_t *, int);
++ #endif
+  	void	(*close_op)(pcap_t *);
+  
+  	/*
+Index: pcap-win32.c
+===================================================================
+RCS file: /tcpdump/master/libpcap/pcap-win32.c,v
+retrieving revision 1.34
+diff -c -r1.34 pcap-win32.c
+*** pcap-win32.c	25 Sep 2007 20:34:36 -0000	1.34
+--- pcap-win32.c	17 Oct 2007 18:51:24 -0000
+***************
+*** 100,105 ****
+--- 100,142 ----
+  	return 0;
+  }
+  
++ /* Set the dimension of the kernel-level capture buffer */
++ static int
++ pcap_setbuff_win32(pcap_t *p, int dim)
++ {
++ 	if(PacketSetBuff(p->adapter,dim)==FALSE)
++ 	{
++ 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory to allocate the kernel buffer");
++ 		return -1;
++ 	}
++ 	return 0;
++ }
++ 
++ /* Set the driver working mode */
++ static int
++ pcap_setmode_win32(pcap_t *p, int mode)
++ {
++ 	if(PacketSetMode(p->adapter,mode)==FALSE)
++ 	{
++ 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: working mode not recognized");
++ 		return -1;
++ 	}
++ 
++ 	return 0;
++ }
++ 
++ /*set the minimum amount of data that will release a read call*/
++ static int
++ pcap_setmintocopy_win32(pcap_t *p, int size)
++ {
++ 	if(PacketSetMinToCopy(p->adapter, size)==FALSE)
++ 	{
++ 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: unable to set the requested mintocopy size");
++ 		return -1;
++ 	}
++ 	return 0;
++ }
++ 
+  static int
+  pcap_read_win32_npf(pcap_t *p, int cnt, pcap_handler callback, u_char *user)
+  {
+***************
+*** 641,646 ****
+--- 678,686 ----
+  	p->getnonblock_op = pcap_getnonblock_win32;
+  	p->setnonblock_op = pcap_setnonblock_win32;
+  	p->stats_op = pcap_stats_win32;
++ 	p->setbuff_op = pcap_setbuff_win32;
++ 	p->setmode_op = pcap_setmode_win32;
++ 	p->setmintocopy_op = pcap_setmintocopy_win32;
+  	p->close_op = pcap_close_win32;
+  
+  	return (p);
+***************
+*** 747,807 ****
+  	return (0);
+  }
+  
+- /* Set the driver working mode */
+- int 
+- pcap_setmode(pcap_t *p, int mode){
+- 	
+- 	if (p->adapter==NULL)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "impossible to set mode while reading from a file");
+- 		return -1;
+- 	}
+- 
+- 	if(PacketSetMode(p->adapter,mode)==FALSE)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: working mode not recognized");
+- 		return -1;
+- 	}
+- 
+- 	return 0;
+- }
+- 
+- /* Set the dimension of the kernel-level capture buffer */
+- int 
+- pcap_setbuff(pcap_t *p, int dim)
+- {
+- 	if (p->adapter==NULL)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "The kernel buffer size cannot be set while reading from a file");
+- 		return -1;
+- 	}
+- 	
+- 	if(PacketSetBuff(p->adapter,dim)==FALSE)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory to allocate the kernel buffer");
+- 		return -1;
+- 	}
+- 	return 0;
+- }
+- 
+- /*set the minimum amount of data that will release a read call*/
+- int 
+- pcap_setmintocopy(pcap_t *p, int size)
+- {
+- 	if (p->adapter==NULL)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "Impossible to set the mintocopy parameter on an offline capture");
+- 		return -1;
+- 	}	
+- 
+- 	if(PacketSetMinToCopy(p->adapter, size)==FALSE)
+- 	{
+- 		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: unable to set the requested mintocopy size");
+- 		return -1;
+- 	}
+- 	return 0;
+- }
+- 
+  /*platform-dependent routine to add devices other than NDIS interfaces*/
+  int
+  pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+--- 787,792 ----
+Index: pcap.c
+===================================================================
+RCS file: /tcpdump/master/libpcap/pcap.c,v
+retrieving revision 1.112
+diff -c -r1.112 pcap.c
+*** pcap.c	5 Oct 2007 01:40:14 -0000	1.112
+--- pcap.c	17 Oct 2007 18:51:25 -0000
+***************
+*** 757,762 ****
+--- 757,806 ----
+  	return (-1);
+  }
+  
++ #ifdef WIN32
++ int
++ pcap_setbuff(pcap_t *p, int dim)
++ {
++ 	return p->setbuff_op(p, dim);
++ }
++ 
++ static int
++ pcap_setbuff_dead(pcap_t *p, int dim)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "The kernel buffer size cannot be set on a pcap_open_dead pcap_t");
++ 	return (-1);
++ }
++ 
++ int
++ pcap_setmode(pcap_t *p, int mode)
++ {
++ 	return p->setmode_op(p, mode);
++ }
++ 
++ static int
++ pcap_setmode_dead(pcap_t *p, int mode)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "impossible to set mode on a pcap_open_dead pcap_t");
++ 	return (-1);
++ }
++ 
++ int
++ pcap_setmintocopy(pcap_t *p, int size)
++ {
++ 	return p->setintocopy_op(p, size);
++ }
++ 
++ static int
++ pcap_setmintocopy_dead(pcap_t *p, int size)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "The mintocopy parameter cannot be set on a pcap_open_dead pcap_t");
++ 	return (-1);
++ }
++ #endif
++ 
+  void
+  pcap_close_common(pcap_t *p)
+  {
+***************
+*** 786,791 ****
+--- 830,840 ----
+  	p->snapshot = snaplen;
+  	p->linktype = linktype;
+  	p->stats_op = pcap_stats_dead;
++ #ifdef WIN32
++ 	p->setbuff_op = pcap_setbuff_dead;
++ 	p->setmode_op = pcap_setmode_dead;
++ 	p->setmintocopy_op = pcap_setmintocopy_dead;
++ #endif
+  	p->close_op = pcap_close_dead;
+  	return p;
+  }
+Index: savefile.c
+===================================================================
+RCS file: /tcpdump/master/libpcap/savefile.c,v
+retrieving revision 1.168
+diff -c -r1.168 savefile.c
+*** savefile.c	5 Oct 2007 01:40:15 -0000	1.168
+--- savefile.c	17 Oct 2007 18:51:25 -0000
+***************
+*** 953,958 ****
+--- 953,984 ----
+  	return (-1);
+  }
+  
++ #ifdef WIN32
++ static int
++ sf_setbuff(pcap_t *p, int dim)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "The kernel buffer size cannot be set while reading from a file");
++ 	return (-1);
++ }
++ 
++ static int
++ sf_setmode(pcap_t *p, int mode)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "impossible to set mode while reading from a file");
++ 	return (-1);
++ }
++ 
++ static int
++ sf_setmintocopy(pcap_t *p, int size)
++ {
++ 	snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
++ 	    "The mintocopy parameter cannot be set while reading from a file");
++ 	return (-1);
++ }
++ #endif
++ 
+  static int
+  sf_inject(pcap_t *p, const void *buf _U_, size_t size _U_)
+  {
+***************
+*** 1202,1207 ****
+--- 1228,1238 ----
+  	p->getnonblock_op = sf_getnonblock;
+  	p->setnonblock_op = sf_setnonblock;
+  	p->stats_op = sf_stats;
++ #ifdef WIN32
++ 	p->setbuff_op = sf_setbuff;
++ 	p->setmode_op = sf_setmode;
++ 	p->setmintocopy_op = sf_setmintocopy;
++ #endif
+  	p->close_op = sf_close;
+  
+  	return (p);
+From gianluca.varenni at cacetech.com  Wed Oct 17 19:42:57 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 17 19:43:25 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+References: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com><086501c810d1$b8803b80$1a4da8c0@NELSON2>
+	<47166196.8070107@alum.mit.edu>
+Message-ID: <0a5601c810f5$ebe58a60$1a4da8c0@NELSON2>
+
+Does Wireshark call pcap_setbuff or directly PacketSetBuff(p->adapter,dim)?
+In the former case, a quick'n'dirty solution for the problem is adding some 
+code in pcap_setbuff to have it fail if p->adapter is NULL (I think that 
+there are some other Win32 specific APIs that will have the same problem, 
+I'm thinking of e.g. pcap_getevent()).
+In the latter case, checking again for p->adapter should be enough (although 
+Wireshark should not call the Packet API directly...)
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, October 17, 2007 12:25 PM
+Subject: Re: [Winpcap-users] Problems with the modified wpcap.dll in 
+Wireshark
+
+
+> Gianluca Varenni wrote:
+>> The function is implemented in Packet.dll, the sources are in
+>> \winpcap\Packetntx\dll\packet32.cpp
+>> It's my understanding that you implemented support for your card
+>> directly in wpcap.dll. If so, the p->adapter field is a NULL/bogus
+>> pointer, so there Packet API will receive a NULL/bogus pointer!
+>
+> Unfortunately, there's currently no setbuff_op entry in a pcap_t, so
+> WinPcap can only check whether the p->adapter field is null or not.
+>
+> I've checked a change into the libpcap 1.0 branch to add a setbuff_op
+> entry, along with setmode_op and setmintocopy_op entries, had
+> pcap_setbuff(), pcap_setmode(), and pcap_setmintocopy() use them, and
+> set up savefile.c and pcap-win32.c to set the pointers appropriately.
+> That'd let the new SS7 stuff supply its own setbuff_op routine, which
+> could just return 0 and do nothing.  A future libpcap 1.0-based WinPcap
+> will have those changes.
+>
+> I've attached a patch for the change I checked in.  Similar changes
+> would have to be made to the version of WinPcap to which the SS7 device
+> support is being added, and the open_live routine for the SS7 device
+> would have to set the setmode_op pointer to a routine that just returns 0.
+>
+
+
+--------------------------------------------------------------------------------
+
+
+> Index: pcap-int.h
+> ===================================================================
+> RCS file: /tcpdump/master/libpcap/pcap-int.h,v
+> retrieving revision 1.85
+> diff -c -r1.85 pcap-int.h
+> *** pcap-int.h 29 Sep 2007 19:33:29 -0000 1.85
+> --- pcap-int.h 17 Oct 2007 18:51:23 -0000
+> ***************
+> *** 212,217 ****
+> --- 212,232 ----
+>  int (*getnonblock_op)(pcap_t *, char *);
+>  int (*setnonblock_op)(pcap_t *, int, char *);
+>  int (*stats_op)(pcap_t *, struct pcap_stat *);
+> + #ifdef WIN32
+> + /*
+> + * Win32-only; given the way the buffer size is set with BPF,
+> + * to make this cross-platform we'll have to set the buffer
+> + * size at open time.
+> + */
+> + int (*setbuff_op)(pcap_t *, int);
+> +
+> + /*
+> + * These are, at least currently, specific to the Win32 NPF
+> + * driver.
+> + */
+> + int (*setmode_op)(pcap_t *, int);
+> + int (*setmintocopy_op)(pcap_t *, int);
+> + #endif
+>  void (*close_op)(pcap_t *);
+>
+>  /*
+> Index: pcap-win32.c
+> ===================================================================
+> RCS file: /tcpdump/master/libpcap/pcap-win32.c,v
+> retrieving revision 1.34
+> diff -c -r1.34 pcap-win32.c
+> *** pcap-win32.c 25 Sep 2007 20:34:36 -0000 1.34
+> --- pcap-win32.c 17 Oct 2007 18:51:24 -0000
+> ***************
+> *** 100,105 ****
+> --- 100,142 ----
+>  return 0;
+>  }
+>
+> + /* Set the dimension of the kernel-level capture buffer */
+> + static int
+> + pcap_setbuff_win32(pcap_t *p, int dim)
+> + {
+> + if(PacketSetBuff(p->adapter,dim)==FALSE)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory 
+> to allocate the kernel buffer");
+> + return -1;
+> + }
+> + return 0;
+> + }
+> +
+> + /* Set the driver working mode */
+> + static int
+> + pcap_setmode_win32(pcap_t *p, int mode)
+> + {
+> + if(PacketSetMode(p->adapter,mode)==FALSE)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: working mode not 
+> recognized");
+> + return -1;
+> + }
+> +
+> + return 0;
+> + }
+> +
+> + /*set the minimum amount of data that will release a read call*/
+> + static int
+> + pcap_setmintocopy_win32(pcap_t *p, int size)
+> + {
+> + if(PacketSetMinToCopy(p->adapter, size)==FALSE)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: unable to set the 
+> requested mintocopy size");
+> + return -1;
+> + }
+> + return 0;
+> + }
+> +
+>  static int
+>  pcap_read_win32_npf(pcap_t *p, int cnt, pcap_handler callback, u_char 
+> *user)
+>  {
+> ***************
+> *** 641,646 ****
+> --- 678,686 ----
+>  p->getnonblock_op = pcap_getnonblock_win32;
+>  p->setnonblock_op = pcap_setnonblock_win32;
+>  p->stats_op = pcap_stats_win32;
+> + p->setbuff_op = pcap_setbuff_win32;
+> + p->setmode_op = pcap_setmode_win32;
+> + p->setmintocopy_op = pcap_setmintocopy_win32;
+>  p->close_op = pcap_close_win32;
+>
+>  return (p);
+> ***************
+> *** 747,807 ****
+>  return (0);
+>  }
+>
+> - /* Set the driver working mode */
+> - int
+> - pcap_setmode(pcap_t *p, int mode){
+> -
+> - if (p->adapter==NULL)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "impossible to set mode while 
+> reading from a file");
+> - return -1;
+> - }
+> -
+> - if(PacketSetMode(p->adapter,mode)==FALSE)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: working mode not 
+> recognized");
+> - return -1;
+> - }
+> -
+> - return 0;
+> - }
+> -
+> - /* Set the dimension of the kernel-level capture buffer */
+> - int
+> - pcap_setbuff(pcap_t *p, int dim)
+> - {
+> - if (p->adapter==NULL)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "The kernel buffer size cannot be 
+> set while reading from a file");
+> - return -1;
+> - }
+> -
+> - if(PacketSetBuff(p->adapter,dim)==FALSE)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory 
+> to allocate the kernel buffer");
+> - return -1;
+> - }
+> - return 0;
+> - }
+> -
+> - /*set the minimum amount of data that will release a read call*/
+> - int
+> - pcap_setmintocopy(pcap_t *p, int size)
+> - {
+> - if (p->adapter==NULL)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "Impossible to set the mintocopy 
+> parameter on an offline capture");
+> - return -1;
+> - }
+> -
+> - if(PacketSetMinToCopy(p->adapter, size)==FALSE)
+> - {
+> - snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: unable to set the 
+> requested mintocopy size");
+> - return -1;
+> - }
+> - return 0;
+> - }
+> -
+>  /*platform-dependent routine to add devices other than NDIS interfaces*/
+>  int
+>  pcap_platform_finddevs(pcap_if_t **alldevsp, char *errbuf)
+> --- 787,792 ----
+> Index: pcap.c
+> ===================================================================
+> RCS file: /tcpdump/master/libpcap/pcap.c,v
+> retrieving revision 1.112
+> diff -c -r1.112 pcap.c
+> *** pcap.c 5 Oct 2007 01:40:14 -0000 1.112
+> --- pcap.c 17 Oct 2007 18:51:25 -0000
+> ***************
+> *** 757,762 ****
+> --- 757,806 ----
+>  return (-1);
+>  }
+>
+> + #ifdef WIN32
+> + int
+> + pcap_setbuff(pcap_t *p, int dim)
+> + {
+> + return p->setbuff_op(p, dim);
+> + }
+> +
+> + static int
+> + pcap_setbuff_dead(pcap_t *p, int dim)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "The kernel buffer size cannot be set on a pcap_open_dead pcap_t");
+> + return (-1);
+> + }
+> +
+> + int
+> + pcap_setmode(pcap_t *p, int mode)
+> + {
+> + return p->setmode_op(p, mode);
+> + }
+> +
+> + static int
+> + pcap_setmode_dead(pcap_t *p, int mode)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "impossible to set mode on a pcap_open_dead pcap_t");
+> + return (-1);
+> + }
+> +
+> + int
+> + pcap_setmintocopy(pcap_t *p, int size)
+> + {
+> + return p->setintocopy_op(p, size);
+> + }
+> +
+> + static int
+> + pcap_setmintocopy_dead(pcap_t *p, int size)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "The mintocopy parameter cannot be set on a pcap_open_dead pcap_t");
+> + return (-1);
+> + }
+> + #endif
+> +
+>  void
+>  pcap_close_common(pcap_t *p)
+>  {
+> ***************
+> *** 786,791 ****
+> --- 830,840 ----
+>  p->snapshot = snaplen;
+>  p->linktype = linktype;
+>  p->stats_op = pcap_stats_dead;
+> + #ifdef WIN32
+> + p->setbuff_op = pcap_setbuff_dead;
+> + p->setmode_op = pcap_setmode_dead;
+> + p->setmintocopy_op = pcap_setmintocopy_dead;
+> + #endif
+>  p->close_op = pcap_close_dead;
+>  return p;
+>  }
+> Index: savefile.c
+> ===================================================================
+> RCS file: /tcpdump/master/libpcap/savefile.c,v
+> retrieving revision 1.168
+> diff -c -r1.168 savefile.c
+> *** savefile.c 5 Oct 2007 01:40:15 -0000 1.168
+> --- savefile.c 17 Oct 2007 18:51:25 -0000
+> ***************
+> *** 953,958 ****
+> --- 953,984 ----
+>  return (-1);
+>  }
+>
+> + #ifdef WIN32
+> + static int
+> + sf_setbuff(pcap_t *p, int dim)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "The kernel buffer size cannot be set while reading from a file");
+> + return (-1);
+> + }
+> +
+> + static int
+> + sf_setmode(pcap_t *p, int mode)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "impossible to set mode while reading from a file");
+> + return (-1);
+> + }
+> +
+> + static int
+> + sf_setmintocopy(pcap_t *p, int size)
+> + {
+> + snprintf(p->errbuf, PCAP_ERRBUF_SIZE,
+> +     "The mintocopy parameter cannot be set while reading from a file");
+> + return (-1);
+> + }
+> + #endif
+> +
+>  static int
+>  sf_inject(pcap_t *p, const void *buf _U_, size_t size _U_)
+>  {
+> ***************
+> *** 1202,1207 ****
+> --- 1228,1238 ----
+>  p->getnonblock_op = sf_getnonblock;
+>  p->setnonblock_op = sf_setnonblock;
+>  p->stats_op = sf_stats;
+> + #ifdef WIN32
+> + p->setbuff_op = sf_setbuff;
+> + p->setmode_op = sf_setmode;
+> + p->setmintocopy_op = sf_setmintocopy;
+> + #endif
+>  p->close_op = sf_close;
+>
+>  return (p);
+>
+
+
+--------------------------------------------------------------------------------
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From guy at alum.mit.edu  Wed Oct 17 20:21:35 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed Oct 17 20:21:49 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+In-Reply-To: <0a5601c810f5$ebe58a60$1a4da8c0@NELSON2>
+References: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com>
+	<086501c810d1$b8803b80$1a4da8c0@NELSON2>
+	<47166196.8070107@alum.mit.edu>
+	<0a5601c810f5$ebe58a60$1a4da8c0@NELSON2>
+Message-ID: <47166ECF.9040001@alum.mit.edu>
+
+Gianluca Varenni wrote:
+> Does Wireshark call pcap_setbuff or directly PacketSetBuff(p->adapter,dim)?
+
+It calls pcap_setbuff().
+
+> In the former case, a quick'n'dirty solution for the problem is adding 
+> some code in pcap_setbuff to have it fail if p->adapter is NULL (I think 
+> that there are some other Win32 specific APIs that will have the same 
+> problem, I'm thinking of e.g. pcap_getevent()).
+
+The problem is that it *does* fail:
+
+
+/* Set the dimension of the kernel-level capture buffer */
+int
+pcap_setbuff(pcap_t *p, int dim)
+{
+	if (p->adapter==NULL)
+	{
+		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "The kernel buffer size cannot 
+be set while reading from a file");
+		return -1;
+	}
+	
+	if(PacketSetBuff(p->adapter,dim)==FALSE)
+	{
+		snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory 
+to allocate the kernel buffer");
+		return -1;
+	}
+	return 0;
+}
+
+so Wireshark reports an error.  However, the error is misleading, as 
+pcap_setbuff() can fail for reasons other than the buffer size being too 
+large.
+
+It repors the error, but the capture continues.
+From gianluca.varenni at cacetech.com  Wed Oct 17 22:17:35 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 17 22:18:07 2007
+Subject: [Winpcap-users] Problems with the modified wpcap.dll in Wireshark
+References: <cfaac9680710170629l1de2d33cmbc0703b07cae9f48@mail.gmail.com><086501c810d1$b8803b80$1a4da8c0@NELSON2><47166196.8070107@alum.mit.edu><0a5601c810f5$ebe58a60$1a4da8c0@NELSON2>
+	<47166ECF.9040001@alum.mit.edu>
+Message-ID: <0b2201c8110b$850997d0$1a4da8c0@NELSON2>
+
+Oops... my bad, I didn't check the wpcap.dll code before posting the message 
+:-(
+
+GV
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Wednesday, October 17, 2007 1:21 PM
+Subject: Re: [Winpcap-users] Problems with the modified wpcap.dll in 
+Wireshark
+
+
+> Gianluca Varenni wrote:
+>> Does Wireshark call pcap_setbuff or directly 
+>> PacketSetBuff(p->adapter,dim)?
+>
+> It calls pcap_setbuff().
+>
+>> In the former case, a quick'n'dirty solution for the problem is adding 
+>> some code in pcap_setbuff to have it fail if p->adapter is NULL (I think 
+>> that there are some other Win32 specific APIs that will have the same 
+>> problem, I'm thinking of e.g. pcap_getevent()).
+>
+> The problem is that it *does* fail:
+>
+>
+> /* Set the dimension of the kernel-level capture buffer */
+> int
+> pcap_setbuff(pcap_t *p, int dim)
+> {
+> if (p->adapter==NULL)
+> {
+> snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "The kernel buffer size cannot be 
+> set while reading from a file");
+> return -1;
+> }
+>
+> if(PacketSetBuff(p->adapter,dim)==FALSE)
+> {
+> snprintf(p->errbuf, PCAP_ERRBUF_SIZE, "driver error: not enough memory to 
+> allocate the kernel buffer");
+> return -1;
+> }
+> return 0;
+> }
+>
+> so Wireshark reports an error.  However, the error is misleading, as 
+> pcap_setbuff() can fail for reasons other than the buffer size being too 
+> large.
+>
+> It repors the error, but the capture continues.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From ceo at triplebit.com  Sun Oct 21 15:34:54 2007
+From: ceo at triplebit.com (ceo)
+Date: Sun Oct 21 15:34:48 2007
+Subject: [Winpcap-users] Ethernet Trailer
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>
+	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>
+	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>
+	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>
+	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+Message-ID: <028701c813f7$efa6b930$0b00000a@IVORYNEW>
+
+
+  I sniff with Ethereal and find from time to time an "Ethernet Trailer" of a
+  few bytes.
+  What porpose does it serve?
+   How does the sniffer software discovers that?
+  Can someone indicate some reference in the Internet on that?
+
+  Regards
+
+  I. Lesher
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071021/9633f7e6/attachment.htm
+From guy at alum.mit.edu  Sun Oct 21 16:57:36 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sun Oct 21 16:57:44 2007
+Subject: [Winpcap-users] Ethernet Trailer
+In-Reply-To: <028701c813f7$efa6b930$0b00000a@IVORYNEW>
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>
+	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>
+	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>
+	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>
+	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+	<028701c813f7$efa6b930$0b00000a@IVORYNEW>
+Message-ID: <471B8500.7050001@alum.mit.edu>
+
+ceo wrote:
+
+>     I sniff with Ethereal and find from time to time an "Ethernet
+>     Trailer" of a
+>     few bytes.
+>     What porpose does it serve?
+
+At least on non-switched Ethernets, access to the Ethernet cable or hub 
+is arbitrated by a technique called Carrier Sense Multiple Access with 
+Collision Detection:
+
+	http://www.erg.abdn.ac.uk/users/gorry/course/lan-pages/csma-cd.html
+
+As it notes, in order for that to work, Ethernet requires a frame to 
+have a minimum of 46 bytes of payload; with a 14-byte Ethernet header, 
+that's a minimum of 60 bytes (64 if you include the CRC at the end of 
+the frame, but that's not always captured - sometimes the Ethernet 
+adapter doesn't provide that to the host).
+
+>      How does the sniffer software discovers that?
+
+Most protocols running atop Ethernet either
+
+	1) use the field in the Ethernet header after the source address as a 
+length field rather than a type field
+
+or
+
+	2) have a length field in their own header (IPv4 and IPv6, for example, 
+do).
+
+Those length fields indicate the *real* length of a packet for that 
+protocol, so that any extra padding at the end of the Ethernet packet 
+can be recogized as such.
+
+>     Can someone indicate some reference in the Internet on that?
+
+For the padding, see the document with the URL given above, and look at 
+the "Collision Detection" section.
+From gerald at wireshark.org  Sun Oct 21 17:47:41 2007
+From: gerald at wireshark.org (Gerald Combs)
+Date: Sun Oct 21 17:47:24 2007
+Subject: [Winpcap-users] Ethernet Trailer
+In-Reply-To: <028701c813f7$efa6b930$0b00000a@IVORYNEW>
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+	<028701c813f7$efa6b930$0b00000a@IVORYNEW>
+Message-ID: <471B90BD.90307@wireshark.org>
+
+ceo wrote:
+ >
+ >     I sniff with Ethereal and find from time to time an "Ethernet
+ >     Trailer" of a
+ >     few bytes.
+ >     What porpose does it serve?
+ >      How does the sniffer software discovers that?
+ >     Can someone indicate some reference in the Internet on that?
+
+The minimum length of an Ethernet frame (header + payload + FCS) is 64 
+bytes.  In shared topologies this helps collision detection and makes 
+sure the packet spans the length of the cable you're using (which was 
+probably a bigger deal when Ethernet primarily ran over coax cable, 
+horse hair, and asbestos).
+
+The presence of a trailer can be determined by comparing the payload 
+length to the length of the packet sent on the wire.  This can get a 
+little tricky since some NICs and/or drivers strip off the FCS.
+
+The Ethernet pages on Wikipedia and the Wireshark wiki provide pretty 
+good introductory material.  Far more than you ever wanted to know about 
+Ethernet can be found in IEEE 802.3: 
+http://standards.ieee.org/getieee802/802.3.html
+
+From a1thearchitect at gmail.com  Tue Oct 23 18:14:35 2007
+From: a1thearchitect at gmail.com (Global Cool)
+Date: Tue Oct 23 18:14:42 2007
+Subject: [Winpcap-users] is there any TCP packet order?
+Message-ID: <e8de33850710231114u7bfd695dl5a179097da62cd73@mail.gmail.com>
+
+I am reading tcp packets from a tcp connection using the following code:
+
+//start the capture
+     while((res = pcap_next_ex( fp, &header, &pkt_data)) >= 0)
+    {
+
+        if(res == 0)
+        /* Timeout elapsed */
+        continue;
+        /* Print the packet */
+        // 0 to 53 character seems to have packet information not the data
+        for (i=54; i < header->caplen ; i++)
+        {
+                fprintf(dumpfile,"%c", pkt_data[i]);
+        }
+        fflush(dumpfile);
+    }
+
+
+///
+
+every thing works OK. but it seems that this code sometime receive packets
+in different order. I mean two packet got swap! (1st packet come second and
+the 2nd packet come first).
+but when i am running this code, at the same time i am running another
+software (smartSniff) which can print the packet data in correct order..
+
+So i am wondering is there any way to determine the correct packet order
+from tcp header information?
+
+Thanks.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071023/91fce8db/attachment.htm
+From ceo at triplebit.com  Wed Oct 24 21:16:11 2007
+From: ceo at triplebit.com (ceo)
+Date: Wed Oct 24 23:48:27 2007
+Subject: [Winpcap-users] TCP Retransmission
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>
+	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>
+	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>
+	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>
+	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+	<028701c813f7$efa6b930$0b00000a@IVORYNEW>
+	<471B8500.7050001@alum.mit.edu>
+Message-ID: <025301c81698$6919fcd0$0b00000a@IVORYNEW>
+
+I use Ethereal and watch the following phenomena-
+In a tcp session the sender sends from time to time a packet which is marked
+as "retransmission" by the sniffer. Closer look reveals that the
+"retransmitted" packet is similar to the previous one but contains a few
+more bytes.
+My questions-
+1. How does the sniffer software know that its a retransmission?
+2. The retransmitted packet is sent before the receiver acked the previous
+packet or reacted to it whatsoever, so why did the sender retransmitted it
+at all?
+3. How does the receiver treats the 2 packets, does he neglect any of them?
+
+Regards
+
+I. Lesher
+
+
+From bryan at kadzban.is-a-geek.net  Thu Oct 25 01:27:02 2007
+From: bryan at kadzban.is-a-geek.net (Bryan Kadzban)
+Date: Thu Oct 25 01:27:13 2007
+Subject: [Winpcap-users] TCP Retransmission
+In-Reply-To: <025301c81698$6919fcd0$0b00000a@IVORYNEW>
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>	<052601c7fa09$642eb220$6600a8c0@NELSON2>	<028701c813f7$efa6b930$0b00000a@IVORYNEW>	<471B8500.7050001@alum.mit.edu>
+	<025301c81698$6919fcd0$0b00000a@IVORYNEW>
+Message-ID: <471FF0E6.5060007@kadzban.is-a-geek.net>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: RIPEMD160
+
+ceo wrote:
+> 1. How does the sniffer software know that its a retransmission?
+
+By looking at the TCP sequence number.  See RFC 793, section 1.5, under
+the "reliability" subsection.  I don't think that text is actually part
+of the strict requirements in the RFC, but it's a good overview.
+
+> 2. The retransmitted packet is sent before the receiver acked the
+> previous packet or reacted to it whatsoever, so why did the sender
+> retransmitted it at all?
+
+Because the sender thought the receiver didn't get it (because the
+sender never got an ACK for those bytes).  See the above-mentioned RFC
+subsection: "If the ACK is not received within a timeout interval, the
+data is retransmitted."
+
+(IP is not reliable: it does not guarantee that any particular datagram
+(in this case, the first packet) gets received by the machine at the
+destination IP address.  It also does not guarantee that datagrams are
+received in any particular order, BTW.)
+
+> 3. How does the receiver treats the 2 packets, does he neglect any of
+> them?
+
+Duplicate datagrams are ignored by the target stack, yes.  Again, it's
+in the RFC, in section 1.5, under "reliability":
+
+> At the receiver, the sequence numbers are used to correctly order 
+> segments that may be received out of order and to eliminate 
+> duplicates.
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.7 (GNU/Linux)
+Comment: Using GnuPG with Mozilla - http://enigmail.mozdev.org
+
+iD8DBQFHH/DkS5vET1Wea5wRA+9kAJ0fzkdZvse+V+PXG5+oPhnD2n884gCfTtZe
+cwGZ76j/S0HYoIHjj/WFxfE=
+=ehoK
+-----END PGP SIGNATURE-----
+From guy at alum.mit.edu  Thu Oct 25 01:54:36 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu Oct 25 01:54:49 2007
+Subject: [Winpcap-users] TCP Retransmission
+In-Reply-To: <471FF0E6.5060007@kadzban.is-a-geek.net>
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>
+	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>
+	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>
+	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>
+	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+	<028701c813f7$efa6b930$0b00000a@IVORYNEW>
+	<471B8500.7050001@alum.mit.edu>
+	<025301c81698$6919fcd0$0b00000a@IVORYNEW>
+	<471FF0E6.5060007@kadzban.is-a-geek.net>
+Message-ID: <074C1198-C4BB-4A99-B3C2-BF836E94A3C6@alum.mit.edu>
+
+
+On Oct 24, 2007, at 6:27 PM, Bryan Kadzban wrote:
+
+> Because the sender thought the receiver didn't get it (because the
+> sender never got an ACK for those bytes).  See the above-mentioned RFC
+> subsection: "If the ACK is not received within a timeout interval, the
+> data is retransmitted."
+
+...and note that TCP is a byte stream protocol, not a packet-based  
+protocol, so if the sending process has written more data to be sent,  
+a retransmission might send not only the previously-transmitted data  
+but also data queued after that.  That's probably why the  
+retransmission "contains a few more bytes".
+From ceo at triplebit.com  Thu Oct 25 04:31:06 2007
+From: ceo at triplebit.com (ceo)
+Date: Thu Oct 25 04:30:55 2007
+Subject: [Winpcap-users] TCP Retransmission
+References: <cfaac9680709100600j6af29945s6f7e9dcd9d48213b@mail.gmail.com>
+	<05a101c7f3b0$a49c2a40$0b00000a@IVORYNEW>
+	<1c4601c7f43d$d96955d0$0614a8c0@NELSON2>
+	<00a201c7f48d$d4cc8dd0$0b00000a@IVORYNEW>
+	<052601c7fa09$642eb220$6600a8c0@NELSON2>
+	<028701c813f7$efa6b930$0b00000a@IVORYNEW>
+	<471B8500.7050001@alum.mit.edu>
+	<025301c81698$6919fcd0$0b00000a@IVORYNEW>
+	<471FF0E6.5060007@kadzban.is-a-geek.net>
+	<074C1198-C4BB-4A99-B3C2-BF836E94A3C6@alum.mit.edu>
+Message-ID: <026b01c816bf$de627c20$0b00000a@IVORYNEW>
+
+Thanks,
+Regarding the extra bytes, since the receiver may or may not already 
+processed the original packet before receiving the retransmitted one, he 
+should treat only the extra byte as a new data and neglect the duplicated 
+data. Another alternative would be to neglect the original packet (though it 
+may have already been processed) and treat only the retransmitted one.
+Which approach is actually common?
+
+Regards
+I. Lesher
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Cc: "ceo" <ceo@triplebit.com>
+Sent: Thursday, October 25, 2007 3:54 AM
+Subject: Re: [Winpcap-users] TCP Retransmission
+
+
+> ...and note that TCP is a byte stream protocol, not a packet-based 
+> protocol, so if the sending process has written more data to be sent,  a 
+> retransmission might send not only the previously-transmitted data  but 
+> also data queued after that.  That's probably why the  retransmission 
+> "contains a few more bytes". 
+
+From guy at alum.mit.edu  Fri Oct 26 00:53:37 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri Oct 26 00:54:06 2007
+Subject: [Winpcap-users] pcap_compile leak?
+In-Reply-To: <2fc4ff370709260732t4a6223f6o7a0762854458c98e@mail.gmail.com>
+References: <2fc4ff370709251552k30aae794w65c0f145cf19a7b9@mail.gmail.com>
+	<AA62F3EB-055C-47E5-86DD-BE2816DD72B4@alum.mit.edu>
+	<2fc4ff370709260732t4a6223f6o7a0762854458c98e@mail.gmail.com>
+Message-ID: <4425102F-9F58-410C-A44F-4A52CF943067@alum.mit.edu>
+
+
+On Sep 26, 2007, at 7:32 AM, Paul Heil wrote:
+
+> So, the problem isn't that I've forgotten to release memory in my  
+> code, it's a register leak in the PCAP code?
+
+Yes.  I've checked a fix (assuming that the AirPcap devices supply  
+radiotap headers; this problem only shows up when capturing on a  
+device that supplies radiotap headers or reading a capture file with  
+radiotap headers) into the main, 1.0, and x.9 libpcap branches.  That  
+will presumably show up in some future WinPcap release.
+From gianluca.varenni at cacetech.com  Mon Oct 29 17:33:46 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 29 17:34:24 2007
+Subject: [Winpcap-users] pcap_compile leak?
+References: <2fc4ff370709251552k30aae794w65c0f145cf19a7b9@mail.gmail.com><AA62F3EB-055C-47E5-86DD-BE2816DD72B4@alum.mit.edu><2fc4ff370709260732t4a6223f6o7a0762854458c98e@mail.gmail.com>
+	<4425102F-9F58-410C-A44F-4A52CF943067@alum.mit.edu>
+Message-ID: <056d01c81a51$dc866ed0$6800a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <winpcap-users@winpcap.org>
+Sent: Thursday, October 25, 2007 5:53 PM
+Subject: Re: [Winpcap-users] pcap_compile leak?
+
+
+>
+> On Sep 26, 2007, at 7:32 AM, Paul Heil wrote:
+>
+>> So, the problem isn't that I've forgotten to release memory in my  code, 
+>> it's a register leak in the PCAP code?
+>
+> Yes.  I've checked a fix (assuming that the AirPcap devices supply 
+> radiotap headers; this problem only shows up when capturing on a  device 
+> that supplies radiotap headers or reading a capture file with  radiotap 
+> headers) into the main, 1.0, and x.9 libpcap branches.  That  will 
+> presumably show up in some future WinPcap release.
+
+Paul,
+
+can you deal with the issue? I have some plans to release a new beta version 
+of WinPcap (4.1 beta2?) within 1-2 weeks, including the latest available 
+snapshot of libpcap and some major changes to the winpcap devpack, but I 
+don't plan to release a new version of the stable WinPcap.
+
+Have a nice day
+GV
+
+
+
+
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+From paul.heil at gmail.com  Mon Oct 29 22:34:14 2007
+From: paul.heil at gmail.com (Paul Heil)
+Date: Mon Oct 29 22:34:21 2007
+Subject: [Winpcap-users] pcap_compile leak?
+In-Reply-To: <056d01c81a51$dc866ed0$6800a8c0@NELSON2>
+References: <2fc4ff370709251552k30aae794w65c0f145cf19a7b9@mail.gmail.com>
+	<AA62F3EB-055C-47E5-86DD-BE2816DD72B4@alum.mit.edu>
+	<2fc4ff370709260732t4a6223f6o7a0762854458c98e@mail.gmail.com>
+	<4425102F-9F58-410C-A44F-4A52CF943067@alum.mit.edu>
+	<056d01c81a51$dc866ed0$6800a8c0@NELSON2>
+Message-ID: <2fc4ff370710291534vc8e8f63g3264c3c58eca293b@mail.gmail.com>
+
+GV-
+It's not a problem, I've already worked around it. I just wanted to make
+sure the problem wasn't in my code and that it got fixed.
+Thanks for your attention, though.
+
+-Paul
+
+On 10/29/07, Gianluca Varenni <gianluca.varenni@cacetech.com> wrote:
+>
+>
+> ----- Original Message -----
+> From: "Guy Harris" <guy@alum.mit.edu>
+> To: <winpcap-users@winpcap.org>
+> Sent: Thursday, October 25, 2007 5:53 PM
+> Subject: Re: [Winpcap-users] pcap_compile leak?
+>
+>
+> >
+> > On Sep 26, 2007, at 7:32 AM, Paul Heil wrote:
+> >
+> >> So, the problem isn't that I've forgotten to release memory in
+> my  code,
+> >> it's a register leak in the PCAP code?
+> >
+> > Yes.  I've checked a fix (assuming that the AirPcap devices supply
+> > radiotap headers; this problem only shows up when capturing on a  device
+> > that supplies radiotap headers or reading a capture file with  radiotap
+> > headers) into the main, 1.0, and x.9 libpcap branches.  That  will
+> > presumably show up in some future WinPcap release.
+>
+> Paul,
+>
+> can you deal with the issue? I have some plans to release a new beta
+> version
+> of WinPcap (4.1 beta2?) within 1-2 weeks, including the latest available
+> snapshot of libpcap and some major changes to the winpcap devpack, but I
+> don't plan to release a new version of the stable WinPcap.
+>
+> Have a nice day
+> GV
+>
+>
+>
+>
+> > _______________________________________________
+> > Winpcap-users mailing list
+> > Winpcap-users@winpcap.org
+> > https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20071029/29df8dbb/attachment.htm

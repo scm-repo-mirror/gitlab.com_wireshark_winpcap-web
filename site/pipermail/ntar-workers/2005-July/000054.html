@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] Re: NTAR - PCAP next generation dump file format
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20NTAR%20-%20PCAP%20next%20generation%20dump%20file%20format&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000053.html">
+   <LINK REL="Next"  HREF="000055.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] Re: NTAR - PCAP next generation dump file format</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20Re%3A%20NTAR%20-%20PCAP%20next%20generation%20dump%20file%20format&In-Reply-To="
+       TITLE="[ntar-workers] Re: NTAR - PCAP next generation dump file format">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Fri Jul  1 05:11:43 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000053.html">[ntar-workers] Generic Comments on NTAR format
+</A></li>
+        <LI>Next message: <A HREF="000055.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#54">[ date ]</a>
+              <a href="thread.html#54">[ thread ]</a>
+              <a href="subject.html#54">[ subject ]</a>
+              <a href="author.html#54">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Alexander Dupuy&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">alex.dupuy at counterstorm.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Wednesday, June 29, 2005 5:47 AM
+Subject: [ntar-workers] Re: NTAR - PCAP next generation dump file format
+
+
+&gt;<i> Christian Kreibich writes:
+</I>&gt;&gt;<i> While I think nothing's wrong with a good &quot;toc&quot; structure for the new
+</I>&gt;&gt;<i> format, I think it's at least as important to provide good clues to free
+</I>&gt;&gt;<i> fseek()s to find their way back into the entity sequence.
+</I>&gt;<i>
+</I>&gt;<i> One of the issues with the existing tcpdump trace format files is that 
+</I>&gt;<i> this sort of random access is not really feasible when the capture file is 
+</I>&gt;<i> compressed, since with most common compression schemes (compress, gzip, 
+</I>&gt;<i> bzip2) the data must be decompressed sequentially starting at the 
+</I>&gt;<i> beginning of the file in any case.
+</I>&gt;<i>
+</I>&gt;<i> It's promising to see that the PCAP-NG spec includes compression blocks, 
+</I>&gt;<i> but as they are marked &quot;experimental&quot; I suspect that the NTAR 
+</I>&gt;<i> implementation doesn't (yet) support them; furthermore they are still 
+</I>&gt;<i> somewhat lacking.  Essentially, you have two choices for using compression 
+</I>&gt;<i> with the current spec:
+</I>
+No, at the moment they are not supported. Basically, I chose to implement 
+the &quot;framework&quot; of the pcap-ng, plus the needed blocks used to test the 
+library. i.e. the IDB and the packet blocks.
+Moreover, the draft does actually specifies how the compression block work.
+
+&gt;<i>
+</I>&gt;<i> 1. a compression block that spans the entire file (except for the section 
+</I>&gt;<i> header) - this doesn't provide much benefit over simply compressing a 
+</I>&gt;<i> regular PCAP-NG capture file using an external compression program, only 
+</I>&gt;<i> that the file is identified as PCAP-NG, and possibly some applications may 
+</I>&gt;<i> find it easier to handle compressed and uncompressed files uniformly.
+</I>
+I agree 100%.
+
+&gt;<i>
+</I>&gt;<i> 2. multiple compression blocks (with or without multiple section 
+</I>&gt;<i> headers) - this allows chunking of the compression, and allows a limited 
+</I>&gt;<i> random access comparable to splitting a classic capture file and 
+</I>&gt;<i> compressing them independently.
+</I>&gt;<i>
+</I>&gt;<i> A third choice that I'm surprised isn't supported (or, apparently, 
+</I>&gt;<i> supportable) is one where only the packet data is contained in a 
+</I>&gt;<i> compression block; with the packet block header remaining uncompressed. 
+</I>&gt;<i> This sort of thing would be especially useful for full-packet captures, 
+</I>&gt;<i> which can get very large, and really need compression.  While a simplistic 
+</I>&gt;<i> implementation would probably not provide great compression, due to the 
+</I>&gt;<i> duplication of compression algorithm header data in each packet, a more 
+</I>&gt;<i> sophisticated approach might provide a common compression dictionary block 
+</I>&gt;<i> that could be used to decompress each of the individual packets.
+</I>
+This approach is quite interesting, and maybe could be implemented quite 
+easily in ntar, as well (I'm not completely sure, however...).
+
+&gt;<i>
+</I>&gt;<i> This third choice is also limited by the types of data that can be 
+</I>&gt;<i> represented in the (uncompressed) packet block headers - currently this is 
+</I>&gt;<i> only timestamp, (capture) length, inbound/outbound and error flags, and 
+</I>&gt;<i> packet hash.  For random or packet selection access, it would be very 
+</I>&gt;<i> useful if it were possible to include address features of the captured 
+</I>&gt;<i> packet, e.g. IP or MAC src/dst addresses, TCP/UDP src/dst ports, etc. 
+</I>&gt;<i> This could be done using new options, although the fact that options 
+</I>&gt;<i> follow packet data is mildly annoying in this case (I understand the 
+</I>&gt;<i> reasoning for that, and am not suggesting changing it - it's just that for 
+</I>&gt;<i> this (ab)use of options, having to seek past the packet data is 
+</I>&gt;<i> inconvenient).
+</I>
+Well, I don't think this is a big deal. I think it's possible to just jump 
+the compressed packet and retrieve the options with a seek. From my point of 
+view, the actual problem is that we want to add some &quot;dissected&quot; fields of 
+the packet in the packet block itself, through options. Personally I don't 
+like this approach for two reasons:
+1. we are mixing raw (i.e. not &quot;dissected&quot;) packets with &quot;dissected&quot; data 
+(e.g. ip src/dst and so on)
+2. even if 1. is acceptable, what are the fields that we want to support in 
+the options? I'm pretty sure that some users will want MACs and IPs, others 
+will want to add TCP ports, and so we will need to add the L4 protocol type, 
+and then some others will want another field because they think it's 
+interesting/useful/whatever. Conclusion: we will end up having tons of 
+different options to store all the possible protocol fields one may think 
+of...
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> @alex
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000053.html">[ntar-workers] Generic Comments on NTAR format
+</A></li>
+	<LI>Next message: <A HREF="000055.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#54">[ date ]</a>
+              <a href="thread.html#54">[ thread ]</a>
+              <a href="subject.html#54">[ subject ]</a>
+              <a href="author.html#54">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

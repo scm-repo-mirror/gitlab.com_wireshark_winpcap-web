@@ -1,0 +1,133 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3CAF250ADA3E79E64A97672D195AA114E11008A3%40MAILBOXES.nbttech.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004332.html">
+   <LINK REL="Next"  HREF="004342.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Winpcap-users%20Digest%2C%20Vol%2072%2C%20Issue%208&In-Reply-To=%3CAF250ADA3E79E64A97672D195AA114E11008A3%40MAILBOXES.nbttech.com%3E"
+       TITLE="[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8">Gianluca.Varenni at riverbed.com
+       </A><BR>
+    <I>Wed Mar 23 17:41:26 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004332.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+        <LI>Next message: <A HREF="004342.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4335">[ date ]</a>
+              <a href="thread.html#4335">[ thread ]</a>
+              <a href="subject.html#4335">[ subject ]</a>
+              <a href="author.html#4335">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Using the direct IOCTLs will not help at all:
+1. BIOCSRTIMEOUT is no longer used (as the timeout is implemented in user mode)
+2. using BIOCSMINTOCOPY is equivalent to calling PacketSetMinToCopy
+3. BIOCSETEVENTHANDLE should not be used directly (the other Packet APIs might stop working properly).
+4. If I remember well, he was having problems when capturing from PPP. PPP interfaces are not managed by the NPF driver, they are managed by Netmon (and we use the netmon API to control that).
+5. IOCTLs are completely unsupported and can change from version to version of WinPcap.
+
+Have a  nice day
+GV
+
+-----Original Message-----
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of &quot;Fish&quot; (David B. Trout)
+Sent: Thursday, March 17, 2011 7:18 PM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: Re: [Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+
+Does the following help any?
+
+
+BIOCSRTIMEOUT: IOCTL code: set the read timeout.
+
+  This command sets the maximum timeout after which a read is released, also if no data packets were received. IMPORTANT NOTE: the value '0' (zero) means INFINITE, whereas the value '-1' (minus 1) means &quot;immediate&quot; (i.e. no timeout). This is the complete opposite of WIN32 WaitForSingle/MultipleObjects.
+
+
+BIOCSMINTOCOPY: IOCTL code: set minimum amount of data in the kernel buffer that unlocks a read call.
+
+  This command sets the OPEN_INSTANCE::MinToCopy member.
+
+
+BIOCSETEVENTHANDLE: This IOCTL passes the read event HANDLE allocated by the user (packet.dll) to kernel level.
+
+  Parameter: HANDLE Parameter size: sizeof(HANDLE). If the caller is 32 bit, the parameter size is 4 bytes, even if sizeof(HANDLE) at kernel level is 8 bytes. That's why in this IOCTL code handler we detect a 32bit calling process and do the necessary thunking.
+
+
+
+Sample PSEUDO code:
+
+  hShutdownEvent = CreateEvent(NULL,TRUE,FALSE,NULL);
+
+  hPacketsEvent = CreateEvent(NULL,TRUE,FALSE,NULL);
+  DeviceIoControl( pcap, BIOCSETEVENTHANDLE, hPacketsEvent... );
+
+  DWORD dwMinBytes = 0; // (max responsiveness)
+  DeviceIoControl( pcap, BIOCSMINTOCOPY, dwMinBytes ...);
+
+  DWORD dwTimeout = -1; // (max responsiveness)
+  DeviceIoControl( pcap, BIOCSRTIMEOUT, dwTimeout ...);
+
+  do
+  {
+    DWORD dwBytesRead = 0;
+    while((dwBytesRead = ReadWinPCap()) &gt; 0)
+      ProcessPackets();
+    WaitForMultipleEvents( hShutdownEvent, hPacketsEvent, INFINITE );
+    ResetEvent( hPacketsEvent );
+  }
+  while (WaitForSingleEvent( hShutdownEvent, 0 ) != WAIT_OBJECT_0);
+
+
+
+Note: the above is for illustrative purposes only. you should use the official packet.dll functions and not call the driver directly.
+
+
+--
+&quot;Fish&quot;&#160;(David B. Trout)
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004332.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+	<LI>Next message: <A HREF="004342.html">[Winpcap-users] Winpcap-users Digest, Vol 72, Issue 8
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4335">[ date ]</a>
+              <a href="thread.html#4335">[ thread ]</a>
+              <a href="subject.html#4335">[ subject ]</a>
+              <a href="author.html#4335">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

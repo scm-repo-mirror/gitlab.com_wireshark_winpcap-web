@@ -1,0 +1,103 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] packet filtering in winpcap
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20packet%20filtering%20in%20winpcap&In-Reply-To=d521a2311001071544i73f30611t3db7d34b127b6566%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003638.html">
+   <LINK REL="Next"  HREF="003641.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] packet filtering in winpcap</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20packet%20filtering%20in%20winpcap&In-Reply-To=d521a2311001071544i73f30611t3db7d34b127b6566%40mail.gmail.com"
+       TITLE="[Winpcap-users] packet filtering in winpcap">guy at alum.mit.edu
+       </A><BR>
+    <I>Thu Jan  7 20:36:15 PST 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003638.html">[Winpcap-users] packet filtering in winpcap
+</A></li>
+        <LI>Next message: <A HREF="003641.html">[Winpcap-users] WinPcap: packet capture latency.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3639">[ date ]</a>
+              <a href="thread.html#3639">[ thread ]</a>
+              <a href="subject.html#3639">[ subject ]</a>
+              <a href="author.html#3639">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Jan 7, 2010, at 3:44 PM, Joshua (Shiwei) Zhao wrote:
+
+&gt;<i> I'm using winpcap 4.1, and curious whether/how winpcap filters packets.
+</I>
+Is that &quot;filters&quot; as in OID_GEN_PACKET_FILTER:
+
+	<A HREF="http://msdn.microsoft.com/en-us/library/bb648512.aspx">http://msdn.microsoft.com/en-us/library/bb648512.aspx</A>
+
+The &quot;filtering&quot; as in BPF/libpcap-style filtering doesn't have anything to do with this.
+
+&gt;<i> I have a native WiFi driver (for Ndis6.0) which can be put into
+</I>&gt;<i> monitor mode manually. When it's in monitor mode, can winpcap get the
+</I>&gt;<i> packets and forward to Wireshark?
+</I>
+Probably not.
+
+To quote
+
+	<A HREF="http://msdn.microsoft.com/en-us/library/aa503359.aspx">http://msdn.microsoft.com/en-us/library/aa503359.aspx</A>
+
+&quot;Usually, when the miniport driver indicates 802.11 packets, the packets are complete media access control (MAC) service data unit (MSDU) or MAC management protocol data unit (MMPDU) packets. In this situation, the 802.11 station has reassembled and decrypted each MAC protocol data unit (MPDU) fragment for the MSDU or MMPDU packet. If a MPDU fails during decryption or verification, the 802.11 station must discard all MPDU fragments and the miniport driver must not make the packet indication through a call toNdisMIndicateReceiveNetBufferLists.
+
+However, if enabled for raw packet indication, the miniport driver must make the packet indication for every received MPDU fragment of an MSDU or MMPDU packet regardless of whether the MPDU fragment succeeded or failed to decrypt.
+
+The miniport driver must indicate raw 802.11 packets when the current packet filter is set to one of the following:
+
+NDIS_PACKET_TYPE_802_11_RAW_DATA
+	When this packet filter is enabled, the miniport driver must indicate each raw MPDU fragment for an MSDU packet.
+NDIS_PACKET_TYPE_802_11_RAW_MGMT
+	When this packet filter is enabled, the miniport driver must indicate each raw MPDU fragment for an MMPDU packet.
+
+For more information about how the current packet filter is set or queried, see OID_GEN_CURRENT_PACKET_FILTER.&quot;
+
+That probably means that, unless the current packet filter for a given protocol driver has those enabled, no raw 802.11 packets will be delivered to the protocol driver.  WinPcap is an NDIS 5 protocol driver, so it doesn't know that those filter types even exist, and thus doesn't turn them on.  So
+
+&gt;<i> Or does winpcap filters out those
+</I>&gt;<i> packets because they're ndis6.0 and not being supported?
+</I>
+is sort of what's happening, except that WinPcap doesn't explicitly say &quot;oh, this is an NDIS 6 packet, I'll discard it&quot; - it doesn't even know how to ask to be *given* those packets!
+
+&gt;<i> Now on win7/vista, Wireshark cannot see any packets passed by winpcap
+</I>&gt;<i> although driver is in monitor mode and MS's Netmon does capture all
+</I>&gt;<i> packets.
+</I>
+NetMon's kernel code for NDIS supports NDIS 6 and *can* ask for those packets.
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003638.html">[Winpcap-users] packet filtering in winpcap
+</A></li>
+	<LI>Next message: <A HREF="003641.html">[Winpcap-users] WinPcap: packet capture latency.
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3639">[ date ]</a>
+              <a href="thread.html#3639">[ thread ]</a>
+              <a href="subject.html#3639">[ subject ]</a>
+              <a href="author.html#3639">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,3932 @@
+From boaz.brickner at gmail.com  Tue Feb  1 01:25:29 2011
+From: boaz.brickner at gmail.com (Boaz Brickner)
+Date: Tue, 1 Feb 2011 11:25:29 +0200
+Subject: [Winpcap-users] [Winpcap-bugs] Filenames with characters that
+	are not ISO-8859-1
+In-Reply-To: <AANLkTima13L_ZcNbhzjJwu2-N6Qoz54_s=uJaRgBF-1a@mail.gmail.com>
+References: <AANLkTinrQmbT9pxOw2PNby3WZhtL3ZnOYBi49Xf2NYhE@mail.gmail.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713952908@MAILBOXES2.nbttech.com>
+	<AANLkTima13L_ZcNbhzjJwu2-N6Qoz54_s=uJaRgBF-1a@mail.gmail.com>
+Message-ID: <AANLkTimsCa=mS=+53x6QBmwRu03p+26dv=5Wfyxe4ZHN@mail.gmail.com>
+
+Hi,
+
+Is it possible to export pcap_dump_fopen() so I can use fopen to open files
+with Unicode filenames?
+
+Thanks,
+
+Boaz.
+
+On Fri, Jan 21, 2011 at 14:05, Boaz Brickner <boaz.brickner at gmail.com>wrote:
+
+> Thanks for your answer GV,
+>
+> I've looked around and thought about using pcap_fopen_offline() to use the
+> FILE structure that I believe can be opened using a Unicode filenames.
+>
+> I'm also trying to use pcap_dump_fopen() in the same manner, but I saw that
+> it's an unexported function.
+>
+> http://www.winpcap.org/pipermail/winpcap-bugs/2007-November/000517.html
+>
+> What do you think should I do?
+>
+> Thank you,
+>
+> Boaz.
+>
+>
+> On Wed, Jan 19, 2011 at 01:38, Gianluca Varenni <
+> Gianluca.Varenni at riverbed.com> wrote:
+>
+>> Boaz,
+>>
+>>
+>>
+>> First of all, sorry for the late answer.
+>>
+>> Adding support for UNICODE file names is not exactly trivial. I haven?t
+>> looked too much into the source code, but I?m pretty sure that new functions
+>> accepting UNICODE file names would be needed, and for the sake of
+>> portability, those functions would need to be back-ported to libpcap (so
+>> linux/bsd/?).
+>>
+>>
+>>
+>> Have you tried looking at the WinPcap source code (wpcap.dll, in
+>> particular) to understand how difficult it would be?
+>>
+>>
+>>
+>> Have a nice day
+>>
+>> GV
+>>
+>>
+>>
+>>
+>>
+>> *From:* winpcap-bugs-bounces at winpcap.org [mailto:
+>> winpcap-bugs-bounces at winpcap.org] *On Behalf Of *Boaz Brickner
+>> *Sent:* Friday, January 07, 2011 4:21 AM
+>> *To:* winpcap-bugs at winpcap.org
+>> *Subject:* [Winpcap-bugs] Filenames with characters that are not
+>> ISO-8859-1
+>>
+>>
+>>
+>> Hi,
+>>
+>> I'm trying to add Unicode filenames support to Pcap.Net (
+>> http://pcapdot.net) and it seems that filenames that are not ISO-8859-1
+>> are not supported.
+>>
+>> For example, I try to get all of the file devices in a folder using
+>> pcap_findalldevs_ex() function.
+>> In this folder, I have the same pcap file copies multiple times with
+>> different filenames.
+>> If the file has only characters that are ISO-8859-1 (or ASCII) it appears
+>> in the output of the function.
+>> If the file has other characters, it doesn't appear in the output of the
+>> function.
+>>
+>> Is there something else I can do to handle non ISO-8859-1 pcap filenames
+>> using WinPcap functions?
+>>
+>> Can you fix it so it will be possible to use every Unicode filename in
+>> WinPcap?
+>>
+>> Thanks,
+>>
+>> Boaz.
+>>
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110201/e9f25ef7/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Tue Feb  1 12:00:45 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Tue, 1 Feb 2011 12:00:45 -0800
+Subject: [Winpcap-users] [Winpcap-bugs] Filenames with characters
+	that	are not ISO-8859-1
+In-Reply-To: <AANLkTimsCa=mS=+53x6QBmwRu03p+26dv=5Wfyxe4ZHN@mail.gmail.com>
+References: <AANLkTinrQmbT9pxOw2PNby3WZhtL3ZnOYBi49Xf2NYhE@mail.gmail.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713952908@MAILBOXES2.nbttech.com>
+	<AANLkTima13L_ZcNbhzjJwu2-N6Qoz54_s=uJaRgBF-1a@mail.gmail.com>
+	<AANLkTimsCa=mS=+53x6QBmwRu03p+26dv=5Wfyxe4ZHN@mail.gmail.com>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0713E81691@MAILBOXES2.nbttech.com>
+
+Pcap_dump_fopen cannot be exposed directly because FILE pointers cannot be passed across DLLs. However I believe it?s possible to expose it in the same way as pcap_fopen_offline i.e. using a combination of macros and ?hidden? export functions. I?m not 100% sure that this approach is 100% safe and does not leak memory.
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Boaz Brickner
+Sent: Tuesday, February 01, 2011 1:25 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] [Winpcap-bugs] Filenames with characters that are not ISO-8859-1
+
+Hi,
+
+Is it possible to export pcap_dump_fopen() so I can use fopen to open files with Unicode filenames?
+
+Thanks,
+
+Boaz.
+On Fri, Jan 21, 2011 at 14:05, Boaz Brickner <boaz.brickner at gmail.com<mailto:boaz.brickner at gmail.com>> wrote:
+Thanks for your answer GV,
+
+I've looked around and thought about using pcap_fopen_offline() to use the FILE structure that I believe can be opened using a Unicode filenames.
+
+I'm also trying to use pcap_dump_fopen() in the same manner, but I saw that it's an unexported function.
+
+http://www.winpcap.org/pipermail/winpcap-bugs/2007-November/000517.html
+
+What do you think should I do?
+
+Thank you,
+
+Boaz.
+
+On Wed, Jan 19, 2011 at 01:38, Gianluca Varenni <Gianluca.Varenni at riverbed.com<mailto:Gianluca.Varenni at riverbed.com>> wrote:
+Boaz,
+
+First of all, sorry for the late answer.
+Adding support for UNICODE file names is not exactly trivial. I haven?t looked too much into the source code, but I?m pretty sure that new functions accepting UNICODE file names would be needed, and for the sake of portability, those functions would need to be back-ported to libpcap (so linux/bsd/?).
+
+Have you tried looking at the WinPcap source code (wpcap.dll, in particular) to understand how difficult it would be?
+
+Have a nice day
+GV
+
+
+From: winpcap-bugs-bounces at winpcap.org<mailto:winpcap-bugs-bounces at winpcap.org> [mailto:winpcap-bugs-bounces at winpcap.org<mailto:winpcap-bugs-bounces at winpcap.org>] On Behalf Of Boaz Brickner
+Sent: Friday, January 07, 2011 4:21 AM
+To: winpcap-bugs at winpcap.org<mailto:winpcap-bugs at winpcap.org>
+Subject: [Winpcap-bugs] Filenames with characters that are not ISO-8859-1
+
+Hi,
+
+I'm trying to add Unicode filenames support to Pcap.Net (http://pcapdot.net) and it seems that filenames that are not ISO-8859-1 are not supported.
+
+For example, I try to get all of the file devices in a folder using pcap_findalldevs_ex() function.
+In this folder, I have the same pcap file copies multiple times with different filenames.
+If the file has only characters that are ISO-8859-1 (or ASCII) it appears in the output of the function.
+If the file has other characters, it doesn't appear in the output of the function.
+
+Is there something else I can do to handle non ISO-8859-1 pcap filenames using WinPcap functions?
+
+Can you fix it so it will be possible to use every Unicode filename in WinPcap?
+
+Thanks,
+
+Boaz.
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110201/5a4bc5aa/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Fri Feb  4 07:35:56 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 4 Feb 2011 07:35:56 -0800
+Subject: [Winpcap-users] Windows 7 Not capturing anything
+In-Reply-To: <4D47B9AA.3020407@ssl.berkeley.edu>
+References: <AANLkTimnEW+6A8-ZVZXfuoQrb9kiW8BVQcz674kwaewh@mail.gmail.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713D8B353@MAILBOXES2.nbttech.com>
+	<4D47B9AA.3020407@ssl.berkeley.edu>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9BE@MAILBOXES2.nbttech.com>
+
+Anton,
+
+I'm a bit confused.
+The original email was from Yvan and was reporting an issue by which no packets were captured. Here you talk about packets delivered only after a timeout. Did you reply to the wrong email thread?
+
+Have a nice day
+GV
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+Sent: Monday, January 31, 2011 11:44 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: Re: [Winpcap-users] Windows 7 Not capturing anything
+
+Yes my adapter is there, I can look at the packets in Wireshark and in my C code. See packets missed in Wireshark, in my code they arrive after the timeout.
+
+Thanks,
+
+Anton
+
+Gianluca Varenni wrote:
+
+Is your adapter listed by Wireshark and/or Windump?
+
+
+
+Have a nice day
+
+GV
+
+
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Yvan Janssens
+Sent: Sunday, January 30, 2011 8:51 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Windows 7 Not capturing anything
+
+
+
+Hi,
+
+
+
+I'm on a Windows 7 machine, and my app doesn't capture any packets. I'm using the latest version of WinPCAP (4.1.2 if I recall corectly). The strange thing is, WinDump doesn't work too. Are there special things I need to do, before capturing?
+
+
+
+Do I need to run the app as Administrator? (that didn't help neither...)
+
+
+
+Thank you!
+
+
+
+Yvan JANSSENS
+
+--
+Never be afraid to try something new. Remember amateurs built the ark - Professionals built the Titanic.
+
+
+
+
+
+_______________________________________________
+
+Winpcap-users mailing list
+
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110204/4ded554a/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Fri Feb  4 07:38:34 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 4 Feb 2011 07:38:34 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong
+	functionality	ofpcap_setmintocopy()
+In-Reply-To: <78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+References: <4D431DCF.9000703@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+
+Anton,
+
+You say that you are using a Chelsio board. Are you using the official version of WinPcap or Chelsio provided you with a custom one? What do you set as timeout and mintocopy?
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato - WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Ho Anton,
+
+My first question to you would be:
+
+WHY are you using WinPcap to receive UDP packets?
+
+This sounds like a job for a winsock application....
+
+
+-          Mark Pizzolato
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card (Chelsio). Using VC++ 2010 to compile code to receive them.
+
+All packets arrive, no losses seen, but the problem is with the proper operation of pcap_setmintocopy() function.
+
+I send 64 packets with 8234 bytes each. Receiving them through pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50 packets) before the timeout occurs. After timeout the rest of the packets arrives.
+
+I set the minimum amount of data in the kernel buffer that causes a read from the application to return (unless the timeout expires) to be 1 byte or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy function has no effect on my kernel buffer to be copied to my application. If I send another set of 64 packets - data arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help,
+
+Anton Tremsin
+
+
+--
+
+
+
+Anton S. Tremsin, Ph.D.
+
+Space Sciences Laboratory
+
+University of California at Berkeley
+
+Berkeley, CA 94720
+
+Tel: (510) 642 4554
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110204/e5a3f577/attachment.html>
+
+From yvan at yvansoftware.be  Fri Feb  4 09:01:07 2011
+From: yvan at yvansoftware.be (Yvan Janssens)
+Date: Fri, 4 Feb 2011 18:01:07 +0100
+Subject: [Winpcap-users] Windows 7 Not capturing anything
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9BE@MAILBOXES2.nbttech.com>
+References: <AANLkTimnEW+6A8-ZVZXfuoQrb9kiW8BVQcz674kwaewh@mail.gmail.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713D8B353@MAILBOXES2.nbttech.com>
+	<4D47B9AA.3020407@ssl.berkeley.edu>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9BE@MAILBOXES2.nbttech.com>
+Message-ID: <AANLkTi=oef3KLebwQQ9pM+ZuFJKCWmO1Yseyim-Ta0EN@mail.gmail.com>
+
+The problem is acutally solved. I now listen on all interfaces in separate
+threads, and am getting the expected results.
+
+Thank you for your help,
+
+Yvan
+
+2011/2/4 Gianluca Varenni <Gianluca.Varenni at riverbed.com>
+
+> Anton,
+>
+>
+>
+> I?m a bit confused.
+>
+> The original email was from Yvan and was reporting an issue by which no
+> packets were captured. Here you talk about packets delivered only after a
+> timeout. Did you reply to the wrong email thread?
+>
+>
+>
+> Have a nice day
+>
+> GV
+>
+>
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Monday, January 31, 2011 11:44 PM
+>
+> *To:* winpcap-users at winpcap.org
+> *Cc:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Windows 7 Not capturing anything
+>
+>
+>
+> Yes my adapter is there, I can look at the packets in Wireshark and in my C
+> code. See packets missed in Wireshark, in my code they arrive after the
+> timeout.
+>
+> Thanks,
+>
+> Anton
+>
+> Gianluca Varenni wrote:
+>
+> Is your adapter listed by Wireshark and/or Windump?
+>
+>
+>
+> Have a nice day
+>
+> GV
+>
+>
+>
+> *From:* winpcap-users-bounces at winpcap.org [
+> mailto:winpcap-users-bounces at winpcap.org<winpcap-users-bounces at winpcap.org>]
+> *On Behalf Of *Yvan Janssens
+> *Sent:* Sunday, January 30, 2011 8:51 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Windows 7 Not capturing anything
+>
+>
+>
+> Hi,
+>
+>
+>
+> I'm on a Windows 7 machine, and my app doesn't capture any packets. I'm
+> using the latest version of WinPCAP (4.1.2 if I recall corectly). The
+> strange thing is, WinDump doesn't work too. Are there special things I need
+> to do, before capturing?
+>
+>
+>
+> Do I need to run the app as Administrator? (that didn't help neither...)
+>
+>
+>
+> Thank you!
+>
+>
+>
+> Yvan JANSSENS
+>
+> --
+> Never be afraid to try something new. Remember amateurs built the ark -
+> Professionals built the Titanic.
+>
+>
+>
+>
+>
+> _______________________________________________
+>
+> Winpcap-users mailing list
+>
+> Winpcap-users at winpcap.org
+>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+
+-- 
+Never be afraid to try something new. Remember amateurs built the ark -
+Professionals built the Titanic.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110204/c0caefed/attachment-0001.html>
+
+From ast at ssl.berkeley.edu  Fri Feb  4 21:39:10 2011
+From: ast at ssl.berkeley.edu (Anton Tremsin)
+Date: Fri, 04 Feb 2011 21:39:10 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+Message-ID: <4D4CE27E.8090502@ssl.berkeley.edu>
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector 
+really needs that problem to be solved before our experiments in couple 
+of months time (need to do a lot of debugging and code writing after 
+Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose 
+them, maybe that was a confusion with packets being lost). I only need 
+my C code to work right.  The rest of packets come only after the timeout.
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With 
+timeout 0 - the packets do not arrive until I push more packets into 
+Chelsio card and these, in turn, push the once which were already in 
+some buffer.
+
+I am using Chelsio card, but Winpcap I downloaded from the official 
+website (version 4.1.2).
+
+The problem seems to be as if the function setmintocopy() does not work 
+right and the driver decides by itself how much to buffer before sending 
+it to me. One strange thing - the number of packets being delivered to 
+me changes from time to time, however very often number 31 (31 packets, 
+8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets, 
+sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve 
+that issue.
+
+Thanks again,
+
+Anton
+>
+> Anton,
+>
+> You say that you are using a Chelsio board. Are you using the official 
+> version of WinPcap or Chelsio provided you with a custom one? What do 
+> you set as timeout and mintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Mark 
+> Pizzolato - WinPCap-Users
+> *Sent:* Friday, January 28, 2011 11:57 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Ho Anton,
+>
+> My first question to you would be:
+>
+> WHY are you using WinPcap to receive UDP packets?
+>
+> This sounds like a job for a winsock application....
+>
+> - Mark Pizzolato
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Friday, January 28, 2011 11:50 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I hope someone can help my problem receiving packets in Windows7
+>
+> I am sending data by UDP packets from an FPGA through 10GB card 
+> (Chelsio). Using VC++ 2010 to compile code to receive them.
+>
+> All packets arrive, no losses seen, but the problem is with the proper 
+> *operation of pcap_setmintocopy() function.*
+>
+> *I send 64 packets with 8234 bytes each. Receiving them through 
+> pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 
+> 50 packets) before the timeout occurs. After timeout the rest of the 
+> packets arrives.
+> *
+> I set the minimum amount of data in the kernel buffer that causes a 
+> read from the application to return (unless the timeout expires) to be 
+> 1 byte or it to be all 8234x64 bytes, no difference. Looks like the 
+> setmintocpy function has no effect on my kernel buffer to be copied to 
+> my application. If I send another set of 64 packets - data arrives 
+> into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+>
+> That is a big problem for my application.
+>
+> *Is there anything I am doing wrong or need to change something in the 
+> system/driver to make setmintocopy function to operate properly?
+> *
+> Thanks a lot for your help,
+>
+> Anton Tremsin
+>
+> -- 
+>   
+> Anton S. Tremsin, Ph.D.
+> Space Sciences Laboratory
+> University of California at Berkeley
+> Berkeley, CA 94720
+> Tel: (510) 642 4554
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110204/388a427b/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Fri Feb  4 21:42:32 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 4 Feb 2011 21:42:32 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <4D4CE27E.8090502@ssl.berkeley.edu>
+References: <4D431DCF.9000703@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+	<4D4CE27E.8090502@ssl.berkeley.edu>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com>
+
+What value do you use for mintocopy? Do you call pcap_setmintocopy?
+
+Have a nice day
+GV
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+Sent: Friday, February 04, 2011 9:39 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector really needs that problem to be solved before our experiments in couple of months time (need to do a lot of debugging and code writing after Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose them, maybe that was a confusion with packets being lost). I only need my C code to work right.  The rest of packets come only after the timeout.
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With timeout 0 - the packets do not arrive until I push more packets into Chelsio card and these, in turn, push the once which were already in some buffer.
+
+I am using Chelsio card, but Winpcap I downloaded from the official website (version 4.1.2).
+
+The problem seems to be as if the function setmintocopy() does not work right and the driver decides by itself how much to buffer before sending it to me. One strange thing - the number of packets being delivered to me changes from time to time, however very often number 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets, sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve that issue.
+
+Thanks again,
+
+Anton
+
+Anton,
+
+You say that you are using a Chelsio board. Are you using the official version of WinPcap or Chelsio provided you with a custom one? What do you set as timeout and mintocopy?
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato - WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Ho Anton,
+
+My first question to you would be:
+
+WHY are you using WinPcap to receive UDP packets?
+
+This sounds like a job for a winsock application....
+
+
+Mark Pizzolato
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card (Chelsio). Using VC++ 2010 to compile code to receive them.
+
+All packets arrive, no losses seen, but the problem is with the proper operation of pcap_setmintocopy() function.
+
+I send 64 packets with 8234 bytes each. Receiving them through pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50 packets) before the timeout occurs. After timeout the rest of the packets arrives.
+
+I set the minimum amount of data in the kernel buffer that causes a read from the application to return (unless the timeout expires) to be 1 byte or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy function has no effect on my kernel buffer to be copied to my application. If I send another set of 64 packets - data arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help,
+
+Anton Tremsin
+
+
+
+--
+
+
+
+Anton S. Tremsin, Ph.D.
+
+Space Sciences Laboratory
+
+University of California at Berkeley
+
+Berkeley, CA 94720
+
+Tel: (510) 642 4554
+
+
+
+
+
+_______________________________________________
+
+Winpcap-users mailing list
+
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110204/38fa90f2/attachment-0001.html>
+
+From Michael.Black2 at ngc.com  Sat Feb  5 06:32:17 2011
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Sat, 5 Feb 2011 14:32:17 +0000
+Subject: [Winpcap-users] Delay receiving packets - wrongfunctionality
+ ofpcap_setmintocopy()
+Message-ID: <EBC3E5C5B813D64186F74954243BB096CE44@XMBVAG73.northgrum.com>
+
+
+
+#1 64*82334=526967 and the WIN32_DEFAULT_BUFFER_SIZE - 256000 -- Did you increase your buffer size via pcap_setbuff to allow for this?
+
+
+
+#2 Can you run your packet generator on the same box as your capture instead of the FPGA?  Remove that from the equation and see if you get the same behavior.
+
+
+
+#3 How are you handling flow control since UDP has no flow control?
+
+
+
+Michael D. Black
+
+Senior Scientist
+
+NG Information Systems
+
+Advanced Analytics Directorate
+
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Anton Tremsin [ast at ssl.berkeley.edu]
+Sent: Friday, February 04, 2011 11:39 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: EXT :Re: [Winpcap-users] Delay receiving packets - wrongfunctionality ofpcap_setmintocopy()
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector really needs that problem to be solved before our experiments in couple of months time (need to do a lot of debugging and code writing after Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose them, maybe that was a confusion with packets being lost). I only need my C code to work right.  The rest of packets come only after the timeout.
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With timeout 0 - the packets do not arrive until I push more packets into Chelsio card and these, in turn, push the once which were already in some buffer.
+
+I am using Chelsio card, but Winpcap I downloaded from the official website (version 4.1.2).
+
+The problem seems to be as if the function setmintocopy() does not work right and the driver decides by itself how much to buffer before sending it to me. One strange thing - the number of packets being delivered to me changes from time to time, however very often number 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets, sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve that issue.
+
+Thanks again,
+
+Anton
+Anton,
+
+You say that you are using a Chelsio board. Are you using the official version of WinPcap or Chelsio provided you with a custom one? What do you set as timeout and mintocopy?
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato - WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Ho Anton,
+
+My first question to you would be:
+
+WHY are you using WinPcap to receive UDP packets?
+
+This sounds like a job for a winsock application?.
+
+
+-          Mark Pizzolato
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card (Chelsio). Using VC++ 2010 to compile code to receive them.
+
+All packets arrive, no losses seen, but the problem is with the proper operation of pcap_setmintocopy() function.
+
+I send 64 packets with 8234 bytes each. Receiving them through pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50 packets) before the timeout occurs. After timeout the rest of the packets arrives.
+
+I set the minimum amount of data in the kernel buffer that causes a read from the application to return (unless the timeout expires) to be 1 byte or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy function has no effect on my kernel buffer to be copied to my application. If I send another set of 64 packets - data arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help,
+
+Anton Tremsin
+
+
+--
+
+
+
+Anton S. Tremsin, Ph.D.
+
+Space Sciences Laboratory
+
+University of California at Berkeley
+
+Berkeley, CA 94720
+
+Tel: (510) 642 4554
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110205/e5e9b560/attachment.html>
+
+From Michael.Black2 at ngc.com  Sat Feb  5 06:51:11 2011
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Sat, 5 Feb 2011 14:51:11 +0000
+Subject: [Winpcap-users] Delay receiving packets - wrongfunctionality
+ ofpcap_setmintocopy()
+Message-ID: <EBC3E5C5B813D64186F74954243BB096CE79@XMBVAG73.northgrum.com>
+
+I'll also note that 31*8234 = 255254 and 32*8234 = 263488 -- which is right at the default 256,000 user buffer size.
+
+
+
+I think that's a big clue that increasing your buffer size will help.
+
+
+
+Michael D. Black
+
+Senior Scientist
+
+NG Information Systems
+
+Advanced Analytics Directorate
+
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of Anton Tremsin [ast at ssl.berkeley.edu]
+Sent: Friday, February 04, 2011 11:39 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: EXT :Re: [Winpcap-users] Delay receiving packets - wrongfunctionality ofpcap_setmintocopy()
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector really needs that problem to be solved before our experiments in couple of months time (need to do a lot of debugging and code writing after Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose them, maybe that was a confusion with packets being lost). I only need my C code to work right.  The rest of packets come only after the timeout.
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With timeout 0 - the packets do not arrive until I push more packets into Chelsio card and these, in turn, push the once which were already in some buffer.
+
+I am using Chelsio card, but Winpcap I downloaded from the official website (version 4.1.2).
+
+The problem seems to be as if the function setmintocopy() does not work right and the driver decides by itself how much to buffer before sending it to me. One strange thing - the number of packets being delivered to me changes from time to time, however very often number 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets, sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve that issue.
+
+Thanks again,
+
+Anton
+Anton,
+
+You say that you are using a Chelsio board. Are you using the official version of WinPcap or Chelsio provided you with a custom one? What do you set as timeout and mintocopy?
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato - WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Ho Anton,
+
+My first question to you would be:
+
+WHY are you using WinPcap to receive UDP packets?
+
+This sounds like a job for a winsock application?.
+
+
+-          Mark Pizzolato
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card (Chelsio). Using VC++ 2010 to compile code to receive them.
+
+All packets arrive, no losses seen, but the problem is with the proper operation of pcap_setmintocopy() function.
+
+I send 64 packets with 8234 bytes each. Receiving them through pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50 packets) before the timeout occurs. After timeout the rest of the packets arrives.
+
+I set the minimum amount of data in the kernel buffer that causes a read from the application to return (unless the timeout expires) to be 1 byte or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy function has no effect on my kernel buffer to be copied to my application. If I send another set of 64 packets - data arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help,
+
+Anton Tremsin
+
+
+--
+
+
+
+Anton S. Tremsin, Ph.D.
+
+Space Sciences Laboratory
+
+University of California at Berkeley
+
+Berkeley, CA 94720
+
+Tel: (510) 642 4554
+
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110205/248e7bbe/attachment-0001.html>
+
+From ast at ssl.berkeley.edu  Sat Feb  5 15:32:31 2011
+From: ast at ssl.berkeley.edu (Anton Tremsin)
+Date: Sat, 05 Feb 2011 15:32:31 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrongfunctionality
+ ofpcap_setmintocopy()
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB096CE79@XMBVAG73.northgrum.com>
+References: <EBC3E5C5B813D64186F74954243BB096CE79@XMBVAG73.northgrum.com>
+Message-ID: <4D4DDE0F.4080804@ssl.berkeley.edu>
+
+Hi Michael,
+
+Thanks for your help.
+
+ From the first use of Winpcap I had the buffer size increased to 
+receive 640 packets (need only 64 in each chunk of data transfer), so 
+the buffer size is not a solution. Without buffer increased the problem 
+is much worse, of course, and I could no get the high rates of data 
+throughput.
+
+I also tried the buffer size to be set to exactly the amount I need to 
+transfer in one chunk of data (64 packets 8234 bytes each) and that does 
+not help.
+
+I will play more with the buffer size. Your analysis that these numbers 
+(default buffer size of 256,000 and 31 packets transmission of 263488) 
+is very close to what I see. May be it is indeed something is there with 
+the buffer size function.
+
+I  see that if I make the buffer very large when my program starts the 
+memory usage is increased to that amount of buffer set in my code, 
+therefore I thought that buffer size is set correctly.
+
+Because we use UDP there is obviously no flow control. I am sending data 
+from my detector and each image is 64 packets. I have control bits in 
+the first packet, so in my computer I can recognize the first packet and 
+if I miss some, I just skip the packets till reach to the next frame/image.
+
+Thanks,
+
+Anton
+
+> I'll also note that 31*8234 = 255254 and 32*8234 = 263488 -- which is 
+> right at the default 256,000 user buffer size.
+>
+> I think that's a big clue that increasing your buffer size will help.
+>
+> Michael D. Black
+>
+> Senior Scientist
+>
+> NG Information Systems
+>
+> Advanced Analytics Directorate
+>
+> ------------------------------------------------------------------------
+> *From:* winpcap-users-bounces at winpcap.org 
+> [winpcap-users-bounces at winpcap.org] on behalf of Anton Tremsin 
+> [ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 11:39 PM
+> *To:* winpcap-users at winpcap.org
+> *Cc:* Gianluca Varenni
+> *Subject:* EXT :Re: [Winpcap-users] Delay receiving packets - 
+> wrongfunctionality ofpcap_setmintocopy()
+>
+> Gianluca,
+>
+> Thanks a lot for helping me. I am in a dire situation since my 
+> detector really needs that problem to be solved before our experiments 
+> in couple of months time (need to do a lot of debugging and code 
+> writing after Winpcap issue is solved).
+>
+> I am not loosing packets. Sorry if I made it confusing.
+>
+> The packets always arrive into my C code (although Wireshark may loose 
+> them, maybe that was a confusion with packets being lost). I only need 
+> my C code to work right.  The rest of packets come only after the 
+> timeout.
+>
+> I varied timeout from 1 ms to 20 sec and the effect is the same. With 
+> timeout 0 - the packets do not arrive until I push more packets into 
+> Chelsio card and these, in turn, push the once which were already in 
+> some buffer.
+>
+> I am using Chelsio card, but Winpcap I downloaded from the official 
+> website (version 4.1.2).
+>
+> The problem seems to be as if the function setmintocopy() does not 
+> work right and the driver decides by itself how much to buffer before 
+> sending it to me. One strange thing - the number of packets being 
+> delivered to me changes from time to time, however very often number 
+> 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes 
+> it is 62 packets, sometimes other numbers, e.g. 57. etc.
+>
+> I will be very glad if someone ca advise something I can try to 
+> resolve that issue.
+>
+> Thanks again,
+>
+> Anton
+>>
+>> Anton,
+>>
+>> You say that you are using a Chelsio board. Are you using the 
+>> official version of WinPcap or Chelsio provided you with a custom 
+>> one? What do you set as timeout and mintocopy?
+>>
+>> Have a nice day
+>>
+>> GV
+>>
+>> *From:* winpcap-users-bounces at winpcap.org 
+>> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Mark 
+>> Pizzolato - WinPCap-Users
+>> *Sent:* Friday, January 28, 2011 11:57 AM
+>> *To:* winpcap-users at winpcap.org
+>> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+>> functionality ofpcap_setmintocopy()
+>>
+>> Ho Anton,
+>>
+>> My first question to you would be:
+>>
+>> WHY are you using WinPcap to receive UDP packets?
+>>
+>> This sounds like a job for a winsock application?.
+>>
+>> - Mark Pizzolato
+>>
+>> *From:* winpcap-users-bounces at winpcap.org 
+>> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+>> *Sent:* Friday, January 28, 2011 11:50 AM
+>> *To:* winpcap-users at winpcap.org
+>> *Subject:* [Winpcap-users] Delay receiving packets - wrong 
+>> functionality ofpcap_setmintocopy()
+>>
+>> I hope someone can help my problem receiving packets in Windows7
+>>
+>> I am sending data by UDP packets from an FPGA through 10GB card 
+>> (Chelsio). Using VC++ 2010 to compile code to receive them.
+>>
+>> All packets arrive, no losses seen, but the problem is with the 
+>> proper *operation of pcap_setmintocopy() function.*
+>>
+>> *I send 64 packets with 8234 bytes each. Receiving them through 
+>> pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 
+>> 50 packets) before the timeout occurs. After timeout the rest of the 
+>> packets arrives.
+>> *
+>> I set the minimum amount of data in the kernel buffer that causes a 
+>> read from the application to return (unless the timeout expires) to 
+>> be 1 byte or it to be all 8234x64 bytes, no difference. Looks like 
+>> the setmintocpy function has no effect on my kernel buffer to be 
+>> copied to my application. If I send another set of 64 packets - data 
+>> arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+>>
+>> That is a big problem for my application.
+>>
+>> *Is there anything I am doing wrong or need to change something in 
+>> the system/driver to make setmintocopy function to operate properly?
+>> *
+>> Thanks a lot for your help,
+>>
+>> Anton Tremsin
+>>
+>> -- 
+>>   
+>> Anton S. Tremsin, Ph.D.
+>> Space Sciences Laboratory
+>> University of California at Berkeley
+>> Berkeley, CA 94720
+>> Tel: (510) 642 4554
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>    
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110205/3ac2542d/attachment.html>
+
+From Gianluca.Varenni at riverbed.com  Thu Feb 10 12:19:58 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Thu, 10 Feb 2011 12:19:58 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <4D4CE916.6010401@ssl.berkeley.edu>
+References: <4D431DCF.9000703@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+	<4D4CE27E.8090502@ssl.berkeley.edu>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com>
+	<4D4CE916.6010401@ssl.berkeley.edu>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>
+
+So, if you put a mintocopy of 1, you still experience a timeout in some cases?
+
+GV
+
+PS: please do not remove winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org> from the recipients.
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+Sent: Friday, February 04, 2011 10:07 PM
+To: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I do use pcap_setmintocopy() functon.
+
+That is exactly the problem: I use value equal to 64 packets (8234*64=526976), value equal to 1 byte only - behavior seems to be very similar, packets are delayed till timeout.
+
+Thanks,
+
+Anton
+
+What value do you use for mintocopy? Do you call pcap_setmintocopy?
+
+Have a nice day
+GV
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+Sent: Friday, February 04, 2011 9:39 PM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Cc: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector really needs that problem to be solved before our experiments in couple of months time (need to do a lot of debugging and code writing after Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose them, maybe that was a confusion with packets being lost). I only need my C code to work right.  The rest of packets come only after the timeout.
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With timeout 0 - the packets do not arrive until I push more packets into Chelsio card and these, in turn, push the once which were already in some buffer.
+
+I am using Chelsio card, but Winpcap I downloaded from the official website (version 4.1.2).
+
+The problem seems to be as if the function setmintocopy() does not work right and the driver decides by itself how much to buffer before sending it to me. One strange thing - the number of packets being delivered to me changes from time to time, however very often number 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets, sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve that issue.
+
+Thanks again,
+
+Anton
+
+
+Anton,
+
+You say that you are using a Chelsio board. Are you using the official version of WinPcap or Chelsio provided you with a custom one? What do you set as timeout and mintocopy?
+
+Have a nice day
+GV
+
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato - WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+Ho Anton,
+
+My first question to you would be:
+
+WHY are you using WinPcap to receive UDP packets?
+
+This sounds like a job for a winsock application....
+
+
+Mark Pizzolato
+
+From: winpcap-users-bounces at winpcap.org<mailto:winpcap-users-bounces at winpcap.org> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org<mailto:winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality ofpcap_setmintocopy()
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card (Chelsio). Using VC++ 2010 to compile code to receive them.
+
+All packets arrive, no losses seen, but the problem is with the proper operation of pcap_setmintocopy() function.
+
+I send 64 packets with 8234 bytes each. Receiving them through pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50 packets) before the timeout occurs. After timeout the rest of the packets arrives.
+
+I set the minimum amount of data in the kernel buffer that causes a read from the application to return (unless the timeout expires) to be 1 byte or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy function has no effect on my kernel buffer to be copied to my application. If I send another set of 64 packets - data arrives into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help,
+
+Anton Tremsin
+
+
+
+
+--
+
+
+
+Anton S. Tremsin, Ph.D.
+
+Space Sciences Laboratory
+
+University of California at Berkeley
+
+Berkeley, CA 94720
+
+Tel: (510) 642 4554
+
+
+
+
+
+_______________________________________________
+
+Winpcap-users mailing list
+
+Winpcap-users at winpcap.org<mailto:Winpcap-users at winpcap.org>
+
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110210/054f9a29/attachment.html>
+
+From ast at ssl.berkeley.edu  Thu Feb 10 18:58:38 2011
+From: ast at ssl.berkeley.edu (Anton Tremsin)
+Date: Thu, 10 Feb 2011 18:58:38 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com>
+	<4D4CE27E.8090502@ssl.berkeley.edu>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com>
+	<4D4CE916.6010401@ssl.berkeley.edu>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>
+Message-ID: <4D54A5DE.3020204@ssl.berkeley.edu>
+
+Exactly, I almost always see the timeout, even with setmintocopy set to 1.
+
+I can send multiple bunches of my packets (my each "frame" consists of 
+64 packets) in very short time from my detector. Then the winpcap 
+receives then in small chunks, not a fixed number of packets. Then waits 
+till timeout, then sends another batch of those packets sent into 
+Winpicol long time ago, then waits for timeout again, etc. That means 
+the data is not lost, but for some reason is being sent in small chunks 
+rather than in packs of 64 packets, the size of these chunks does not 
+change with value set in setmintocopy. However, it is not as simple as 
+setmintocopy fails: I know there is data in the PC already, I read part 
+of it after each timeout and that can continue for a long time if I make 
+large buffer and fill it with packets from the detector.
+
+I also tested it on another computer , which is Windows XP, not Windows 
+7. So that is not Windows 7 problem. Must be something else. Asked 
+Chelsio support - they do not know any reason why it could be caused by 
+the driver of the card.
+
+Thanks a lot for your help.
+
+Anton
+>
+> So, if you put a mintocopy of 1, you still experience a timeout in 
+> some cases?
+>
+> GV
+>
+> PS: please do not remove winpcap-users at winpcap.org 
+> <mailto:winpcap-users at winpcap.org> from the recipients.
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 10:07 PM
+> *To:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I do use pcap_setmintocopy() functon.
+>
+> That is exactly the problem: I use value equal to 64 packets 
+> (8234*64=526976), value equal to 1 byte only - behavior seems to be 
+> very similar, packets are delayed till timeout.
+>
+> Thanks,
+>
+> Anton
+>
+> What value do you use for mintocopy? Do you call pcap_setmintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 9:39 PM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Cc:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Gianluca,
+>
+> Thanks a lot for helping me. I am in a dire situation since my 
+> detector really needs that problem to be solved before our experiments 
+> in couple of months time (need to do a lot of debugging and code 
+> writing after Winpcap issue is solved).
+>
+> I am not loosing packets. Sorry if I made it confusing.
+>
+> The packets always arrive into my C code (although Wireshark may loose 
+> them, maybe that was a confusion with packets being lost). I only need 
+> my C code to work right.  The rest of packets come only after the 
+> timeout.
+>
+> I varied timeout from 1 ms to 20 sec and the effect is the same. With 
+> timeout 0 - the packets do not arrive until I push more packets into 
+> Chelsio card and these, in turn, push the once which were already in 
+> some buffer.
+>
+> I am using Chelsio card, but Winpcap I downloaded from the official 
+> website (version 4.1.2).
+>
+> The problem seems to be as if the function setmintocopy() does not 
+> work right and the driver decides by itself how much to buffer before 
+> sending it to me. One strange thing - the number of packets being 
+> delivered to me changes from time to time, however very often number 
+> 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes 
+> it is 62 packets, sometimes other numbers, e.g. 57. etc.
+>
+> I will be very glad if someone ca advise something I can try to 
+> resolve that issue.
+>
+> Thanks again,
+>
+> Anton
+>
+>
+> Anton,
+>
+> You say that you are using a Chelsio board. Are you using the official 
+> version of WinPcap or Chelsio provided you with a custom one? What do 
+> you set as timeout and mintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Mark 
+> Pizzolato - WinPCap-Users
+> *Sent:* Friday, January 28, 2011 11:57 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Ho Anton,
+>
+> My first question to you would be:
+>
+> WHY are you using WinPcap to receive UDP packets?
+>
+> This sounds like a job for a winsock application....
+>
+> Mark Pizzolato
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Friday, January 28, 2011 11:50 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I hope someone can help my problem receiving packets in Windows7
+>
+> I am sending data by UDP packets from an FPGA through 10GB card 
+> (Chelsio). Using VC++ 2010 to compile code to receive them.
+>
+> All packets arrive, no losses seen, but the problem is with the proper 
+> *operation of pcap_setmintocopy() function.*
+>
+> *I send 64 packets with 8234 bytes each. Receiving them through 
+> pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 
+> 50 packets) before the timeout occurs. After timeout the rest of the 
+> packets arrives.
+> *
+> I set the minimum amount of data in the kernel buffer that causes a 
+> read from the application to return (unless the timeout expires) to be 
+> 1 byte or it to be all 8234x64 bytes, no difference. Looks like the 
+> setmintocpy function has no effect on my kernel buffer to be copied to 
+> my application. If I send another set of 64 packets - data arrives 
+> into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+>
+> That is a big problem for my application.
+>
+> *Is there anything I am doing wrong or need to change something in the 
+> system/driver to make setmintocopy function to operate properly?
+> *
+> Thanks a lot for your help,
+>
+> Anton Tremsin
+>
+>
+>
+> -- 
+>   
+> Anton S. Tremsin, Ph.D.
+> Space Sciences Laboratory
+> University of California at Berkeley
+> Berkeley, CA 94720
+> Tel: (510) 642 4554
+>   
+>   
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org  <mailto:Winpcap-users at winpcap.org>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+>
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110210/ca022ca3/attachment-0001.html>
+
+From winpcap-users-20040408 at subscriptions.pizzolato.net  Thu Feb 10 19:47:48 2011
+From: winpcap-users-20040408 at subscriptions.pizzolato.net (Mark Pizzolato - WinPCap-Users)
+Date: Thu, 10 Feb 2011 19:47:48 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+	ofpcap_setmintocopy()
+In-Reply-To: <4D54A5DE.3020204@ssl.berkeley.edu>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com><6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com><4D4CE27E.8090502@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com><4D4CE916.6010401@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>
+	<4D54A5DE.3020204@ssl.berkeley.edu>
+Message-ID: <78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+
+Have you tried with setmintocopy at 0?
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Thursday, February 10, 2011 6:59 PM
+To: Gianluca Varenni
+Cc: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Exactly, I almost always see the timeout, even with setmintocopy set to
+1.
+
+I can send multiple bunches of my packets (my each "frame" consists of
+64 packets) in very short time from my detector. Then the winpcap
+receives then in small chunks, not a fixed number of packets. Then waits
+till timeout, then sends another batch of those packets sent into
+Winpicol long time ago, then waits for timeout again, etc. That means
+the data is not lost, but for some reason is being sent in small chunks
+rather than in packs of 64 packets, the size of these chunks does not
+change with value set in setmintocopy. However, it is not as simple as
+setmintocopy fails: I know there is data in the PC already, I read part
+of it after each timeout and that can continue for a long time if I make
+large buffer and fill it with packets from the detector.
+
+I also tested it on another computer , which is Windows XP, not Windows
+7. So that is not Windows 7 problem. Must be something else. Asked
+Chelsio support - they do not know any reason why it could be caused by
+the driver of the card.
+
+Thanks a lot for your help.
+
+Anton 
+
+
+
+So, if you put a mintocopy of 1, you still experience a timeout in some
+cases?
+
+ 
+
+GV
+
+ 
+
+PS: please do not remove winpcap-users at winpcap.org from the recipients.
+
+ 
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu] 
+Sent: Friday, February 04, 2011 10:07 PM
+To: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+I do use pcap_setmintocopy() functon.
+
+That is exactly the problem: I use value equal to 64 packets
+(8234*64=526976), value equal to 1 byte only - behavior seems to be very
+similar, packets are delayed till timeout.
+
+Thanks,
+
+Anton
+
+
+
+
+What value do you use for mintocopy? Do you call pcap_setmintocopy?
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu] 
+Sent: Friday, February 04, 2011 9:39 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector
+really needs that problem to be solved before our experiments in couple
+of months time (need to do a lot of debugging and code writing after
+Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose
+them, maybe that was a confusion with packets being lost). I only need
+my C code to work right.  The rest of packets come only after the
+timeout. 
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With
+timeout 0 - the packets do not arrive until I push more packets into
+Chelsio card and these, in turn, push the once which were already in
+some buffer. 
+
+I am using Chelsio card, but Winpcap I downloaded from the official
+website (version 4.1.2). 
+
+The problem seems to be as if the function setmintocopy() does not work
+right and the driver decides by itself how much to buffer before sending
+it to me. One strange thing - the number of packets being delivered to
+me changes from time to time, however very often number 31 (31 packets,
+8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets,
+sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve
+that issue.
+
+Thanks again,
+
+Anton
+
+
+
+
+
+Anton,
+
+ 
+
+You say that you are using a Chelsio board. Are you using the official
+version of WinPcap or Chelsio provided you with a custom one? What do
+you set as timeout and mintocopy?
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato -
+WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Ho Anton,
+
+ 
+
+My first question to you would be:
+
+ 
+
+WHY are you using WinPcap to receive UDP packets?
+
+ 
+
+This sounds like a job for a winsock application....
+
+ 
+
+Mark Pizzolato
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality
+ofpcap_setmintocopy()
+
+ 
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card
+(Chelsio). Using VC++ 2010 to compile code to receive them. 
+
+All packets arrive, no losses seen, but the problem is with the proper
+operation of pcap_setmintocopy() function. 
+
+I send 64 packets with 8234 bytes each. Receiving them through
+pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50
+packets) before the timeout occurs. After timeout the rest of the
+packets arrives. 
+
+I set the minimum amount of data in the kernel buffer that causes a read
+from the application to return (unless the timeout expires) to be 1 byte
+or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy
+function has no effect on my kernel buffer to be copied to my
+application. If I send another set of 64 packets - data arrives into
+pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets 
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the
+system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help, 
+
+Anton Tremsin
+
+
+
+
+
+
+-- 
+ 
+Anton S. Tremsin, Ph.D.
+Space Sciences Laboratory
+University of California at Berkeley
+Berkeley, CA 94720
+Tel: (510) 642 4554
+ 
+ 
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+  
+
+ 
+
+ 
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110210/4adb59b9/attachment.html>
+
+From ast at ssl.berkeley.edu  Fri Feb 11 01:35:30 2011
+From: ast at ssl.berkeley.edu (Anton Tremsin)
+Date: Fri, 11 Feb 2011 01:35:30 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com><6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com><4D4CE27E.8090502@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com><4D4CE916.6010401@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>	<4D54A5DE.3020204@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+Message-ID: <4D5502E2.7030702@ssl.berkeley.edu>
+
+Thanks Mark,
+
+  Did not try with setmintocopy (0), will try it on Monday.
+
+Anton
+>
+> Have you tried with setmintocopy at 0?
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Thursday, February 10, 2011 6:59 PM
+> *To:* Gianluca Varenni
+> *Cc:* winpcap-users at winpcap.org
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Exactly, I almost always see the timeout, even with setmintocopy set to 1.
+>
+> I can send multiple bunches of my packets (my each "frame" consists of 
+> 64 packets) in very short time from my detector. Then the winpcap 
+> receives then in small chunks, not a fixed number of packets. Then 
+> waits till timeout, then sends another batch of those packets sent 
+> into Winpicol long time ago, then waits for timeout again, etc. That 
+> means the data is not lost, but for some reason is being sent in small 
+> chunks rather than in packs of 64 packets, the size of these chunks 
+> does not change with value set in setmintocopy. However, it is not as 
+> simple as setmintocopy fails: I know there is data in the PC already, 
+> I read part of it after each timeout and that can continue for a long 
+> time if I make large buffer and fill it with packets from the detector.
+>
+> I also tested it on another computer , which is Windows XP, not 
+> Windows 7. So that is not Windows 7 problem. Must be something else. 
+> Asked Chelsio support - they do not know any reason why it could be 
+> caused by the driver of the card.
+>
+> Thanks a lot for your help.
+>
+> Anton
+>
+> So, if you put a mintocopy of 1, you still experience a timeout in 
+> some cases?
+>
+> GV
+>
+> PS: please do not remove winpcap-users at winpcap.org 
+> <mailto:winpcap-users at winpcap.org> from the recipients.
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 10:07 PM
+> *To:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I do use pcap_setmintocopy() functon.
+>
+> That is exactly the problem: I use value equal to 64 packets 
+> (8234*64=526976), value equal to 1 byte only - behavior seems to be 
+> very similar, packets are delayed till timeout.
+>
+> Thanks,
+>
+> Anton
+>
+>
+> What value do you use for mintocopy? Do you call pcap_setmintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 9:39 PM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Cc:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Gianluca,
+>
+> Thanks a lot for helping me. I am in a dire situation since my 
+> detector really needs that problem to be solved before our experiments 
+> in couple of months time (need to do a lot of debugging and code 
+> writing after Winpcap issue is solved).
+>
+> I am not loosing packets. Sorry if I made it confusing.
+>
+> The packets always arrive into my C code (although Wireshark may loose 
+> them, maybe that was a confusion with packets being lost). I only need 
+> my C code to work right.  The rest of packets come only after the 
+> timeout.
+>
+> I varied timeout from 1 ms to 20 sec and the effect is the same. With 
+> timeout 0 - the packets do not arrive until I push more packets into 
+> Chelsio card and these, in turn, push the once which were already in 
+> some buffer.
+>
+> I am using Chelsio card, but Winpcap I downloaded from the official 
+> website (version 4.1.2).
+>
+> The problem seems to be as if the function setmintocopy() does not 
+> work right and the driver decides by itself how much to buffer before 
+> sending it to me. One strange thing - the number of packets being 
+> delivered to me changes from time to time, however very often number 
+> 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes 
+> it is 62 packets, sometimes other numbers, e.g. 57. etc.
+>
+> I will be very glad if someone ca advise something I can try to 
+> resolve that issue.
+>
+> Thanks again,
+>
+> Anton
+>
+>
+>
+> Anton,
+>
+> You say that you are using a Chelsio board. Are you using the official 
+> version of WinPcap or Chelsio provided you with a custom one? What do 
+> you set as timeout and mintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Mark 
+> Pizzolato - WinPCap-Users
+> *Sent:* Friday, January 28, 2011 11:57 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Ho Anton,
+>
+> My first question to you would be:
+>
+> WHY are you using WinPcap to receive UDP packets?
+>
+> This sounds like a job for a winsock application....
+>
+> Mark Pizzolato
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Friday, January 28, 2011 11:50 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I hope someone can help my problem receiving packets in Windows7
+>
+> I am sending data by UDP packets from an FPGA through 10GB card 
+> (Chelsio). Using VC++ 2010 to compile code to receive them.
+>
+> All packets arrive, no losses seen, but the problem is with the proper 
+> *operation of pcap_setmintocopy() function.*
+>
+> *I send 64 packets with 8234 bytes each. Receiving them through 
+> pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 
+> 50 packets) before the timeout occurs. After timeout the rest of the 
+> packets arrives.
+> *
+> I set the minimum amount of data in the kernel buffer that causes a 
+> read from the application to return (unless the timeout expires) to be 
+> 1 byte or it to be all 8234x64 bytes, no difference. Looks like the 
+> setmintocpy function has no effect on my kernel buffer to be copied to 
+> my application. If I send another set of 64 packets - data arrives 
+> into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+>
+> That is a big problem for my application.
+>
+> *Is there anything I am doing wrong or need to change something in the 
+> system/driver to make setmintocopy function to operate properly?
+> *
+> Thanks a lot for your help,
+>
+> Anton Tremsin
+>
+>
+>
+>
+> -- 
+>   
+> Anton S. Tremsin, Ph.D.
+> Space Sciences Laboratory
+> University of California at Berkeley
+> Berkeley, CA 94720
+> Tel: (510) 642 4554
+>   
+>   
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org  <mailto:Winpcap-users at winpcap.org>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110211/62266246/attachment-0001.html>
+
+From sevareva at yandex.ru  Fri Feb 11 14:21:56 2011
+From: sevareva at yandex.ru (revunov v.)
+Date: Sat, 12 Feb 2011 01:21:56 +0300
+Subject: [Winpcap-users] Problem with BPF-filtration
+Message-ID: <26711297462916@web130.yandex.ru>
+
+Hi,
+
+I use winpcap 4.1.2. For BPF-filtering I set string "src" for pcap_compile function. But in result I get error of syntax. Also for testing I tried to set "src foo" and "src host test" but all of them doesn't work and I get the same error. Why?
+
+I receive ethernet packets without any MAC, IP, TCP/UDP headers from remote host. And I want to process only entering packets by filtration. Is it possible?
+
+Thanks for any help,
+Reva. 
+
+From guy at alum.mit.edu  Fri Feb 11 15:05:02 2011
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 11 Feb 2011 15:05:02 -0800
+Subject: [Winpcap-users] Problem with BPF-filtration
+In-Reply-To: <26711297462916@web130.yandex.ru>
+References: <26711297462916@web130.yandex.ru>
+Message-ID: <31F2B07A-13DD-4A52-A541-84FE463D8646@alum.mit.edu>
+
+
+On Feb 11, 2011, at 2:21 PM, revunov v. wrote:
+
+> I use winpcap 4.1.2. For BPF-filtering I set string "src" for pcap_compile function. But in result I get error of syntax.
+
+If you mean that the filter is just the string "src", you get a syntax error because there's an error in the syntax of that filter expression. :-)  "src", by itself, isn't a filter.
+
+> Also for testing I tried to set "src foo" and "src host test" but all of them doesn't work and I get the same error. Why?
+
+"src foo" and "src host test" *are* valid filters, as long as "foo" and "test" are valid host names.  If they aren't, you will get an error, although it won't be "syntax error", it'll be "unknown host {host name}", where {host name} is the host name you used.
+
+> I receive ethernet packets without any MAC, IP, TCP/UDP headers from remote host.
+
+It's somewhat difficult to get an Ethernet packet without a MAC header.  What do you mean here?
+
+> And I want to process only entering packets by filtration.
+
+By "only entering packets" do you mean you only want to see packet received by your machine, not packets sent by your machine?
+
+From gonzalo.diethelm at dcv.cl  Mon Feb 14 05:51:16 2011
+From: gonzalo.diethelm at dcv.cl (gonzalo diethelm)
+Date: Mon, 14 Feb 2011 13:51:16 +0000
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+Message-ID: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+
+This is my first post to this list, and I am a total newbie to WinPCap.
+
+I would like to write code (C / C++) that will produce a list of nearby WiFi access points, providing for each one its name (SSID), signal strength and MAC address (BSSID). This should run on any Windows version from XP SP2. Notice that I need the BSSID for access points to which I am not connected and probably cannot connect (I don't have the credentials).
+
+I already found a nice example of how to get almost all this information using WlanGetAvailableNetworkList(), which is part of the WLAN API. But this function does not return the MAC address (BSSID) for the nearby access points.
+
+I know this is possible because NetStumbler provides this information very quickly. So I am beginning to suspect I would need to do a little packet sniffing in order to achieve what I want in my code. My questions are:
+
+1. Can WinPCap capture packets for a WiFi network card?
+
+2. When my laptop is surrounded by several WiFi access points, are there any packets flowing through the air that could be somehow captured by WinPCap?
+
+3. Say there are packets flowing between my laptop and these access points, to which the laptop is not connected, and say WinPCap has captured a few of these packets. How do I go about extracting information (specifically MAC address) from these packets?
+
+Thanks in advance for your help, and best regards.
+
+-- 
+Gonzalo Diethelm 
+
+
+From ast at ssl.berkeley.edu  Wed Feb 16 10:54:39 2011
+From: ast at ssl.berkeley.edu (Anton Tremsin)
+Date: Wed, 16 Feb 2011 10:54:39 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong	functionality
+ ofpcap_setmintocopy()
+In-Reply-To: <78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com><6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com><4D4CE27E.8090502@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com><4D4CE916.6010401@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>	<4D54A5DE.3020204@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+Message-ID: <4D5C1D6F.8080804@ssl.berkeley.edu>
+
+Setmintocopy wth 0 does not change anything. There is still delay till 
+the timeout in receiving the rest of the packets. It decides by itself 
+when to release data to me, and nothing I can do to change it.
+
+I also verified it on an XP computer, where it behaves the same way, so 
+it is not Windows 7 related issue.
+
+
+
+> Have you tried with setmintocopy at 0?
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Thursday, February 10, 2011 6:59 PM
+> *To:* Gianluca Varenni
+> *Cc:* winpcap-users at winpcap.org
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Exactly, I almost always see the timeout, even with setmintocopy set to 1.
+>
+> I can send multiple bunches of my packets (my each "frame" consists of 
+> 64 packets) in very short time from my detector. Then the winpcap 
+> receives then in small chunks, not a fixed number of packets. Then 
+> waits till timeout, then sends another batch of those packets sent 
+> into Winpicol long time ago, then waits for timeout again, etc. That 
+> means the data is not lost, but for some reason is being sent in small 
+> chunks rather than in packs of 64 packets, the size of these chunks 
+> does not change with value set in setmintocopy. However, it is not as 
+> simple as setmintocopy fails: I know there is data in the PC already, 
+> I read part of it after each timeout and that can continue for a long 
+> time if I make large buffer and fill it with packets from the detector.
+>
+> I also tested it on another computer , which is Windows XP, not 
+> Windows 7. So that is not Windows 7 problem. Must be something else. 
+> Asked Chelsio support - they do not know any reason why it could be 
+> caused by the driver of the card.
+>
+> Thanks a lot for your help.
+>
+> Anton
+>
+> So, if you put a mintocopy of 1, you still experience a timeout in 
+> some cases?
+>
+> GV
+>
+> PS: please do not remove winpcap-users at winpcap.org 
+> <mailto:winpcap-users at winpcap.org> from the recipients.
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 10:07 PM
+> *To:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I do use pcap_setmintocopy() functon.
+>
+> That is exactly the problem: I use value equal to 64 packets 
+> (8234*64=526976), value equal to 1 byte only - behavior seems to be 
+> very similar, packets are delayed till timeout.
+>
+> Thanks,
+>
+> Anton
+>
+>
+> What value do you use for mintocopy? Do you call pcap_setmintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* Anton Tremsin [mailto:ast at ssl.berkeley.edu]
+> *Sent:* Friday, February 04, 2011 9:39 PM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Cc:* Gianluca Varenni
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Gianluca,
+>
+> Thanks a lot for helping me. I am in a dire situation since my 
+> detector really needs that problem to be solved before our experiments 
+> in couple of months time (need to do a lot of debugging and code 
+> writing after Winpcap issue is solved).
+>
+> I am not loosing packets. Sorry if I made it confusing.
+>
+> The packets always arrive into my C code (although Wireshark may loose 
+> them, maybe that was a confusion with packets being lost). I only need 
+> my C code to work right.  The rest of packets come only after the 
+> timeout.
+>
+> I varied timeout from 1 ms to 20 sec and the effect is the same. With 
+> timeout 0 - the packets do not arrive until I push more packets into 
+> Chelsio card and these, in turn, push the once which were already in 
+> some buffer.
+>
+> I am using Chelsio card, but Winpcap I downloaded from the official 
+> website (version 4.1.2).
+>
+> The problem seems to be as if the function setmintocopy() does not 
+> work right and the driver decides by itself how much to buffer before 
+> sending it to me. One strange thing - the number of packets being 
+> delivered to me changes from time to time, however very often number 
+> 31 (31 packets, 8234 bytes each) arrive in a single chunk. Sometimes 
+> it is 62 packets, sometimes other numbers, e.g. 57. etc.
+>
+> I will be very glad if someone ca advise something I can try to 
+> resolve that issue.
+>
+> Thanks again,
+>
+> Anton
+>
+>
+>
+> Anton,
+>
+> You say that you are using a Chelsio board. Are you using the official 
+> version of WinPcap or Chelsio provided you with a custom one? What do 
+> you set as timeout and mintocopy?
+>
+> Have a nice day
+>
+> GV
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Mark 
+> Pizzolato - WinPCap-Users
+> *Sent:* Friday, January 28, 2011 11:57 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* Re: [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> Ho Anton,
+>
+> My first question to you would be:
+>
+> WHY are you using WinPcap to receive UDP packets?
+>
+> This sounds like a job for a winsock application....
+>
+> Mark Pizzolato
+>
+> *From:* winpcap-users-bounces at winpcap.org 
+> <mailto:winpcap-users-bounces at winpcap.org> 
+> [mailto:winpcap-users-bounces at winpcap.org] *On Behalf Of *Anton Tremsin
+> *Sent:* Friday, January 28, 2011 11:50 AM
+> *To:* winpcap-users at winpcap.org <mailto:winpcap-users at winpcap.org>
+> *Subject:* [Winpcap-users] Delay receiving packets - wrong 
+> functionality ofpcap_setmintocopy()
+>
+> I hope someone can help my problem receiving packets in Windows7
+>
+> I am sending data by UDP packets from an FPGA through 10GB card 
+> (Chelsio). Using VC++ 2010 to compile code to receive them.
+>
+> All packets arrive, no losses seen, but the problem is with the proper 
+> *operation of pcap_setmintocopy() function.*
+>
+> *I send 64 packets with 8234 bytes each. Receiving them through 
+> pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 
+> 50 packets) before the timeout occurs. After timeout the rest of the 
+> packets arrives.
+> *
+> I set the minimum amount of data in the kernel buffer that causes a 
+> read from the application to return (unless the timeout expires) to be 
+> 1 byte or it to be all 8234x64 bytes, no difference. Looks like the 
+> setmintocpy function has no effect on my kernel buffer to be copied to 
+> my application. If I send another set of 64 packets - data arrives 
+> into pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets
+>
+> That is a big problem for my application.
+>
+> *Is there anything I am doing wrong or need to change something in the 
+> system/driver to make setmintocopy function to operate properly?
+> *
+> Thanks a lot for your help,
+>
+> Anton Tremsin
+>
+>
+>
+>
+> -- 
+>   
+> Anton S. Tremsin, Ph.D.
+> Space Sciences Laboratory
+> University of California at Berkeley
+> Berkeley, CA 94720
+> Tel: (510) 642 4554
+>   
+>   
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org  <mailto:Winpcap-users at winpcap.org>
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>    
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110216/0b9186bc/attachment-0001.html>
+
+From pvtryan100 at gmail.com  Mon Feb 21 02:08:56 2011
+From: pvtryan100 at gmail.com (Ryan McLean)
+Date: Mon, 21 Feb 2011 10:08:56 +0000
+Subject: [Winpcap-users] Timed Capture
+Message-ID: <AANLkTinBb23cJkN=bhz1mHiMyNd77LjkQzm80=Cqi0GW@mail.gmail.com>
+
+Hi,
+
+I am writing a C++ application to capture packets (shock, horror).
+The packets I am waiting for are only sent out every 60 seconds and are not
+sent on all interfaces, what I was wanting to know is; is there a function
+to allow me to capture on an interface for a specifed time and then stop the
+capture regardless of if anything is recieved or not. I can't think of how
+to do this without going down the route of multithreading which I want to
+avoid.
+
+Regards,
+
+Ryan
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110221/e3da15cd/attachment.html>
+
+From winpcap-users-20040408 at subscriptions.pizzolato.net  Mon Feb 21 15:11:08 2011
+From: winpcap-users-20040408 at subscriptions.pizzolato.net (Mark Pizzolato - WinPCap-Users)
+Date: Mon, 21 Feb 2011 15:11:08 -0800
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality
+	ofpcap_setmintocopy()
+In-Reply-To: <4D5C1D6F.8080804@ssl.berkeley.edu>
+References: <4D431DCF.9000703@ssl.berkeley.edu>	<78FD0775812F9E429FF9F5E1AA158DBE409AE0@redroof.alohasunset.com><6A8F2E88CFF83C43A6AFF7FAC775B9FC0713FCC9C6@MAILBOXES2.nbttech.com><4D4CE27E.8090502@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC0714056371@MAILBOXES2.nbttech.com><4D4CE916.6010401@ssl.berkeley.edu><6A8F2E88CFF83C43A6AFF7FAC775B9FC071428BC69@MAILBOXES2.nbttech.com>	<4D54A5DE.3020204@ssl.berkeley.edu>
+	<78FD0775812F9E429FF9F5E1AA158DBE409BFE@redroof.alohasunset.com>
+	<4D5C1D6F.8080804@ssl.berkeley.edu>
+Message-ID: <78FD0775812F9E429FF9F5E1AA158DBE409CD1@redroof.alohasunset.com>
+
+Hi Anton,
+
+ 
+
+I've got an WinPcap application which I don't believe looses packets,
+but this may actually be happening and is naturally fixed by higher
+level protocol retransmissions (i.e. TCP).  In any case, in our usage of
+WinPcap  we do the following:
+
+1)      pcap_open_live() is called with promiscuous set, and a timeout
+of -1.
+
+2)      We don't use pcap_setbuf() but you certainly could.
+
+3)      pcap_setmintocopy with a size value of 0 is called.
+
+4)      We set a reasonable BPF filter to select interesting packets.
+
+5)      We use pcap_getevent to get the handle of an event to wait on
+for packet arrival
+
+6)      When the event is signaled, we call pcap_dispatch to actually
+receive packets.
+
+ 
+
+In our application, some of the above is done in different threads, but
+the pcap activities are not really thread related.  Our reader thread
+queues arriving packets for processing elsewhere in the application.
+
+ 
+
+Good Luck.
+
+ 
+
+-        Mark Pizzolato
+
+ 
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu] 
+Sent: Wednesday, February 16, 2011 10:55 AM
+To: winpcap-users at winpcap.org
+Cc: Mark Pizzolato - WinPCap-Users
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Setmintocopy wth 0 does not change anything. There is still delay till
+the timeout in receiving the rest of the packets. It decides by itself
+when to release data to me, and nothing I can do to change it.
+
+I also verified it on an XP computer, where it behaves the same way, so
+it is not Windows 7 related issue.
+
+
+
+
+
+
+Have you tried with setmintocopy at 0?
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Thursday, February 10, 2011 6:59 PM
+To: Gianluca Varenni
+Cc: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Exactly, I almost always see the timeout, even with setmintocopy set to
+1.
+
+I can send multiple bunches of my packets (my each "frame" consists of
+64 packets) in very short time from my detector. Then the winpcap
+receives then in small chunks, not a fixed number of packets. Then waits
+till timeout, then sends another batch of those packets sent into
+Winpicol long time ago, then waits for timeout again, etc. That means
+the data is not lost, but for some reason is being sent in small chunks
+rather than in packs of 64 packets, the size of these chunks does not
+change with value set in setmintocopy. However, it is not as simple as
+setmintocopy fails: I know there is data in the PC already, I read part
+of it after each timeout and that can continue for a long time if I make
+large buffer and fill it with packets from the detector.
+
+I also tested it on another computer , which is Windows XP, not Windows
+7. So that is not Windows 7 problem. Must be something else. Asked
+Chelsio support - they do not know any reason why it could be caused by
+the driver of the card.
+
+Thanks a lot for your help.
+
+Anton 
+
+
+
+
+So, if you put a mintocopy of 1, you still experience a timeout in some
+cases?
+
+ 
+
+GV
+
+ 
+
+PS: please do not remove winpcap-users at winpcap.org from the recipients.
+
+ 
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu] 
+Sent: Friday, February 04, 2011 10:07 PM
+To: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+I do use pcap_setmintocopy() functon.
+
+That is exactly the problem: I use value equal to 64 packets
+(8234*64=526976), value equal to 1 byte only - behavior seems to be very
+similar, packets are delayed till timeout.
+
+Thanks,
+
+Anton
+
+
+
+
+
+What value do you use for mintocopy? Do you call pcap_setmintocopy?
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+From: Anton Tremsin [mailto:ast at ssl.berkeley.edu] 
+Sent: Friday, February 04, 2011 9:39 PM
+To: winpcap-users at winpcap.org
+Cc: Gianluca Varenni
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Gianluca,
+
+Thanks a lot for helping me. I am in a dire situation since my detector
+really needs that problem to be solved before our experiments in couple
+of months time (need to do a lot of debugging and code writing after
+Winpcap issue is solved).
+
+I am not loosing packets. Sorry if I made it confusing.
+
+The packets always arrive into my C code (although Wireshark may loose
+them, maybe that was a confusion with packets being lost). I only need
+my C code to work right.  The rest of packets come only after the
+timeout. 
+
+I varied timeout from 1 ms to 20 sec and the effect is the same. With
+timeout 0 - the packets do not arrive until I push more packets into
+Chelsio card and these, in turn, push the once which were already in
+some buffer. 
+
+I am using Chelsio card, but Winpcap I downloaded from the official
+website (version 4.1.2). 
+
+The problem seems to be as if the function setmintocopy() does not work
+right and the driver decides by itself how much to buffer before sending
+it to me. One strange thing - the number of packets being delivered to
+me changes from time to time, however very often number 31 (31 packets,
+8234 bytes each) arrive in a single chunk. Sometimes it is 62 packets,
+sometimes other numbers, e.g. 57. etc.
+
+I will be very glad if someone ca advise something I can try to resolve
+that issue.
+
+Thanks again,
+
+Anton
+
+
+
+
+
+
+Anton,
+
+ 
+
+You say that you are using a Chelsio board. Are you using the official
+version of WinPcap or Chelsio provided you with a custom one? What do
+you set as timeout and mintocopy?
+
+ 
+
+Have a nice day
+
+GV
+
+ 
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Mark Pizzolato -
+WinPCap-Users
+Sent: Friday, January 28, 2011 11:57 AM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Delay receiving packets - wrong
+functionality ofpcap_setmintocopy()
+
+ 
+
+Ho Anton,
+
+ 
+
+My first question to you would be:
+
+ 
+
+WHY are you using WinPcap to receive UDP packets?
+
+ 
+
+This sounds like a job for a winsock application....
+
+ 
+
+Mark Pizzolato
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Anton Tremsin
+Sent: Friday, January 28, 2011 11:50 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Delay receiving packets - wrong functionality
+ofpcap_setmintocopy()
+
+ 
+
+I hope someone can help my problem receiving packets in Windows7
+
+I am sending data by UDP packets from an FPGA through 10GB card
+(Chelsio). Using VC++ 2010 to compile code to receive them. 
+
+All packets arrive, no losses seen, but the problem is with the proper
+operation of pcap_setmintocopy() function. 
+
+I send 64 packets with 8234 bytes each. Receiving them through
+pcp_next_ex() and I only get 31 packets (sometimes 62, sometimes 47, 50
+packets) before the timeout occurs. After timeout the rest of the
+packets arrives. 
+
+I set the minimum amount of data in the kernel buffer that causes a read
+from the application to return (unless the timeout expires) to be 1 byte
+or it to be all 8234x64 bytes, no difference. Looks like the setmintocpy
+function has no effect on my kernel buffer to be copied to my
+application. If I send another set of 64 packets - data arrives into
+pcp_next_ex(), still only in lamp of 31 (62, 47,50) packets 
+
+That is a big problem for my application.
+
+Is there anything I am doing wrong or need to change something in the
+system/driver to make setmintocopy function to operate properly?
+
+Thanks a lot for your help, 
+
+Anton Tremsin
+
+
+
+
+
+
+
+-- 
+ 
+Anton S. Tremsin, Ph.D.
+Space Sciences Laboratory
+University of California at Berkeley
+Berkeley, CA 94720
+Tel: (510) 642 4554
+ 
+ 
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+  
+
+ 
+
+ 
+
+ 
+
+ 
+ 
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+  
+
+ 
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110221/2950a561/attachment-0001.html>
+
+From fish at infidels.org  Tue Feb 22 01:23:26 2011
+From: fish at infidels.org (Fish" (David B. Trout)
+Date: Tue, 22 Feb 2011 01:23:26 -0800
+Subject: [Winpcap-users] Timed Capture
+In-Reply-To: <AANLkTinBb23cJkN=bhz1mHiMyNd77LjkQzm80=Cqi0GW@mail.gmail.com>
+References: <AANLkTinBb23cJkN=bhz1mHiMyNd77LjkQzm80=Cqi0GW@mail.gmail.com>
+Message-ID: <009201cbd272$2c981460$85c83d20$@org>
+
+"Using Waitable Timer Objects"
+
+ 
+
+(http://msdn.microsoft.com/en-us/library/ms687008(v=vs.85).aspx)
+
+-- 
+  "Fish"  (David B. Trout) 
+    fish at softdevlabs.com
+
+ 
+
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Ryan McLean
+Sent: Monday, February 21, 2011 2:09 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Timed Capture
+Importance: High
+
+ 
+
+Hi,
+
+I am writing a C++ application to capture packets (shock, horror). 
+The packets I am waiting for are only sent out every 60 seconds and are not
+sent on all interfaces, what I was wanting to know is; is there a function
+to allow me to capture on an interface for a specifed time and then stop the
+capture regardless of if anything is recieved or not. I can't think of how
+to do this without going down the route of multithreading which I want to
+avoid.
+
+Regards,
+
+Ryan
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110222/28b4ff66/attachment.html>
+
+From pvtryan100 at gmail.com  Tue Feb 22 02:42:59 2011
+From: pvtryan100 at gmail.com (Ryan McLean)
+Date: Tue, 22 Feb 2011 10:42:59 +0000
+Subject: [Winpcap-users] Timed Capture
+In-Reply-To: <009201cbd272$2c981460$85c83d20$@org>
+References: <AANLkTinBb23cJkN=bhz1mHiMyNd77LjkQzm80=Cqi0GW@mail.gmail.com>
+	<009201cbd272$2c981460$85c83d20$@org>
+Message-ID: <AANLkTikaNDBeHuWjdPXYyEVw4GhA6Lj0gJWEsCzOV+Lh@mail.gmail.com>
+
+Thanks David,
+
+That coupled with pcap_next_ex() is just what I wanted.
+
+Regards,
+
+Ryan
+
+On Tue, Feb 22, 2011 at 9:23 AM, "Fish" (David B. Trout)
+<fish at infidels.org>wrote:
+
+> "Using Waitable Timer Objects"
+>
+>
+>
+> (http://msdn.microsoft.com/en-us/library/ms687008(v=vs.85).aspx)
+>
+> --
+>   "*Fish*"  (David B. Trout)
+>     *fish at softdevlabs.com*
+>
+>
+>
+> *From:* winpcap-users-bounces at winpcap.org [mailto:
+> winpcap-users-bounces at winpcap.org] *On Behalf Of *Ryan McLean
+> *Sent:* Monday, February 21, 2011 2:09 AM
+> *To:* winpcap-users at winpcap.org
+> *Subject:* [Winpcap-users] Timed Capture
+> *Importance:* High
+>
+>
+>
+> Hi,
+>
+> I am writing a C++ application to capture packets (shock, horror).
+> The packets I am waiting for are only sent out every 60 seconds and are not
+> sent on all interfaces, what I was wanting to know is; is there a function
+> to allow me to capture on an interface for a specifed time and then stop the
+> capture regardless of if anything is recieved or not. I can't think of how
+> to do this without going down the route of multithreading which I want to
+> avoid.
+>
+> Regards,
+>
+> Ryan
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110222/67b01186/attachment.html>
+
+From dustin at dustinj.us  Wed Feb 23 07:28:55 2011
+From: dustin at dustinj.us (Dustin Johnson)
+Date: Wed, 23 Feb 2011 07:28:55 -0800
+Subject: [Winpcap-users] Plugin Framework Patch
+Message-ID: <AANLkTinS=X99Zuiw2T=d1mfn-1Ya=xLwUPLs1ydRcpSb@mail.gmail.com>
+
+WinPcap Users,
+
+I?m not sure if there is an official way to submit patches for
+WinPcap, but I have uploaded a patch to the following location:
+??????????????? http://www.dustinj.us/winpcap/winpcap_plugin_patch_v1.zip
+??????????????? MD5: 624e5c61da63485ba399a0fde57ab379
+??????????????? SHA1: 09910ca01236e69bdd61d837f12be2f27752811d
+
+Overview:
+??? This patch adds a plugin framework to WinPcap that allows the
+authors to easily extend WinPcap to support new packet sources.? The
+primary target of this framework is manufacturers or authors of new
+devices or classes of devices.
+??? To create a plugin one must simply create a DLL that exposes at
+least the required functions (outlined in the included documentation)
+and install the DLL with the name ?winpcap_<plugin_name>.dll? into the
+system directory.? All available plugins are dynamically discovered
+and imported during the device discovery process.
+    A sample plugin is included that creates fictitious devices and
+device data for demonstration purposes.
+
+Plugin Framework Highlights:
+??? 1. The plugin API is completely abstracted from pcap internals.
+??????? a. All pcap functions point to framework-local functions that
+relay the request to the plugin.
+??????? b. All data structures are converted to/from pcap internal
+structures to those exported in the plugin API.
+??? 2. Optional functions can be handled by the framework if the
+plugin does not implement them.? For example, if a plugin chooses not
+to allow configurable BPF expressions the plugin framework will
+automatically handle packet filtering in user-mode.
+??? 3. A simple mechanism for plugin identification and version
+reporting has been implemented to allow for controlled API growth.
+
+Documentation:
+??? 1. Full documentation for the plugin API is included in the patch
+and will get generated with the normal WinPcap documentation.
+??? 2. For convenience the documentation can be found here
+(temporarily): http://www.dustinj.us/winpcap/docs/html/pcap-plugin-interface_8h.html
+
+Please send any suggestions or comments back to this list or directly
+to me, Dustin at Dustinj.us. I look forward to hearing from you!
+
+Cheers,
+?? DJ
+
+From gdiethelm at dcv.cl  Wed Feb 23 09:55:30 2011
+From: gdiethelm at dcv.cl (gonzalo diethelm)
+Date: Wed, 23 Feb 2011 17:55:30 +0000
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+Message-ID: <A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+
+> 1. Can WinPCap capture packets for a WiFi network card?
+> 
+> 2. When my laptop is surrounded by several WiFi access points, are there
+> any packets flowing through the air that could be somehow captured by
+> WinPCap?
+> 
+> 3. Say there are packets flowing between my laptop and these access
+> points, to which the laptop is not connected, and say WinPCap has captured
+> a few of these packets. How do I go about extracting information
+> (specifically MAC address) from these packets?
+
+Even a quick note confirming whether this is up WinPCap's alley or not would be enough at this point... If it is, I could invest the time in finding out how to go about it.
+
+Thanks in advance.
+
+-- 
+Gonzalo Diethelm
+
+
+From chmorgan at gmail.com  Wed Feb 23 10:01:32 2011
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Wed, 23 Feb 2011 13:01:32 -0500
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+Message-ID: <AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+
+I would imagine something like airpcap would be useful for this. I've
+recently added airpcap support to sharppcap, http://sharppcap.sf.net
+
+Chris
+
+
+
+On Wed, Feb 23, 2011 at 12:55 PM, gonzalo diethelm <gdiethelm at dcv.cl> wrote:
+>> 1. Can WinPCap capture packets for a WiFi network card?
+>>
+>> 2. When my laptop is surrounded by several WiFi access points, are there
+>> any packets flowing through the air that could be somehow captured by
+>> WinPCap?
+>>
+>> 3. Say there are packets flowing between my laptop and these access
+>> points, to which the laptop is not connected, and say WinPCap has captured
+>> a few of these packets. How do I go about extracting information
+>> (specifically MAC address) from these packets?
+>
+> Even a quick note confirming whether this is up WinPCap's alley or not would be enough at this point... If it is, I could invest the time in finding out how to go about it.
+>
+> Thanks in advance.
+>
+> --
+> Gonzalo Diethelm
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From gdiethelm at dcv.cl  Wed Feb 23 11:36:21 2011
+From: gdiethelm at dcv.cl (gonzalo diethelm)
+Date: Wed, 23 Feb 2011 19:36:21 +0000
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+Message-ID: <A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+
+> I would imagine something like airpcap would be useful for this. I've
+> recently added airpcap support to sharppcap, http://sharppcap.sf.net
+
+Chris, thanks for the pointer to AirPcap. It seems there is no open / free version available for this product, is that correct?
+
+What is the difference between AirPcap and WinPcap? I understand WinPcap can capture network traffic from any kind of network adapter, including wireless adapters (802.11). Is that right? Would that ability be enough to capture packets coming from access points to which the local adapter is not connected, and sniff the AP's MAC addresses?
+
+I will start trying my hand on the examples provided in WinPcap's documentation. Thanks again for your help.
+
+-- 
+Gonzalo Diethelm
+
+
+From chmorgan at gmail.com  Wed Feb 23 11:38:30 2011
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Wed, 23 Feb 2011 14:38:30 -0500
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+	<A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+Message-ID: <AANLkTi=GnOVtHHA3cQ+msDV0XuUvEYcojR63_ZtH9Dyx@mail.gmail.com>
+
+You would need an airpcap hardware adapter if you wanted to use the
+airpcap api. What you want may be possible through a standard wifi
+adapter but I'm not sure the hardware provides that much control.
+
+Chris
+
+
+On Wed, Feb 23, 2011 at 2:36 PM, gonzalo diethelm <gdiethelm at dcv.cl> wrote:
+>> I would imagine something like airpcap would be useful for this. I've
+>> recently added airpcap support to sharppcap, http://sharppcap.sf.net
+>
+> Chris, thanks for the pointer to AirPcap. It seems there is no open / free version available for this product, is that correct?
+>
+> What is the difference between AirPcap and WinPcap? I understand WinPcap can capture network traffic from any kind of network adapter, including wireless adapters (802.11). Is that right? Would that ability be enough to capture packets coming from access points to which the local adapter is not connected, and sniff the AP's MAC addresses?
+>
+> I will start trying my hand on the examples provided in WinPcap's documentation. Thanks again for your help.
+>
+> --
+> Gonzalo Diethelm
+>
+>
+
+From Gianluca.Varenni at riverbed.com  Wed Feb 23 11:42:41 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 23 Feb 2011 11:42:41 -0800
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+	<A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ECC8C@MAILBOXES2.nbttech.com>
+
+WinPcap is a software component. With WinPcap you can capture data frames in 802.11 (which are transformed into Ethernet frames with the windows networking stack and/or network card drivers), but you cannot capture data/management frames (e.g. beacons).
+AirPcap is a hardware solution (a USB dongle) that allows you to capture all the 802.11 frames on a specific channel (so control, data and management frames).
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of gonzalo diethelm
+Sent: Wednesday, February 23, 2011 11:36 AM
+To: Chris Morgan; winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Sniffing WiFi access points nearby
+
+> I would imagine something like airpcap would be useful for this. I've 
+> recently added airpcap support to sharppcap, http://sharppcap.sf.net
+
+Chris, thanks for the pointer to AirPcap. It seems there is no open / free version available for this product, is that correct?
+
+What is the difference between AirPcap and WinPcap? I understand WinPcap can capture network traffic from any kind of network adapter, including wireless adapters (802.11). Is that right? Would that ability be enough to capture packets coming from access points to which the local adapter is not connected, and sniff the AP's MAC addresses?
+
+I will start trying my hand on the examples provided in WinPcap's documentation. Thanks again for your help.
+
+--
+Gonzalo Diethelm
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gdiethelm at dcv.cl  Wed Feb 23 11:59:55 2011
+From: gdiethelm at dcv.cl (gonzalo diethelm)
+Date: Wed, 23 Feb 2011 19:59:55 +0000
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ECC8C@MAILBOXES2.nbttech.com>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+	<A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ECC8C@MAILBOXES2.nbttech.com>
+Message-ID: <A2304C0501639840B9D248F682E60C652D9349@aowmail1.dcv.net>
+
+> WinPcap is a software component. With WinPcap you can capture data frames
+> in 802.11 (which are transformed into Ethernet frames with the windows
+> networking stack and/or network card drivers), but you cannot capture
+> data/management frames (e.g. beacons).
+> AirPcap is a hardware solution (a USB dongle) that allows you to capture
+> all the 802.11 frames on a specific channel (so control, data and
+> management frames).
+
+Gianluca, thanks for the insight. What you say is very clear but raises a question: how does something like Network Stumbler work with a regular WiFi card?
+
+Best regards.
+
+-- 
+Gonzalo Diethelm
+
+
+From Gianluca.Varenni at riverbed.com  Wed Feb 23 14:27:24 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Wed, 23 Feb 2011 14:27:24 -0800
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <A2304C0501639840B9D248F682E60C652D9349@aowmail1.dcv.net>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+	<A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ECC8C@MAILBOXES2.nbttech.com>
+	<A2304C0501639840B9D248F682E60C652D9349@aowmail1.dcv.net>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ED009@MAILBOXES2.nbttech.com>
+
+They don't access the packets themselves. They use some Microsoft wi-fi APIs (I don't remember the exact name of them...) that allow you see the BSSIDs advertised by the APs.
+
+Have a nice day
+GV
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of gonzalo diethelm
+Sent: Wednesday, February 23, 2011 12:00 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Sniffing WiFi access points nearby
+
+> WinPcap is a software component. With WinPcap you can capture data 
+> frames in 802.11 (which are transformed into Ethernet frames with the 
+> windows networking stack and/or network card drivers), but you cannot 
+> capture data/management frames (e.g. beacons).
+> AirPcap is a hardware solution (a USB dongle) that allows you to 
+> capture all the 802.11 frames on a specific channel (so control, data 
+> and management frames).
+
+Gianluca, thanks for the insight. What you say is very clear but raises a question: how does something like Network Stumbler work with a regular WiFi card?
+
+Best regards.
+
+--
+Gonzalo Diethelm
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From Satish.Viswanathan at philips.com  Thu Feb 24 03:49:37 2011
+From: Satish.Viswanathan at philips.com (Viswanathan, Satish)
+Date: Thu, 24 Feb 2011 12:49:37 +0100
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+Message-ID: <24F24E6B43DA944C849830B8CD9E63BE2FFC490361@NLCLUEXM11.connect1.local>
+
+Hi,
+
+I installed WinPcap 4.1.2. Earlier I was using Ver 4.0.2.Should I manually replace the wpcap.dll in the System32 folder with the latest version after every installation? Currently, the assembly is not getting replaced with the latest version when I run the installer.
+
+Regards,
+Satish Viswanathan
+--------------------------------------
+
+Satish Viswanathan
+Software Engineer
+PCCI-EII-IOCC, Philips Healthcare
+Philips Innovation Campus
+Philips Electronics India Ltd
+Manayata Tech Park,Nagwara,
+Bangalore - 560045, India.
+
+Telephone: +91 80 41890000 (Extn-2242)
+E-mail: satish.viswanathan at philips.com<mailto:satish.viswanathan at philips.com>
+Mobile: +919986781536
+Intranet: pww.bangalore.philips.com
+Internet: www.bangalore.philips.com<http://www.bangalore.philips.com>
+
+
+
+________________________________
+The information contained in this message may be confidential and legally protected under applicable law. The message is intended solely for the addressee(s). If you are not the intended recipient, you are hereby notified that any use, forwarding, dissemination, or reproduction of this message is strictly prohibited and may be unlawful. If you are not the intended recipient, please contact the sender by return e-mail and destroy all copies of the original message.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110224/8b15eade/attachment.html>
+
+From peter.hegel at doli.de  Thu Feb 24 06:32:25 2011
+From: peter.hegel at doli.de (Peter Hegel)
+Date: Thu, 24 Feb 2011 15:32:25 +0100
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+References: <24F24E6B43DA944C849830B8CD9E63BE2FFC490361@NLCLUEXM11.connect1.local>
+Message-ID: <B5F9E5DEF87D4FE3B725804A65DDDD7A@dolimuc.local>
+
+Hello Satish, 
+  I installed WinPcap 4.1.2. Earlier I was using Ver 4.0.2.Should I manually replace the wpcap.dll in the System32 folder with the latest version after every installation? 
+
+Try uninstalling WinPcap. If WinPcap.dll still exists in Windows\System32 remove it manualy.
+
+Rebot the system.
+
+Try the installation with Ver. 4.1.2 (follow the instructions of CommunicationDriver.pdf in "Program Files\Doli\CommunicationDrivers").
+
+  Currently, the assembly is not getting replaced with the latest version when I run the installer.
+
+Strange. It never happened to me. 
+
+What is your Windows version?
+
+Do you have different user accounts on your machine?
+
+
+
+Best Regards,
+
+
+
+Peter
+
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110224/47640162/attachment.html>
+
+From gdiethelm at dcv.cl  Thu Feb 24 06:42:29 2011
+From: gdiethelm at dcv.cl (gonzalo diethelm)
+Date: Thu, 24 Feb 2011 14:42:29 +0000
+Subject: [Winpcap-users] Sniffing WiFi access points nearby
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ED009@MAILBOXES2.nbttech.com>
+References: <A2304C0501639840B9D248F682E60C652CE894@aowmail1.dcv.net>
+	<A2304C0501639840B9D248F682E60C652D9062@aowmail1.dcv.net>
+	<AANLkTi=9n0TYxdURj+ZSORaW1y2j+NozXrh9REa=Qpru@mail.gmail.com>
+	<A2304C0501639840B9D248F682E60C652D92A9@aowmail1.dcv.net>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ECC8C@MAILBOXES2.nbttech.com>
+	<A2304C0501639840B9D248F682E60C652D9349@aowmail1.dcv.net>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC07147ED009@MAILBOXES2.nbttech.com>
+Message-ID: <A2304C0501639840B9D248F682E60C652D9F59@aowmail1.dcv.net>
+
+> They don't access the packets themselves. They use some Microsoft wi-fi
+> APIs (I don't remember the exact name of them...) that allow you see the
+> BSSIDs advertised by the APs.
+
+You may be talking about WlanGetNetworkBssList(), part of the WLAN API in Windows. This API works from Server 2008 and Vista, and PARTS of it work on XP (with a fix applied), but this particular function does not work on XP, no matter what service packs or fixes you apply.
+
+My point is that Network Stumbler works fine on my XP SP3 laptop, displaying MAC addresses for all nearby acces points, so it must be doing things some other way. And I suspect this other way is via sniffing packets, but I have not found a way to do it yet.
+
+-- 
+Gonzalo Diethelm
+
+
+From Gianluca.Varenni at riverbed.com  Thu Feb 24 08:19:41 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Thu, 24 Feb 2011 08:19:41 -0800
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+In-Reply-To: <24F24E6B43DA944C849830B8CD9E63BE2FFC490361@NLCLUEXM11.connect1.local>
+References: <24F24E6B43DA944C849830B8CD9E63BE2FFC490361@NLCLUEXM11.connect1.local>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071487EC86@MAILBOXES2.nbttech.com>
+
+The installer for 4.1.2 will automatically uninstall 4.0.2 before installing the new version (thus removing the old wpcap.dll). If it doesn't, it's because either 4.0.2 was not installed with the  installer, or because wpcap.dll is in use by another application (and in this case the installer will ask you to reboot).
+
+Can you reproduce the issue consistently?
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Viswanathan, Satish
+Sent: Thursday, February 24, 2011 3:50 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+
+Hi,
+
+I installed WinPcap 4.1.2. Earlier I was using Ver 4.0.2.Should I manually replace the wpcap.dll in the System32 folder with the latest version after every installation? Currently, the assembly is not getting replaced with the latest version when I run the installer.
+
+Regards,
+Satish Viswanathan
+--------------------------------------
+
+Satish Viswanathan
+Software Engineer
+PCCI-EII-IOCC, Philips Healthcare
+Philips Innovation Campus
+Philips Electronics India Ltd
+Manayata Tech Park,Nagwara,
+Bangalore - 560045, India.
+
+Telephone: +91 80 41890000 (Extn-2242)
+E-mail: satish.viswanathan at philips.com<mailto:satish.viswanathan at philips.com>
+Mobile: +919986781536
+Intranet: pww.bangalore.philips.com
+Internet: www.bangalore.philips.com<http://www.bangalore.philips.com>
+
+
+
+________________________________
+The information contained in this message may be confidential and legally protected under applicable law. The message is intended solely for the addressee(s). If you are not the intended recipient, you are hereby notified that any use, forwarding, dissemination, or reproduction of this message is strictly prohibited and may be unlawful. If you are not the intended recipient, please contact the sender by return e-mail and destroy all copies of the original message.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110224/c172aed7/attachment-0001.html>
+
+From Satish.Viswanathan at philips.com  Fri Feb 25 00:00:42 2011
+From: Satish.Viswanathan at philips.com (Viswanathan, Satish)
+Date: Fri, 25 Feb 2011 09:00:42 +0100
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071487EC86@MAILBOXES2.nbttech.com>
+References: <24F24E6B43DA944C849830B8CD9E63BE2FFC490361@NLCLUEXM11.connect1.local>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071487EC86@MAILBOXES2.nbttech.com>
+Message-ID: <24F24E6B43DA944C849830B8CD9E63BE2FFC490872@NLCLUEXM11.connect1.local>
+
+I am able to reproduce this issue consistently. I did reboot the machine after uninstalling the older version, but the old dll was still present . If I want to replace the assembly manually, from where can I get the latest assembly? The link to the installer on the website has only the installer..
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: Thursday, February 24, 2011 9:50 PM
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] Installation of WinPcap 4.1.2
+
+The installer for 4.1.2 will automatically uninstall 4.0.2 before installing the new version (thus removing the old wpcap.dll). If it doesn't, it's because either 4.0.2 was not installed with the  installer, or because wpcap.dll is in use by another application (and in this case the installer will ask you to reboot).
+
+Can you reproduce the issue consistently?
+
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Viswanathan, Satish
+Sent: Thursday, February 24, 2011 3:50 AM
+To: winpcap-users at winpcap.org
+Subject: [Winpcap-users] Installation of WinPcap 4.1.2
+
+Hi,
+
+I installed WinPcap 4.1.2. Earlier I was using Ver 4.0.2.Should I manually replace the wpcap.dll in the System32 folder with the latest version after every installation? Currently, the assembly is not getting replaced with the latest version when I run the installer.
+
+Regards,
+Satish Viswanathan
+--------------------------------------
+
+Satish Viswanathan
+Software Engineer
+PCCI-EII-IOCC, Philips Healthcare
+Philips Innovation Campus
+Philips Electronics India Ltd
+Manayata Tech Park,Nagwara,
+Bangalore - 560045, India.
+
+Telephone: +91 80 41890000 (Extn-2242)
+E-mail: satish.viswanathan at philips.com<mailto:satish.viswanathan at philips.com>
+Mobile: +919986781536
+Intranet: pww.bangalore.philips.com
+Internet: www.bangalore.philips.com<http://www.bangalore.philips.com>
+
+
+
+________________________________
+The information contained in this message may be confidential and legally protected under applicable law. The message is intended solely for the addressee(s). If you are not the intended recipient, you are hereby notified that any use, forwarding, dissemination, or reproduction of this message is strictly prohibited and may be unlawful. If you are not the intended recipient, please contact the sender by return e-mail and destroy all copies of the original message.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110225/474c3773/attachment.html>
+
+From neil.powell at HERRHAIR.COM  Fri Feb 25 00:44:33 2011
+From: neil.powell at HERRHAIR.COM (neil.powell neil.powell)
+Date: Fri, 25 Feb 2011 09:44:33 +0100 (CET)
+Subject: [Winpcap-users] WinPCAP Packet ordering
+Message-ID: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+
+Hello,
+ ???
+ I would like to ask a question to the mailing list; I apologise if this has
+been
+ answered before I did search the archive but didn't see anything relating to my
+ question.
+ ???
+ Firstly let me explain what I am trying to achieve...
+ ???
+ ???
+ I am writing a Windows application that is targeting Windows 7 64bit
+ multiprocessor machines.? The basic idea is as follows....? I have a piece of
+ hardware (FPGA based) that is delivering layer II packets over a Gbit network;
+ each packet is NO more than 1500 bytes.? The data rate pushed out of the FPGA
+is
+ typically 50Mbytes per sec or lower.
+ ???
+ The purpose of the Windows application is the capture each packet off the
+ network, do some quick data integrity checks on the payload and dump it to disk
+ ASAP.? The FPGA has a 12bit packet counter (0-4095); this count is placed
+inside
+ our bespoke payload so that the data can be reconstituted on the PC. During the
+ data integrity checks I check the packet count to ensure the packets are in
+ order before I begin reconstituting the data; I also sanity check the timestamp
+ of each packet to make sure it too is increasing.
+ ???
+ ???
+ ?Here is my question/problem.....
+ ?On multicore 64 bit machines (with a 64 bit OS) can the packets come out of
+ order?
+ ?My justification for the question is as follows. During debug of the windows
+ application I report the timestamp and pkt number of each packet.? Whilst it
+ appears that I do not drop packets I do see packets numbers come out of order.?
+ Here is a debug trace.
+ ?
+ ?? Timestamp???????? ????Pkt #
+ ?? 15:38:40:415412?? 2222
+ ?? 15:38:40:415413?? 2223
+ ?? 15:38:40:415424?? 2224
+ ?? 15:38:40:415425?? 2225
+ ?? 15:38:40:415426?? 2226
+ ?? 15:38:40:415428?? 2227
+ ?? 15:38:40:415428?? Found Packet: 2236 Expecting Packet: 2228
+ ?? 15:38:40:415430?? 2237
+ ?? 15:38:40:415431?? 2238
+ ?? 15:38:40:415433?? 2239
+ ?? 15:38:40:415433?? Found Packet: 2228 Expecting Packet: 2240
+ ?? 15:38:40:415434?? 2229
+ ?? 15:38:40:415445?? 2230
+ ?? 15:38:40:415447?? 2231
+ ?? 15:38:40:415447?? 2232
+ ?? 15:38:40:415448?? 2233
+ ?? 15:38:40:415451?? 2234
+ ?? 15:38:40:415452?? 2235
+ ?? 15:38:40:415453?? Found Packet: 2240 Expecting Packet: 2236
+ ?? 15:38:40:415454?? 2241
+ ?? 15:38:40:415456?? 2242
+ ?? 15:38:40:415457?? 2243
+ ?? 15:38:40:415467?? 2244
+ ?? 15:38:40:415469?? 2245
+ ?? 15:38:40:415471?? 2246
+ ???
+ If you follow the trace you can see that I don't drop packets but they are
+ indeed out of order.??
+ I must stress that this situation is NOT frequent but is exacerbated by high
+ data rates or heavy disk usage.
+ I have spent some time eliminating all the obvious? debug output buffering,?
+ FPGA output and disk writes all of which have drawn a blank.
+ ?
+ I am using WinPCAP in the following manner:
+ ?
+ pcap_open:
+ snaplen = 1500;
+ flags =
+
+PCAP_OPENFLAG_PROMISCUOUS|PCAP_OPENFLAG_NOCAPTURE_LOCAL|PCAP_OPENFLAG_MAX_RESPONSIVENESS;
+ read_timeout = 0;
+ ?
+ pcap_setbuff:
+ 100Mb
+ ?
+ pcap_setmintocopy:
+ 0
+ ?
+ ?
+ Thank you in advance
+ ?
+ ?
+ ?
+ Neil Powell
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110225/70fc96c5/attachment.html>
+
+From Michael.Black2 at ngc.com  Fri Feb 25 05:04:59 2011
+From: Michael.Black2 at ngc.com (Black, Michael (IS))
+Date: Fri, 25 Feb 2011 13:04:59 +0000
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+Message-ID: <EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+
+I've been trying to tell you that UDP does NOT guarantee ordering.  And guess what you found...it's out of order.
+
+It also doesn't guarantee delivery.  Your lucky you're not dropping packets...if you overrun the IP queue you would be dropping them.  You shouldb be using TCP.  Or...you need a sequence number in the packet so you can reassemble the order yourself.
+
+
+
+That's why its nickname is "Unreliable Datagram Protocol".
+
+http://en.wikipedia.org/wiki/User_Datagram_Protocol
+
+
+
+You're probably seeing multi-core processing of packets...so it can pick them out of order since it doesn't violate the protocol.
+
+
+
+http://stackoverflow.com/questions/2533873/why-do-i-get-udp-datagrams-out-of-order-even-with-processes-runnning-locally
+
+
+
+Michael D. Black
+
+Senior Scientist
+
+NG Information Systems
+
+Advanced Analytics Directorate
+
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of neil.powell neil.powell [neil.powell at HERRHAIR.COM]
+Sent: Friday, February 25, 2011 2:44 AM
+To: winpcap-users at winpcap.org
+Cc: neil.powell neil.powell
+Subject: EXT :[Winpcap-users] WinPCAP Packet ordering
+
+
+Hello,
+
+I would like to ask a question to the mailing list; I apologise if this has been
+answered before I did search the archive but didn't see anything relating to my
+question.
+
+Firstly let me explain what I am trying to achieve...
+
+
+I am writing a Windows application that is targeting Windows 7 64bit
+multiprocessor machines.  The basic idea is as follows....  I have a piece of
+hardware (FPGA based) that is delivering layer II packets over a Gbit network;
+each packet is NO more than 1500 bytes.  The data rate pushed out of the FPGA is
+typically 50Mbytes per sec or lower.
+
+The purpose of the Windows application is the capture each packet off the
+network, do some quick data integrity checks on the payload and dump it to disk
+ASAP.  The FPGA has a 12bit packet counter (0-4095); this count is placed inside
+our bespoke payload so that the data can be reconstituted on the PC. During the
+data integrity checks I check the packet count to ensure the packets are in
+order before I begin reconstituting the data; I also sanity check the timestamp
+of each packet to make sure it too is increasing.
+
+
+ Here is my question/problem.....
+ On multicore 64 bit machines (with a 64 bit OS) can the packets come out of
+order?
+ My justification for the question is as follows. During debug of the windows
+application I report the timestamp and pkt number of each packet.  Whilst it
+appears that I do not drop packets I do see packets numbers come out of order.
+Here is a debug trace.
+
+   Timestamp             Pkt #
+   15:38:40:415412   2222
+   15:38:40:415413   2223
+   15:38:40:415424   2224
+   15:38:40:415425   2225
+   15:38:40:415426   2226
+   15:38:40:415428   2227
+   15:38:40:415428   Found Packet: 2236 Expecting Packet: 2228
+   15:38:40:415430   2237
+   15:38:40:415431   2238
+   15:38:40:415433   2239
+   15:38:40:415433   Found Packet: 2228 Expecting Packet: 2240
+   15:38:40:415434   2229
+   15:38:40:415445   2230
+   15:38:40:415447   2231
+   15:38:40:415447   2232
+   15:38:40:415448   2233
+   15:38:40:415451   2234
+   15:38:40:415452   2235
+   15:38:40:415453   Found Packet: 2240 Expecting Packet: 2236
+   15:38:40:415454   2241
+   15:38:40:415456   2242
+   15:38:40:415457   2243
+   15:38:40:415467   2244
+   15:38:40:415469   2245
+   15:38:40:415471   2246
+
+If you follow the trace you can see that I don't drop packets but they are
+indeed out of order.
+I must stress that this situation is NOT frequent but is exacerbated by high
+data rates or heavy disk usage.
+I have spent some time eliminating all the obvious? debug output buffering,
+FPGA output and disk writes all of which have drawn a blank.
+
+I am using WinPCAP in the following manner:
+
+pcap_open:
+snaplen = 1500;
+flags =
+PCAP_OPENFLAG_PROMISCUOUS|PCAP_OPENFLAG_NOCAPTURE_LOCAL|PCAP_OPENFLAG_MAX_RESPONSIVENESS;
+read_timeout = 0;
+
+pcap_setbuff:
+100Mb
+
+pcap_setmintocopy:
+0
+
+
+Thank you in advance
+
+
+
+Neil Powell
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110225/9392e14c/attachment-0001.html>
+
+From dustin at dustinj.us  Fri Feb 25 11:55:46 2011
+From: dustin at dustinj.us (Dustin Johnson)
+Date: Fri, 25 Feb 2011 11:55:46 -0800
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+	<EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+Message-ID: <AANLkTikSkdRU5wUf=gaZ6HDeo5Z_rGf33WTORTOehFRh@mail.gmail.com>
+
+Neil,
+
+    Just thinking out load, but here are a couple quick and dirty
+tests you might consider to get a better idea of what is causing you
+pain:
+        - Configure your packet source to send to the broadcast IP
+address for your network and get two computers to read out what order
+the packets arrive in.  If the problem really is arbitrary reordering
+(possibly due to core balancing) then you would likely not see the
+same reordering on both computers.
+        - Create a down and dirty application that opens a UDP socket
+for your traffic.  Since your sequence number is in the UDP payload,
+the application will be able to determine if it too is receiving out
+of order data.  Since Winsock and WinPcap are siblings in the network
+stack, the reordering as perceived by WinPcap and the UDP socket
+should happen at the same time.
+
+    I don't think either of these tests will conclusively prove much,
+but they might help you understand what is happening and where.
+
+-DJ
+
+On Fri, Feb 25, 2011 at 5:04 AM, Black, Michael (IS)
+<Michael.Black2 at ngc.com> wrote:
+> I've been trying to tell you that UDP does NOT guarantee ordering.? And
+> guess what you found...it's out of order.
+>
+> It also doesn't guarantee delivery.? Your lucky you're not dropping
+> packets...if you overrun the IP queue you would be dropping them.? You
+> shouldb be using TCP.? Or...you need a sequence number in the packet so you
+> can reassemble the order yourself.
+>
+>
+>
+> That's why its nickname is "Unreliable Datagram Protocol".
+>
+> http://en.wikipedia.org/wiki/User_Datagram_Protocol
+>
+>
+>
+> You're probably seeing multi-core processing of packets...so it can pick
+> them out of order since it doesn't violate the protocol.
+>
+>
+>
+> http://stackoverflow.com/questions/2533873/why-do-i-get-udp-datagrams-out-of-order-even-with-processes-runnning-locally
+>
+>
+>
+> Michael D. Black
+>
+> Senior Scientist
+>
+> NG Information Systems
+>
+> Advanced Analytics Directorate
+>
+>
+>
+> ________________________________
+> From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org]
+> on behalf of neil.powell neil.powell [neil.powell at HERRHAIR.COM]
+> Sent: Friday, February 25, 2011 2:44 AM
+> To: winpcap-users at winpcap.org
+> Cc: neil.powell neil.powell
+> Subject: EXT :[Winpcap-users] WinPCAP Packet ordering
+>
+> Hello,
+>
+> I would like to ask a question to the mailing list; I apologise if this has
+> been
+> answered before I did search the archive but didn't see anything relating to
+> my
+> question.
+>
+> Firstly let me explain what I am trying to achieve...
+>
+>
+> I am writing a Windows application that is targeting Windows 7 64bit
+> multiprocessor machines.? The basic idea is as follows....? I have a piece
+> of
+> hardware (FPGA based) that is delivering layer II packets over a Gbit
+> network;
+> each packet is NO more than 1500 bytes.? The data rate pushed out of the
+> FPGA is
+> typically 50Mbytes per sec or lower.
+>
+> The purpose of the Windows application is the capture each packet off the
+> network, do some quick data integrity checks on the payload and dump it to
+> disk
+> ASAP.? The FPGA has a 12bit packet counter (0-4095); this count is placed
+> inside
+> our bespoke payload so that the data can be reconstituted on the PC. During
+> the
+> data integrity checks I check the packet count to ensure the packets are in
+> order before I begin reconstituting the data; I also sanity check the
+> timestamp
+> of each packet to make sure it too is increasing.
+>
+>
+> ?Here is my question/problem.....
+> ?On multicore 64 bit machines (with a 64 bit OS) can the packets come out of
+> order?
+> ?My justification for the question is as follows. During debug of the
+> windows
+> application I report the timestamp and pkt number of each packet.? Whilst it
+> appears that I do not drop packets I do see packets numbers come out of
+> order.
+> Here is a debug trace.
+>
+> ?? Timestamp???????? ????Pkt #
+> ?? 15:38:40:415412?? 2222
+> ?? 15:38:40:415413?? 2223
+> ?? 15:38:40:415424?? 2224
+> ?? 15:38:40:415425?? 2225
+> ?? 15:38:40:415426?? 2226
+> ?? 15:38:40:415428?? 2227
+> ?? 15:38:40:415428?? Found Packet: 2236 Expecting Packet: 2228
+> ?? 15:38:40:415430?? 2237
+> ?? 15:38:40:415431?? 2238
+> ?? 15:38:40:415433?? 2239
+> ?? 15:38:40:415433?? Found Packet: 2228 Expecting Packet: 2240
+> ?? 15:38:40:415434?? 2229
+> ?? 15:38:40:415445?? 2230
+> ?? 15:38:40:415447?? 2231
+> ?? 15:38:40:415447?? 2232
+> ?? 15:38:40:415448?? 2233
+> ?? 15:38:40:415451?? 2234
+> ?? 15:38:40:415452?? 2235
+> ?? 15:38:40:415453?? Found Packet: 2240 Expecting Packet: 2236
+> ?? 15:38:40:415454?? 2241
+> ?? 15:38:40:415456?? 2242
+> ?? 15:38:40:415457?? 2243
+> ?? 15:38:40:415467?? 2244
+> ?? 15:38:40:415469?? 2245
+> ?? 15:38:40:415471?? 2246
+>
+> If you follow the trace you can see that I don't drop packets but they are
+> indeed out of order.
+> I must stress that this situation is NOT frequent but is exacerbated by high
+> data rates or heavy disk usage.
+> I have spent some time eliminating all the obvious? debug output buffering,
+> FPGA output and disk writes all of which have drawn a blank.
+>
+> I am using WinPCAP in the following manner:
+>
+> pcap_open:
+> snaplen = 1500;
+> flags =
+> PCAP_OPENFLAG_PROMISCUOUS|PCAP_OPENFLAG_NOCAPTURE_LOCAL|PCAP_OPENFLAG_MAX_RESPONSIVENESS;
+> read_timeout = 0;
+>
+> pcap_setbuff:
+> 100Mb
+>
+> pcap_setmintocopy:
+> 0
+>
+>
+> Thank you in advance
+>
+>
+>
+> Neil Powell
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+>
+
+From Gianluca.Varenni at riverbed.com  Fri Feb 25 12:09:53 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 25 Feb 2011 12:09:53 -0800
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+	<EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E043@MAILBOXES2.nbttech.com>
+
+There is a bit of confusion here.
+
+He is using WinPcap to capture packets, so there is no concept of IP queue, or even UDP packets. WinPcap treats all the packets in the same way, it totally ignores the fact that they are IP, UDP or anything else.
+Also, out-of order packets are normal and can happen on an Ethernet network, period.
+Finally (and even if you have two machines with a direct Ethernet cable, no switches/routers...) you can still "receive" packets out-of-order when running on a multicore system. The reason is that the NIC itself receives the packets probably in order, but then the NIC driver and OS will try to distribute the received packets among all the CPUs on the system. WinPcap (in its kernel driver) will receive packets concurrently on multiple cores, and will put all the packets in the same buffer. It has no way of knowing which packet was actually received first by the NIC (and has no way to control such behavior).
+
+Have a nice day
+GV
+
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Black, Michael (IS)
+Sent: Friday, February 25, 2011 5:05 AM
+To: winpcap-users at winpcap.org
+Cc: neil.powell neil.powell
+Subject: Re: [Winpcap-users] EXT : WinPCAP Packet ordering
+
+
+I've been trying to tell you that UDP does NOT guarantee ordering.  And guess what you found...it's out of order.
+
+It also doesn't guarantee delivery.  Your lucky you're not dropping packets...if you overrun the IP queue you would be dropping them.  You shouldb be using TCP.  Or...you need a sequence number in the packet so you can reassemble the order yourself.
+
+
+
+That's why its nickname is "Unreliable Datagram Protocol".
+
+http://en.wikipedia.org/wiki/User_Datagram_Protocol
+
+
+
+You're probably seeing multi-core processing of packets...so it can pick them out of order since it doesn't violate the protocol.
+
+
+
+http://stackoverflow.com/questions/2533873/why-do-i-get-udp-datagrams-out-of-order-even-with-processes-runnning-locally
+
+
+
+Michael D. Black
+
+Senior Scientist
+
+NG Information Systems
+
+Advanced Analytics Directorate
+
+
+
+________________________________
+From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] on behalf of neil.powell neil.powell [neil.powell at HERRHAIR.COM]
+Sent: Friday, February 25, 2011 2:44 AM
+To: winpcap-users at winpcap.org
+Cc: neil.powell neil.powell
+Subject: EXT :[Winpcap-users] WinPCAP Packet ordering
+
+Hello,
+
+I would like to ask a question to the mailing list; I apologise if this has been
+answered before I did search the archive but didn't see anything relating to my
+question.
+
+Firstly let me explain what I am trying to achieve...
+
+
+I am writing a Windows application that is targeting Windows 7 64bit
+multiprocessor machines.  The basic idea is as follows....  I have a piece of
+hardware (FPGA based) that is delivering layer II packets over a Gbit network;
+each packet is NO more than 1500 bytes.  The data rate pushed out of the FPGA is
+typically 50Mbytes per sec or lower.
+
+The purpose of the Windows application is the capture each packet off the
+network, do some quick data integrity checks on the payload and dump it to disk
+ASAP.  The FPGA has a 12bit packet counter (0-4095); this count is placed inside
+our bespoke payload so that the data can be reconstituted on the PC. During the
+data integrity checks I check the packet count to ensure the packets are in
+order before I begin reconstituting the data; I also sanity check the timestamp
+of each packet to make sure it too is increasing.
+
+
+ Here is my question/problem.....
+ On multicore 64 bit machines (with a 64 bit OS) can the packets come out of
+order?
+ My justification for the question is as follows. During debug of the windows
+application I report the timestamp and pkt number of each packet.  Whilst it
+appears that I do not drop packets I do see packets numbers come out of order.
+Here is a debug trace.
+
+   Timestamp             Pkt #
+   15:38:40:415412   2222
+   15:38:40:415413   2223
+   15:38:40:415424   2224
+   15:38:40:415425   2225
+   15:38:40:415426   2226
+   15:38:40:415428   2227
+   15:38:40:415428   Found Packet: 2236 Expecting Packet: 2228
+   15:38:40:415430   2237
+   15:38:40:415431   2238
+   15:38:40:415433   2239
+   15:38:40:415433   Found Packet: 2228 Expecting Packet: 2240
+   15:38:40:415434   2229
+   15:38:40:415445   2230
+   15:38:40:415447   2231
+   15:38:40:415447   2232
+   15:38:40:415448   2233
+   15:38:40:415451   2234
+   15:38:40:415452   2235
+   15:38:40:415453   Found Packet: 2240 Expecting Packet: 2236
+   15:38:40:415454   2241
+   15:38:40:415456   2242
+   15:38:40:415457   2243
+   15:38:40:415467   2244
+   15:38:40:415469   2245
+   15:38:40:415471   2246
+
+If you follow the trace you can see that I don't drop packets but they are
+indeed out of order.
+I must stress that this situation is NOT frequent but is exacerbated by high
+data rates or heavy disk usage.
+I have spent some time eliminating all the obvious... debug output buffering,
+FPGA output and disk writes all of which have drawn a blank.
+
+I am using WinPCAP in the following manner:
+
+pcap_open:
+snaplen = 1500;
+flags =
+PCAP_OPENFLAG_PROMISCUOUS|PCAP_OPENFLAG_NOCAPTURE_LOCAL|PCAP_OPENFLAG_MAX_RESPONSIVENESS;
+read_timeout = 0;
+
+pcap_setbuff:
+100Mb
+
+pcap_setmintocopy:
+0
+
+
+Thank you in advance
+
+
+
+Neil Powell
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110225/a981c4e0/attachment.html>
+
+From guy at alum.mit.edu  Fri Feb 25 12:15:27 2011
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 25 Feb 2011 12:15:27 -0800
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E043@MAILBOXES2.nbttech.com>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+	<EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E043@MAILBOXES2.nbttech.com>
+Message-ID: <798174CC-D504-45EC-A2B6-CB86DE757128@alum.mit.edu>
+
+
+On Feb 25, 2011, at 12:09 PM, Gianluca Varenni wrote:
+
+> Finally (and even if you have two machines with a direct Ethernet cable, no switches/routers?) you can still ?receive? packets out-of-order when running on a multicore system. The reason is that the NIC itself receives the packets probably in order, but then the NIC driver and OS will try to distribute the received packets among all the CPUs on the system. WinPcap (in its kernel driver) will receive packets concurrently on multiple cores, and will put all the packets in the same buffer. It has no way of knowing which packet was actually received first by the NIC (and has no way to control such behavior).
+
+...and the packets will be time stamped early enough that they might not be put in the WinPcap buffer in time stamp order?  (If so, think of it as compatibility with Linux. :-)  That behavior has shown up on Linux MP machines as well - and, in the shiny new world of multi-core processors, lots of recent x86-based personal computers are MP, perhaps even the majority of them.)
+
+From Gianluca.Varenni at riverbed.com  Fri Feb 25 12:20:07 2011
+From: Gianluca.Varenni at riverbed.com (Gianluca Varenni)
+Date: Fri, 25 Feb 2011 12:20:07 -0800
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <798174CC-D504-45EC-A2B6-CB86DE757128@alum.mit.edu>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+	<EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E043@MAILBOXES2.nbttech.com>
+	<798174CC-D504-45EC-A2B6-CB86DE757128@alum.mit.edu>
+Message-ID: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E064@MAILBOXES2.nbttech.com>
+
+Packets will be put in the buffer respecting when the timestamp was generated.
+
+GV 
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Guy Harris
+Sent: Friday, February 25, 2011 12:15 PM
+To: winpcap-users at winpcap.org
+Cc: neil.powell neil.powell
+Subject: Re: [Winpcap-users] EXT : WinPCAP Packet ordering
+
+
+On Feb 25, 2011, at 12:09 PM, Gianluca Varenni wrote:
+
+> Finally (and even if you have two machines with a direct Ethernet cable, no switches/routers...) you can still "receive" packets out-of-order when running on a multicore system. The reason is that the NIC itself receives the packets probably in order, but then the NIC driver and OS will try to distribute the received packets among all the CPUs on the system. WinPcap (in its kernel driver) will receive packets concurrently on multiple cores, and will put all the packets in the same buffer. It has no way of knowing which packet was actually received first by the NIC (and has no way to control such behavior).
+
+...and the packets will be time stamped early enough that they might not be put in the WinPcap buffer in time stamp order?  (If so, think of it as compatibility with Linux. :-)  That behavior has shown up on Linux MP machines as well - and, in the shiny new world of multi-core processors, lots of recent x86-based personal computers are MP, perhaps even the majority of them.) _______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From guy at alum.mit.edu  Fri Feb 25 12:27:28 2011
+From: guy at alum.mit.edu (Guy Harris)
+Date: Fri, 25 Feb 2011 12:27:28 -0800
+Subject: [Winpcap-users] EXT : WinPCAP Packet ordering
+In-Reply-To: <6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E064@MAILBOXES2.nbttech.com>
+References: <1344652531.2482.1298623473871.JavaMail.open-xchange@oxapp1.inap.sea.dotster.net>
+	<EBC3E5C5B813D64186F74954243BB096039F4344@XMBVAG73.northgrum.com>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E043@MAILBOXES2.nbttech.com>
+	<798174CC-D504-45EC-A2B6-CB86DE757128@alum.mit.edu>
+	<6A8F2E88CFF83C43A6AFF7FAC775B9FC071493E064@MAILBOXES2.nbttech.com>
+Message-ID: <CCBF111F-B7FF-4630-A74B-691B973930F3@alum.mit.edu>
+
+
+On Feb 25, 2011, at 12:20 PM, Gianluca Varenni wrote:
+
+> Packets will be put in the buffer respecting when the timestamp was generated.
+
+I.e., you will get packets in strict timestamp order from WinPcap?
+
+That does, of course, still not guarantee that packets will be delivered by WinPcap (or libpcap) in the order in which they're received by the network adapter on a multi-core machine (which includes machines with multiple single-core processor chips, of course...).
+
+From yuanprivacy at gmail.com  Sun Feb 27 03:39:06 2011
+From: yuanprivacy at gmail.com (you yuan)
+Date: Sun, 27 Feb 2011 19:39:06 +0800
+Subject: [Winpcap-users] win 7 loopback adapter with winpacp pcap_sendpacket
+	sending multicast packets
+In-Reply-To: <AANLkTimjRF8OMAh09RNJxhtaaUdmW78xqQ72FzeM+9AO@mail.gmail.com>
+References: <AANLkTimjRF8OMAh09RNJxhtaaUdmW78xqQ72FzeM+9AO@mail.gmail.com>
+Message-ID: <AANLkTi=9mHfTf2+Jpfxs5g-E7EoCw=3Nfa4nMn2VrGLY@mail.gmail.com>
+
+HI,everyone
+  Recently I have come across a problem concerning winpcap sending
+multicast packets on windows 7 loopback adapter.
+  Here have an application with two componets.One componet is a
+simulator using winpcap to send and receive multicast packets on
+windows networks adapters with fixed ip(i.e,192.10.x.x). Another is a net
+module using winsock's setsockopt,ioctlsocket, recvfrom etc
+functions to receive multicast packets sent by the first componet.
+  My problem is when I use windows 7 loopback adapter with fixed ip,the
+first compent can send packet out(see it from the wireshark), But the net
+module component can't receive any packets. However, the same application
+really works on windows XP.
+  I rarely know anything winpcap packet sending mechanisms with
+windows loopback adapter.I don't know how to fix the problem under windows
+7.
+  I have searched many times but gain nothing.Does anyone have the similar
+problem or know something  or some keywords about this, please help. Thanks
+in advance.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/winpcap-users/attachments/20110227/3b01d102/attachment.html>
+

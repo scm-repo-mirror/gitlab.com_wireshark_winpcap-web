@@ -1,0 +1,103 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Multiple capture start and end times for an	interface?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Multiple%20capture%20start%20and%20end%20times%20for%20an%0A%09interface%3F&In-Reply-To=%3C6FE8F8D6-8131-4789-A96F-F557F7DA0ACF%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000338.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Multiple capture start and end times for an	interface?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Multiple%20capture%20start%20and%20end%20times%20for%20an%0A%09interface%3F&In-Reply-To=%3C6FE8F8D6-8131-4789-A96F-F557F7DA0ACF%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Multiple capture start and end times for an	interface?">guy at alum.mit.edu
+       </A><BR>
+    <I>Sat Sep 12 19:15:27 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000338.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#339">[ date ]</a>
+              <a href="thread.html#339">[ thread ]</a>
+              <a href="subject.html#339">[ subject ]</a>
+              <a href="author.html#339">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Aug 29, 2015, at 7:07 PM, Hadriel Kaplan &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">the.real.hadriel at gmail.com</A>&gt; wrote:
+
+&gt;<i> On Wed, Aug 26, 2015 at 5:21 PM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">guy at alum.mit.edu</A>&gt; wrote:
+</I>&gt;&gt;<i> What does it mean if there are multiple Interface Statistics Blocks with isb_starttime or isb_endtime values? Should the first isb_starttime value seen be treated as the actual start time and the last isb_endtime value seen be treated as the actual end time?
+</I>&gt;<i> 
+</I>&gt;<i> My 2 cents:
+</I>&gt;<i> 
+</I>&gt;<i> I think the logical thing would be that the statistics within the ISB
+</I>&gt;<i> apply to the time range their start/end time options indicate.
+</I>
+That changes the meaning of the start and end times from &quot;time the capture started and time the capture ended&quot; to &quot;time the interval the statistics cover started and time that interval ended&quot;.
+
+&gt;<i> So if
+</I>&gt;<i> there are two ISBs for the same interface in an SHB section, and the
+</I>&gt;<i> first ISB has a start time of X and end time of Y, and the second ISB
+</I>&gt;<i> has a start time of Y and end time of Z, then a reading app would sum
+</I>&gt;<i> their statistic counts, to get the whole time range X-Z. If the second
+</I>&gt;<i> ISB had instead a start time of X and end time of Z, then the second
+</I>&gt;<i> one would be used in place of the first; i.e., it's counts are
+</I>&gt;<i> cumulative and win/supersede.
+</I>
+Is the ability to have multiple intervals - which could potentially overlap, and which could potentially not cover the entire capture - useful?  It complicates the processing.
+
+&gt;<i> If an ISB doesn't have a start time, then it should be implicitly
+</I>&gt;<i> assumed to be the first EPB's timestamp for that interface; or 0 if
+</I>&gt;<i> there is no EPB in the SHB for the same interface.[1]  If an ISB
+</I>&gt;<i> doesn't have an end time, then it should be implicitly assumed to be
+</I>&gt;<i> the ISB block header's timestamp. The same rules of time ranges apply
+</I>&gt;<i> even with these implicit assumptions; for example, if the SHB has two
+</I>&gt;<i> ISBs for the same interface, both without start and end time options,
+</I>&gt;<i> the second overlaps the first and is cumulative.
+</I>
+I.e., the second supersedes the first.
+
+&gt;<i> In terms of what pcapng files do right now:
+</I>
+	...
+
+&gt;<i> And I believe (from code inspection not trying it) that if a ring-file
+</I>&gt;<i> output mode is being used, then it only generates the ISB for each
+</I>&gt;<i> interface in the last/final file, but for the whole capture time its
+</I>&gt;<i> been running.
+</I>
+Hmm.  I'd call that a dumpcap bug - it should dump out a statistics block when it closes a file, and do what's necessary to reset the counts so that the next ISB it dumps includes only statistics for that file (reset counters that it maintains, remember counters it gets from libpcap and subtract the remembered value from the next value it fetches).
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000338.html">[pcap-ng-format] Questions about the ISB statistic counter	options
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#339">[ date ]</a>
+              <a href="thread.html#339">[ thread ]</a>
+              <a href="subject.html#339">[ subject ]</a>
+              <a href="author.html#339">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

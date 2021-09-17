@@ -1,0 +1,88 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] about 'localnet' keyword
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20about%20%27localnet%27%20keyword&In-Reply-To=%3C118D4CA5-DA39-455D-BD6D-6B1293A8FC49%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004521.html">
+   <LINK REL="Next"  HREF="004524.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] about 'localnet' keyword</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20about%20%27localnet%27%20keyword&In-Reply-To=%3C118D4CA5-DA39-455D-BD6D-6B1293A8FC49%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] about 'localnet' keyword">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Nov  2 14:31:03 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004521.html">[Winpcap-users] about 'localnet' keyword
+</A></li>
+        <LI>Next message: <A HREF="004524.html">[Winpcap-users] Problems with running WinPCap on a virtual PC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4522">[ date ]</a>
+              <a href="thread.html#4522">[ thread ]</a>
+              <a href="subject.html#4522">[ subject ]</a>
+              <a href="author.html#4522">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Nov 2, 2011, at 2:07 PM, &#51076;&#50689;&#48712; wrote:
+
+&gt;<i> I'm using WinPcap in my application.
+</I>&gt;<i> I'd like to capture packets communicating with external hosts.(not local network hosts)
+</I>&gt;<i> So I tried 'not net localnet' filtering option, but I encountered syntax error.
+</I>&gt;<i> Does 'localnet' keyword(I'm not sure whether it is a keyword) work in WinPCap?
+</I>
+It's not a keyword, it's a name that gets looked up by getnetbyname() on systems that have getnetbyname().  Windows doesn't have it, so you can't use names for the &quot;net&quot; keyword with WinPcap.
+
+&gt;<i> It seems that in libpcap it works.
+</I>
+It works *if* it's in /etc/networks, which it isn't on all systems:
+
+	$ tcpdump -d -i en1 not net localnet
+	tcpdump: unknown network 'localnet'
+	$ sw_vers
+	ProductName:	Mac OS X
+	ProductVersion:	10.6.8
+	BuildVersion:	10K549
+
+However, that raises the question of what &quot;the&quot; local network is; if I were to plug the machine on which I ran those commands into an Ethernet, it would be connected to two networks (our Wi-Fi network and the Ethernet into which it was plugged), so, even if the system were to construct a &quot;localnet&quot; entry in /etc/networks on the fly, it would have to pick one of those.
+
+What you might want to do is use pcap_lookupnet() to get an IPv4 address and netmask for the network to which the interface on which you're capturing is connected, and construct a filter expression string using those.  Perhaps libpcap/WinPcap should add filter syntax to support that (it already has &quot;broadcast&quot; to check for local net IP broadcasts, also using the IPv4 address and netmask).  The pcap-filter man page should also be updated not to speak of &quot;localnet&quot; as working.
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004521.html">[Winpcap-users] about 'localnet' keyword
+</A></li>
+	<LI>Next message: <A HREF="004524.html">[Winpcap-users] Problems with running WinPCap on a virtual PC
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4522">[ date ]</a>
+              <a href="thread.html#4522">[ thread ]</a>
+              <a href="subject.html#4522">[ subject ]</a>
+              <a href="author.html#4522">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

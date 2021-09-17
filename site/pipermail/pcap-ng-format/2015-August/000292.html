@@ -1,0 +1,235 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for Encrypted Block (3 of 4)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20Encrypted%20Block%20%283%20of%204%29&In-Reply-To=%3CCAFTpQxjAum209aT%2Bu0Fd_%3Dtjvf4tdkwYdMWGQ4R8Lrp3OgOj7g%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000291.html">
+   <LINK REL="Next"  HREF="000293.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for Encrypted Block (3 of 4)</H1>
+    <B>Michael Haney</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20Encrypted%20Block%20%283%20of%204%29&In-Reply-To=%3CCAFTpQxjAum209aT%2Bu0Fd_%3Dtjvf4tdkwYdMWGQ4R8Lrp3OgOj7g%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Proposal for Encrypted Block (3 of 4)">michael-haney at utulsa.edu
+       </A><BR>
+    <I>Thu Aug 27 06:19:43 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000291.html">[pcap-ng-format] Proposal for new block type: Flow Block (2 of 4)
+</A></li>
+        <LI>Next message: <A HREF="000293.html">[pcap-ng-format] Proposal for new EPB Option: Flow ID (4 of 4)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#292">[ date ]</a>
+              <a href="thread.html#292">[ thread ]</a>
+              <a href="subject.html#292">[ subject ]</a>
+              <a href="author.html#292">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>I'd like to propose the following Encrypted Block type:
+
+&lt;artwork&gt;
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++---------------------------------------------------------------+
+|<i>                    Block Type = 0xAAAAAAAA                    |
+</I>+---------------------------------------------------------------+
+|<i>                      Block Total Length                       |
+</I>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|<i>   Encr. Type  |   DUKPT opts  |  16-bit=first 2 bytes of MAC  |
+</I>+---------------+---------------+-------------------------------|
+|<i>             Four more bytes of sniffer's MAC address          |
+</I>+---------------------------------------------------------------|
+|<i>              Org-defined Key Set Identifier (KSI)             |
+</I>+---------------------------------------------------------------|
+|<i>                                                               |
+</I>|<i>             64 bits = encryption transaction counter          |
+</I>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|<i>                       Encrypted Data                          |
+</I>|<i>              /* variable length, byte-aligned */              |
+</I>|<i>                                                               |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>  |         Embedded Block Type = 0x00000006                |  |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>  |                    EPB Total Length                     |  |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>  |                                                         |  |
+</I>|<i>  |                 Original Enhanced Packet Block          |  |
+</I>|<i>  |                   with HMAC hash option                 |  |
+</I>|<i>  |                                                         |  |
+</I>|<i>  |                                                         |  |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>  |         hash of plaintext packet contained for later    |  |
+</I>|<i>  |                  integrity verification                 |  |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>  |                    EPB Total Length                     |  |
+</I>|<i>  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  |
+</I>|<i>                               +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>|<i>                               |    padded by block cipher     |
+</I>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|<i>                      Block Total Length                       |
+</I>+---------------------------------------------------------------+
+
+
+The design presented here extends the current PcapNG format specification by
+defining the previously proposed Encrypted Block.  In its basic form, the
+block
+consists of a plaintext field and an encrypted filed, surrounded by the
+PcapNG
+header and footer.  The plaintext field should provide enough information to
+correctly identify the encryption algorithm and secret key necessary for
+recovering the contents of the encrypted field.  Those contents should
+contain another PcapNG block, inclucing its own header and footer.
+
+In the proposed design, the cryptographic key management system used to
+produce
+secret (symmetric) keys for encrypting EPBs is DUKPT: &quot;Derived Unique Key
+Per
+Transaction&quot;. This method is specified in ANSI standard X9.24-1 and is
+intended
+to produce a unique key per electronic credit card transaction, and is
+based on
+3DES. It has been modified in several ways for application to network
+recording,
+specifically to be based on AES, Twofish, or potentially other symmetric-key
+block ciphers, uses longer keys, and has a much larger
+encryption/transaction
+counter.
+
+In this application, the Key Serial Number (KSN) corresponds to the Flow
+Identification number.  It is 20 bytes long. It includes 1 byte to
+designate the
+encryption type (0x01 = &quot;DUKPT&quot;), one byte to specify DUKPT options (0xA6 =
+&quot;AES&quot;), 10 bytes for a Key Set Identifier (KSI) which may consist of a
+6-byte
+MAC address of the sniffing interface and 4-byte organization or session
+ID, and
+8 bytes (64 bits) to represent the unique encryption counter. Strictly
+speaking,
+there are 63 bits in the encryption counter, and the leading bit must be 0.
+
+Block Type: The system assumes a value of 0xAAAAAAAA for the proposed
+Encrypted
+Block type. This is represented in binary as
+0b10101010101010101010101010101010,
+a particularly non-random looking sequence. The block total length is
+calculated
+as it is for all blocks.
+
+Encryption Type and DUKPT Options: The first fields of the Encrypted Block
+are
+the two bytes for &#8220;encryption type&#8221; and &#8220;DUKPT Options.&#8221; In keeping with
+the
+PcapNG block format of designating a &#8220;type&#8221; to allow for multiple
+implementations of a particular class of file block, the first byte is used
+to
+identify that a DUKPT-based encryption scheme is being used, and the type
+chosen
+for this design is 0x01. The second field allows for various options to be
+chosen for the implementation of DUKPT. The ANSI X9.24-1 standard
+describing
+DUKPT also includes a number of other encryption schemes defined, and each
+is
+assigned a designator that is to be part of a security management
+identifier
+(SMID). The assigned value for DUKPT-3DES is &#8220;0xA5.&#8221; In the design
+presented
+here, this byte should be set to &#8220;0xA6&#8221; for DUKPT-AES or &#8220;0xA7&#8221; for
+DUKPT-Twofish.
+
+Flow ID as the Key Serial Number: In order to uniquely identify a flow in a
+network recording, one needs to assign each flow an ID number. In order to
+work
+with DUKPT, an encryption counter must be incremented to create a unique
+Key
+Serial Number (KSN). This KSN is encoded with enough information for a
+receiver
+to identify a Base Derivation Key and be able to use the counter in the KSN
+to
+re-derive the appropriate key. In order to associate a key with a
+particular
+flow, one needs to map the KSN to the Flow ID. In the design presented
+here, the
+Flow ID is the KSN, with one small addition.
+
+The KSN consists of two parts: the encryption counter which makes each
+serial
+number unique, and the key set identifier which groups all keys associated
+with
+a starting base derivation key. In the original DUKPT specification, the
+KSI is
+59 bits and the counter is 21 making a KSN 80 bits or 10 bytes long. In the
+new
+design, the KSN is 18 bytes: 10 bytes for the KSI and 8 bytes (minus one
+reserved bit) for the counter. For the Flow ID, which must be compatible
+with
+PcapNG&#8217;s requirement to align with 32-bit boundaries, it includes two
+additional
+bytes as described earlier: one for &#8220;encryption type&#8221; and one for future
+DUKPT
+options. The total Flow ID is then 20 bytes in length. This allows for
+roughly
+4 quintillion possible unique flow IDs per sensor.
+
+The second part of the Encrypted Block is the encrypted payload. The first
+part
+provides enough public information to retrieve the appropriate key to
+decrypt
+the contents. The second (encrypted) part must be treated as one field. When
+decrypted, it must yield an in-tact well-formed PcapNG block. In this
+design,
+this is a complete Enhanced Packet Block that includes a hash option to
+verify
+integrity of the block. More specifically, the hash should use a keyed HMAC
+option. DUKPT provides the means to derive an additional key from the
+encryption
+key used for hashing. It can be rederived at the time of validating the
+hash.
+
+Details of how DUKPT works are beyond the scope of this file format
+specification. Refer to ANSI X9.24-1, Appendix A, for the DUKPT algorithm
+based
+on DES and 3DES-ede, and generally substitute AES or Twofish with
+double-length
+registers and keys, and a triple-length encryption counter and shift
+register.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150827/1f6372ef/attachment.html">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150827/1f6372ef/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000291.html">[pcap-ng-format] Proposal for new block type: Flow Block (2 of 4)
+</A></li>
+	<LI>Next message: <A HREF="000293.html">[pcap-ng-format] Proposal for new EPB Option: Flow ID (4 of 4)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#292">[ date ]</a>
+              <a href="thread.html#292">[ thread ]</a>
+              <a href="subject.html#292">[ subject ]</a>
+              <a href="author.html#292">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

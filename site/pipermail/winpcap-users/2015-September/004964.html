@@ -1,0 +1,120 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed	to be handed the *full* packet on a system using NDIS 5?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%0A%09to%20be%20handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3C8DB317A2-5125-4D87-8907-22ADDD5319DF%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004963.html">
+   <LINK REL="Next"  HREF="004965.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed	to be handed the *full* packet on a system using NDIS 5?</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Is%20an%20NDIS%205%20PacketReceive%20routine%20guaranteed%0A%09to%20be%20handed%20the%20%2Afull%2A%20packet%20on%20a%20system%20using%20NDIS%205%3F&In-Reply-To=%3C8DB317A2-5125-4D87-8907-22ADDD5319DF%40alum.mit.edu%3E"
+       TITLE="[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed	to be handed the *full* packet on a system using NDIS 5?">guy at alum.mit.edu
+       </A><BR>
+    <I>Wed Sep  9 10:25:58 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004963.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+        <LI>Next message: <A HREF="004965.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4964">[ date ]</a>
+              <a href="thread.html#4964">[ thread ]</a>
+              <a href="subject.html#4964">[ subject ]</a>
+              <a href="author.html#4964">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Sep 8, 2015, at 7:45 PM, &#39135;&#32905;&#22823;&#28784;&#20820;V5 &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">hsluoyz at gmail.com</A>&gt; wrote:
+
+&gt;<i> On Wed, Sep 9, 2015 at 8:12 AM, Guy Harris &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt; wrote:
+</I>&gt;<i> 
+</I>&gt;&gt;<i> In NPF_tap(), the BPF filter routine is called only with data from the header buffer (HeaderBuffer) if the difference between LookaheadBuffer and HeaderBuffer is equal to HeaderBufferSize (this appears to assume that the packet will be contained in a single buffer in this case, and that the header buffer contains the entire packet), and, otherwise, called with data from the header buffer and the lookahead buffer.
+</I>&gt;<i> 
+</I>&gt;<i> In fact, I didn't quite understand this part when I am doing the porting job to NDIS 6. AFAIK, like for an Ethernet packet, HeaderBuffer is the Ethernet header data, and LookaheadBuffer is the data beginning from IP header. If PacketSize is less than or equal to the given LookaheadBufferSize, the lookahead buffer contains the entire packet (see <A HREF="https://msdn.microsoft.com/en-us/library/windows/hardware/ff563246(v=vs.85">https://msdn.microsoft.com/en-us/library/windows/hardware/ff563246(v=vs.85</A>).aspx).
+</I>
+That's the NDIS 5 version of the documentation for the PacketReceive function.  It would be an ugly incompatibility if NDIS 6's NDIS 5 shims didn't preserve that behavior, but it's possible that it does.
+
+Apparently OpenVPN has both NDIS 5 and NDIS 6 drivers:
+
+	<A HREF="https://community.openvpn.net/openvpn/wiki/CodeRepositories">https://community.openvpn.net/openvpn/wiki/CodeRepositories</A>
+
+I'm guessing that the NDIS 6 driver is being used on his Windows 10 system; perhaps it does something that the NDIS 6 -&gt; NDIS 5 shim doesn't handle correctly.
+
+&gt;<i> I don't know why there is a compare between LookaheadBuffer - HeaderBuffer with HeaderBufferSize. HeaderBuffer can't contain the entire packet (as there won't be a packet with only Ethernet header and have no content).
+</I>
+I think what it's doing is clearer if it's written as
+
+	if((PUCHAR)LookaheadBuffer != ((PUCHAR)HeaderBuffer)+HeaderBufferSize)
+
+which tests whether the lookahead buffer begins immediately after the end of the header buffer, i.e. that there's really only one buffer; the comment before it indicates that:
+
+	//
+	//Check if the lookahead buffer follows the mac header.
+	//If the data follow the header (i.e. there is only a buffer) a normal bpf_filter() is
+	//executed on the packet.
+	//Otherwise if there are 2 separate buffers (this could be the case of LAN emulation or
+	//things like this) bpf_filter_with_2_buffers() is executed.
+	//
+
+&gt;<i> I think the caller of ProtocolReceive routine only guarantees that the HeaderBuffer and LookaheadBuffer together cover till the TCP header.
+</I>
+Meaning that they will cover the TCP header, or that they only guarantee that the stuff *before* the TCP header is provided?
+
+If it's the latter, then:
+
+&gt;<i> So it's enough to make a decision for a BPF filter.
+</I>
+...that's not enough for a BPF filter such as &quot;tcp port 80&quot; that tests fields in the TCP header.
+
+If it's the former, even that's not enough for BPF filters that explicitly test past the end of the TCP header, which *is* possible, and even supported by the libpcap filter language by using the general expression mechanism.  But that wouldn't cause a problem with &quot;tcp port 80&quot;.
+
+I suspect that the NDIS 6 -&gt; NDIS 5 shim in Windows 10 might not be handling packets provided by the OpenVPN driver - perhaps that driver is providing packets in a form that the shim can't properly map to something to hand to an NDIS 5 protocol driver like the WinPcap driver; Npcap is an NDIS 6 driver, so the shim isn't in the way.
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004963.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+	<LI>Next message: <A HREF="004965.html">[Winpcap-users] Is an NDIS 5 PacketReceive routine guaranteed to be handed the *full* packet on a system using NDIS 5?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4964">[ date ]</a>
+              <a href="thread.html#4964">[ thread ]</a>
+              <a href="subject.html#4964">[ subject ]</a>
+              <a href="author.html#4964">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

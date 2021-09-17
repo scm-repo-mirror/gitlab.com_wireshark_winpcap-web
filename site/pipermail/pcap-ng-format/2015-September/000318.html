@@ -1,0 +1,129 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20EPB%20Hash%20Option%20%281%20of%204%29&In-Reply-To=%3CCALqNqbLTmduiMdQybwdJQXjeiEPzFDX3r_%2BD_CqNyJaPH8Hgzg%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000314.html">
+   <LINK REL="Next"  HREF="000310.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)</H1>
+    <B>Hadriel Kaplan</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20EPB%20Hash%20Option%20%281%20of%204%29&In-Reply-To=%3CCALqNqbLTmduiMdQybwdJQXjeiEPzFDX3r_%2BD_CqNyJaPH8Hgzg%40mail.gmail.com%3E"
+       TITLE="[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)">the.real.hadriel at gmail.com
+       </A><BR>
+    <I>Wed Sep  2 02:25:32 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000314.html">[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+</A></li>
+        <LI>Next message: <A HREF="000310.html">[pcap-ng-format] The &quot;scope&quot; of the Name Resolution Block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#318">[ date ]</a>
+              <a href="thread.html#318">[ thread ]</a>
+              <a href="subject.html#318">[ subject ]</a>
+              <a href="author.html#318">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Tue, Sep 1, 2015 at 3:48 PM, Michael Haney &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">michael-haney at utulsa.edu</A>&gt; wrote:
+&gt;<i> The use case (broadly anyway) is for information sharing and preserving
+</I>&gt;<i> privacy. That is, sharing enough but not too much. Think of a
+</I>&gt;<i> telecommunications company or ISP or public hotspot provider sharing data
+</I>&gt;<i> with a law enforcement agency and only sharing the flows of interest to an
+</I>&gt;<i> investigation, not the entire capture. Access to full packet capture data of
+</I>&gt;<i> the suspect needs to be carved out to keep from sharing all of the customer,
+</I>&gt;<i> client, or employee data. So the 'raw' capture file needs to be manipulated
+</I>&gt;<i> somehow. Many suggest 'anonymization' techniques which I would argue don't
+</I>&gt;<i> work. So how does one show that the data captured at the time and place
+</I>&gt;<i> captured hasn't been tampered with? The SHB and IDB are still required parts
+</I>&gt;<i> of the new file, and the epb_hash provides assurance that goes back to the
+</I>&gt;<i> original capture.
+</I>
+But you can have that assurance (or lack thereof) even without the
+hash - the contents of the packets are there to see. The epb_hash was
+not a true HMAC - it had no authentication property, because it didn't
+use a secret of any kind. It was just a hash of the packet, and could
+have just as easily been ROT13. :)
+
+So anyone could change the packet contents, recalc+replace the hash
+result. The only thing preventing that from succeeding would be either
+changing it to be an HMAC, or protecting it with something else that
+detects changes to it. But that &quot;something else&quot; would also be
+protecting the actual packet contents from manipulation, in which case
+you don't need the epb_hash either in that case.
+
+
+&gt;<i> Also, if not for data integrity, what then is an individual block hash good
+</I>&gt;<i> for? There are plenty of better (more efficient) ways to de-dupe packets
+</I>&gt;<i> during the analysis phase.
+</I>
+Yup, and the other use-case for it was to detect transfer errors. But
+it appears neither of those use-cases are really practical, so the
+option hasn't been used (as far as I know).
+
+
+&gt;<i> It's not perfect. If packets are omitted, there's no indication with this
+</I>&gt;<i> option alone. If packets are modified, a malicious user can regenerate the
+</I>&gt;<i> hash. It needs to be protected with a keyed hash or HMAC and encrypted, and
+</I>&gt;<i> key management is a big issue. Hence, DUKPT and the other pieces.
+</I>
+Right, but at that point you don't need an epb_hash of the packet -
+you have the whole EPB already, and you can use a real HMAC or
+whatever to protect the whole thing. I.e., create a HMAC option for
+the &quot;Encrypted Block&quot;, if you need an HMAC.
+
+
+&gt;<i> But I don't think we should get too bent out of shape about it, given that
+</I>&gt;<i> it's optional. Wireshark and other tools don't appear to have trouble
+</I>&gt;<i> ignoring it. I could write it to be epb_alt_hash or something, give it a
+</I>&gt;<i> different code value, and leave the current option defined as it is. I
+</I>&gt;<i> think, though, that the current lack of specificity might be a reason the
+</I>&gt;<i> current option doesn't appear to be in wide use.
+</I>
+I really doubt it - my guess is it's not in wide use because it's a
+waste of time, for its originally intended uses. Otherwise whomever
+wanted to use it would have asked exactly how to encode it. Or maybe
+they made an educated guess and do use it - I don't know. But anyway I
+think it's safer to &quot;deprecate&quot; the old &quot;epb_hash&quot; number by reserving
+the number but not describing how to use it in the draft document.
+It's not like we're running out of option codes anytime soon anyway.
+:<i>)
+</I>
+-hadriel
+
+p.s. I'm not trying to argue or get bent about it - it's hard to
+convey emotion in email! - I'm just trying to understand your
+proposal, and just think the legacy &quot;epb_hash&quot; option is useless.
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000314.html">[pcap-ng-format] Proposal for EPB Hash Option (1 of 4)
+</A></li>
+	<LI>Next message: <A HREF="000310.html">[pcap-ng-format] The &quot;scope&quot; of the Name Resolution Block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#318">[ date ]</a>
+              <a href="thread.html#318">[ thread ]</a>
+              <a href="subject.html#318">[ subject ]</a>
+              <a href="author.html#318">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

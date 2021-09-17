@@ -1,0 +1,127 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20winpcap%20sends%20packets%20double%20%28or%20libpcap%20receives%0A%09%27m%20double%29&In-Reply-To=44F6C3EA.10407%40kadzban.is-a-geek.net">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001385.html">
+   <LINK REL="Next"  HREF="001390.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)</H1>
+    <B>Tiemen Schut</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20winpcap%20sends%20packets%20double%20%28or%20libpcap%20receives%0A%09%27m%20double%29&In-Reply-To=44F6C3EA.10407%40kadzban.is-a-geek.net"
+       TITLE="[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)">tschut at gmail.com
+       </A><BR>
+    <I>Thu Aug 31 12:02:26 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001385.html">[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)
+</A></li>
+        <LI>Next message: <A HREF="001390.html">[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1386">[ date ]</a>
+              <a href="thread.html#1386">[ thread ]</a>
+              <a href="subject.html#1386">[ subject ]</a>
+              <a href="author.html#1386">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hmm, it could be that yes.
+
+My application doesn't require a 100% reliability, and I can imagine packets
+getting lost on the physical network layer every once in a while. On the
+other hand, since the use of nice -n-20 dramatically decreased the packet
+loss this probably had to do with the CPU not giving my app enough time, ie
+a buffer overrun, probably on kernel level. Perhaps pcap_setbuff could have
+helped (or still can) here.
+
+What I can't quite imagine is packets being magically duplicated on the
+physical layer. Note that I'm not talking high level packet, just plain raw
+ethernet (mac addresses &amp; data). What possible cause is there for a packet
+to get duplicated on the wire? I believe none.
+
+So, I didn't just post my problem here, I tried some stuff myself ;) And it
+looks like the problem is solved by disabling as many protocols as possible
+on the network interface. (In windows, right click the network adapter,
+select properties, and turn off the checkboxes). My guess is that the TCP/IP
+stack in windows does some funny things, maybe send keepalives or so?
+
+My receiving app isn't prepared to receive any traffic but the one I send
+myself, so I guess this is the answer.
+
+Thanks anyway. Oh, and I know TCP uses error correction and stuff, but as
+the final product I'm developing will receive it's data from specialistic
+hardware, I can't quite ask these guys to build there own TCP/IP stack in an
+FPGA ;) (let alone have them create a hardware buffer to buffer enough data
+at a 350 mbit/s rate to enable retransmits ;))
+
+On 8/31/06, Bryan Kadzban &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bryan at kadzban.is-a-geek.net</A>&gt; wrote:
+&gt;<i>
+</I>&gt;<i> Tiemen Schut wrote:
+</I>&gt;<i> &gt; Now, the problem. At first I didn't even think this could happen, but
+</I>&gt;<i> &gt; it does. I receive packets twice!
+</I>&gt;<i>
+</I>&gt;<i> I am pretty sure Ethernet is not reliable -- i.e., your packets can be
+</I>&gt;<i> either dropped *or duplicated* while on the wire or being processed in
+</I>&gt;<i> the NIC.  This would have nothing to do with WinPcap or libpcap or the
+</I>&gt;<i> network driver on either end; it'd be a property of the medium.
+</I>&gt;<i>
+</I>&gt;<i> I know IP and UDP are not reliable; both of them can drop or duplicate
+</I>&gt;<i> packets.  I believe 802.11 is *supposed* to be reliable, but since IP
+</I>&gt;<i> and UDP don't care, and TCP explicitly corrects for dropped or doubled
+</I>&gt;<i> packets, I doubt anyone relies on that.  I'm not sure about 802.3 though.
+</I>&gt;<i>
+</I>&gt;<i> In any case, it seems that requiring a protocol to be reliable that
+</I>&gt;<i> explicitly claims not to be (i.e., IP or UDP) is a pretty bad idea.
+</I>&gt;<i> Perhaps it would be better to use TCP to send and receive your data,
+</I>&gt;<i> instead of winpcap and libpcap?  Not sure on your requirements, though.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20060831/1acb345c/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20060831/1acb345c/attachment.htm</A>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001385.html">[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)
+</A></li>
+	<LI>Next message: <A HREF="001390.html">[Winpcap-users] winpcap sends packets double (or libpcap receives
+	'm double)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1386">[ date ]</a>
+              <a href="thread.html#1386">[ thread ]</a>
+              <a href="subject.html#1386">[ subject ]</a>
+              <a href="author.html#1386">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

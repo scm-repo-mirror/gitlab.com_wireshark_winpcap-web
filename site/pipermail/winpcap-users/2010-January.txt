@@ -1,0 +1,1105 @@
+From chmorgan at gmail.com  Mon Jan  4 13:45:56 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Mon, 4 Jan 2010 16:45:56 -0500
+Subject: [Winpcap-users] Debugging a winpcap exception
+Message-ID: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+
+I'm trying to debug some very odd behavior in a .net application that
+pinvokes winpcap to capture network packets. The behavior I see seems
+indicative of memory corruption, when I run under the vs debugger all
+events seem to stop until I do a 'break all' and continue after
+setting breakpoints. Even then things only run for a short while.
+
+I switched to using windbg and after running I see this exception
+which may or may not be the issue. I'm having trouble continuing
+because I'm having difficulty building wpcap.dll in debug mode, it
+wants packet.lib but after building packet.lib it still won't build.
+
+Here is what I have thus far, I'm hoping someone can provide some help
+so I can continue debugging the issue.
+
+...
+ModLoad: 66430000 66664000
+C:\Windows\assembly\NativeImages_v2.0.50727_32\System.Core\e78709bedd31f237055667ad99b9451f\System.Core.ni.dll
+(570.107c): Access violation - code c0000005 (first chance)
+First chance exceptions are reported before any exception handling.
+This exception may be expected and handled.
+04e0b9f4 3909            cmp     dword ptr [ecx],ecx  ds:002b:00000000=????????
+
+
+WARNING: Frame IP not in any known module. Following frames may be wrong.
+00 0622efe8 04e07683 0x4e0b9f4
+01 0622f024 04e0a7eb 0x4e07683
+02 0622f044 04e0a6ef 0x4e0a7eb
+03 0622f058 04e04af0 0x4e0a6ef
+04 0622f0c8 04e046c5 0x4e04af0
+05 0622f110 04e020a3 0x4e046c5
+06 0622f25c 10015ee6 0x4e020a3
+07 0622f280 10016a3f wpcap!wsockinit+0x296
+08 0622f2c8 728313f4 wpcap!pcap_dispatch+0x3f
+09 0622f3b8 6e416e16 mscorwks!LogHelp_NoGuiOnAssert+0x5398
+0a 0622f3c4 6e42029f mscorlib_ni+0x216e16
+0b 0622f3d8 6e416d94 mscorlib_ni+0x22029f
+0c 0622f3f0 72821b6c mscorlib_ni+0x216d94
+0d 0622f400 72832209 mscorwks+0x1b6c
+0e 0622f480 72846511 mscorwks!LogHelp_NoGuiOnAssert+0x61ad
+0f 0622f5b8 72846544 mscorwks!CoUninitializeEE+0x2ea9
+10 0622f5d4 72846562 mscorwks!CoUninitializeEE+0x2edc
+11 0622f5ec 728fe9c3 mscorwks!CoUninitializeEE+0x2efa
+12 0622f7d4 7284846f mscorwks!CorExitProcess+0x1e4d
+13 0622f7e8 7284840b mscorwks!CoUninitializeEE+0x4e07
+14 0622f87c 72848331 mscorwks!CoUninitializeEE+0x4da3
+15 0622f8b8 728484bd mscorwks!CoUninitializeEE+0x4cc9
+16 0622f8e0 728fe794 mscorwks!CoUninitializeEE+0x4e55
+17 0622f8f8 728fe86e mscorwks!CorExitProcess+0x1c1e
+18 0622f994 72961ec9 mscorwks!CorExitProcess+0x1cf8
+19 0622fdb4 767d3f39 mscorwks!CreateApplicationContext+0x4509
+1a 0622fdc0 76f70409 KERNEL32!BaseThreadInitThunk+0x12
+1b 0622fe00 76f703dc ntdll32!RtlInitializeExceptionChain+0x63
+1c 0622fe18 00000000 ntdll32!RtlInitializeExceptionChain+0x36
+
+
+Thanks,
+Chris
+
+From chmorgan at gmail.com  Tue Jan  5 18:28:11 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Tue, 5 Jan 2010 21:28:11 -0500
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+Message-ID: <f3f1b91a1001051828p71c06938md9b4c7ba03591bfa@mail.gmail.com>
+
+Anyone?
+
+If I could get line numbers it might be easier to tell what the
+failure case is. I'm not sure if it has to do with trying to marshal
+an invalid pointer, the garbage collector freeing memory that was
+passed to unmanaged winpcap code etc. It would really help to have
+someone experienced in debugging to help me get through this debugging
+issue so I can try to figure it out.
+
+Chris
+
+
+
+On Mon, Jan 4, 2010 at 4:45 PM, Chris Morgan <chmorgan at gmail.com> wrote:
+> I'm trying to debug some very odd behavior in a .net application that
+> pinvokes winpcap to capture network packets. The behavior I see seems
+> indicative of memory corruption, when I run under the vs debugger all
+> events seem to stop until I do a 'break all' and continue after
+> setting breakpoints. Even then things only run for a short while.
+>
+> I switched to using windbg and after running I see this exception
+> which may or may not be the issue. I'm having trouble continuing
+> because I'm having difficulty building wpcap.dll in debug mode, it
+> wants packet.lib but after building packet.lib it still won't build.
+>
+> Here is what I have thus far, I'm hoping someone can provide some help
+> so I can continue debugging the issue.
+>
+> ...
+> ModLoad: 66430000 66664000
+> C:\Windows\assembly\NativeImages_v2.0.50727_32\System.Core\e78709bedd31f237055667ad99b9451f\System.Core.ni.dll
+> (570.107c): Access violation - code c0000005 (first chance)
+> First chance exceptions are reported before any exception handling.
+> This exception may be expected and handled.
+> 04e0b9f4 3909 ? ? ? ? ? ?cmp ? ? dword ptr [ecx],ecx ?ds:002b:00000000=????????
+>
+>
+> WARNING: Frame IP not in any known module. Following frames may be wrong.
+> 00 0622efe8 04e07683 0x4e0b9f4
+> 01 0622f024 04e0a7eb 0x4e07683
+> 02 0622f044 04e0a6ef 0x4e0a7eb
+> 03 0622f058 04e04af0 0x4e0a6ef
+> 04 0622f0c8 04e046c5 0x4e04af0
+> 05 0622f110 04e020a3 0x4e046c5
+> 06 0622f25c 10015ee6 0x4e020a3
+> 07 0622f280 10016a3f wpcap!wsockinit+0x296
+> 08 0622f2c8 728313f4 wpcap!pcap_dispatch+0x3f
+> 09 0622f3b8 6e416e16 mscorwks!LogHelp_NoGuiOnAssert+0x5398
+> 0a 0622f3c4 6e42029f mscorlib_ni+0x216e16
+> 0b 0622f3d8 6e416d94 mscorlib_ni+0x22029f
+> 0c 0622f3f0 72821b6c mscorlib_ni+0x216d94
+> 0d 0622f400 72832209 mscorwks+0x1b6c
+> 0e 0622f480 72846511 mscorwks!LogHelp_NoGuiOnAssert+0x61ad
+> 0f 0622f5b8 72846544 mscorwks!CoUninitializeEE+0x2ea9
+> 10 0622f5d4 72846562 mscorwks!CoUninitializeEE+0x2edc
+> 11 0622f5ec 728fe9c3 mscorwks!CoUninitializeEE+0x2efa
+> 12 0622f7d4 7284846f mscorwks!CorExitProcess+0x1e4d
+> 13 0622f7e8 7284840b mscorwks!CoUninitializeEE+0x4e07
+> 14 0622f87c 72848331 mscorwks!CoUninitializeEE+0x4da3
+> 15 0622f8b8 728484bd mscorwks!CoUninitializeEE+0x4cc9
+> 16 0622f8e0 728fe794 mscorwks!CoUninitializeEE+0x4e55
+> 17 0622f8f8 728fe86e mscorwks!CorExitProcess+0x1c1e
+> 18 0622f994 72961ec9 mscorwks!CorExitProcess+0x1cf8
+> 19 0622fdb4 767d3f39 mscorwks!CreateApplicationContext+0x4509
+> 1a 0622fdc0 76f70409 KERNEL32!BaseThreadInitThunk+0x12
+> 1b 0622fe00 76f703dc ntdll32!RtlInitializeExceptionChain+0x63
+> 1c 0622fe18 00000000 ntdll32!RtlInitializeExceptionChain+0x36
+>
+>
+> Thanks,
+> Chris
+>
+
+From gianluca.varenni at cacetech.com  Wed Jan  6 08:31:05 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 6 Jan 2010 08:31:05 -0800
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+Message-ID: <44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+
+
+
+--------------------------------------------------
+From: "Chris Morgan" <chmorgan at gmail.com>
+Sent: Monday, January 04, 2010 1:45 PM
+To: <winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Debugging a winpcap exception
+
+> I'm trying to debug some very odd behavior in a .net application that
+> pinvokes winpcap to capture network packets. The behavior I see seems
+> indicative of memory corruption, when I run under the vs debugger all
+> events seem to stop until I do a 'break all' and continue after
+> setting breakpoints. Even then things only run for a short while.
+>
+> I switched to using windbg and after running I see this exception
+> which may or may not be the issue. I'm having trouble continuing
+> because I'm having difficulty building wpcap.dll in debug mode, it
+> wants packet.lib but after building packet.lib it still won't build.
+
+Which configuration of packet.dll did you build? Did you follow the 
+instructions at
+
+http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+
+Have a nice day
+GV
+
+
+
+
+
+>
+> Here is what I have thus far, I'm hoping someone can provide some help
+> so I can continue debugging the issue.
+>
+> ...
+> ModLoad: 66430000 66664000
+> C:\Windows\assembly\NativeImages_v2.0.50727_32\System.Core\e78709bedd31f237055667ad99b9451f\System.Core.ni.dll
+> (570.107c): Access violation - code c0000005 (first chance)
+> First chance exceptions are reported before any exception handling.
+> This exception may be expected and handled.
+> 04e0b9f4 3909            cmp     dword ptr [ecx],ecx 
+> ds:002b:00000000=????????
+>
+>
+> WARNING: Frame IP not in any known module. Following frames may be wrong.
+> 00 0622efe8 04e07683 0x4e0b9f4
+> 01 0622f024 04e0a7eb 0x4e07683
+> 02 0622f044 04e0a6ef 0x4e0a7eb
+> 03 0622f058 04e04af0 0x4e0a6ef
+> 04 0622f0c8 04e046c5 0x4e04af0
+> 05 0622f110 04e020a3 0x4e046c5
+> 06 0622f25c 10015ee6 0x4e020a3
+> 07 0622f280 10016a3f wpcap!wsockinit+0x296
+> 08 0622f2c8 728313f4 wpcap!pcap_dispatch+0x3f
+> 09 0622f3b8 6e416e16 mscorwks!LogHelp_NoGuiOnAssert+0x5398
+> 0a 0622f3c4 6e42029f mscorlib_ni+0x216e16
+> 0b 0622f3d8 6e416d94 mscorlib_ni+0x22029f
+> 0c 0622f3f0 72821b6c mscorlib_ni+0x216d94
+> 0d 0622f400 72832209 mscorwks+0x1b6c
+> 0e 0622f480 72846511 mscorwks!LogHelp_NoGuiOnAssert+0x61ad
+> 0f 0622f5b8 72846544 mscorwks!CoUninitializeEE+0x2ea9
+> 10 0622f5d4 72846562 mscorwks!CoUninitializeEE+0x2edc
+> 11 0622f5ec 728fe9c3 mscorwks!CoUninitializeEE+0x2efa
+> 12 0622f7d4 7284846f mscorwks!CorExitProcess+0x1e4d
+> 13 0622f7e8 7284840b mscorwks!CoUninitializeEE+0x4e07
+> 14 0622f87c 72848331 mscorwks!CoUninitializeEE+0x4da3
+> 15 0622f8b8 728484bd mscorwks!CoUninitializeEE+0x4cc9
+> 16 0622f8e0 728fe794 mscorwks!CoUninitializeEE+0x4e55
+> 17 0622f8f8 728fe86e mscorwks!CorExitProcess+0x1c1e
+> 18 0622f994 72961ec9 mscorwks!CorExitProcess+0x1cf8
+> 19 0622fdb4 767d3f39 mscorwks!CreateApplicationContext+0x4509
+> 1a 0622fdc0 76f70409 KERNEL32!BaseThreadInitThunk+0x12
+> 1b 0622fe00 76f703dc ntdll32!RtlInitializeExceptionChain+0x63
+> 1c 0622fe18 00000000 ntdll32!RtlInitializeExceptionChain+0x36
+>
+>
+> Thanks,
+> Chris
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From chmorgan at gmail.com  Wed Jan  6 11:56:19 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Wed, 6 Jan 2010 14:56:19 -0500
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com> 
+	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+Message-ID: <f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com>
+
+On Wed, Jan 6, 2010 at 11:31 AM, Gianluca Varenni
+<gianluca.varenni at cacetech.com> wrote:
+>
+>
+> --------------------------------------------------
+> From: "Chris Morgan" <chmorgan at gmail.com>
+> Sent: Monday, January 04, 2010 1:45 PM
+> To: <winpcap-users at winpcap.org>
+> Subject: [Winpcap-users] Debugging a winpcap exception
+>
+>> I'm trying to debug some very odd behavior in a .net application that
+>> pinvokes winpcap to capture network packets. The behavior I see seems
+>> indicative of memory corruption, when I run under the vs debugger all
+>> events seem to stop until I do a 'break all' and continue after
+>> setting breakpoints. Even then things only run for a short while.
+>>
+>> I switched to using windbg and after running I see this exception
+>> which may or may not be the issue. I'm having trouble continuing
+>> because I'm having difficulty building wpcap.dll in debug mode, it
+>> wants packet.lib but after building packet.lib it still won't build.
+>
+> Which configuration of packet.dll did you build? Did you follow the
+> instructions at
+>
+> http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+>
+> Have a nice day
+> GV
+>
+
+I was trying to follow the instructions there. I've been doing
+software development for a long time now and those instructions are
+pretty confusing. It might make sense to have a single solution that
+contains both the packet and wpcap projects and so the targets can be
+synchronized to avoid the problem below. Also putting the solution at
+a parent directory instead of a subdirectory to make it easier to
+find. I can submit patches if there is any interest or not if there is
+a good reason why things are how they are that I'm unaware of.
+
+I'm building the 'Debug No Netmon' target for the packet solution. The
+'Debug' target says npptools.lib can't be found.
+
+Looking at the linker arguments for wpcap the additional linker
+directory is set to '..\..\packetNtx\Dll\Project\Debug\x86' which is
+the output directory for the 'Debug' target of the packet solution.
+Can I just change this to point at the
+'..\..\packetNtx\Dll\Project\Debug No Netmon\x86' directory?
+
+Chris
+
+From gianluca.varenni at cacetech.com  Wed Jan  6 12:19:36 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 6 Jan 2010 12:19:36 -0800
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+	<f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com>
+Message-ID: <DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>
+
+
+
+--------------------------------------------------
+From: "Chris Morgan" <chmorgan at gmail.com>
+Sent: Wednesday, January 06, 2010 11:56 AM
+To: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+Cc: <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Debugging a winpcap exception
+
+> On Wed, Jan 6, 2010 at 11:31 AM, Gianluca Varenni
+> <gianluca.varenni at cacetech.com> wrote:
+>>
+>>
+>> --------------------------------------------------
+>> From: "Chris Morgan" <chmorgan at gmail.com>
+>> Sent: Monday, January 04, 2010 1:45 PM
+>> To: <winpcap-users at winpcap.org>
+>> Subject: [Winpcap-users] Debugging a winpcap exception
+>>
+>>> I'm trying to debug some very odd behavior in a .net application that
+>>> pinvokes winpcap to capture network packets. The behavior I see seems
+>>> indicative of memory corruption, when I run under the vs debugger all
+>>> events seem to stop until I do a 'break all' and continue after
+>>> setting breakpoints. Even then things only run for a short while.
+>>>
+>>> I switched to using windbg and after running I see this exception
+>>> which may or may not be the issue. I'm having trouble continuing
+>>> because I'm having difficulty building wpcap.dll in debug mode, it
+>>> wants packet.lib but after building packet.lib it still won't build.
+>>
+>> Which configuration of packet.dll did you build? Did you follow the
+>> instructions at
+>>
+>> http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+>>
+>> Have a nice day
+>> GV
+>>
+>
+> I was trying to follow the instructions there. I've been doing
+> software development for a long time now and those instructions are
+> pretty confusing. It might make sense to have a single solution that
+> contains both the packet and wpcap projects and so the targets can be
+> synchronized to avoid the problem below. Also putting the solution at
+> a parent directory instead of a subdirectory to make it easier to
+> find. I can submit patches if there is any interest or not if there is
+> a good reason why things are how they are that I'm unaware of.
+
+I've been working on something like that, but nothing is public yet. It's a 
+bit of a pain because there is a single flavor for wpcap.dll but several 
+flavors of packet.dll (NT4, NT5, NT6) and this makes things quite complex.
+
+>
+> I'm building the 'Debug No Netmon' target for the packet solution. The
+> 'Debug' target says npptools.lib can't be found.
+>
+
+This is not normal. Are you using Visual Studio 2005 SP1 to build?
+
+
+> Looking at the linker arguments for wpcap the additional linker
+> directory is set to '..\..\packetNtx\Dll\Project\Debug\x86' which is
+> the output directory for the 'Debug' target of the packet solution.
+> Can I just change this to point at the
+> '..\..\packetNtx\Dll\Project\Debug No Netmon\x86' directory?
+
+Yes.
+
+Have a nice day
+GV
+
+>
+> Chris 
+
+
+From chmorgan at gmail.com  Wed Jan  6 12:24:43 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Wed, 6 Jan 2010 15:24:43 -0500
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com> 
+	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+	<f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com> 
+	<DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>
+Message-ID: <f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+
+On Wed, Jan 6, 2010 at 3:19 PM, Gianluca Varenni
+<gianluca.varenni at cacetech.com> wrote:
+>
+>
+> --------------------------------------------------
+> From: "Chris Morgan" <chmorgan at gmail.com>
+> Sent: Wednesday, January 06, 2010 11:56 AM
+> To: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+> Cc: <winpcap-users at winpcap.org>
+> Subject: Re: [Winpcap-users] Debugging a winpcap exception
+>
+>> On Wed, Jan 6, 2010 at 11:31 AM, Gianluca Varenni
+>> <gianluca.varenni at cacetech.com> wrote:
+>>>
+>>>
+>>> --------------------------------------------------
+>>> From: "Chris Morgan" <chmorgan at gmail.com>
+>>> Sent: Monday, January 04, 2010 1:45 PM
+>>> To: <winpcap-users at winpcap.org>
+>>> Subject: [Winpcap-users] Debugging a winpcap exception
+>>>
+>>>> I'm trying to debug some very odd behavior in a .net application that
+>>>> pinvokes winpcap to capture network packets. The behavior I see seems
+>>>> indicative of memory corruption, when I run under the vs debugger all
+>>>> events seem to stop until I do a 'break all' and continue after
+>>>> setting breakpoints. Even then things only run for a short while.
+>>>>
+>>>> I switched to using windbg and after running I see this exception
+>>>> which may or may not be the issue. I'm having trouble continuing
+>>>> because I'm having difficulty building wpcap.dll in debug mode, it
+>>>> wants packet.lib but after building packet.lib it still won't build.
+>>>
+>>> Which configuration of packet.dll did you build? Did you follow the
+>>> instructions at
+>>>
+>>> http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+>>>
+>>> Have a nice day
+>>> GV
+>>>
+>>
+>> I was trying to follow the instructions there. I've been doing
+>> software development for a long time now and those instructions are
+>> pretty confusing. It might make sense to have a single solution that
+>> contains both the packet and wpcap projects and so the targets can be
+>> synchronized to avoid the problem below. Also putting the solution at
+>> a parent directory instead of a subdirectory to make it easier to
+>> find. I can submit patches if there is any interest or not if there is
+>> a good reason why things are how they are that I'm unaware of.
+>
+> I've been working on something like that, but nothing is public yet. It's a
+> bit of a pain because there is a single flavor for wpcap.dll but several
+> flavors of packet.dll (NT4, NT5, NT6) and this makes things quite complex.
+
+Ahh thats good news. It would make those instructions a lot simpler if
+one could just pick a target :-)
+
+
+>
+>>
+>> I'm building the 'Debug No Netmon' target for the packet solution. The
+>> 'Debug' target says npptools.lib can't be found.
+>>
+>
+> This is not normal. Are you using Visual Studio 2005 SP1 to build?
+>
+
+I'm running vs2008 sp1 here.
+
+
+>
+>> Looking at the linker arguments for wpcap the additional linker
+>> directory is set to '..\..\packetNtx\Dll\Project\Debug\x86' which is
+>> the output directory for the 'Debug' target of the packet solution.
+>> Can I just change this to point at the
+>> '..\..\packetNtx\Dll\Project\Debug No Netmon\x86' directory?
+>
+> Yes.
+>
+
+Cool. Let me try that.
+
+Chris
+
+From chmorgan at gmail.com  Wed Jan  6 12:39:52 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Wed, 6 Jan 2010 15:39:52 -0500
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com> 
+	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+	<f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com> 
+	<DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>
+	<f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+Message-ID: <f3f1b91a1001061239m7f8d4791m116f2566785248ba@mail.gmail.com>
+
+On Wed, Jan 6, 2010 at 3:24 PM, Chris Morgan <chmorgan at gmail.com> wrote:
+> On Wed, Jan 6, 2010 at 3:19 PM, Gianluca Varenni
+> <gianluca.varenni at cacetech.com> wrote:
+>>
+>>
+>> --------------------------------------------------
+>> From: "Chris Morgan" <chmorgan at gmail.com>
+>> Sent: Wednesday, January 06, 2010 11:56 AM
+>> To: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+>> Cc: <winpcap-users at winpcap.org>
+>> Subject: Re: [Winpcap-users] Debugging a winpcap exception
+>>
+>>> On Wed, Jan 6, 2010 at 11:31 AM, Gianluca Varenni
+>>> <gianluca.varenni at cacetech.com> wrote:
+>>>>
+>>>>
+>>>> --------------------------------------------------
+>>>> From: "Chris Morgan" <chmorgan at gmail.com>
+>>>> Sent: Monday, January 04, 2010 1:45 PM
+>>>> To: <winpcap-users at winpcap.org>
+>>>> Subject: [Winpcap-users] Debugging a winpcap exception
+>>>>
+>>>>> I'm trying to debug some very odd behavior in a .net application that
+>>>>> pinvokes winpcap to capture network packets. The behavior I see seems
+>>>>> indicative of memory corruption, when I run under the vs debugger all
+>>>>> events seem to stop until I do a 'break all' and continue after
+>>>>> setting breakpoints. Even then things only run for a short while.
+>>>>>
+>>>>> I switched to using windbg and after running I see this exception
+>>>>> which may or may not be the issue. I'm having trouble continuing
+>>>>> because I'm having difficulty building wpcap.dll in debug mode, it
+>>>>> wants packet.lib but after building packet.lib it still won't build.
+>>>>
+>>>> Which configuration of packet.dll did you build? Did you follow the
+>>>> instructions at
+>>>>
+>>>> http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+>>>>
+>>>> Have a nice day
+>>>> GV
+>>>>
+>>>
+>>> I was trying to follow the instructions there. I've been doing
+>>> software development for a long time now and those instructions are
+>>> pretty confusing. It might make sense to have a single solution that
+>>> contains both the packet and wpcap projects and so the targets can be
+>>> synchronized to avoid the problem below. Also putting the solution at
+>>> a parent directory instead of a subdirectory to make it easier to
+>>> find. I can submit patches if there is any interest or not if there is
+>>> a good reason why things are how they are that I'm unaware of.
+>>
+>> I've been working on something like that, but nothing is public yet. It's a
+>> bit of a pain because there is a single flavor for wpcap.dll but several
+>> flavors of packet.dll (NT4, NT5, NT6) and this makes things quite complex.
+>
+> Ahh thats good news. It would make those instructions a lot simpler if
+> one could just pick a target :-)
+>
+>
+>>
+>>>
+>>> I'm building the 'Debug No Netmon' target for the packet solution. The
+>>> 'Debug' target says npptools.lib can't be found.
+>>>
+>>
+>> This is not normal. Are you using Visual Studio 2005 SP1 to build?
+>>
+>
+> I'm running vs2008 sp1 here.
+>
+>
+>>
+>>> Looking at the linker arguments for wpcap the additional linker
+>>> directory is set to '..\..\packetNtx\Dll\Project\Debug\x86' which is
+>>> the output directory for the 'Debug' target of the packet solution.
+>>> Can I just change this to point at the
+>>> '..\..\packetNtx\Dll\Project\Debug No Netmon\x86' directory?
+>>
+>> Yes.
+>>
+>
+> Cool. Let me try that.
+>
+> Chris
+>
+
+It gets further now but now I'm seeing linker errors,
+
+------ Build started: Project: wpcap, Configuration: Debug Win32 ------
+Compiling...
+cl : Command line warning D9035 : option 'Wp64' has been deprecated
+and will be removed in a future release
+sockutils.c
+c:\users\chris morgan\downloads\wpcapsrc_4_1_1\winpcap\wpcap\libpcap\sockutils.c(308)
+: warning C4244: '=' : conversion from 'SOCKET' to 'unsigned int',
+possible loss of data
+c:\users\chris morgan\downloads\wpcapsrc_4_1_1\winpcap\wpcap\libpcap\sockutils.c(342)
+: warning C4267: 'function' : conversion from 'size_t' to 'int',
+possible loss of data
+c:\users\chris morgan\downloads\wpcapsrc_4_1_1\winpcap\wpcap\libpcap\sockutils.c(376)
+: warning C4267: 'function' : conversion from 'size_t' to 'int',
+possible loss of data
+Linking...
+   Creating library c:\Users\Chris
+Morgan\Downloads\WpcapSrc_4_1_1\winpcap\wpcap\PRJ\\Debug\x86\wpcap.lib
+and object c:\Users\Chris
+Morgan\Downloads\WpcapSrc_4_1_1\winpcap\wpcap\PRJ\\Debug\x86\wpcap.exp
+pcap-win32.obj : error LNK2001: unresolved external symbol _snprintf
+pcap.obj : error LNK2001: unresolved external symbol _snprintf
+savefile.obj : error LNK2019: unresolved external symbol _snprintf
+referenced in function _pcap_open_offline
+Win32-Extensions.obj : error LNK2001: unresolved external symbol _snprintf
+optimize.obj : error LNK2001: unresolved external symbol _snprintf
+pcap-new.obj : error LNK2001: unresolved external symbol _snprintf
+pcap-remote.obj : error LNK2001: unresolved external symbol _snprintf
+pcap-tc.obj : error LNK2001: unresolved external symbol _snprintf
+bpf_image.obj : error LNK2001: unresolved external symbol _snprintf
+fad-win32.obj : error LNK2001: unresolved external symbol _snprintf
+gencode.obj : error LNK2001: unresolved external symbol _snprintf
+inet.obj : error LNK2001: unresolved external symbol _snprintf
+c:\Users\Chris Morgan\Downloads\WpcapSrc_4_1_1\winpcap\wpcap\PRJ\\Debug\x86\wpcap.dll
+: fatal error LNK1120: 1 unresolved externals
+Build log was saved at "file://c:\Users\Chris
+Morgan\Downloads\WpcapSrc_4_1_1\winpcap\wpcap\PRJ\Debug\x86\BuildLog.htm"
+wpcap - 13 error(s), 4 warning(s)
+========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped ==========
+
+
+I'm not sure why _snprintf can't be found even after googling for the issue...
+
+Chris
+
+From gianluca.varenni at cacetech.com  Wed Jan  6 12:40:39 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 6 Jan 2010 12:40:39 -0800
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>
+	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>
+	<f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com>
+	<DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>
+	<f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+Message-ID: <5478437B1285463A811F06A6E5881AF8@NELSON3>
+
+
+
+--------------------------------------------------
+From: "Chris Morgan" <chmorgan at gmail.com>
+Sent: Wednesday, January 06, 2010 12:24 PM
+To: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+Cc: <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] Debugging a winpcap exception
+
+> On Wed, Jan 6, 2010 at 3:19 PM, Gianluca Varenni
+> <gianluca.varenni at cacetech.com> wrote:
+>>
+>>
+>> --------------------------------------------------
+>> From: "Chris Morgan" <chmorgan at gmail.com>
+>> Sent: Wednesday, January 06, 2010 11:56 AM
+>> To: "Gianluca Varenni" <gianluca.varenni at cacetech.com>
+>> Cc: <winpcap-users at winpcap.org>
+>> Subject: Re: [Winpcap-users] Debugging a winpcap exception
+>>
+>>> On Wed, Jan 6, 2010 at 11:31 AM, Gianluca Varenni
+>>> <gianluca.varenni at cacetech.com> wrote:
+>>>>
+>>>>
+>>>> --------------------------------------------------
+>>>> From: "Chris Morgan" <chmorgan at gmail.com>
+>>>> Sent: Monday, January 04, 2010 1:45 PM
+>>>> To: <winpcap-users at winpcap.org>
+>>>> Subject: [Winpcap-users] Debugging a winpcap exception
+>>>>
+>>>>> I'm trying to debug some very odd behavior in a .net application that
+>>>>> pinvokes winpcap to capture network packets. The behavior I see seems
+>>>>> indicative of memory corruption, when I run under the vs debugger all
+>>>>> events seem to stop until I do a 'break all' and continue after
+>>>>> setting breakpoints. Even then things only run for a short while.
+>>>>>
+>>>>> I switched to using windbg and after running I see this exception
+>>>>> which may or may not be the issue. I'm having trouble continuing
+>>>>> because I'm having difficulty building wpcap.dll in debug mode, it
+>>>>> wants packet.lib but after building packet.lib it still won't build.
+>>>>
+>>>> Which configuration of packet.dll did you build? Did you follow the
+>>>> instructions at
+>>>>
+>>>> http://www.winpcap.org/docs/docs_411/html/group__compilation.html
+>>>>
+>>>> Have a nice day
+>>>> GV
+>>>>
+>>>
+>>> I was trying to follow the instructions there. I've been doing
+>>> software development for a long time now and those instructions are
+>>> pretty confusing. It might make sense to have a single solution that
+>>> contains both the packet and wpcap projects and so the targets can be
+>>> synchronized to avoid the problem below. Also putting the solution at
+>>> a parent directory instead of a subdirectory to make it easier to
+>>> find. I can submit patches if there is any interest or not if there is
+>>> a good reason why things are how they are that I'm unaware of.
+>>
+>> I've been working on something like that, but nothing is public yet. It's 
+>> a
+>> bit of a pain because there is a single flavor for wpcap.dll but several
+>> flavors of packet.dll (NT4, NT5, NT6) and this makes things quite 
+>> complex.
+>
+> Ahh thats good news. It would make those instructions a lot simpler if
+> one could just pick a target :-)
+
+The truth is that there are very few people recompiling winpcap (I think 
+I've received less than 5 emails in 2009 regarding the winpcap compilation) 
+so providing a better documentation on how to compile the WinPcap DLLs is 
+very low priority.
+
+>
+>
+>>
+>>>
+>>> I'm building the 'Debug No Netmon' target for the packet solution. The
+>>> 'Debug' target says npptools.lib can't be found.
+>>>
+>>
+>> This is not normal. Are you using Visual Studio 2005 SP1 to build?
+>>
+>
+> I'm running vs2008 sp1 here.
+
+The compilation of WinPcap should be done with VS2005 SP1. The samples do 
+compile with VS2008, but the source code of WinPcap itself has only been 
+tested with VS2005SP1.
+
+Have a nice day
+GV
+
+>
+>
+>>
+>>> Looking at the linker arguments for wpcap the additional linker
+>>> directory is set to '..\..\packetNtx\Dll\Project\Debug\x86' which is
+>>> the output directory for the 'Debug' target of the packet solution.
+>>> Can I just change this to point at the
+>>> '..\..\packetNtx\Dll\Project\Debug No Netmon\x86' directory?
+>>
+>> Yes.
+>>
+>
+> Cool. Let me try that.
+>
+> Chris 
+
+
+From angelina.viola at gmail.com  Wed Jan  6 16:50:53 2010
+From: angelina.viola at gmail.com (Angelina Viola)
+Date: Wed, 6 Jan 2010 19:50:53 -0500
+Subject: [Winpcap-users] How to tell if memory is being freed properly?
+Message-ID: <f533478f1001061650x28de9286kb7f6e83622155f56@mail.gmail.com>
+
+Hello all, I am using WinPcap to test out some raw packet injection for a
+project that uses a custom protocol. I started from the code here:
+http://www.codeproject.com/KB/IP/UDPandWPCAP.aspx
+
+However, I am currently searching for memory leaks and I noticed that when I
+looked at my app in task manager it was increasing its memory usage like
+crazy. I wanted to see what was causing the memory usage, and my first
+notion was that packets weren't getting freed somewhere. So I swapped out my
+packet_handler() function for the example one which comes in basic_dump.c,
+and switched my libraries to 4.1.1.
+
+It still seems that memory just keeps going up and up. I know that I'm not
+supposed to free the pkt_data pointer myself, so is there some config I
+should know about or something so that WinPcap doesn't just keep increasing
+in size? (Also, FYI, I have my filter set to only allow my specific packet
+types, and I am using wireshark to watch along that there are only my
+packets coming in for that filter setting).
+
+Cheers
+Angie V.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20100106/1d5146d0/attachment.htm 
+
+From guy at alum.mit.edu  Wed Jan  6 17:09:09 2010
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 6 Jan 2010 17:09:09 -0800
+Subject: [Winpcap-users] How to tell if memory is being freed properly?
+In-Reply-To: <f533478f1001061650x28de9286kb7f6e83622155f56@mail.gmail.com>
+References: <f533478f1001061650x28de9286kb7f6e83622155f56@mail.gmail.com>
+Message-ID: <C7327F28-A41B-496D-95F8-A584572A98D3@alum.mit.edu>
+
+
+On Jan 6, 2010, at 4:50 PM, Angelina Viola wrote:
+
+> Hello all, I am using WinPcap to test out some raw packet injection for a project that uses a custom protocol. I started from the code here:
+> http://www.codeproject.com/KB/IP/UDPandWPCAP.aspx
+>  
+> However, I am currently searching for memory leaks
+
+Unless the code in that project calls pcap_freealldevs() on the list it gets back from pcap_findalldevs_ex(), that's a leak.  Presumably, if you're using that code, it's only calling pcap_findalldevs_ex() once, so it's not a *continuing* leak, however.
+
+> and I noticed that when I looked at my app in task manager it was increasing its memory usage like crazy. I wanted to see what was causing the memory usage, and my first notion was that packets weren't getting freed somewhere. So I swapped out my packet_handler() function for the example one which comes in basic_dump.c, and switched my libraries to 4.1.1.
+>  
+> It still seems that memory just keeps going up and up. I know that I'm not supposed to free the pkt_data pointer myself, so is there some config I should know about or something so that WinPcap doesn't just keep increasing in size?
+
+How do you know that it's WinPcap, not your application?  WinPcap isn't supposed to keep allocating memory while you're capturing traffic, no matter *how* it's configured.
+
+Could you send us your code, so we can see whether there's a leak in it?
+
+From younes.abdel at gmail.com  Thu Jan  7 00:30:28 2010
+From: younes.abdel at gmail.com (Abdelrazak Younes)
+Date: Thu, 07 Jan 2010 09:30:28 +0100
+Subject: [Winpcap-users] Debugging a winpcap exception
+In-Reply-To: <5478437B1285463A811F06A6E5881AF8@NELSON3>
+References: <f3f1b91a1001041345k4e29a7aby62852fda501f954b@mail.gmail.com>	<44063B1A4EBE4902A6594AD1561D0D89@NELSON3>	<f3f1b91a1001061156j20dccc1cn319b939460022ab2@mail.gmail.com>	<DCF0C433F48043ACA94A146C6C3D1AAB@NELSON3>	<f3f1b91a1001061224i7b6bfc9cm9846414384cb2576@mail.gmail.com>
+	<5478437B1285463A811F06A6E5881AF8@NELSON3>
+Message-ID: <4B459BA4.2090600@gmail.com>
+
+Gianluca Varenni wrote:
+> The truth is that there are very few people recompiling winpcap (I think 
+> I've received less than 5 emails in 2009 regarding the winpcap compilation) 
+> so providing a better documentation on how to compile the WinPcap DLLs is 
+> very low priority.
+>   
+
+Hello Gianluca,
+
+FWIW we've been recompiling Winpcap at our company with MSVC2008Express 
+since august last year. We didn't use the provided MSVC solutions but 
+instead used CMake in order to integrate smoothly with our build system. 
+We are compiling wpcap and packet as static libraries but it should be 
+easy to switch to dlls. The advantage of CMake is that it will generate 
+MSVC solution for either 2005, 2008 or 2010 MSVC compilers. My goal is 
+also to use CMake for the compilation of the driver but up to now we've 
+been using your batch files and the 2003 SDK.
+
+If you are interested, I can see if I am allowed to contribute this 
+build system to the WinPcap project.
+
+By the way, are you planning someday to open up the development in SVN 
+or Git? This is just a question, not a request :-)
+
+Abdel.
+
+
+From swzhao at gmail.com  Thu Jan  7 15:44:53 2010
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Thu, 7 Jan 2010 15:44:53 -0800
+Subject: [Winpcap-users] packet filtering in winpcap
+Message-ID: <d521a2311001071544i73f30611t3db7d34b127b6566@mail.gmail.com>
+
+I'm using winpcap 4.1, and curious whether/how winpcap filters packets.
+I have a native WiFi driver (for Ndis6.0) which can be put into
+monitor mode manually. When it's in monitor mode, can winpcap get the
+packets and forward to Wireshark? Or does winpcap filters out those
+packets because they're ndis6.0 and not being supported?
+I ask this question because it works w/ ndis5.0 on winxp when I
+manually put the ndis5 wifi driver into a monitor mode. Now on
+win7/vista, Wireshark cannot see any packets passed by winpcap
+although driver is in monitor mode and MS's Netmon does capture all
+packets.
+
+Many thanks,
+Joshua
+
+From guy at alum.mit.edu  Thu Jan  7 20:36:15 2010
+From: guy at alum.mit.edu (Guy Harris)
+Date: Thu, 7 Jan 2010 20:36:15 -0800
+Subject: [Winpcap-users] packet filtering in winpcap
+In-Reply-To: <d521a2311001071544i73f30611t3db7d34b127b6566@mail.gmail.com>
+References: <d521a2311001071544i73f30611t3db7d34b127b6566@mail.gmail.com>
+Message-ID: <9DAAD793-140B-413C-88A4-6C893A1D554A@alum.mit.edu>
+
+
+On Jan 7, 2010, at 3:44 PM, Joshua (Shiwei) Zhao wrote:
+
+> I'm using winpcap 4.1, and curious whether/how winpcap filters packets.
+
+Is that "filters" as in OID_GEN_PACKET_FILTER:
+
+	http://msdn.microsoft.com/en-us/library/bb648512.aspx
+
+The "filtering" as in BPF/libpcap-style filtering doesn't have anything to do with this.
+
+> I have a native WiFi driver (for Ndis6.0) which can be put into
+> monitor mode manually. When it's in monitor mode, can winpcap get the
+> packets and forward to Wireshark?
+
+Probably not.
+
+To quote
+
+	http://msdn.microsoft.com/en-us/library/aa503359.aspx
+
+"Usually, when the miniport driver indicates 802.11 packets, the packets are complete media access control (MAC) service data unit (MSDU) or MAC management protocol data unit (MMPDU) packets. In this situation, the 802.11 station has reassembled and decrypted each MAC protocol data unit (MPDU) fragment for the MSDU or MMPDU packet. If a MPDU fails during decryption or verification, the 802.11 station must discard all MPDU fragments and the miniport driver must not make the packet indication through a call toNdisMIndicateReceiveNetBufferLists.
+
+However, if enabled for raw packet indication, the miniport driver must make the packet indication for every received MPDU fragment of an MSDU or MMPDU packet regardless of whether the MPDU fragment succeeded or failed to decrypt.
+
+The miniport driver must indicate raw 802.11 packets when the current packet filter is set to one of the following:
+
+NDIS_PACKET_TYPE_802_11_RAW_DATA
+	When this packet filter is enabled, the miniport driver must indicate each raw MPDU fragment for an MSDU packet.
+NDIS_PACKET_TYPE_802_11_RAW_MGMT
+	When this packet filter is enabled, the miniport driver must indicate each raw MPDU fragment for an MMPDU packet.
+
+For more information about how the current packet filter is set or queried, see OID_GEN_CURRENT_PACKET_FILTER."
+
+That probably means that, unless the current packet filter for a given protocol driver has those enabled, no raw 802.11 packets will be delivered to the protocol driver.  WinPcap is an NDIS 5 protocol driver, so it doesn't know that those filter types even exist, and thus doesn't turn them on.  So
+
+> Or does winpcap filters out those
+> packets because they're ndis6.0 and not being supported?
+
+is sort of what's happening, except that WinPcap doesn't explicitly say "oh, this is an NDIS 6 packet, I'll discard it" - it doesn't even know how to ask to be *given* those packets!
+
+> Now on win7/vista, Wireshark cannot see any packets passed by winpcap
+> although driver is in monitor mode and MS's Netmon does capture all
+> packets.
+
+NetMon's kernel code for NDIS supports NDIS 6 and *can* ask for those packets.
+
+From angelina.viola at gmail.com  Fri Jan  8 09:40:34 2010
+From: angelina.viola at gmail.com (Angelina Viola)
+Date: Fri, 8 Jan 2010 12:40:34 -0500
+Subject: [Winpcap-users] How to tell if memory is being freed properly?
+In-Reply-To: <C7327F28-A41B-496D-95F8-A584572A98D3@alum.mit.edu>
+References: <f533478f1001061650x28de9286kb7f6e83622155f56@mail.gmail.com>
+	<C7327F28-A41B-496D-95F8-A584572A98D3@alum.mit.edu>
+Message-ID: <f533478f1001080940p7796ba36vcc03052772dc87af@mail.gmail.com>
+
+I did more experimentation and this is a false alarm.
+
+Cheers
+
+Angie V.
+
+On Wed, Jan 6, 2010 at 8:09 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+>
+> On Jan 6, 2010, at 4:50 PM, Angelina Viola wrote:
+>
+> > Hello all, I am using WinPcap to test out some raw packet injection for a
+> project that uses a custom protocol. I started from the code here:
+> > http://www.codeproject.com/KB/IP/UDPandWPCAP.aspx
+> >
+> > However, I am currently searching for memory leaks
+>
+> Unless the code in that project calls pcap_freealldevs() on the list it
+> gets back from pcap_findalldevs_ex(), that's a leak.  Presumably, if you're
+> using that code, it's only calling pcap_findalldevs_ex() once, so it's not a
+> *continuing* leak, however.
+>
+> > and I noticed that when I looked at my app in task manager it was
+> increasing its memory usage like crazy. I wanted to see what was causing the
+> memory usage, and my first notion was that packets weren't getting freed
+> somewhere. So I swapped out my packet_handler() function for the example one
+> which comes in basic_dump.c, and switched my libraries to 4.1.1.
+> >
+> > It still seems that memory just keeps going up and up. I know that I'm
+> not supposed to free the pkt_data pointer myself, so is there some config I
+> should know about or something so that WinPcap doesn't just keep increasing
+> in size?
+>
+> How do you know that it's WinPcap, not your application?  WinPcap isn't
+> supposed to keep allocating memory while you're capturing traffic, no matter
+> *how* it's configured.
+>
+> Could you send us your code, so we can see whether there's a leak in it?
+>  _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20100108/a23d0968/attachment.htm 
+
+From alimjankuramshin at gmail.com  Wed Jan 20 09:56:02 2010
+From: alimjankuramshin at gmail.com (Alimjan Kuramshin)
+Date: Wed, 20 Jan 2010 20:56:02 +0300
+Subject: [Winpcap-users] WinPcap: packet capture latency.
+Message-ID: <6EDC3C49-5F35-42CD-937F-24489401444C@gmail.com>
+
+Hello, everyone! My name is Alimjan and i'm developing custom board with the ethernet device and i've got some problem 
+with capturing data from it ..
+
+I'm using Notebook Asus G1S with Windows XP + SP3 installed to connect to my board. Using WinPcap(4.1.1), i'm capture data from the board. So, i've found that delay between the captured packets is a very 'vary' i mean that it has huge spread, e.g,
+at 10 mbits/s i've got 45-70 us delay, it is normal i gues, but some times this delay grow up to 3-7 ms (milliseconds), for example, distance between packets: 45 us, 46 us, 50 us, 47 us and so on.. then
+4 ms, 7 ms, 1 ms, and then again 53 us, 47 us and so on, the repeat... Number of 'normal' delay is also very 'vary', delay may appear in a different numbers of received packets, no logic :( 
+
+My laptop is directly connected to my board e.g. cross TX->RX, RX->TX, no hubs or something. Also using oscilloscope connected to the  TX+ and TX- lines i've found that it is no delay between packet that my custom board (device) have send.  Anybody please, help me to solve this situation,
+may be i'm doing something wrong?
+
+P.S. i'm using winpcap exapmle code to capture the packets with callback method and within pcap_next_ex.
+
+P.P.S i'm sorry for my english spelling skill, i hope that you can understand my.
+
+Many thanks, bye..
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20100120/5e1283b4/attachment.htm 
+
+From rafael at santini.eti.br  Fri Jan 22 06:24:10 2010
+From: rafael at santini.eti.br (SANTINI, Rafael)
+Date: Fri, 22 Jan 2010 11:24:10 -0300
+Subject: [Winpcap-users] Trying to build wpcap.dll
+Message-ID: <30A23827D0964735A0B2FB79E4EB17E1@Rafael>
+
+Hi,
+
+I'm trying to build wpcap.dll in Visual C++ 2008 Express Edition, but I get
+the following warning and error:
+
+warning C4013: 'snprintf' undefined; assuming extern returning int
+
+error LNK2001: unresolved external symbol _snprintf
+
+What am I missing?
+
+Thanks,
+
+Rafael Santini 
+
+
+From chmorgan at gmail.com  Fri Jan 22 06:28:42 2010
+From: chmorgan at gmail.com (Chris Morgan)
+Date: Fri, 22 Jan 2010 09:28:42 -0500
+Subject: [Winpcap-users] Trying to build wpcap.dll
+In-Reply-To: <30A23827D0964735A0B2FB79E4EB17E1@Rafael>
+References: <30A23827D0964735A0B2FB79E4EB17E1@Rafael>
+Message-ID: <4891525698651770831@unknownmsgid>
+
+I had the same issue recently but because a problem didn't reproduce I
+didn't have a need to continue debugging it.
+
+I seem to recall that it may be due to an older winsock included
+before winsock2 and some defines that cause the proper headers to
+appear to already be included. I got the impression that it was
+intended to protect backwards compatibility. I can't recall much more
+though. It would be great if this issue were fixed though since I may
+need to go back to debugging and could really use to have a debug
+build. One of the winpcap devs sent me the PDBs but it would have been
+easier to build it directly and it would have saved their time.
+
+Chris
+
+
+
+On Jan 22, 2010, at 9:24 AM, "SANTINI, Rafael" <rafael at santini.eti.br>
+wrote:
+
+> Hi,
+>
+> I'm trying to build wpcap.dll in Visual C++ 2008 Express Edition,
+> but I get
+> the following warning and error:
+>
+> warning C4013: 'snprintf' undefined; assuming extern returning int
+>
+> error LNK2001: unresolved external symbol _snprintf
+>
+> What am I missing?
+>
+> Thanks,
+>
+> Rafael Santini
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From gianluca.varenni at cacetech.com  Fri Jan 22 08:23:07 2010
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 22 Jan 2010 08:23:07 -0800
+Subject: [Winpcap-users] Trying to build wpcap.dll
+In-Reply-To: <30A23827D0964735A0B2FB79E4EB17E1@Rafael>
+References: <30A23827D0964735A0B2FB79E4EB17E1@Rafael>
+Message-ID: <3C8D9666DB844F688A88B534433A0CF2@NELSON3>
+
+At the moment it's not possible to compile the WinPcap sources with Visual 
+C++ 2008. The only supported compiler is Visual Studio 2005 SP1. This 
+applies to the WinPcap sources only. You can definitely compile a 
+WinPcap-based application with Visual Studio 2008.
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: "SANTINI, Rafael" <rafael at santini.eti.br>
+Sent: Friday, January 22, 2010 6:24 AM
+To: <winpcap-users at winpcap.org>
+Subject: [Winpcap-users] Trying to build wpcap.dll
+
+> Hi,
+>
+> I'm trying to build wpcap.dll in Visual C++ 2008 Express Edition, but I 
+> get
+> the following warning and error:
+>
+> warning C4013: 'snprintf' undefined; assuming extern returning int
+>
+> error LNK2001: unresolved external symbol _snprintf
+>
+> What am I missing?
+>
+> Thanks,
+>
+> Rafael Santini
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+

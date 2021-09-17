@@ -1,0 +1,93 @@
+<tt>
+&lt;div&nbsp;dir=&quot;ltr&quot;&gt;Thanks&nbsp;for&nbsp;the&nbsp;suggestions&nbsp;Gisle&nbsp;and&nbsp;Guy!&lt;br&gt;&lt;br&gt;&lt;div&nbsp;class=&quot;gmail_extra&quot;&gt;&lt;br&gt;&lt;div&nbsp;class=&quot;gmail_quote&quot;&gt;On&nbsp;Tue,&nbsp;Apr&nbsp;23,&nbsp;2013&nbsp;at&nbsp;6:46&nbsp;PM,&nbsp;Gisle&nbsp;Vanem&nbsp;&lt;span&nbsp;dir=&quot;ltr&quot;&gt;&lt;&lt;a&nbsp;href=&quot;mailto:gvanem@broadpark.no&quot;&nbsp;target=&quot;_blank&quot;&gt;gvanem@broadpark.no&lt;/a&gt;&gt;&lt;/span&gt;&nbsp;wrote:&lt;br&gt;<br>
+<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0px&nbsp;0px&nbsp;0px&nbsp;0.8ex;border-left:1px&nbsp;solid&nbsp;rgb(204,204,204);padding-left:1ex&quot;&gt; <br>
+Unless&nbsp;as&nbsp;Guy&nbsp;hints,&nbsp;the&nbsp;layout&nbsp;of&nbsp;&#39;FILE&#39;&nbsp;is&nbsp;different&nbsp;in&nbsp;your&nbsp;program&nbsp;and&nbsp;what&nbsp;it&nbsp;is&nbsp;in&nbsp;winpcap.lib.&nbsp;&lt;br&gt;&lt;/blockquote&gt;&lt;div&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;That&#39;s&nbsp;what&nbsp;I&#39;m&nbsp;thinking&nbsp;now.&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0px&nbsp;0px&nbsp;0px&nbsp;0.8ex;border-left:1px&nbsp;solid&nbsp;rgb(204,204,204);padding-left:1ex&quot;&gt;<br>
+<br>
+<br>
+It&nbsp;could&nbsp;be&nbsp;that&nbsp;your&nbsp;Windows&nbsp;problem&nbsp;has&nbsp;something&nbsp;to&nbsp;do&nbsp;with&nbsp;I/O&nbsp;buffering.&nbsp;I.e.&nbsp;&#39;_ftell()&#39;&nbsp;is&nbsp;lying&nbsp;(giving&nbsp;you&nbsp;a&nbsp;wrong&nbsp;file-position)&nbsp;since&nbsp;your&nbsp;&#39;FILE*&#39;&nbsp;is&nbsp;buffered.&nbsp;You&nbsp;could&nbsp;try&nbsp;to&nbsp;set&nbsp;the&nbsp;&#39;FILE*&nbsp;&#39;&nbsp;to&nbsp;unbuffered&nbsp;with:&lt;br&gt;<br>
+<br>
+<br>
+&lt;br&gt;<br>
+ your_file&nbsp;=&nbsp;fopen&nbsp;(&quot;bla-bla.pcpa&quot;,&nbsp;&quot;rb&quot;);&lt;br&gt;<br>
+ ...&lt;br&gt;<br>
+ setvbuf&nbsp;(your_file,&nbsp;NULL,&nbsp;_IONBF,&nbsp;0);&nbsp;&lt;br&gt;<br>
+&lt;/blockquote&gt;&lt;div&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;I&nbsp;gave&nbsp;this&nbsp;a&nbsp;shot,&nbsp;but&nbsp;it&nbsp;didn&#39;t&nbsp;have&nbsp;an&nbsp;effect. &nbsp;It&nbsp;does&nbsp;seem&nbsp;to&nbsp;be&nbsp;related&nbsp;to&nbsp;buffering&nbsp;though,&nbsp;because&nbsp;the&nbsp;file&nbsp;position&nbsp;reported&nbsp;by&nbsp;ftell&nbsp;is&nbsp;always&nbsp;greater&nbsp;than&nbsp;what&nbsp;I&nbsp;expect&nbsp;it&nbsp;to&nbsp;be,&nbsp;but&nbsp;never&nbsp;greater&nbsp;by&nbsp;more&nbsp;than&nbsp;4096.&lt;br&gt;<br>
+<br>
+&lt;br&gt;I&nbsp;wrote&nbsp;a&nbsp;test&nbsp;program&nbsp;that&nbsp;demonstrates&nbsp;the&nbsp;problem. &nbsp;You&nbsp;can&nbsp;run&nbsp;the&nbsp;program&nbsp;by&nbsp;passing&nbsp;a&nbsp;pcap&nbsp;save&nbsp;filename&nbsp;as&nbsp;the&nbsp;only&nbsp;argument. &nbsp;It&nbsp;prints&nbsp;the&nbsp;file&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline(),&nbsp;which&nbsp;is&nbsp;expected&nbsp;to&nbsp;be&nbsp;24,&nbsp;and&nbsp;then&nbsp;it&nbsp;reads&nbsp;one&nbsp;packet&nbsp;with&nbsp;pcap_next_ex()&nbsp;and&nbsp;prints&nbsp;the&nbsp;file&nbsp;position&nbsp;again,&nbsp;which&nbsp;should&nbsp;be&nbsp;24&nbsp;+&nbsp;16&nbsp;+&nbsp;packet&nbsp;data&nbsp;length. &nbsp;24&nbsp;is&nbsp;the&nbsp;number&nbsp;of&nbsp;bytes&nbsp;in&nbsp;the&nbsp;pcap&nbsp;global&nbsp;header,&nbsp;16&nbsp;is&nbsp;the&nbsp;number&nbsp;of&nbsp;bytes&nbsp;in&nbsp;a&nbsp;packet&nbsp;header.&lt;br&gt;<br>
+<br>
+&lt;br&gt;&lt;/div&gt;&lt;div&gt;Perhaps,&nbsp;as&nbsp;Guy&nbsp;suggests,&nbsp;I&nbsp;am&nbsp;making&nbsp;dangerous&nbsp;assumptions&nbsp;on&nbsp;the&nbsp;pcap&nbsp;file&nbsp;layout,&nbsp;and&nbsp;my&nbsp;general&nbsp;strategy&nbsp;of&nbsp;using&nbsp;file&nbsp;seeking&nbsp;is&nbsp;one&nbsp;that&nbsp;I&nbsp;will&nbsp;have&nbsp;to&nbsp;ultimately&nbsp;abandon.&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Anyway,&nbsp;the&nbsp;output&nbsp;values&nbsp;depend&nbsp;on&nbsp;the&nbsp;pcap&nbsp;file&nbsp;used&nbsp;for&nbsp;testing. &nbsp;An&nbsp;example&nbsp;output&nbsp;on&nbsp;macosx:&lt;br&gt;<br>
+<br>
+&lt;br&gt;File&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline:&nbsp;24&lt;br&gt;File&nbsp;position&nbsp;after&nbsp;pcap_next_ex:&nbsp;1288&lt;br&gt;Expected&nbsp;file&nbsp;position:&nbsp;1288&nbsp;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;While&nbsp;on&nbsp;Windows&nbsp;it&nbsp;prints:&lt;br&gt;&lt;br&gt;File&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline:&nbsp;4096&lt;br&gt;<br>
+<br>
+File&nbsp;position&nbsp;after&nbsp;pcap_next_ex:&nbsp;4096&lt;br&gt;Expected&nbsp;file&nbsp;position:&nbsp;1288&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;My&nbsp;speculation&nbsp;is&nbsp;that&nbsp;file&nbsp;buffering&nbsp;is&nbsp;used&nbsp;by&nbsp;stdio,&nbsp;and&nbsp;ftell&nbsp;called&nbsp;within&nbsp;the&nbsp;winpcap&nbsp;dll&nbsp;would&nbsp;report&nbsp;the&nbsp;correct&nbsp;file&nbsp;read&nbsp;position,&nbsp;but&nbsp;ftell&nbsp;called&nbsp;by&nbsp;my&nbsp;program&nbsp;returns&nbsp;the&nbsp;location&nbsp;at&nbsp;the&nbsp;end&nbsp;of&nbsp;the&nbsp;read&nbsp;buffer.&lt;br&gt;<br>
+<br>
+&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;//&nbsp;test.cpp&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;#include&nbsp;&lt;pcap.h&gt;&lt;br&gt;#include&nbsp;&lt;cstdio&gt;&lt;br&gt;#include&nbsp;&lt;iostream&gt;&lt;br&gt;&lt;br&gt;int&nbsp;main(int&nbsp;argc,&nbsp;char*&nbsp;argv[])&lt;br&gt;{&lt;br&gt;&lt;br&gt; &nbsp;char&nbsp;errbuff[PCAP_ERRBUF_SIZE];&lt;br&gt;<br>
+<br>
+&lt;br&gt; &nbsp;FILE*&nbsp;myFile&nbsp;=&nbsp;fopen(argv[1],&nbsp;&quot;rb&quot;);&lt;br&gt;&lt;br&gt; &nbsp;//setvbuf(this-&gt;MyFile,&nbsp;NULL,&nbsp;_IONBF,&nbsp;0);&lt;br&gt;&lt;br&gt; &nbsp;pcap_t&nbsp;*pcapFile&nbsp;=&nbsp;pcap_fopen_offline(myFile,&nbsp;errbuff);&lt;br&gt; &nbsp;if&nbsp;(!pcapFile)&lt;br&gt; &nbsp;{&lt;br&gt;   &nbsp;std::cout&nbsp;&lt;&lt;&nbsp;&quot;pcap&nbsp;error:&nbsp;&quot;&nbsp;&lt;&lt;&nbsp;errbuff&nbsp;&lt;&lt;&nbsp;std::endl;&lt;br&gt;<br>
+<br>
+   &nbsp;return&nbsp;1;&lt;br&gt; &nbsp;}&lt;br&gt;&lt;br&gt; &nbsp;std::cout&nbsp;&lt;&lt;&nbsp;&quot;File&nbsp;position&nbsp;after&nbsp;pcap_fopen_offline:&nbsp;&quot;&nbsp;&lt;&lt;&nbsp;ftell(myFile)&nbsp;&lt;&lt;&nbsp;std::endl;&lt;br&gt;&lt;br&gt; &nbsp;const&nbsp;unsigned&nbsp;char*&nbsp;data;&lt;br&gt; &nbsp;struct&nbsp;pcap_pkthdr&nbsp;*header;&lt;br&gt;&lt;br&gt;<br>
+<br>
+ &nbsp;pcap_next_ex(pcapFile,&nbsp;&amp;header,&nbsp;&amp;data);&lt;br&gt;&lt;br&gt; &nbsp;std::cout&nbsp;&lt;&lt;&nbsp;&quot;File&nbsp;position&nbsp;after&nbsp;pcap_next_ex:&nbsp;&quot;&nbsp;&lt;&lt;&nbsp;ftell(myFile)&nbsp;&lt;&lt;&nbsp;std::endl;&lt;br&gt; &nbsp;std::cout&nbsp;&lt;&lt;&nbsp;&quot;Expected&nbsp;file&nbsp;position:&nbsp;&quot;&nbsp;&lt;&lt;&nbsp;24&nbsp;+&nbsp;16&nbsp;+&nbsp;header-&gt;len&nbsp;&lt;&lt;&nbsp;std::endl;&lt;br&gt;<br>
+<br>
+&lt;br&gt; &nbsp;pcap_close(pcapFile);&lt;br&gt; &nbsp;fclose(myFile);&lt;br&gt;&lt;br&gt; &nbsp;return&nbsp;0;&lt;br&gt;}&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&nbsp;class=&quot;gmail_extra&quot;&gt;&lt;br&gt;&lt;br&gt;&lt;div&nbsp;class=&quot;gmail_quote&quot;&gt;On&nbsp;Tue,&nbsp;Apr&nbsp;23,&nbsp;2013&nbsp;at&nbsp;6:46&nbsp;PM,&nbsp;Gisle&nbsp;Vanem&nbsp;&lt;span&nbsp;dir=&quot;ltr&quot;&gt;&lt;&lt;a&nbsp;href=&quot;mailto:gvanem@broadpark.no&quot;&nbsp;target=&quot;_blank&quot;&gt;gvanem@broadpark.no&lt;/a&gt;&gt;&lt;/span&gt;&nbsp;wrote:&lt;br&gt;<br>
+<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;&lt;div&nbsp;class=&quot;im&quot;&gt;&quot;Pat&nbsp;Marion&quot;&nbsp;&lt;&lt;a&nbsp;href=&quot;mailto:pat.marion@kitware.com&quot;&nbsp;target=&quot;_blank&quot;&gt;pat.marion@kitware.com&lt;/a&gt;&gt;&nbsp;wrote:&lt;br&gt;<br>
+<br>
+<br>
+&lt;br&gt;<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;<br>
+I&nbsp;took&nbsp;a&nbsp;look&nbsp;at&nbsp;the&nbsp;implementation&nbsp;of&nbsp;pcap_hopen_offline().&nbsp; I&nbsp;see&nbsp;that&nbsp;it&lt;br&gt;<br>
+takes&nbsp;the&nbsp;input&nbsp;FILE*&nbsp;and&nbsp;creates&nbsp;a&nbsp;new&nbsp;FILE*&nbsp;using&nbsp;a&nbsp;series&nbsp;of&nbsp;function&lt;br&gt;<br>
+calls:&lt;br&gt;<br>
+&lt;/blockquote&gt;<br>
+&lt;br&gt;&lt;/div&gt;<br>
+Not&nbsp;excactly.&nbsp;It&nbsp;takes&nbsp;an&nbsp;OS&nbsp;low&nbsp;level&nbsp;handle&nbsp;and&nbsp;gives&nbsp;you&nbsp;a&nbsp;&#39;FILE*&#39;&lt;br&gt;<br>
+suitable&nbsp;for&nbsp;the&nbsp;CRT&nbsp;you&#39;re&nbsp;using&nbsp;in&nbsp;your&nbsp;program.&nbsp;&#39;_get_osfhandle()&#39;&nbsp;is&nbsp;documented&nbsp;here:&lt;br&gt;<br>
+ &lt;a&nbsp;href=&quot;http://msdn.microsoft.com/en-us/library/ks2530z6(v=vs.71).aspx&quot;&nbsp;target=&quot;_blank&quot;&gt;http://msdn.microsoft.com/en-&lt;u&gt;&lt;/u&gt;us/library/ks2530z6(v=vs.71).&lt;u&gt;&lt;/u&gt;aspx&lt;/a&gt;&lt;div&nbsp;class=&quot;im&quot;&gt;&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;<br>
+_fileno()&lt;br&gt;<br>
+_get_osfhandle()&lt;br&gt;<br>
+_open_osfhandle()&lt;br&gt;<br>
+_fdopen()&lt;br&gt;<br>
+&lt;br&gt;<br>
+So,&nbsp;if&nbsp;I&nbsp;understand&nbsp;correctly,&nbsp;it&nbsp;is&nbsp;creating&nbsp;a&nbsp;new&nbsp;FILE*&nbsp;that&nbsp;is&nbsp;relative&lt;br&gt;<br>
+to&nbsp;its&nbsp;own&nbsp;CRT.&lt;br&gt;<br>
+&lt;/blockquote&gt;<br>
+&lt;br&gt;&lt;/div&gt;<br>
+Yes.&lt;div&nbsp;class=&quot;im&quot;&gt;&lt;br&gt;<br>
+&lt;br&gt;<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;<br>
+I&nbsp;think&nbsp;that&nbsp;means&nbsp;I&nbsp;can&nbsp;no&nbsp;longer&nbsp;use&nbsp;any&nbsp;information&nbsp;I&lt;br&gt;<br>
+query&nbsp;about&nbsp;the&nbsp;original&nbsp;input&nbsp;FILE*,&nbsp;because&nbsp;winpcap&nbsp;has&nbsp;created&nbsp;its&nbsp;own&lt;br&gt;<br>
+FILE*&nbsp;stream&nbsp;to&nbsp;read&nbsp;from.&lt;br&gt;<br>
+&lt;/blockquote&gt;<br>
+&lt;br&gt;&lt;/div&gt;<br>
+But&nbsp;check&nbsp;&#39;pcap_hopen_offline()&#39;&nbsp;and&nbsp;see&nbsp;that&nbsp;it&#39;s&nbsp;calling&nbsp;&#39;_fdopen()&#39;.&lt;br&gt;<br>
+The&nbsp;ret-val&nbsp;of&nbsp;that&nbsp;is&nbsp;a&nbsp;&#39;FILE*&#39;&nbsp;suitable&nbsp;for&nbsp;the&nbsp;CRT&nbsp;winpcap.lib&nbsp;was&nbsp;built&lt;br&gt;<br>
+for.&nbsp;I&nbsp;fail&nbsp;to&nbsp;see&nbsp;why&nbsp;that&nbsp;shouldn&#39;t&nbsp;work.&nbsp;Unless&nbsp;as&nbsp;Guy&nbsp;hints,&nbsp;the&nbsp;layout&nbsp;of&nbsp;&#39;FILE&#39;&nbsp;is&nbsp;different&nbsp;in&nbsp;your&nbsp;program&nbsp;and&nbsp;what&nbsp;it&nbsp;is&nbsp;in&nbsp;winpcap.lib.&nbsp;&lt;br&gt;&lt;div&nbsp;class=&quot;im&quot;&gt;<br>
+&lt;blockquote&nbsp;class=&quot;gmail_quote&quot;&nbsp;style=&quot;margin:0&nbsp;0&nbsp;0&nbsp;.8ex;border-left:1px&nbsp;#ccc&nbsp;solid;padding-left:1ex&quot;&gt;<br>
+So&nbsp;that&nbsp;leads&nbsp;me&nbsp;to&nbsp;think&nbsp;that&nbsp;my&nbsp;plan&nbsp;to&nbsp;use&nbsp;ftell()&nbsp;to&nbsp;record&nbsp;file&lt;br&gt;<br>
+positions&nbsp;of&nbsp;packets,&nbsp;and&nbsp;fseek()&nbsp;to&nbsp;jump&nbsp;to&nbsp;the&nbsp;begining&nbsp;of&nbsp;packets,&nbsp;is&lt;br&gt;<br>
+not&nbsp;going&nbsp;to&nbsp;work&nbsp;on&nbsp;Windows.&nbsp; What&nbsp;do&nbsp;you&nbsp;think?&nbsp; &lt;br&gt;<br>
+&lt;/blockquote&gt;<br>
+&lt;br&gt;&lt;/div&gt;<br>
+It&nbsp;could&nbsp;be&nbsp;that&nbsp;your&nbsp;Windows&nbsp;problem&nbsp;has&nbsp;something&nbsp;to&nbsp;do&nbsp;with&nbsp;I/O&nbsp;buffering.&nbsp;I.e.&nbsp;&#39;_ftell()&#39;&nbsp;is&nbsp;lying&nbsp;(giving&nbsp;you&nbsp;a&nbsp;wrong&nbsp;file-position)&nbsp;since&nbsp;your&nbsp;&#39;FILE*&#39;&nbsp;is&nbsp;buffered.&nbsp;You&nbsp;could&nbsp;try&nbsp;to&nbsp;set&nbsp;the&nbsp;&#39;FILE*&nbsp;&#39;&nbsp;to&nbsp;unbuffered&nbsp;with:&lt;br&gt;<br>
+<br>
+<br>
+&lt;br&gt;<br>
+ your_file&nbsp;=&nbsp;fopen&nbsp;(&quot;bla-bla.pcpa&quot;,&nbsp;&quot;rb&quot;);&lt;br&gt;<br>
+ ...&lt;br&gt;<br>
+ setvbuf&nbsp;(your_file,&nbsp;NULL,&nbsp;_IONBF,&nbsp;0);&nbsp;&lt;br&gt;<br>
+Ref.&lt;br&gt;<br>
+ &lt;a&nbsp;href=&quot;http://msdn.microsoft.com/en-us/library/86cebhfs(v=vs.71).aspx&quot;&nbsp;target=&quot;_blank&quot;&gt;http://msdn.microsoft.com/en-&lt;u&gt;&lt;/u&gt;us/library/86cebhfs(v=vs.71).&lt;u&gt;&lt;/u&gt;aspx&lt;/a&gt;&lt;div&nbsp;class=&quot;HOEnZb&quot;&gt;&lt;div&nbsp;class=&quot;h5&quot;&gt;&lt;br&gt;<br>
+&lt;br&gt;<br>
+--gv&lt;br&gt;<br>
+______________________________&lt;u&gt;&lt;/u&gt;_________________&lt;br&gt;<br>
+Winpcap-users&nbsp;mailing&nbsp;list&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;mailto:Winpcap-users@winpcap.org&quot;&nbsp;target=&quot;_blank&quot;&gt;Winpcap-users@winpcap.org&lt;/a&gt;&lt;br&gt;<br>
+&lt;a&nbsp;href=&quot;https://www.winpcap.org/mailman/listinfo/winpcap-users&quot;&nbsp;target=&quot;_blank&quot;&gt;https://www.winpcap.org/&lt;u&gt;&lt;/u&gt;mailman/listinfo/winpcap-users&lt;/a&gt;&lt;br&gt;<br>
+&lt;/div&gt;&lt;/div&gt;&lt;/blockquote&gt;&lt;/div&gt;&lt;br&gt;&lt;/div&gt;<br>
+
+</tt>

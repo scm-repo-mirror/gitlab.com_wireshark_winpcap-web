@@ -1,0 +1,176 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] &#206;&#242;&#226;&#229;&#242;:  WinPCAP packets capture delay..
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%0A%09%3D%3Fiso-8859-1%3Fq%3F%3DCE%3DF2%3DE2%3DE5%3DF2%3D3A__WinPCAP_packet%3F%3D%0A%09%3D%3Fiso-8859-1%3Fq%3Fs_capture_delay%3D2E%3D2E%3F%3D&In-Reply-To=40E396F7-DC63-452E-9EF9-E309764A5F93%40gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004100.html">
+   <LINK REL="Next"  HREF="004105.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] &#206;&#242;&#226;&#229;&#242;:  WinPCAP packets capture delay..</H1>
+    <B>Fish&quot; (David B. Trout</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%0A%09%3D%3Fiso-8859-1%3Fq%3F%3DCE%3DF2%3DE2%3DE5%3DF2%3D3A__WinPCAP_packet%3F%3D%0A%09%3D%3Fiso-8859-1%3Fq%3Fs_capture_delay%3D2E%3D2E%3F%3D&In-Reply-To=40E396F7-DC63-452E-9EF9-E309764A5F93%40gmail.com"
+       TITLE="[Winpcap-users] &#206;&#242;&#226;&#229;&#242;:  WinPCAP packets capture delay..">fish at infidels.org
+       </A><BR>
+    <I>Tue Sep 21 02:32:04 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004100.html">[Winpcap-users] &#1054;&#1090;&#1074;&#1077;&#1090;:  WinPCAP packets capture delay..
+</A></li>
+        <LI>Next message: <A HREF="004105.html">[Winpcap-users] WinPCAP packets capture delay..
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4103">[ date ]</a>
+              <a href="thread.html#4103">[ thread ]</a>
+              <a href="subject.html#4103">[ subject ]</a>
+              <a href="author.html#4103">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Alimjan Kuramshin wrote:
+
+[...]
+&gt;<i> So, when my device send data to the PC, i'm using the Wireshark
+</I>&gt;<i> to capture incoming stream,
+</I>
+Okay.
+
+
+&gt;<i> and found those delays, using oscilloscope on TX+/- line i don't
+</I>&gt;<i> see any delays between the packets, everything just fine.
+</I>
+Your oscilloscope is connected to the physical Ethernet cable, correct?
+
+
+&gt;<i> And delay is very strange i guess,
+</I>
+By &quot;delay&quot; you mean what? Please define your &quot;delay&quot;.
+
+When you say there is a 50us delay, where did the 50us value come from?  How
+did you calculate it?  What two time values are you subtracting from each
+other that equals 50us?
+
+
+&gt;<i> for example(delays in us): .. .. 45 46 44 48 49 1200 44 48 44 46 49
+</I>&gt;<i> 42 50 1530 .. and number of 'normal' delay between packets is very
+</I>&gt;<i> vary as delay itself, i can receive 200 packet with delay of 40-60 us
+</I>
+200 * 50us = 10000us = 10ms.
+
+10ms happens to be the approximate timer resolution of the Windows operating
+system timer, and approximately the maximum amount of CPU time that a thread
+can consume before the operating system will remove it from the head of the
+dispatchable threads list to the end of the list to wait for another &quot;slice&quot;
+of processor time. This is completely normal.
+
+
+&gt;<i> and then i've got huge timeout 1-3 ms, some times much greater,
+</I>
+This is completely normal. An interrupt probably occurred or else another
+higher priority thread's wait completed, and so the system interrupted YOUR
+thread (WinPCap's and/or Wireshark's) and dispatched the other higher
+priority thread. Then 1-3 ms later, the other thread finished with what it
+needed to do and so went back to sleep. The system then dispatched YOUR
+thread again. Thus a 1-3 ms delay.
+
+Again, this is completely normal in ANY multi-programming environment where
+multiple threads/processes are running. Why are you so surprised by this?
+
+
+&gt;<i> then 1000 packets normal and then again delay,
+</I>
+1000 * 50us = 50000us = 50ms
+
+The other threads probably had no work to do for that 50ms interval, so your
+thread was dispatched again and again. Five times in fact. Then, some other
+higher priority thread (probably a system thread) needed to do something,
+causing your thread to be delayed for 1-3ms. This is normal! Nothing you
+have said so far is anything unusual. It is all completely normal and
+expected.
+
+
+&gt;<i> so i can't see no logic with it.
+</I>
+See above. :)
+
+
+&gt;<i> From this point my question is: is it possible to archive stable
+</I>&gt;<i> receive with WinPCAP  during long period of transfer, i mean stable
+</I>&gt;<i> capture interval?!
+</I>
+Probably not.
+
+As long as there are other equal or higher priority threads running on the
+system (and as long as there are device interrupts occurring that need
+servicing) your thread WILL be interrupted and experience delay. This is
+normal multi-task (multi-thread) dispatching behavior and there's largely
+nothing you can do to prevent it.
+
+The ONLY way to prevent it is to ensure your thread is the highest priority
+thread in the system, but be forewarned: doing so is *dangerous*! If, for
+example, the system threads that handle keyboard and/or mouse and/or timer
+and/or disk interrupts, etc, are not ever dispatched because your thread is
+consuming all available CPU cycles, your system will lock up and become
+unresponsive. You will have to do a hard power-off.
+
+As long as you are using consumer-level hardware and a consumer-level
+operating system instead of specialized hardware and a real-time operating
+system, you are going to experience delay.
+
+Windows is NOT a real-time operating system, nor was it ever meant to be.
+
+-- 
+&quot;Fish&quot;&#160;(David B. Trout) 
+ <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+
+
+
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004100.html">[Winpcap-users] &#1054;&#1090;&#1074;&#1077;&#1090;:  WinPCAP packets capture delay..
+</A></li>
+	<LI>Next message: <A HREF="004105.html">[Winpcap-users] WinPCAP packets capture delay..
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4103">[ date ]</a>
+              <a href="thread.html#4103">[ thread ]</a>
+              <a href="subject.html#4103">[ subject ]</a>
+              <a href="author.html#4103">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

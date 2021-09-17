@@ -1,0 +1,96 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] PacketGetNetInfoEx() and multiple addresses
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20PacketGetNetInfoEx%28%29%20and%20multiple%20addresses&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="001510.html">
+   <LINK REL="Next"  HREF="001513.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] PacketGetNetInfoEx() and multiple addresses</H1>
+    <B>Matias Ernesto Eissler</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20PacketGetNetInfoEx%28%29%20and%20multiple%20addresses&In-Reply-To="
+       TITLE="[Winpcap-users] PacketGetNetInfoEx() and multiple addresses">matias.eissler at coresecurity.com
+       </A><BR>
+    <I>Wed Oct 18 16:27:28 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="001510.html">[Winpcap-users] Issues with Multiple NIC cards
+</A></li>
+        <LI>Next message: <A HREF="001513.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1511">[ date ]</a>
+              <a href="thread.html#1511">[ thread ]</a>
+              <a href="subject.html#1511">[ subject ]</a>
+              <a href="author.html#1511">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi all,
+
+   I've been looking the sources of PacketGetNetInfoEx() on v3.1 sources 
+[packet32.c:2149] and there's something I don't understand:
+
+   According to the documentation on 
+<A HREF="http://www.winpcap.org/docs/man/html/group__packet32.html#a27">http://www.winpcap.org/docs/man/html/group__packet32.html#a27</A> 
+PacketGetNetInfoEx() expects, as its third parameter (NEntries), the 
+size of its second parameter (buffer) and goes further to say that if 
+one only wants the first address then sizeof(npf_if_addr) should be 
+passed. However the code seems to compare NEntries with 
+TAdInfo-&gt;NNetworkAddresses, which I think is the number of network 
+addresses this interface has. Then it assigns the smaller of them back 
+to NEntries which is then multiplied by sizeof(npf_if_addr) and used as 
+the number of bytes for memcpy to copy back to the user buffer:
+
+        *NEntries = (TAdInfo-&gt;NNetworkAddresses &lt; *NEntries)? 
+TAdInfo-&gt;NNetworkAddresses: *NEntries;
+        //TODO what if nentries = 0?
+        if (*NEntries &gt; 0)
+            memcpy(buffer, TAdInfo-&gt;NetworkAddresses, *NEntries * 
+sizeof(npf_if_addr));
+
+   What I don&#180;t understand is this: lets say the interface has 2 network 
+addresses and I only want the first one, so I would call 
+PacketGetNetInfoEx(ifName, myBuffer, sizeof(npf_if_addr)), but then 
+TAdInfo-&gt;NNetworkAddresses would be 2 since that is the number of 
+addresses the interface had, then 2 would be smaller than NEntries = 
+sizeof(npf_if_addr), then NEntries would be assigned 2 and then 2 
+sizeof(npf_if_addr) bytes would be copied to myBuffer which was only 
+sizeof(npf_if_addr) length.
+
+   What am I missing? is this scenario at all possible?
+
+   Thanks in advanced,
+
+      Matias.
+
+
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="001510.html">[Winpcap-users] Issues with Multiple NIC cards
+</A></li>
+	<LI>Next message: <A HREF="001513.html">[Winpcap-users] Re: reducing dropped packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#1511">[ date ]</a>
+              <a href="thread.html#1511">[ thread ]</a>
+              <a href="subject.html#1511">[ subject ]</a>
+              <a href="author.html#1511">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

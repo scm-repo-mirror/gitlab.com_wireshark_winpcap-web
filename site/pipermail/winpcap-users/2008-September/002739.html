@@ -1,0 +1,293 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] is winpcap appropriate for my
+	gigabitethernetdevice?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20for%20my%0A%09gigabitethernetdevice%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002738.html">
+   <LINK REL="Next"  HREF="002745.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] is winpcap appropriate for my
+	gigabitethernetdevice?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20is%20winpcap%20appropriate%20for%20my%0A%09gigabitethernetdevice%3F&In-Reply-To="
+       TITLE="[Winpcap-users] is winpcap appropriate for my
+	gigabitethernetdevice?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Thu Sep  4 21:48:41 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002738.html">[Winpcap-users] is winpcap appropriate for my gigabit
+	ethernetdevice?
+</A></li>
+        <LI>Next message: <A HREF="002745.html">[Winpcap-users] is winpcap appropriate for
+	mygigabitethernetdevice?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2739">[ date ]</a>
+              <a href="thread.html#2739">[ thread ]</a>
+              <a href="subject.html#2739">[ subject ]</a>
+              <a href="author.html#2739">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Zafer SAVAS&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">zsavas at aselsan.com.tr</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Thursday, September 04, 2008 11:06 AM
+Subject: RE: [Winpcap-users] is winpcap appropriate for my 
+gigabitethernetdevice?
+
+
+&gt;<i> Hi Max,
+</I>&gt;<i>
+</I>&gt;<i> I have been working on a similar project like yours. My aim was to 
+</I>&gt;<i> transfer LARGE AMOUNT of data (like ~110MBytes/sec) from a FPGA based 
+</I>&gt;<i> hardware to a standard PC. My FPGA is a Virtex-5 xilinx FPGA and it has 
+</I>&gt;<i> gigabit ethernet core in it. To maximize the speed I am avoiding any 
+</I>&gt;<i> header and sending raw ethernet frames (Layer-2) with format
+</I>&gt;<i> -6 bytes dest MAC
+</I>&gt;<i> -6 bytes source MAC
+</I>&gt;<i> -2 bytes type/length
+</I>&gt;<i> -x bytes data
+</I>&gt;<i> By the way there is a cross link with the PC and the FPGA and no 
+</I>&gt;<i> hubs/routers etc...
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> Here are my answers for your questions:
+</I>&gt;<i>
+</I>&gt;<i> Q:
+</I>&gt;<i> So my first question is, &quot;does winpcap do what I need?&quot;.
+</I>&gt;<i> A:
+</I>&gt;<i> Yes, it is DEFINITELY possible. Thats something what winpcap is capable of 
+</I>&gt;<i> doing. It can capture/send raw ethernet packets.
+</I>&gt;<i>
+</I>&gt;<i> Q:
+</I>&gt;<i> I hope winpcap can simply &quot;give my application the packet&quot;  and do no 
+</I>&gt;<i> [additional] processing whatsoever.
+</I>&gt;<i> A:
+</I>&gt;<i> Without any processing whole packet can be passed to the user side.
+</I>&gt;<i>
+</I>&gt;<i> And here are some advices for your application:
+</I>&gt;<i> Winpcap can nearly capture gigabit ethernet packets at line speed (which 
+</I>&gt;<i> is about 120MBytes/sec) but it is very dependent on your hardware and your 
+</I>&gt;<i> software. You can capture packets but if you process and try saving the 
+</I>&gt;<i> packets to harddisk with a standard PC YOU WILL DEFINITELY LOSE PACKETS.
+</I>&gt;<i>
+</I>&gt;<i> To avoid these problems, here are some advices for you:
+</I>&gt;<i> - Use Multi-CPU PC
+</I>&gt;<i> - Allocate a large amount of kernel and user RAM in your applciation. (For 
+</I>&gt;<i> example RAM for 1G packets which requires a large amount of RAM)
+</I>&gt;<i> - Copy group of packets.
+</I>&gt;<i> - Do not process them after you capture
+</I>&gt;<i> - Use RAID disks to speed up your write to HD.
+</I>
+To add something to it. If your main objective is dumping to disk, by far 
+the most important things are
+1. use RAID. A single disk CANNOT keep up.
+2. you can also use one single thread and use overlapped i/o to dump to 
+disk. And disable file system caching while dumping to disk (you do that 
+with the flags of CreateFile).
+
+Creating big buffers in user mode is not always useful. Unless you lock all 
+that amount of memory so that it's in your working set (i.e. it's not 
+swapped out), the risk is that that big amount of memory gets swapped in/out 
+to disk when you use it (because the OS tries to trim your working set 
+size).
+
+I played a lot with these things recently while developing TurboCap, and 
+these were the major bottlenecks when dumping to disk.
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;<i> As I said I achieved ~110MBytes/sec of data and in my application. There 
+</I>&gt;<i> are two threads for achieving this;
+</I>&gt;<i> - 1 thread for capturing packets and writing them to user RAM
+</I>&gt;<i> - and the other one for copying the packets to Hard-drive.
+</I>&gt;<i>
+</I>&gt;<i> God bless winpcap and its creators :)
+</I>&gt;<i>
+</I>&gt;<i> Good luck
+</I>&gt;<i> zafer.
+</I>&gt;<i>
+</I>&gt;<i> Zafer SAVAS
+</I>&gt;<i> Senior Expert Test Engineer
+</I>&gt;<i> Aselsan Inc.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> on behalf of max reason
+</I>&gt;<i> Sent: Thu 04.09.2008 12:52
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: [Winpcap-users] is winpcap appropriate for my gigabit 
+</I>&gt;<i> ethernetdevice?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> This is my first post, since I just learned about winpcap.
+</I>&gt;<i> I suspect my application for winpcap is unusual, so I'd like
+</I>&gt;<i> to ask others with winpcap experience whether winpcap will
+</I>&gt;<i> do what I need.  So, here goes.
+</I>&gt;<i>
+</I>&gt;<i> I designed an inexpensive but high-speed, high-resolution
+</I>&gt;<i> digital video camera with 5 megapixel [and 8 megapixel] CCDs.
+</I>&gt;<i> To keep the per-unit cost low, I had to find some way to get
+</I>&gt;<i> 151,165,440 bytes per second from camera to PC - which equals
+</I>&gt;<i> roughly 1.2 gigabits per second.  My solution was to base the
+</I>&gt;<i> camera circuit on a cyclone3 FPGA and gigabit ethernet PHY.
+</I>&gt;<i> Plus I had to concoct a lossless compression system that is
+</I>&gt;<i> both brain-dead simple, and simple and fast enough to compress
+</I>&gt;<i> 100 million 16-bit pixels per second enough to reduce the
+</I>&gt;<i> bandwidth far enough below 1 gigabit per second to squeeze
+</I>&gt;<i> the data through the PHY along with ethernet packet overhead.
+</I>&gt;<i>
+</I>&gt;<i> The bottom line is the following.  For this to work reliably,
+</I>&gt;<i> the packets need to be captured, then stored and/or displayed
+</I>&gt;<i> with as little overhead as possible.  Thet's probably obvious!
+</I>&gt;<i>
+</I>&gt;<i> To make this work, the ethernet cable from the camera must plug
+</I>&gt;<i> directly into the RJ45 connector on the PC - no routers/hubs/etc.
+</I>&gt;<i> The connection must be direct connect, or no way.
+</I>&gt;<i>
+</I>&gt;<i> My plan has been to send the data in a simple ethernet packet:
+</I>&gt;<i>   6-byte target-MAC-address
+</I>&gt;<i>   6-byte source-MAC-address
+</I>&gt;<i>   2-byte length-field
+</I>&gt;<i>   data (2592 pixels)
+</I>&gt;<i>   CRC32
+</I>&gt;<i>
+</I>&gt;<i> I didn't learn until recently that PC operating systems do not
+</I>&gt;<i> typically receive or send such fundamental ethernet packets,
+</I>&gt;<i> and support might be non-trivial.  I wrote some prototype code
+</I>&gt;<i> on Linux with PF_PACKET that appears to provide me a way to
+</I>&gt;<i> process these fundamental packets efficiently, and avoid ALL
+</I>&gt;<i> subsequent [higher-level protocol] processing by the OS.
+</I>&gt;<i>
+</I>&gt;<i> But so far, I have not found a similar mechanism in win32.
+</I>&gt;<i> However, if I understand the nature of winpcap correctly,
+</I>&gt;<i> winpcap appears to provide similar capabilities.
+</I>&gt;<i>
+</I>&gt;<i> So my first question is, &quot;does winpcap do what I need?&quot;.
+</I>&gt;<i>
+</I>&gt;<i> I think &quot;what I need&quot; is fairly obvious, but I'll rephrase
+</I>&gt;<i> it this way.  On the &quot;PC receives data&quot; side, I need a way to
+</I>&gt;<i> receive the packet - at least the data payload, but also the
+</I>&gt;<i> header if feasible.  I prefer to receive the CRC32 at the end
+</I>&gt;<i> of the packet (after the data), but can live without it.
+</I>&gt;<i>
+</I>&gt;<i> On the &quot;PC sends data&quot; side, I need to send short, simple
+</I>&gt;<i> command packets fairly rarely - no more often than one per
+</I>&gt;<i> image == 1944 ~ 2448 received packets.  And that packet
+</I>&gt;<i> can and should be sent when no data is being received
+</I>&gt;<i> (during a short pause between images).  These packets
+</I>&gt;<i> should also be plain, ordinary ethernet packets with
+</I>&gt;<i> the same fields shown above.
+</I>&gt;<i>
+</I>&gt;<i> I very much prefer to ***avoid*** IP, UDP, TCP/IP packets!
+</I>&gt;<i> It is difficult enough to make the FPGA control and receive
+</I>&gt;<i> data from four CCDs simultaneously (?did I mention that?),
+</I>&gt;<i> plus perform realtime lossless data compression, plus send
+</I>&gt;<i> the compressed data through the gigabit ethernet PHY also
+</I>&gt;<i> in realtime (albeit one scanline later == pipelined).
+</I>&gt;<i>
+</I>&gt;<i> To waste space, bandwidth and complexity in the packet header
+</I>&gt;<i> on totally useless NOTHINGNESS (to my application anyway),
+</I>&gt;<i> is just stupid.  To create those larger packets just tempts
+</I>&gt;<i> the OS to perform some packet processing, which just consumes
+</I>&gt;<i> CPU bandwidth that my application need for other work (say,
+</I>&gt;<i> saving the data to disk, or blasting it into a texture-map
+</I>&gt;<i> in a GPU card, or etc).  It also throws a complexity-wrench
+</I>&gt;<i> into my plans for computing the CRC32 in the FPGA.
+</I>&gt;<i>
+</I>&gt;<i> I hope winpcap can simply &quot;give my application the packet&quot;
+</I>&gt;<i> and do no [additional] processing whatsoever.  It is also
+</I>&gt;<i> very important that the OS not waste its time trying to
+</I>&gt;<i> process the packet too.  I mean, what on earth for?
+</I>&gt;<i>
+</I>&gt;<i> And no, I can't just slow down the frame rate a little, to
+</I>&gt;<i> whatever bandwidth is &quot;feasible&quot;.  Some of the applications
+</I>&gt;<i> of this device require &quot;super-cinema HDTV&quot; media output,
+</I>&gt;<i> which is 2592 x 1080 x 24 FPS --- and the frame rate is
+</I>&gt;<i> fixed by convention (and the equipment that processes it).
+</I>&gt;<i> And that's not the only application that requires this
+</I>&gt;<i> little device crank out data out at nearly 1 gigabit.
+</I>&gt;<i> PS:  I suspect the actual data-payload rate can be in
+</I>&gt;<i> the neighborhood of 900Mbps (maybe even 850Mbps), but
+</I>&gt;<i> it must not &quot;studder or skip&quot; on frames that contain
+</I>&gt;<i> &quot;complexity&quot; the lossless compression cannot compress
+</I>&gt;<i> as much as &quot;easy&quot; frames.  That's an absolute no-can-do.
+</I>&gt;<i>
+</I>&gt;<i> I thank whoever decides to answer my question.  I am happy
+</I>&gt;<i> to dig-in, read and learn how to hook winpcap into my code.
+</I>&gt;<i> I just want to make sure I don't do all that work just to
+</I>&gt;<i> discover winpcap can't do what I need.  Thanks, Max.
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i> ######################################################################
+</I>&gt;<i> Dikkat:
+</I>&gt;<i>
+</I>&gt;<i> Bu elektronik posta mesaji kisisel ve ozeldir. Eger size
+</I>&gt;<i> gonderilmediyse lutfen gondericiyi bilgilendirip mesaji siliniz.
+</I>&gt;<i> Firmamiza gelen ve giden mesajlar virus taramasindan gecirilmekte,
+</I>&gt;<i> guvenlik nedeni ile kontrol edilerek saklanmaktadir. Mesajdaki
+</I>&gt;<i> gorusler ve bakis acisi gondericiye ait olup Aselsan A.S. resmi
+</I>&gt;<i> gorusu olmak zorunda degildir.
+</I>&gt;<i>
+</I>&gt;<i> ######################################################################
+</I>&gt;<i> Attention:
+</I>&gt;<i>
+</I>&gt;<i> This e-mail message is privileged and confidential. If you are
+</I>&gt;<i> not the intended recipient please delete the message and notify
+</I>&gt;<i> the sender. E-mails to and from the company are monitored for
+</I>&gt;<i> operational reasons and in accordance with lawful business practices.
+</I>&gt;<i> Any views or opinions presented are solely those of the author and
+</I>&gt;<i> do not necessarily represent the views of the company.
+</I>&gt;<i>
+</I>&gt;<i> ######################################################################
+</I>&gt;<i>
+</I>&gt;<i>_______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002738.html">[Winpcap-users] is winpcap appropriate for my gigabit
+	ethernetdevice?
+</A></li>
+	<LI>Next message: <A HREF="002745.html">[Winpcap-users] is winpcap appropriate for
+	mygigabitethernetdevice?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2739">[ date ]</a>
+              <a href="thread.html#2739">[ thread ]</a>
+              <a href="subject.html#2739">[ subject ]</a>
+              <a href="author.html#2739">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

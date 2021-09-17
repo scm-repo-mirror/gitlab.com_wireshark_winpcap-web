@@ -1,0 +1,224 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PCAP-NG%20/%20Interface%20ID%20size%20/%20Drops%20Counter%20size%20%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000125.html">
+   
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20PCAP-NG%20/%20Interface%20ID%20size%20/%20Drops%20Counter%20size%20%3F&In-Reply-To="
+       TITLE="[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Wed Mar 22 06:55:33 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000125.html">[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+</A></li>
+        
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#126">[ date ]</a>
+              <a href="thread.html#126">[ thread ]</a>
+              <a href="subject.html#126">[ subject ]</a>
+              <a href="author.html#126">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Tonight I played a bit with the specification, the result is available at
+
+<A HREF="http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html">http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html</A> (or .xml, if you 
+prefer).
+
+Here is a quick list of the things I changed/fixed/...
+
+- Added a preliminary version of Appendix C, detailing the Standardized Link 
+Types.
+- Added a preliminary version of Appendix B, detailing the Standardized 
+Block Type codes.
+- Added the Enhanced Packet Block in section 2.2. Fixed a typo in the list: 
+it's Interface Statistics Block, and not Capture Statistics Block.
+- Fixed some minor typos in the document.
+- Fixed an error in Packet Block: option pack_hash should have code 3.
+- Added the definition of the Enhanced Packet Block.
+- Added option if_tsoffset in the Interface Description Block.
+
+The most important things are the definition of the Enhanced Packet Block 
+(in the previous mail I think I was drunk, as I wrote &quot;Enhanced Interface 
+Description Block&quot;, while the block that needed to be &quot;patched&quot; was the 
+packet one), and a rather incomplete definition of Appendix B and C related 
+to link type codes and Block Type Codes.
+
+Big open issues:
+- what is the correct way to interpret the timestamps in the current packet 
+block? Seconds/sub-seconds or high/low part of sub-seconds??. Noone seems to 
+have a clue, and the spec is quite vague on this in both the PacketBlock and 
+the EnhancedPacketBlock
+- better definition of the Link types in appendix C. Probably we should work 
+on the link types using the DLT_xxx values used by libpcap (the current list 
+in appendix C is an attempt towards that, I was lazy enough to put only the 
+first 10 values).
+- other things that do not come to my mind tonight...
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: &quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">gianluca.varenni at cacetech.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Cc: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">risso at polito.it</A>&gt;
+Sent: Wednesday, March 08, 2006 3:38 PM
+Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter size 
+?
+
+
+&gt;<i>
+</I>&gt;<i> ----- Original Message ----- 
+</I>&gt;<i> From: &quot;Hannes Gredler&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">hannes at juniper.net</A>&gt;
+</I>&gt;<i> To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+</I>&gt;<i> Cc: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">risso at polito.it</A>&gt;
+</I>&gt;<i> Sent: Sunday, March 05, 2006 10:41 PM
+</I>&gt;<i> Subject: Re: [ntar-workers] PCAP-NG / Interface ID size / Drops Counter 
+</I>&gt;<i> size ?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> Gianluca Varenni wrote:
+</I>&gt;&gt;&gt;<i> First of all, sorry for the long delay, I was really busy last weeks at 
+</I>&gt;&gt;&gt;<i> work.
+</I>&gt;&gt;&gt;<i> Since captures do not span years (I think they span hours, days), an 
+</I>&gt;&gt;&gt;<i> approach that came to my mind, *if* we want to use 64bit instead of 128 
+</I>&gt;&gt;&gt;<i> bits for timestamps, is:
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> 1. use timestamp(low)/(high) as the *actual* 32bit low/high parts of a 
+</I>&gt;&gt;&gt;<i> 64 bit counter
+</I>&gt;&gt;&gt;<i> 2. maintain the spec of the precision of this timestamp as it is now in 
+</I>&gt;&gt;&gt;<i> the IDB
+</I>&gt;&gt;&gt;<i> 3. add an option in the IDB that specifies an (optional) offset for the 
+</I>&gt;&gt;&gt;<i> timestamps of packets related to that interface
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> In this way you can for example store a capture with picosecond 
+</I>&gt;&gt;&gt;<i> precision, with a maximum length of about 5000 hours (if my computations 
+</I>&gt;&gt;&gt;<i> are not wrong).
+</I>&gt;&gt;&gt;<i>
+</I>&gt;&gt;&gt;<i> Any opinions on this?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> gianluca,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> i do think this is a nice tradeoff b/w overhead and extensibility and 
+</I>&gt;&gt;<i> looks
+</I>&gt;&gt;<i> good to me.
+</I>&gt;<i>
+</I>&gt;<i> Since noone else objected to my proposal (well, noone else replied...), 
+</I>&gt;<i> I'll add a new option within the IDB to account for this timestamp offset.
+</I>&gt;<i>
+</I>&gt;<i> It should be something like (it does not take into account the 
+</I>&gt;<i> representation of timestamps in blocks different from packet blocks):
+</I>&gt;<i>
+</I>&gt;<i> Option name:  if_tsoffset
+</I>&gt;<i> Code:         14
+</I>&gt;<i> Length:       8 (bytes)
+</I>&gt;<i> Description:  a 64bit integer that specifies an offset (in seconds) that 
+</I>&gt;<i> must be added to the
+</I>&gt;<i>              timestamp of each packet to obtain the absolute timestamp of 
+</I>&gt;<i> a packet. If the
+</I>&gt;<i>              option is missing, the timestamps stored in the packet must 
+</I>&gt;<i> be considered absolute
+</I>&gt;<i>              timestamps.
+</I>&gt;<i>
+</I>&gt;<i> The question that still remains open is &quot;what is the correct way to 
+</I>&gt;<i> interpret the timestamps in the current packet block? Seconds/sub-seconds 
+</I>&gt;<i> or high/low part of sub-seconds??&quot; I'd prefer the latter.
+</I>&gt;<i>
+</I>&gt;&gt;<i> - another question: did you have a look at the 16-bit vs 32-bit 
+</I>&gt;&gt;<i> counter/index
+</I>&gt;&gt;<i> issues that i was talking about earlier - any bright ideas would be 
+</I>&gt;&gt;<i> welcome.
+</I>&gt;<i>
+</I>&gt;<i> I still think the best idea is to define a new IDB (Enhanced IDB??) with 
+</I>&gt;<i> the layout I proposed in my other mail two weeks ago:
+</I>&gt;<i>
+</I>&gt;<i>    0                   1                   2                   3
+</I>&gt;<i>    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                          Interface ID                         |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (High)                       |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                        Timestamp (Low)                        |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                         Captured Len                          |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   |                          Packet Len                           |
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   /                                                               /
+</I>&gt;<i>   /                          Packet Data                          /
+</I>&gt;<i>   /          /* variable length, aligned to 32 bits */            /
+</I>&gt;<i>   /                                                               /
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>   /                                                               /
+</I>&gt;<i>   /                      Options (variable)                       /
+</I>&gt;<i>   /                                                               /
+</I>&gt;<i>   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>
+</I>&gt;<i> The drop count will be saved as a 64 bit value in an option.
+</I>&gt;<i>
+</I>&gt;<i> I'd prefer to have the dropped packet count as an option in order to 
+</I>&gt;<i> reduce
+</I>&gt;<i> the block headers overhead in case the user does not want to save this
+</I>&gt;<i> information.
+</I>&gt;<i>
+</I>&gt;<i> Does it sound reasonable to you?
+</I>&gt;<i>
+</I>&gt;<i> If noone objects on such approach, I'll amend the specification with this 
+</I>&gt;<i> new block. (BTW, I think I should find a way to track reviews the &quot;spec&quot; 
+</I>&gt;<i> so that anyone can see the changes...).
+</I>&gt;<i>
+</I>&gt;<i> Have a nice day
+</I>&gt;<i> GV
+</I>&gt;<i>
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> tx,
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> /hannes
+</I>&gt;&gt;<i> _______________________________________________
+</I>&gt;&gt;<i> ntar-workers mailing list
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000125.html">[ntar-workers] PCAP-NG / Interface ID size / Drops Counter size ?
+</A></li>
+	
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#126">[ date ]</a>
+              <a href="thread.html#126">[ thread ]</a>
+              <a href="subject.html#126">[ subject ]</a>
+              <a href="author.html#126">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

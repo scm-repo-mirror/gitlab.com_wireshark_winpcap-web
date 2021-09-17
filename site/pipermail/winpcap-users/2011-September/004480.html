@@ -1,0 +1,168 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] How to get local MAC address ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20How%20to%20get%20local%20MAC%20address%20%3F&In-Reply-To=%3C000101cc7154%244239af50%24c6ad0df0%24%40com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004479.html">
+   <LINK REL="Next"  HREF="004482.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] How to get local MAC address ?</H1>
+    <B>MARMONIER C&#233;dric</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20How%20to%20get%20local%20MAC%20address%20%3F&In-Reply-To=%3C000101cc7154%244239af50%24c6ad0df0%24%40com%3E"
+       TITLE="[Winpcap-users] How to get local MAC address ?">cmarmonier at ifotec.com
+       </A><BR>
+    <I>Mon Sep 12 06:59:50 PDT 2011</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004479.html">[Winpcap-users] How to get local MAC address ?
+</A></li>
+        <LI>Next message: <A HREF="004482.html">[Winpcap-users] How to get local MAC address ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4480">[ date ]</a>
+              <a href="thread.html#4480">[ thread ]</a>
+              <a href="subject.html#4480">[ subject ]</a>
+              <a href="author.html#4480">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Thanks but there is a probleme.
+GetAdaptersAddresses() don't give me the same adapter list that pcap_findalldevs()
+
+If I have :
+IP_ADAPTER_INFO *adapter_Iphlpapi = NULL;
+pcap_if_t *adapter_WinPCAP = NULL;
+adapter_Iphlpapi = getMyAdapter(); // use the GetAdaptersAddresses function to select an adapter
+
+=&gt; How can I do to set the good adapter in the adapter_WinPCAP variable ?
+
+
+Is there a method which can operate with Windows Xp (and Windows 7 if possible) and Linux ?
+
+
+
+
+
+
+
+-----Message d'origine-----
+De : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] De la part de Wentao Shang
+Envoy&#233; : lundi 12 septembre 2011 11:27
+&#192; : <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Objet : Re: [Winpcap-users] How to get local MAC address ?
+
+David is correct.
+
+GetAdaptersInfo is obsolete since Windows XP and people should use
+GetAdaptersAddresses now.
+
+The field 'PhysicalAddress' and 'PhysicalAddressLength' in the
+'IP_ADAPTER_ADDRESSES' struct correspond to the MAC address of the
+device. The 'PhysicalAddressLength' value should equal to 6 for
+Ethernet adapters.
+
+See <A HREF="http://msdn.microsoft.com/en-us/library/aa366058(v=VS.85">http://msdn.microsoft.com/en-us/library/aa366058(v=VS.85</A>).aspx for
+more info.:)
+
+Regards.
+
+Wentao
+
+2011/9/12 &quot;Fish&quot; (David B. Trout) &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at infidels.org</A>&gt;:
+&gt;<i> Mark Pizzolato wrote:
+</I>&gt;&gt;<i> Fish wrote:
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i> &gt; <A HREF="http://msdn.microsoft.com/en-us/library/aa365915(v=vs.85">http://msdn.microsoft.com/en-us/library/aa365915(v=vs.85</A>).aspx
+</I>&gt;&gt;<i> &gt;
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> That reference shows how to determine IP addresses not MAC addresses.
+</I>&gt;<i>
+</I>&gt;<i> Incorrect.
+</I>&gt;<i>
+</I>&gt;<i> It shows how to retrieve a linked list of 'IP_ADAPTER_ADDRESSES' structures,
+</I>&gt;<i> one field of which happens to be the hardware address. It most certainly is
+</I>&gt;<i> not ONLY for determining protocol addresses.
+</I>&gt;<i>
+</I>&gt;<i> The old &quot;GetAdaptersInfo&quot; API is what you previously had to use, which
+</I>&gt;<i> returned 'IP_ADAPTER_INFO' structures. But it only returned information for
+</I>&gt;<i> adapters which has an IPv4 IP address associated with them, and not any with
+</I>&gt;<i> IPv6 addresses assigned.:
+</I>&gt;<i>
+</I>&gt;<i> <A HREF="http://msdn.microsoft.com/en-us/library/aa365917(VS.85">http://msdn.microsoft.com/en-us/library/aa365917(VS.85</A>).aspx
+</I>&gt;<i> <A HREF="http://msdn.microsoft.com/en-us/library/aa366062(v=VS.85">http://msdn.microsoft.com/en-us/library/aa366062(v=VS.85</A>).aspx
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> The &quot;GetAdaptersAddresses&quot; API was designed to replace the &quot;GetAdaptersInfo&quot;
+</I>&gt;<i> API. It returns MUCH MORE information than GetAdaptersInfo ever did, and it
+</I>&gt;<i> does so for ALL adapters, *regardless* of whether or not an IPv4 and/or IPv6
+</I>&gt;<i> protocol address is assigned to it.
+</I>&gt;<i>
+</I>&gt;<i> You're wrong.
+</I>&gt;<i>
+</I>&gt;<i> The &quot;GetAdaptersAddresses&quot; API most certainly *is* the correct API to use
+</I>&gt;<i> and is the correct answer.
+</I>&gt;<i>
+</I>&gt;<i> --
+</I>&gt;<i> &quot;Fish&quot;(David B. Trout)
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>
+
+
+-- 
+Wentao Shang
+
+Master Candidate and Research Assistant at CERNET Center &amp; EE
+Department, Tsinghua University,
+
+Email: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">wentaoshang at gmail.com</A>, <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">mundou at qq.com</A>,
+
+Mobile: +86-13466605118, +86-18952150939,
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004479.html">[Winpcap-users] How to get local MAC address ?
+</A></li>
+	<LI>Next message: <A HREF="004482.html">[Winpcap-users] How to get local MAC address ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4480">[ date ]</a>
+              <a href="thread.html#4480">[ thread ]</a>
+              <a href="subject.html#4480">[ subject ]</a>
+              <a href="author.html#4480">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

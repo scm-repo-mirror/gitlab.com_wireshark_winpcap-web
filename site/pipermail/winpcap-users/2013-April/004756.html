@@ -1,0 +1,105 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Packet random access using file seek
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DTYZ3hH3Z111CTg4sDZUtHK9Gj%3Dd37gfv3%3DJQeF-pdasg%40mail.gmail.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004758.html">
+   <LINK REL="Next"  HREF="004759.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Packet random access using file seek</H1>
+    <B>Pat Marion</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20Packet%20random%20access%20using%20file%20seek&In-Reply-To=%3CCAMetC%3DTYZ3hH3Z111CTg4sDZUtHK9Gj%3Dd37gfv3%3DJQeF-pdasg%40mail.gmail.com%3E"
+       TITLE="[Winpcap-users] Packet random access using file seek">pat.marion at kitware.com
+       </A><BR>
+    <I>Mon Apr 22 16:16:14 PDT 2013</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004758.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+        <LI>Next message: <A HREF="004759.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4756">[ date ]</a>
+              <a href="thread.html#4756">[ thread ]</a>
+              <a href="subject.html#4756">[ subject ]</a>
+              <a href="author.html#4756">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Tue, Apr 23, 2013 at 12:10 AM, Gisle Vanem &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gvanem at broadpark.no</A>&gt; wrote:
+
+&gt;<i>
+</I>&gt;<i> I forgot to ask how you compile and link with the WinPcap and Packet APIs.
+</I>&gt;<i> And what compiler; MSVC or MingW or something else.
+</I>
+
+Hi, thanks for having a look at my problem, it's very appreciated.  I am
+currently using the 32 bit compiler on Visual Studio Express 2008 on
+Windows 7 x64, and later I will try the 64 bit compiler on Visual Studio
+2008 Pro.  My project is configured using CMake and built in Release mode.
+It links to wpcap.lib.
+
+My project does not have LIBPCAP_EXPORTS, so this means it is using:
+
+   #define pcap_fopen_offline(f,b) \
+     pcap_hopen_offline(_get_osfhandle(_fileno(f)), b)
+
+I took a look at the implementation of pcap_hopen_offline().  I see that it
+takes the input FILE* and creates a new FILE* using a series of function
+calls:
+
+_fileno()
+_get_osfhandle()
+_open_osfhandle()
+_fdopen()
+
+So, if I understand correctly, it is creating a new FILE* that is relative
+to its own CRT.  I think that means I can no longer use any information I
+query about the original input FILE*, because winpcap has created its own
+FILE* stream to read from.
+
+So that leads me to think that my plan to use ftell() to record file
+positions of packets, and fseek() to jump to the begining of packets, is
+not going to work on Windows.  What do you think?  Is there a different way
+to use winpcap to seek to packets in a save file without reading each
+packet in sequential order starting at the beginning?
+
+Pat
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20130423/97a3cf5b/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20130423/97a3cf5b/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004758.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+	<LI>Next message: <A HREF="004759.html">[Winpcap-users] Packet random access using file seek
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4756">[ date ]</a>
+              <a href="thread.html#4756">[ thread ]</a>
+              <a href="subject.html#4756">[ subject ]</a>
+              <a href="author.html#4756">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

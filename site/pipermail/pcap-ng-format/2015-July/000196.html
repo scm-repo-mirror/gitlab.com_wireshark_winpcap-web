@@ -1,0 +1,136 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposal for new &quot;custom&quot; option codes
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20new%20%22custom%22%20option%20codes&In-Reply-To=%3C11410301245.20150722162224%40packet-foo.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000195.html">
+   <LINK REL="Next"  HREF="000197.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposal for new &quot;custom&quot; option codes</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposal%20for%20new%20%22custom%22%20option%20codes&In-Reply-To=%3C11410301245.20150722162224%40packet-foo.com%3E"
+       TITLE="[pcap-ng-format] Proposal for new &quot;custom&quot; option codes">jasper at packet-foo.com
+       </A><BR>
+    <I>Wed Jul 22 14:22:24 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000195.html">[pcap-ng-format] Proposal for new &quot;custom&quot; option codes
+</A></li>
+        <LI>Next message: <A HREF="000197.html">[pcap-ng-format] Proposal for new &quot;custom&quot; option codes
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#196">[ date ]</a>
+              <a href="thread.html#196">[ thread ]</a>
+              <a href="subject.html#196">[ subject ]</a>
+              <a href="author.html#196">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi,
+
+interesting idea, I like it. As long as nobody comes up with a good
+reason why this is a bad idea I support it.
+
+Out of curiosity - how/why did you choose those four option code
+numbers?
+
+Cheers,
+Jasper
+
+&gt;<i> Howdy,
+</I>&gt;<i> I'd like to propose a couple new option codes be allocated for a
+</I>&gt;<i> &quot;Custom String Option&quot; and &quot;Custom Binary Option&quot;, and the format be
+</I>&gt;<i> specified/added to the draft.
+</I>
+&gt;<i> The format I'd like to propose is this:
+</I>
+&gt;<i>     0                   1                   2                   3
+</I>&gt;<i>     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>    |     Custom Option = XXX       |         Option Length         |
+</I>&gt;<i>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>    |               Private Enterprise Number (PEN)                 |
+</I>&gt;<i>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>    /                       Custom payload                          /
+</I>&gt;<i>    /              variable length, padded to 32 bits               /
+</I>&gt;<i>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>
+
+&gt;<i> This format would be common to both the &quot;Custom String Option&quot; and
+</I>&gt;<i> &quot;Custom Binary Option&quot;. The PEN field is an IANA-allocated PEN number,
+</I>&gt;<i> and would be the PEN of the creator of the option in the file.
+</I>&gt;<i> Multiple such options may be in the file, using the same or different
+</I>&gt;<i> PEN numbers. The option may appear in any block type, and multiple
+</I>&gt;<i> times in the same block.
+</I>
+&gt;<i> Fundamentally the two different options are semantically equivalent,
+</I>&gt;<i> except the &quot;Custom String Option&quot; contains a UTF-8 string in its
+</I>&gt;<i> custom payload, whereas the &quot;Binary&quot; one contains arbitrary bytes. The
+</I>&gt;<i> rationale for this separation is that an appplication which does not
+</I>&gt;<i> understand the specific PEN's custom option can still display it to a
+</I>&gt;<i> human as a string if it's a string type, rather than as hex-ascii of
+</I>&gt;<i> the bytes.
+</I>
+&gt;<i> I propose the option code number 2988 be reserved for &quot;Custom String
+</I>&gt;<i> Option&quot;, and 2989 for &quot;Custom Binary Option&quot;. I'd also like to reserve
+</I>&gt;<i> the option codes 19372 and 19373, for the same options but with the
+</I>&gt;<i> added semantic of &quot;do not copy&quot;, meaning a PCAPNG file merger/editor
+</I>&gt;<i> application would not copy the options with the codes 19372 or 19373
+</I>&gt;<i> to the new file.
+</I>
+&gt;<i> I can, of course, supply text for the draft for this change as well.
+</I>
+&gt;<i> There are a couple of proposed code changes for Wireshark/tshark for
+</I>&gt;<i> this proposal [1], but they're still a work in progress and will be
+</I>&gt;<i> changed to support whatever the final code number(s) and format are.
+</I>
+&gt;<i> -hadriel
+</I>
+&gt;<i> [1] <A HREF="https://code.wireshark.org/review/#/c/9729/">https://code.wireshark.org/review/#/c/9729/</A> and
+</I>&gt;<i> <A HREF="https://code.wireshark.org/review/#/c/9731/">https://code.wireshark.org/review/#/c/9731/</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> pcap-ng-format mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">pcap-ng-format at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">https://www.winpcap.org/mailman/listinfo/pcap-ng-format</A>
+</I>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150722/96a2a058/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150722/96a2a058/attachment.bin</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000195.html">[pcap-ng-format] Proposal for new &quot;custom&quot; option codes
+</A></li>
+	<LI>Next message: <A HREF="000197.html">[pcap-ng-format] Proposal for new &quot;custom&quot; option codes
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#196">[ date ]</a>
+              <a href="thread.html#196">[ thread ]</a>
+              <a href="subject.html#196">[ subject ]</a>
+              <a href="author.html#196">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

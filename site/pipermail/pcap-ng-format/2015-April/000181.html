@@ -1,0 +1,366 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CCB91%40ucolhpkp.easf.csd.disa.mil%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000178.html">
+   <LINK REL="Next"  HREF="000182.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)</H1>
+    <B>Renard, Kenneth D CIV USARMY ARL (US)</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%20%28UNCLASSIFIED%29&In-Reply-To=%3C6F2A3AE81803324BA5C20C9F52B6B66B310CCB91%40ucolhpkp.easf.csd.disa.mil%3E"
+       TITLE="[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)">kenneth.d.renard.civ at mail.mil
+       </A><BR>
+    <I>Wed Apr  1 19:55:11 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000178.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+        <LI>Next message: <A HREF="000182.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#181">[ date ]</a>
+              <a href="thread.html#181">[ thread ]</a>
+              <a href="subject.html#181">[ subject ]</a>
+              <a href="author.html#181">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Classification: UNCLASSIFIED
+Caveats: NONE
+
+&gt;<i> Wireshark, at least, allows multiple capture files to be merged into a
+</I>&gt;<i> single capture file.  What happens if you take two captures, perhaps
+</I>&gt;<i> from two different machines in different positions traveling over
+</I>&gt;<i> different paths, taken over the same time period, and merge them?
+</I>
+I assume this means merge them into the same section?
+
+
+&gt;<i> Perhaps, instead, we could treat position providers similarly to
+</I>&gt;<i> interfaces, and have a &quot;location provider information block&quot; that gives
+</I>&gt;<i> information such as time resolution - and perhaps other information,
+</I>&gt;<i> such as source (GPS, GLONASS, Galileo, etc.), resolution, etc.?  A
+</I>&gt;<i> Location Information Block would have, instead of an interface ID, a
+</I>&gt;<i> &quot;location provider&quot; ID, which would be the ordinal number of the
+</I>&gt;<i> &quot;location provider information block&quot; within the section.
+</I>
+I like this idea a lot!  Put an optional origin reference in there, too.
+
+
+&gt;<i> A machine could have multiple location providers, including one per
+</I>&gt;<i> interface, so that'd support both &quot;my mobile computer with its GPS, Wi-
+</I>&gt;<i> Fi, and mobile phone interface&quot; and &quot;my machine, gathering packets from
+</I>&gt;<i> multiple probes moving independently&quot;.
+</I>
+Should there be a way to tie a location provider to an interface identifier?
+Maybe as an option?
+ 
+
+&gt;<i> Merging captures would mean assigning a new set of location provider
+</I>&gt;<i> IDs and updating LIBs to use the new IDs.
+</I>
+Assuming they are in the same section, yes, you would have to merge and
+resolve IDs for both interfaces and location providers.
+
+
+&gt;<i> If we went for per-packet location information, the option to give a
+</I>&gt;<i> location report with a packet would include both a location provider ID
+</I>&gt;<i> and location information.
+</I>
+I would hope that per-packet location information would only be used on
+low-rate captures.  If that's a safe assumption, then adding a full Location
+Block of 40-60 bytes isn't too much overhead.
+
+
+&gt;<i> Or, instead, an Interface Description Block could include a location
+</I>&gt;<i> provider ID giving the location provider for that interface.
+</I>
+See below.
+
+
+Here is a draft of how these blocks might look.  This is intended as a
+reference for discussion and still needs work.  Apologize for any line-wrap
+issues.
+
+-Ken 
+=====================================================
+
+Two New Block Types
+
+1.  Location Provider Block [Optional]
+
+Establish information about the provider of location information.  This
+Could be something such as a specific technology that is used for location
+information (e.g. GPS, 3GPP, INS), some reference to an origin.  Zero or
+more LPBs are allowed per Section of a file.  Location Providers should
+be stored in a table and referenced by Location Blocks (similar to how
+packets
+reference interfaces).  Location Providers MUST be defined before they
+are referenced in Location Blocks.  
+
+Provider ID: Tools that write / read the capture file associate a
+progressive 32-bit number (starting from '0') to each Location
+Provider Block.  This number is unique within each Section and
+uniquely identifies the provider (inside the current section);
+therefore, two Sections can have providers identified by the same
+identifiers.  This unique identifier is referenced by other blocks
+(e.g.  Location Block) to point out the provider the block refers to
+(e.g. the source of the location information).
+
+       0                   1                   2                   3
+       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+      +---------------------------------------------------------------+
+    0 |                    Block Type = 0x00000009                    |
+      +---------------------------------------------------------------+
+    4 |                      Block Total Length                       |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    8 |                        Source Type                            |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      /                                                               /
+      /                      Options (variable)                       /
+      /                                                               /
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      |                      Block Total Length                       |
+      +---------------------------------------------------------------+
+
+o  Source Types are an enumerated type with a defined list such as:
+
+     0     Undefined source
+     1     GPS
+     2     3GPP
+     3     INS
+     [...]
+
+
+Option Name     Code     Length          Description
+Example
+
+lp_device       2        variable        A UTF-8 string containing
+&quot;Garmin 430&quot;
+                                         a description of the
+                                         measuring device.
+
+lp_origin       3        variable        A UTF-8 string representing
+&quot;Earth Center&quot;,
+                                         a reference to an origin       or
+some specific
+                                         for XYX location information
+lat/lon/alt
+
+lp_name         4        variable        A UTF-8 string containing
+&quot;Vehicle X&quot;,
+                                         a description of the          
+                                         location provider.
+
+lp_error_type   5        32-bit          An enumeration of the type
+NUMBER_OF_SATELLITES,
+                         unsigned int    of error described in location
+CONFIDENCE_PERCENTAGE,
+                                         information blocks that
+ACCURACY_IN_METERS
+                                         reference this location
+                                         provider.
+
+lp_tsresol      6        1 byte          Resolution of time stamps.     6
+                                         If the Most Significant 
+                                         Bit is equal to  zero, the 
+                                         remaining bits indicates 
+                                         the resolution of the       
+                                         timestamp as as a negative
+                                         power of  10 (e.g. 6 means 
+                                         microsecond resolution, 
+                                         time stamps are the number 
+                                         of microseconds since 
+                                         1/1/1970). If the Most 
+                                         Significant Bit is equal 
+                                         to one, the remaining  
+                                         bits indicates the 
+                                         resolution as a negative
+                                         power of 2 (e.g. 10 means
+                                         1/1024 of second).
+
+
+2.  Location Block
+
+The Location Block provides some idea of where the capture is taking place.
+This could be a descriptive location such as &quot;DMZ&quot;, &quot;Server Room&quot;, or
+&quot;Starbucks&quot;.  It could also be a geographic location specified in some
+format.
+Examples of specific formats for geographic location are: &quot;Lattitude-
+Longitude-Altitude&quot;, &quot;Orientation&quot; (pitch, yaw, roll), or &quot;XYZ&quot; (meters).
+Location Blocks reference a location provider that help define how to
+interpret the location data.
+
+       0                   1                   2                   3
+       0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+      +---------------------------------------------------------------+
+    0 |                    Block Type = 0x0000000A                    |
+      +---------------------------------------------------------------+
+    4 |                      Block Total Length                       |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    8 |                 Location Provider Identifier                  |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   12 |                        Timestamp High                         |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   16 |                        Timestamp Low                          |
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      /                                                               /
+      /                      Options (variable)                       /
+      /                                                               /
+      +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+      |                      Block Total Length                       |
+      +---------------------------------------------------------------+
+
+o  Location Provider ID: it specifies the location provider this location
+   information comes from; the correct location provider will be the
+   one whose Interface Description Block (within the current Section of
+   the file) is identified by the same number of this field.  The
+   Location Provider ID MUST be valid, which means that an matching
+   Location Provider Block MUST exist.
+
+o  Timestamp (High) and Timestamp (Low): high and low 32-bits of a
+   64-bit quantity representing the timestamp.  The timestamp is a
+   single 64-bit unsigned integer representing the number of units
+   since 1/1/1970 00:00:00 UTC.  The way to interpret this field is
+   specified by the 'lp_tsresol' option of the Location Provider
+   Block referenced by this packet.  Please note that differently
+   from the libpcap file format, timestamps are not saved as two
+   32-bit values accounting for the seconds and microseconds since
+   1/1/1970.  They are saved as a single 64-bit quantity saved as
+   two 32-bit words.
+
+
+Option Name     Code     Length          Description
+Example
+
+lb_lla          2        12 bytes        Three 32-bit signed integers
+32786026, -96801908, 42
+                                         representing the Latitude,
+represents 32.786026 degrees
+                                         Longitude, and altitude of
+latitude, -96.801908 degrees
+                                         the location.  Latitude and
+longitude, and 42 meters
+                                         Longitude are expressed as
+above MSL
+                                         millionths of degrees
+                                         (10^-6 degrees) and altitude
+                                         is expressed as meters above
+                                         mean sea level (MSL)
+
+lb_orientation  3        12 bytes        Three 32-bit signed integers
+45000000,115000000,-500000
+                                         representing the pitch, yaw,
+represents 45.0 degrees pitch,
+                                         and roll angles expressed in
+114.0 degrees roll, and -0.5
+                                         millionths of degrees
+degrees yaw.
+                                         (10^-6 degrees).  The
+                                         reference plane for these
+                                         measurements should be a
+                                         tangent to the base surface,
+                                         or the Z=0 (altitude=0)
+                                         surface
+
+lb_xyz          4        12 bytes        Three 32-bit signed integers
+42, -166, 0 represents 42 meters
+                                         representing the distance from
+from x=0 axis, -166 meters from
+                                         the X, Y, and Z axis in meters.
+y=0 axis, and 0 meters from the
+                                         A reference to the origin point
+z=0 axis.
+                                         may be found in the location
+                                         provider block.
+
+lb_description  5        variable        A UTF-8 string containing
+&quot;Server Room&quot;, &quot;DMZ&quot;
+                                         a description of the location.
+                                         Interpretation of this field
+                                         is up to the applications that
+                                         generates and use this field
+
+lb_hiprexyz     6        28 bytes        A high-precision offset along    3,
+42, -166, 0 represents
+                                         the X, Y, and Z axis.  It is     a
+distance of 42km from the
+                                         made up of a 32-bit signed
+x=0 axis, -166km from the
+                                         value that represents a
+y=0 axis, and 0km from the
+                                         resolution, followed by three
+z=0 axis
+                                         64-bit signed values
+                                         representing the distance in
+                                         the X, Y, and Z directions
+                                         respectively.  The resolution
+                                         is a signed integer that
+                                         specifies the power of 10 for
+                                         the units of the X, Y, and Z
+                                         values in meters.  If the
+                                         resolution value is -6, then
+                                         the X, Y, and Z offsets are in
+                                         micrometers from the origin.
+                                         It the resolution value is 3,
+                                         the X, Y, and Z offsets are in
+                                         kilometers from the origin.  A
+                                         eeference to the origin point
+                                         may be found in the location
+                                         provider block.
+
+lb_error        7        variable        A UTF-8 string containing 
+                                         some indication of the error
+                                         tolerance expected from this
+                                         location measurement.
+                                         Interpretation of this field
+                                         is dependent on the lp_error_type
+                                         defined in the location provider
+                                         block.
+
+Classification: UNCLASSIFIED
+Caveats: NONE
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/x-pkcs7-signature
+Size: 5573 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150401/76619903/attachment-0001.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150401/76619903/attachment-0001.bin</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000178.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+	<LI>Next message: <A HREF="000182.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#181">[ date ]</a>
+              <a href="thread.html#181">[ thread ]</a>
+              <a href="subject.html#181">[ subject ]</a>
+              <a href="author.html#181">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

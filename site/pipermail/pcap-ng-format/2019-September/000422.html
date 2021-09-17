@@ -1,0 +1,135 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] sane maximum length for block_length
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20sane%20maximum%20length%20for%20block_length&In-Reply-To=%3C11816.1568847562%40localhost%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   
+   <LINK REL="Next"  HREF="000423.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] sane maximum length for block_length</H1>
+    <B>Michael Richardson</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20sane%20maximum%20length%20for%20block_length&In-Reply-To=%3C11816.1568847562%40localhost%3E"
+       TITLE="[pcap-ng-format] sane maximum length for block_length">mcr at sandelman.ca
+       </A><BR>
+    <I>Wed Sep 18 22:59:22 UTC 2019</I>
+    <P><UL>
+        
+        <LI>Next message (by thread): <A HREF="000423.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#422">[ date ]</a>
+              <a href="thread.html#422">[ thread ]</a>
+              <a href="subject.html#422">[ subject ]</a>
+              <a href="author.html#422">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+     |                      Block Total Length                       |
+     +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+   o  Block Total Length (32 bits): an unsigned value giving the total
+      size of this block, in octets.  For instance, the length of a
+      block that does not have a body is 12 octets: 4 octets for the
+      Block Type, 4 octets for the initial Block Total Length and 4
+      octets for the trailing Block Total Length.  This value MUST be a
+      multiple of 4.
+
+In working on some CVEs, a number of them put nonsensically big values into
+this field.  On amd64 quite a number of big values &quot;just work&quot;, although with
+some negative affect on the VM system as it allocates lots of level-2 pages.
+On i386 systems, it just dies with out of memory.
+
+We careful not to put any artificial restrictions on the size of the blocks,
+and maybe 4G is big enough.   libpcap's pcap_ng reader takes this block total
+length and uses it to estimate a good buffer for reading:
+
+	/*
+	 * Allocate a buffer into which to read blocks.  We default to
+	 * the maximum of:
+	 *
+	 *	the total length of the SHB for which we read the header;
+	 *
+	 *	2K, which should be more than large enough for an Enhanced
+	 *	Packet Block containing a full-size Ethernet frame, and
+	 *	leaving room for some options.
+	 *
+	 * If we find a bigger block, we reallocate the buffer, up to
+	 * the maximum size.  We start out with a maximum size based
+	 * on a maximum snapshot length of MAXIMUM_SNAPLEN; if we see
+	 * any link-layer header types with a larger maximum snapshot
+	 * length, we boost the maximum.
+	 */
+	p-&gt;bufsize = 2048;
+	if (p-&gt;bufsize &lt; total_length)
+		p-&gt;bufsize = total_length;
+	p-&gt;buffer = malloc(p-&gt;bufsize);
+	if (p-&gt;buffer == NULL) {
+		pcap_snprintf(errbuf, PCAP_ERRBUF_SIZE, &quot;out of memory&quot;);
+		free(p);
+		*err = 1;
+		return (NULL);
+	}
+
+(total_length comes from the pcap-ng file)
+It seems to be that numbers bigger than 1MB here for a *Section Header Block*
+should be more than enough.   If we knew the size of the file (it's not a
+pipe, and it's not coming from a stream de-compressor), then we could set
+another reasonable maximum.  In that case, we could mmap() the file and win
+much more.
+
+I'm going to insert some sane value checks into the block_total_length.
+I'll put them clearly in a header, and they ought to be per block-type.
+Is it reasonable for the internet-draft to say something about each type?
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>  <A HREF="http://www.sandelman.ca/">http://www.sandelman.ca/</A>        |   ruby on rails    [
+
+
+
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190918/f13a9786/attachment.sig">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20190918/f13a9786/attachment.sig</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	
+	<LI>Next message (by thread): <A HREF="000423.html">[pcap-ng-format] sane maximum length for block_length
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#422">[ date ]</a>
+              <a href="thread.html#422">[ thread ]</a>
+              <a href="subject.html#422">[ subject ]</a>
+              <a href="author.html#422">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

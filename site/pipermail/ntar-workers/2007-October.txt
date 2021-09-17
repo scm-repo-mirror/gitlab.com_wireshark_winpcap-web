@@ -1,0 +1,1166 @@
+From ulf.lamping at web.de  Tue Oct  9 19:43:47 2007
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Tue Oct  9 19:47:46 2007
+Subject: [ntar-workers] Re: Bug in http.cap.ntar file?!?
+In-Reply-To: <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+Message-ID: <470BD9F3.6070007@web.de>
+
+Hi List!
+
+This was a ntar related discussion between me and Gianluca about ntar 
+development and inclusion into Wireshark. I'll CC this to the 
+ntar-workers list from now to find a point to sync this discussion into 
+this list. I guess you won't understand much right now, but this 
+hopefully will clarify the next days as I expect more Mails ...
+
+I'm currently implementing an ntar / pcapng implementation for inclusion 
+into Wireshark ...
+
+
+Gianluca send me an example ntar capture file and there's discussion 
+about it, so let the mails flow now .............
+
+
+Gianluca Varenni schrieb:
+> I just checked the NTAR implementation of this. And the value does not 
+> get aligned. 
+Which I guess is the bug.
+> The specification doesn't actually say the Block Total Length field 
+> should be 32bit aligned. 
+Ack
+> Section 2.1 (General Block Structure) says that the Block Body should 
+> be 32bit aligned (Figure 1). But it doesn't say anything about the 
+> Block Total Length. I can be wrong, but the Block Total Length should 
+> not actually account for the padding bytes at all. Without that, there 
+> is no way to understand if the Block Body contains an alignment or not 
+> (the only way would be to decode the Block Body itself).
+>
+> Does it make sense to you?
+Unsure ;-) There is no ambitious thing I can see here! Section "2.1.  
+General Block Structure" states that a block starts with "Block Type" 
+and ends with the *second* "Block Type Length" - after that block. So 
+this means that the "Block Body" is always 32 bit aligned regardless of 
+the block content and therefore the "Block Total Length" *must be* a 
+multiple of 4.
+
+Or do we speak about the same thing? ;-)
+>
+> Having said that, the trace I sent you is wrong in any case, as the 
+> packet block itself includes the padding. I think I found the bug in 
+> the ntar code and fixed it. Attached you can find a new version of the 
+> trace file.
+I'll have a look tomorrow ...
+>
+> PS: I finally have someone finding the bugs in the ntar library by 
+> using a different pcapng implementation :-)
+I thought about the same - so implementing it a second time is at least 
+not a waste of it ;-)))
+
+Regards, ULFL
+
+From gianluca.varenni at cacetech.com  Tue Oct  9 20:13:39 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Oct  9 20:14:01 2007
+Subject: [ntar-workers] Re: Bug in http.cap.ntar file?!?
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de>
+Message-ID: <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ulf Lamping" <ulf.lamping@web.de>
+To: "Gianluca Varenni" <gianluca.varenni@cacetech.com>; 
+<ntar-workers@winpcap.org>
+Sent: Tuesday, October 09, 2007 12:43 PM
+Subject: Re: Bug in http.cap.ntar file?!?
+
+
+> Hi List!
+>
+> This was a ntar related discussion between me and Gianluca about ntar 
+> development and inclusion into Wireshark. I'll CC this to the ntar-workers 
+> list from now to find a point to sync this discussion into this list. I 
+> guess you won't understand much right now, but this hopefully will clarify 
+> the next days as I expect more Mails ...
+>
+> I'm currently implementing an ntar / pcapng implementation for inclusion 
+> into Wireshark ...
+>
+>
+> Gianluca send me an example ntar capture file and there's discussion about 
+> it, so let the mails flow now .............
+>
+>
+> Gianluca Varenni schrieb:
+>> I just checked the NTAR implementation of this. And the value does not 
+>> get aligned.
+> Which I guess is the bug.
+>> The specification doesn't actually say the Block Total Length field 
+>> should be 32bit aligned.
+> Ack
+>> Section 2.1 (General Block Structure) says that the Block Body should be 
+>> 32bit aligned (Figure 1). But it doesn't say anything about the Block 
+>> Total Length. I can be wrong, but the Block Total Length should not 
+>> actually account for the padding bytes at all. Without that, there is no 
+>> way to understand if the Block Body contains an alignment or not (the 
+>> only way would be to decode the Block Body itself).
+>>
+>> Does it make sense to you?
+> Unsure ;-) There is no ambitious thing I can see here! Section "2.1. 
+> General Block Structure" states that a block starts with "Block Type" and 
+> ends with the *second* "Block Type Length" - after that block. So this 
+> means that the "Block Body" is always 32 bit aligned regardless of the 
+> block content and therefore the "Block Total Length" *must be* a multiple 
+> of 4.
+>
+> Or do we speak about the same thing? ;-)
+
+The block body is always 32 bit aligned (i.e. if it's not aligned, alignment 
+bytes are to be added), *but* the block total length (both the instances of 
+the field, at the beginning and at the end of the block itself) indicate the 
+effective block length. This is how I interpreted the spec when I 
+implemented ntar (since this is how other "length" fields work in other 
+places of the spec when padding is required). Maybe I was wrong. I just 
+tried to be consistent.
+
+Ciao
+GV
+
+>>
+>> Having said that, the trace I sent you is wrong in any case, as the 
+>> packet block itself includes the padding. I think I found the bug in the 
+>> ntar code and fixed it. Attached you can find a new version of the trace 
+>> file.
+> I'll have a look tomorrow ...
+>>
+>> PS: I finally have someone finding the bugs in the ntar library by using 
+>> a different pcapng implementation :-)
+> I thought about the same - so implementing it a second time is at least 
+> not a waste of it ;-)))
+>
+> Regards, ULFL 
+
+From ulf.lamping at web.de  Tue Oct  9 20:37:00 2007
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Tue Oct  9 20:41:01 2007
+Subject: [ntar-workers] Re: Bug in http.cap.ntar file?!?
+In-Reply-To: <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de> <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+Message-ID: <470BE66C.4020908@web.de>
+
+Gianluca Varenni schrieb:
+> The block body is always 32 bit aligned (i.e. if it's not aligned, 
+> alignment bytes are to be added), *but* the block total length (both 
+> the instances of the field, at the beginning and at the end of the 
+> block itself) indicate the effective block length. This is how I 
+> interpreted the spec when I implemented ntar (since this is how other 
+> "length" fields work in other places of the spec when padding is 
+> required). Maybe I was wrong. I just tried to be consistent.
+>
+?!?
+
+To mention the spec: "Block Total Length: total size of this block, in 
+bytes. For instance, the length of a block that does not have body is 12 
+bytes."
+
+This implies that a block starts with BTL and ends after another BTL - 
+regardless what's between these two.
+
+So if the block header / footer is 12 byte and the block body can only 
+be a multiple of 4 - does it make *any sense* that the BTL will not be a 
+multiple of 4 ?!?
+
+Regards, ULFL
+
+
+From gianluca.varenni at cacetech.com  Tue Oct  9 21:09:50 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Oct  9 21:10:07 2007
+Subject: [ntar-workers] Re: Bug in http.cap.ntar file?!?
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de> <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de>
+Message-ID: <0f7601c80ab8$bade7320$c701a8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ulf Lamping" <ulf.lamping@web.de>
+To: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Cc: <ntar-workers@winpcap.org>
+Sent: Tuesday, October 09, 2007 1:37 PM
+Subject: Re: Bug in http.cap.ntar file?!?
+
+
+> Gianluca Varenni schrieb:
+>> The block body is always 32 bit aligned (i.e. if it's not aligned, 
+>> alignment bytes are to be added), *but* the block total length (both the 
+>> instances of the field, at the beginning and at the end of the block 
+>> itself) indicate the effective block length. This is how I interpreted 
+>> the spec when I implemented ntar (since this is how other "length" fields 
+>> work in other places of the spec when padding is required). Maybe I was 
+>> wrong. I just tried to be consistent.
+>>
+> ?!?
+>
+> To mention the spec: "Block Total Length: total size of this block, in 
+> bytes. For instance, the length of a block that does not have body is 12 
+> bytes."
+>
+> This implies that a block starts with BTL and ends after another BTL - 
+> regardless what's between these two.
+>
+> So if the block header / footer is 12 byte and the block body can only be 
+> a multiple of 4 - does it make *any sense* that the BTL will not be a 
+> multiple of 4 ?!?
+>
+
+It doesn't make a lot of sense *because* the BTL includes the 
+headers/footers, and the padding is somewhere in between them.
+
+I really don't know. I'm just trying to point out that the document is not 
+consistent/too specific at all as far as alignments are concerned. For 
+example, the simple packet block doesn't have any requirement on the 
+alignment. If you use that block, and you write a 65bytes packet, the block 
+body is 65 + 4(packet len field) = 69 bytes. There will be 3 bytes of 
+alignment. Who "owns" those alignment bytes? I know this sounds extremely 
+silly.
+My point is just that if you read up to the end of paragraph 2.1, you (or 
+better I) have this doubt: should the packet body be aligned to 32bits by 
+adding some padding bytes at the end (independently from the specific), or 
+instead each block should define its own alignment requirements (and for 
+example the packet block puts the padding bytes between the packet data and 
+the options)?
+
+Have a nice day
+GV
+
+
+> Regards, ULFL
+> 
+
+From ulf.lamping at web.de  Wed Oct 17 10:11:01 2007
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Wed Oct 17 10:12:23 2007
+Subject: [ntar-workers] Major rework / review of pcapng file format in CVS -
+	please review
+In-Reply-To: <470BE66C.4020908@web.de>
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2> <470BE66C.4020908@web.de>
+Message-ID: <4715DFB5.7040800@web.de>
+
+Hi List!
+
+I've just committed into ntar CVS  lot's of changes to the PCAPng 
+Specification document. I didn't add any new elements, but tried to 
+clarify, remove inconsistencies, ...
+
+Some of the changes were discussed with Gianluca before, some of them 
+I've just tried to get a better document - but this very certainly needs 
+further work on.
+
+
+What I've changed ...
+
+Lot's of editing:
+change: put block types back into one section (looked ugly) - but keep 
+the seperation of them
+add: section "Logical Block Hierarchy" - an attempt to visualize the 
+dependencies of the blocks (I'm still not 100% satisfied)
+change: some more file format examples
+add: give example content to the Option fields throughout the doc (lot's 
+of TODO here, especially for IPv6)
+change: ASCII art: now includes the block header, byte offsets, ...
+change: obsolete "Packet Block" moved further below other packet blocks 
+(it confuses to mention the obsolete block first)
+add: "recommended file name extension .pcapng" section (to avoid the 
+situation that we have for libpcap files today)
+add: possible block type 0x0A0D0A00-0x0A0D0AFF (caused by buggy ASCII 
+translation of MSIE I've already seen "in the wild")
+add: link layer header appendix (almost empty, needs further work)
+change: add some more TODO and change my previous XXX markers also to TODO
+
+Incompatible changes in "Interface Statistics Block" (this block wasn't 
+used before, so we still can change it):
+change Interface ID to be 32 bits (was 16 bits and a 16 bit reserved 
+field - so it's now consistent with other parts of the doc)
+isb_starttime/isb_endtime now uses fractional seconds according to 
+if_tsaccur (so it's consistent with other timestamps - was formerly 
+fixed to nanoseconds)
+
+
+I think this spec is now better than before (but still far from being 
+perfect), please have a look and comment, hope to hear from you ...
+
+Regards, ULFL
+From gianluca.varenni at cacetech.com  Thu Oct 18 15:40:08 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Oct 18 15:40:37 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+Message-ID: <0d1f01c8119d$2a0afd00$1a4da8c0@NELSON2>
+
+I've just updated the spec online at
+
+http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html
+
+with the latest version on the ntar CVS.
+
+I will read the document within a couple days.
+
+Have a nice day
+GV
+
+
+
+----- Original Message ----- 
+From: "Ulf Lamping" <ulf.lamping@web.de>
+To: <ntar-workers@winpcap.org>
+Cc: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Sent: Wednesday, October 17, 2007 3:11 AM
+Subject: Major rework / review of pcapng file format in CVS - please review
+
+
+> Hi List!
+>
+> I've just committed into ntar CVS  lot's of changes to the PCAPng 
+> Specification document. I didn't add any new elements, but tried to 
+> clarify, remove inconsistencies, ...
+>
+> Some of the changes were discussed with Gianluca before, some of them I've 
+> just tried to get a better document - but this very certainly needs 
+> further work on.
+>
+>
+> What I've changed ...
+>
+> Lot's of editing:
+> change: put block types back into one section (looked ugly) - but keep the 
+> seperation of them
+> add: section "Logical Block Hierarchy" - an attempt to visualize the 
+> dependencies of the blocks (I'm still not 100% satisfied)
+> change: some more file format examples
+> add: give example content to the Option fields throughout the doc (lot's 
+> of TODO here, especially for IPv6)
+> change: ASCII art: now includes the block header, byte offsets, ...
+> change: obsolete "Packet Block" moved further below other packet blocks 
+> (it confuses to mention the obsolete block first)
+> add: "recommended file name extension .pcapng" section (to avoid the 
+> situation that we have for libpcap files today)
+> add: possible block type 0x0A0D0A00-0x0A0D0AFF (caused by buggy ASCII 
+> translation of MSIE I've already seen "in the wild")
+> add: link layer header appendix (almost empty, needs further work)
+> change: add some more TODO and change my previous XXX markers also to TODO
+>
+> Incompatible changes in "Interface Statistics Block" (this block wasn't 
+> used before, so we still can change it):
+> change Interface ID to be 32 bits (was 16 bits and a 16 bit reserved 
+> field - so it's now consistent with other parts of the doc)
+> isb_starttime/isb_endtime now uses fractional seconds according to 
+> if_tsaccur (so it's consistent with other timestamps - was formerly fixed 
+> to nanoseconds)
+>
+>
+> I think this spec is now better than before (but still far from being 
+> perfect), please have a look and comment, hope to hear from you ...
+>
+> Regards, ULFL 
+
+From ulf.lamping at web.de  Thu Oct 18 19:38:58 2007
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Thu Oct 18 19:40:30 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+In-Reply-To: <0d1f01c8119d$2a0afd00$1a4da8c0@NELSON2>
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+	<0d1f01c8119d$2a0afd00$1a4da8c0@NELSON2>
+Message-ID: <4717B652.7080109@web.de>
+
+Gianluca Varenni schrieb:
+> I've just updated the spec online at
+>
+> http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html
+>
+> with the latest version on the ntar CVS.
+Thanks!
+>
+> I will read the document within a couple days.
+>
+That would be nice.
+
+What I would really like to clarify is if the "various" length fields 
+include padding bytes or not - as this is currently not really precise 
+in the text.
+
+Regards, ULFL
+From gianluca.varenni at cacetech.com  Thu Oct 18 21:49:02 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu Oct 18 21:49:27 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+	<0d1f01c8119d$2a0afd00$1a4da8c0@NELSON2> <4717B652.7080109@web.de>
+Message-ID: <0e9c01c811d0$b2999ae0$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Ulf Lamping" <ulf.lamping@web.de>
+To: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Cc: <ntar-workers@winpcap.org>
+Sent: Thursday, October 18, 2007 12:38 PM
+Subject: Re: Major rework / review of pcapng file format in CVS - please 
+review
+
+
+> Gianluca Varenni schrieb:
+>> I've just updated the spec online at
+>>
+>> http://www.winpcap.org/ntar/draft/PCAP-DumpFileFormat.html
+>>
+>> with the latest version on the ntar CVS.
+> Thanks!
+>>
+>> I will read the document within a couple days.
+>>
+> That would be nice.
+>
+> What I would really like to clarify is if the "various" length fields 
+> include padding bytes or not - as this is currently not really precise in 
+> the text.
+
+I know. I plan to do that either tomorrow or most probably in the weekend.
+
+Have a nice day
+GV
+
+
+>
+> Regards, ULFL 
+
+From gianluca.varenni at cacetech.com  Mon Oct 22 18:54:48 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 22 18:55:16 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+Message-ID: <036201c814dd$0541deb0$1a4da8c0@NELSON2>
+
+Some comments:
+- "Logical block hierarchy": I like it, I would probably leave it like it is 
+for now.
+- block types 0x0A0D0A00-0x0A0D0AFF. Ok for me to put them as reserved. Do 
+you know how this can happen with IE? I haven't checked the ntar code, but 
+I'm pretty sure i don't deal with that case (as it should not be 
+possible...).
+- mandatory blocks. Maybe we need to specify that the IDB is mandatory in 
+each section of the file. The main problem here is that we define what a 
+section is later in the document.
+- padding bytes. For security purposes they should be set to zero (or any 
+other common value). I don't think it will affect performance.
+- block total length with or without the padding bytes. Here is the thing: 
+blocks can always contain options. Options are 32-bit aligned between each 
+other. So options MUST start on 32-bit boundaries. So if a block contains 
+whatever options, its block total length is 32-bit aligned (and the padding 
+bytes are between the block data and the options). The only case in which 
+there can be ambiguity is when there are no options. I would say that the 
+block total length is 32-bit aligned.
+In any case, if padding is added, the block body of the specific block must 
+contain some internal information specifying the actual length of the data. 
+E.g. in the case of the packet blocks, the captured length/packet length 
+fields clearly specify the data length without padding.
+- snaplen field: i don't think we need to signal "no limit", but we 
+definitely need to write that 0 is not a valid value (or it is?!?). Also, 
+the sentence "the portion that exceeds this value will not be stored in the 
+file" is a bit ambiguous. Maybe we should point out that it always refers to 
+the packets captured on this interface in the current section of the file.
+- "(TODO - It would be nice, to have a "invalid Interface ID" defined, e.g. 
+0xFFFFFFFF)". No problem in adding an "invalid interface id" value, but 
+what's the purpose of it? Nothing came to my mind...
+- if_filter: i generally agree at splitting the if_filter option into 
+multiple ones, it makes everything easier to understand. Having another 
+layer of indirection (i.e. 1 option with another internal "type" field) is 
+something that I would avoid. Also, what happens if multiple filters are 
+defined in the options? Are they implicitely AND-combined?
+- if_fcslen option: it's not clear what to write in this field when the FCS 
+is variable. 0 and the right effective FCS length in each packet? having the 
+effective FCS length in an option is a bit dumb in my opinion (if we do not 
+have a way to declare that the FCS length is in the option, properly 
+decoding the packets will always require decoding the options of the packet 
+block!
+- epb_hash option: the sentence "the hash covers only the packet, not the 
+header added by the capture driver" is ambiguous and doesn't make a lot of 
+sense anyway. Does it mean that if the linktype is radiotap (or PPI), then 
+the hash is computed on the packet excluding the radiotap header? This would 
+mean that the hash computation depends on the specific linktype in use, 
+which is dumb.
+-nres_ip4record and nres_ip6record: the name is quite inconsistent with 
+similar options in the IDB where we use the string IPv4 and IPv6... same for 
+ns_dnsIP6addr and ns_dnsIP4addr.
+-Interface ID option in the name resolution block. It can make sense. It 
+also introduces a lot of complications when reading a file. Which made me 
+think "what happens if a section has two NRBs with conflicting records e.g. 
+10.0.0.1 --> www.foo.com and 10.0.0.1 --> www.bar.com?"
+- Name resolution block, two "optional mechanisms" (records vs options). I 
+would vote for no. Having options only creates a possibly empty block which 
+is something i don't personally like too much. But it's something we already 
+have in place for the interface statistics block.
+- isb_usrdeliv option: isn't this information redundant? I mean, it's the 
+number of packets captured and delivered to the application, i.e. the ones 
+that we have dumped to the trace file so far (for a specific interface).
+
+
+Changes (committed on the CVS and on the web version of the document)
+- 64bit values are *not* aligned to 64bit boundaries. Added a TODO note.
+- options. The option length is the length without padding.
+- added a note specifying that since all the blocks are 32bit aligned, the 
+section length field in the SHB is always either 0xFFFFFFFFFFFFFFFF or a 
+32-bit aligned value. Also, moved a note related to it from the end of 
+section 3.1 to the Section Length field description.
+-typos here and there
+-specified that the if_IPv4addr and if_IPv6addr can be repeated multiple 
+times. Added an example for an ipv6 address.
+-in the if_speed option, modified "100.000.000" into "10000000 for 100Mbps" 
+(it gets confusing here in the US where the comma is used instead of the 
+dots)
+-added a note regarding the timestamps: they are not saved as 
+seconds/microseconds like in libpcap. They are saved as a single 64-bit 
+value split into 2 32-bit words.
+- epb_hash option: fixed a typo, bit should read byte
+- simple packet block. The block data is aligned to 32bit as usual. The 
+picture does not show options. Can it contain options? Section 2.5 says that 
+all the blocks can have options. BTW this is one of the worst blocks to 
+decode (in NTAR) as the position of the options depends on a field 
+(IDB::SnapLen) that is not part of the block itself.
+- added some options examples here and there
+
+Have a nice day
+GV
+
+----- Original Message ----- 
+From: "Ulf Lamping" <ulf.lamping@web.de>
+To: <ntar-workers@winpcap.org>
+Cc: "Gianluca Varenni" <gianluca.varenni@cacetech.com>
+Sent: Wednesday, October 17, 2007 3:11 AM
+Subject: Major rework / review of pcapng file format in CVS - please review
+
+
+> Hi List!
+>
+> I've just committed into ntar CVS  lot's of changes to the PCAPng 
+> Specification document. I didn't add any new elements, but tried to 
+> clarify, remove inconsistencies, ...
+>
+> Some of the changes were discussed with Gianluca before, some of them I've 
+> just tried to get a better document - but this very certainly needs 
+> further work on.
+>
+>
+> What I've changed ...
+>
+> Lot's of editing:
+> change: put block types back into one section (looked ugly) - but keep the 
+> seperation of them
+> add: section "Logical Block Hierarchy" - an attempt to visualize the 
+> dependencies of the blocks (I'm still not 100% satisfied)
+> change: some more file format examples
+> add: give example content to the Option fields throughout the doc (lot's 
+> of TODO here, especially for IPv6)
+> change: ASCII art: now includes the block header, byte offsets, ...
+> change: obsolete "Packet Block" moved further below other packet blocks 
+> (it confuses to mention the obsolete block first)
+> add: "recommended file name extension .pcapng" section (to avoid the 
+> situation that we have for libpcap files today)
+> add: possible block type 0x0A0D0A00-0x0A0D0AFF (caused by buggy ASCII 
+> translation of MSIE I've already seen "in the wild")
+> add: link layer header appendix (almost empty, needs further work)
+> change: add some more TODO and change my previous XXX markers also to TODO
+>
+> Incompatible changes in "Interface Statistics Block" (this block wasn't 
+> used before, so we still can change it):
+> change Interface ID to be 32 bits (was 16 bits and a 16 bit reserved 
+> field - so it's now consistent with other parts of the doc)
+> isb_starttime/isb_endtime now uses fractional seconds according to 
+> if_tsaccur (so it's consistent with other timestamps - was formerly fixed 
+> to nanoseconds)
+>
+>
+> I think this spec is now better than before (but still far from being 
+> perfect), please have a look and comment, hope to hear from you ...
+>
+> Regards, ULFL 
+
+From guy at alum.mit.edu  Mon Oct 22 19:44:52 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Oct 22 19:44:59 2007
+Subject: [ntar-workers] Major rework / review of pcapng file format in
+	CVS -	please review
+In-Reply-To: <4715DFB5.7040800@web.de>
+References: <71205801@web.de>	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+Message-ID: <471CFDB4.9010908@alum.mit.edu>
+
+Ulf Lamping wrote:
+
+> I've just committed into ntar CVS
+
+So how does one access the NTAR CVS?
+From ulf.lamping at web.de  Mon Oct 22 20:03:03 2007
+From: ulf.lamping at web.de (Ulf Lamping)
+Date: Mon Oct 22 20:04:46 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format in
+	CVS - please review
+In-Reply-To: <036201c814dd$0541deb0$1a4da8c0@NELSON2>
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+	<036201c814dd$0541deb0$1a4da8c0@NELSON2>
+Message-ID: <471D01F7.2090705@web.de>
+
+Gianluca Varenni schrieb:
+> - block types 0x0A0D0A00-0x0A0D0AFF. Ok for me to put them as 
+> reserved. Do you know how this can happen with IE? I haven't checked 
+> the ntar code, but I'm pretty sure i don't deal with that case (as it 
+> should not be possible...).
+I was using MSIE7 to get the file using the web interface of web.de (my 
+"mail provider"). I'm not sure what's actually happened and where. When 
+I downloaded the mail using thunderbird later on, the file was ok. So I 
+guess it must be related the way the HTTP server (IIS?) transferred the 
+file.
+> - mandatory blocks. Maybe we need to specify that the IDB is mandatory 
+> in each section of the file. The main problem here is that we define 
+> what a section is later in the document.
+Maybe explain it a bit better in the IDB section?
+> - padding bytes. For security purposes they should be set to zero (or 
+> any other common value). I don't think it will affect performance.
+Then we should simply remove that TODO.
+> - block total length with or without the padding bytes. Here is the 
+> thing: blocks can always contain options. Options are 32-bit aligned 
+> between each other. So options MUST start on 32-bit boundaries. So if 
+> a block contains whatever options, its block total length is 32-bit 
+> aligned (and the padding bytes are between the block data and the 
+> options). The only case in which there can be ambiguity is when there 
+> are no options. I would say that the block total length is 32-bit 
+> aligned.
+Agreed, but we should explicitly mention this to avoid confusion.
+> In any case, if padding is added, the block body of the specific block 
+> must contain some internal information specifying the actual length of 
+> the data. E.g. in the case of the packet blocks, the captured 
+> length/packet length fields clearly specify the data length without 
+> padding.
+Might be worth mentioned as well.
+> - snaplen field: i don't think we need to signal "no limit", but we 
+> definitely need to write that 0 is not a valid value (or it is?!?). 
+I don't think we should say that 0 is invalid, e.g. if you only want the 
+timestamp, length information but no data content itself.
+> Also, the sentence "the portion that exceeds this value will not be 
+> stored in the file" is a bit ambiguous. Maybe we should point out that 
+> it always refers to the packets captured on this interface in the 
+> current section of the file.
+I guess that's obvious, but it wouldn't hurt to mention it.
+> - "(TODO - It would be nice, to have a "invalid Interface ID" defined, 
+> e.g. 0xFFFFFFFF)". No problem in adding an "invalid interface id" 
+> value, but what's the purpose of it? Nothing came to my mind...
+It's about how to work with the data inside an application. My idea is 
+to have structs for the blocks and set the members of that struct to 
+such an "invalid" marker if the option isn't available. If you don't 
+have such a special invalid marker, you need to store two informations 
+(a boolean "this value is valid" and the value itself). This is also 
+true for lot's of the other values then ...
+> - if_filter: i generally agree at splitting the if_filter option into 
+> multiple ones, it makes everything easier to understand. Having 
+> another layer of indirection (i.e. 1 option with another internal 
+> "type" field) is something that I would avoid. 
+FULLY ACK
+> Also, what happens if multiple filters are defined in the options? Are 
+> they implicitely AND-combined?
+Although I don't know an application that would do so, it doesn't 
+matter. As I understand it, these fields will only be displayed but not 
+"used".
+> - if_fcslen option: it's not clear what to write in this field when 
+> the FCS is variable. 
+simply ommit it (we might need to mention this)
+> 0 and the right effective FCS length in each packet? 
+0 is perfectly valid and should not indicate something else (Wireshark 
+uses -1 to indicate "don't know FCS len").
+> having the effective FCS length in an option is a bit dumb in my 
+> opinion (if we do not have a way to declare that the FCS length is in 
+> the option, properly decoding the packets will always require decoding 
+> the options of the packet block!
+I guess there's no good way to surround this. The other way would be to 
+have a mandatory fcs len field with a 0-n value or -1 for "don't know" - 
+but I don't know if that's any better ;-)
+> - epb_hash option: the sentence "the hash covers only the packet, not 
+> the header added by the capture driver" is ambiguous and doesn't make 
+> a lot of sense anyway. Does it mean that if the linktype is radiotap 
+> (or PPI), then the hash is computed on the packet excluding the 
+> radiotap header? This would mean that the hash computation depends on 
+> the specific linktype in use, which is dumb.
+IMHO I don't see a good use for this at all ;-)
+> -nres_ip4record and nres_ip6record: the name is quite inconsistent 
+> with similar options in the IDB where we use the string IPv4 and 
+> IPv6... same for ns_dnsIP6addr and ns_dnsIP4addr.
+should be fixed
+> -Interface ID option in the name resolution block. It can make sense. 
+> It also introduces a lot of complications when reading a file. Which 
+> made me think "what happens if a section has two NRBs with conflicting 
+> records e.g. 10.0.0.1 --> www.foo.com and 10.0.0.1 --> www.bar.com?"
+The problem is, this can happen already now AFAIK, with all this virtual 
+server stuff having lot's of server names with the same IP address - but 
+I'm not an expert on this!
+> - Name resolution block, two "optional mechanisms" (records vs 
+> options). I would vote for no. 
+No to what?!?
+> Having options only creates a possibly empty block which is something 
+> i don't personally like too much. 
+As the records are also optional, there is no difference to "Options 
+only" that I can see - both can lead to an empty block ;-)
+> But it's something we already have in place for the interface 
+> statistics block.
+> - isb_usrdeliv option: isn't this information redundant? I mean, it's 
+> the number of packets captured and delivered to the application, i.e. 
+> the ones that we have dumped to the trace file so far (for a specific 
+> interface).
+... asked by the person who is one of the WinPcap capturing experts ;-)
+
+Ok, seriously, I don't thought about these Options much.
+>
+>
+> Changes (committed on the CVS and on the web version of the document)
+> - 64bit values are *not* aligned to 64bit boundaries. Added a TODO note.
+ACK
+> - options. The option length is the length without padding.
+ACK
+> - added a note specifying that since all the blocks are 32bit aligned, 
+> the section length field in the SHB is always either 
+> 0xFFFFFFFFFFFFFFFF or a 32-bit aligned value. Also, moved a note 
+> related to it from the end of section 3.1 to the Section Length field 
+> description.
+ACK
+> -typos here and there
+> -specified that the if_IPv4addr and if_IPv6addr can be repeated 
+> multiple times. Added an example for an ipv6 address.
+ACK
+> -in the if_speed option, modified "100.000.000" into "10000000 for 
+> 100Mbps" (it gets confusing here in the US where the comma is used 
+> instead of the dots)
+ACK
+> -added a note regarding the timestamps: they are not saved as 
+> seconds/microseconds like in libpcap. They are saved as a single 
+> 64-bit value split into 2 32-bit words.
+Which timestamps do you refer to?!?
+> - epb_hash option: fixed a typo, bit should read byte
+ACK
+> - simple packet block. The block data is aligned to 32bit as usual. 
+> The picture does not show options. Can it contain options? Section 2.5 
+> says that all the blocks can have options. 
+ACK (especially a comment block should be possible). Or do we simply say 
+that this block is for obsolete applications only, and those 
+applications didn't added any blocks to this? If newly written 
+applications should not use this block and old applications doesn't put 
+an option in here, the picture is correct - but then we should mention 
+"this situation" somehow.
+> BTW this is one of the worst blocks to decode (in NTAR) as the 
+> position of the options depends on a field (IDB::SnapLen) that is not 
+> part of the block itself.
+Yes, that's ugly.
+> - added some options examples here and there
+GOOD
+
+Unfortunately, I won't have lot's of time to work on this doc in the 
+next time :-(
+
+Regards, ULFL
+
+From gianluca.varenni at cacetech.com  Mon Oct 22 20:05:04 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 22 20:05:27 2007
+Subject: [ntar-workers] Major rework / review of pcapng file format inCVS
+	-	please review
+References: <71205801@web.de>	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2>	<470BD9F3.6070007@web.de>	<0f0801c80ab0$e2066190$c701a8c0@NELSON2><470BE66C.4020908@web.de>
+	<4715DFB5.7040800@web.de> <471CFDB4.9010908@alum.mit.edu>
+Message-ID: <03f801c814e6$d65dbc40$1a4da8c0@NELSON2>
+
+At the moment there's no anonymous login in place for the NTAR CVS (which is 
+hosted on winpcap.org), mainly because noone needed to access it (up to a 
+couple of weeks ago I was the only one working on it).
+
+Please contact me offline if you want CVS access to ntar.
+
+Have a nice day
+GV
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Monday, October 22, 2007 12:44 PM
+Subject: Re: [ntar-workers] Major rework / review of pcapng file format 
+inCVS - please review
+
+
+> Ulf Lamping wrote:
+>
+>> I've just committed into ntar CVS
+>
+> So how does one access the NTAR CVS?
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From guy at alum.mit.edu  Mon Oct 22 21:20:05 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon Oct 22 21:20:13 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file format
+	in	CVS - please review
+In-Reply-To: <036201c814dd$0541deb0$1a4da8c0@NELSON2>
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de> <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+	<036201c814dd$0541deb0$1a4da8c0@NELSON2>
+Message-ID: <471D1405.3070205@alum.mit.edu>
+
+Gianluca Varenni wrote:
+
+> - if_fcslen option: it's not clear what to write in this field when the 
+> FCS is variable. 0 and the right effective FCS length in each packet? 
+> having the effective FCS length in an option is a bit dumb in my opinion 
+> (if we do not have a way to declare that the FCS length is in the 
+> option, properly decoding the packets will always require decoding the 
+> options of the packet block!
+
+"In a option" meaning "in an option in the Interface Description Block" 
+or "in an option in the Packet Block or Enhanced Packet Block"?
+
+There are two reasons for a per-packet FCS length:
+
+	1) to handle the case where the FCS length is variable (e.g., PPP) and 
+it changes in the course of a session;
+
+	2) to be one way of handling the case where the capture isn't passive - 
+i.e., the capture includes packets transmitted by the machine doing the 
+capture - and those packets don't have the FCS included.
+
+If outgoing packets *never* include the FCS, 2) could also be handled 
+with the packet direction information.
+From gianluca.varenni at cacetech.com  Mon Oct 22 21:44:36 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon Oct 22 21:45:01 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file
+	formatin	CVS - please review
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2><470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2><470BE66C.4020908@web.de>
+	<4715DFB5.7040800@web.de><036201c814dd$0541deb0$1a4da8c0@NELSON2>
+	<471D1405.3070205@alum.mit.edu>
+Message-ID: <045501c814f4$bddcd080$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Monday, October 22, 2007 2:20 PM
+Subject: Re: [ntar-workers] Re: Major rework / review of pcapng file 
+formatin CVS - please review
+
+
+> Gianluca Varenni wrote:
+>
+>> - if_fcslen option: it's not clear what to write in this field when the 
+>> FCS is variable. 0 and the right effective FCS length in each packet? 
+>> having the effective FCS length in an option is a bit dumb in my opinion 
+>> (if we do not have a way to declare that the FCS length is in the option, 
+>> properly decoding the packets will always require decoding the options of 
+>> the packet block!
+>
+> "In a option" meaning "in an option in the Interface Description Block" or 
+> "in an option in the Packet Block or Enhanced Packet Block"?
+
+My bad, I was not clear at all here. My point is that we should probably 
+have a way in the fcslen option of the Interface Description Block to say 
+that the fcslen is per-packet, and it's saved as a per-packet option (e.g. 
+if_fcslen=0xFFFFFFF). Otherwise the problem is that the if_fcslen (in the 
+IDB) specifies a "default" FCS, but then you would need to scan the 
+per-packet options to know if the effective FCS len for that packet is the 
+"default" one or a specific per-packet one. What I want is a way to say "ok, 
+the FCS len is fixed, 4 bytes. You will not find a per-packet FCSLEN in the 
+packet options." or "the FCS is per-packet. You need to read the per-packet 
+options to know the effective FCS len. If you don't find it, then the FCS 
+len is the one stored in the IDB".
+
+I hope this clarifies my point.
+GV
+
+
+>
+> There are two reasons for a per-packet FCS length:
+>
+> 1) to handle the case where the FCS length is variable (e.g., PPP) and it 
+> changes in the course of a session;
+>
+> 2) to be one way of handling the case where the capture isn't passive - 
+> i.e., the capture includes packets transmitted by the machine doing the 
+> capture - and those packets don't have the FCS included.
+>
+> If outgoing packets *never* include the FCS, 2) could also be handled with 
+> the packet direction information.
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From mcr at sandelman.ottawa.on.ca  Mon Oct 22 23:54:52 2007
+From: mcr at sandelman.ottawa.on.ca (Michael Richardson)
+Date: Mon Oct 22 23:55:00 2007
+Subject: [ntar-workers] Major rework / review of pcapng file format inCVS
+	- please review 
+In-Reply-To: <03f801c814e6$d65dbc40$1a4da8c0@NELSON2> 
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2><470BE66C.4020908@web.de>
+	<4715DFB5.7040800@web.de> <471CFDB4.9010908@alum.mit.edu>
+	<03f801c814e6$d65dbc40$1a4da8c0@NELSON2> 
+Message-ID: <15892.1193097292@marajade.sandelman.ca>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+
+>>>>> "Gianluca" == Gianluca Varenni <gianluca.varenni@cacetech.com> writes:
+    Gianluca> At the moment there's no anonymous login in place for the
+    Gianluca> NTAR CVS (which is hosted on winpcap.org), mainly because
+    Gianluca> noone needed to access it (up to a couple of weeks ago I
+    Gianluca> was the only one working on it).
+
+    Gianluca> Please contact me offline if you want CVS access to ntar.
+
+  Do you want to just move it to tcpdump.org, where most of the relevant
+people have keys already?
+  Or do you want a tgz of /home/*/.ssh and /etc/passwd, so that you can
+create all the accounts in winpcap.org?
+
+- -- 
+]            Bear: "Me, I'm just the shape of a bear."          |  firewalls  [
+]   Michael Richardson,    Xelerance Corporation, Ottawa, ON    |net architect[
+] mcr@xelerance.com      http://www.sandelman.ottawa.on.ca/mcr/ |device driver[
+] panic("Just another Debian GNU/Linux using, kernel hacking, security guy"); [
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v1.4.6 (GNU/Linux)
+Comment: Finger me for keys
+
+iQEVAwUBRx04S4CLcPvd0N1lAQLa7wf+LCGjngwZY1g/W5vgab5szWRSjKRA00lf
+r+SXullvF3XnCUfDfMXzZ+p63ycXlnNMxZOTwXMjmAxveFygjd+unuCw7r3/+EQq
+L0DZMqRYRGJKy2ZB4rdzyLgjLscVuolwuNL+h1gXUzQYuYZhhA4vQmyMy1CTzTiz
+IeWqzuVmNxJPOKYcLinwyX1yeafFvONJIwtXwPLs0sdcVneWy5ULSzbLVb8XXlLC
+/ZBEoIJFyEeXdEsF6Zg7CIUHx2Df7b/4LT2tml8shchZFrtC7PVqjui266uhh/SH
+mwKSaI27pvO4MDGIy+aDz6z81OgU2qVRgd+oRXpDa1Fh4XGbGNIDTQ==
+=nGfn
+-----END PGP SIGNATURE-----
+From guy at alum.mit.edu  Tue Oct 23 01:11:49 2007
+From: guy at alum.mit.edu (Guy Harris)
+Date: Tue Oct 23 01:12:02 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng file	formatin
+	CVS - please review
+In-Reply-To: <045501c814f4$bddcd080$1a4da8c0@NELSON2>
+References: <71205801@web.de> <0e7f01c80aa8$e095b430$c701a8c0@NELSON2>
+	<470BD9F3.6070007@web.de> <0f0801c80ab0$e2066190$c701a8c0@NELSON2>
+	<470BE66C.4020908@web.de> <4715DFB5.7040800@web.de>
+	<036201c814dd$0541deb0$1a4da8c0@NELSON2>
+	<471D1405.3070205@alum.mit.edu>
+	<045501c814f4$bddcd080$1a4da8c0@NELSON2>
+Message-ID: <98AB1FB3-CA41-473B-BF23-D0039A6F166A@alum.mit.edu>
+
+
+On Oct 22, 2007, at 2:44 PM, Gianluca Varenni wrote:
+
+> My bad, I was not clear at all here. My point is that we should  
+> probably have a way in the fcslen option of the Interface  
+> Description Block to say that the fcslen is per-packet, and it's  
+> saved as a per-packet option (e.g. if_fcslen=0xFFFFFFF). Otherwise  
+> the problem is that the if_fcslen (in the IDB) specifies a "default"  
+> FCS, but then you would need to scan the per-packet options to know  
+> if the effective FCS len for that packet is the "default" one or a  
+> specific per-packet one. What I want is a way to say "ok, the FCS  
+> len is fixed, 4 bytes. You will not find a per-packet FCSLEN in the  
+> packet options." or "the FCS is per-packet. You need to read the per- 
+> packet options to know the effective FCS len. If you don't find it,  
+> then the FCS len is the one stored in the IDB".
+
+What if there is no if_fcslen option?  Does that mean "no FCS" or  
+"check the per-packet options to see what the FCS length is"?
+
+If so, then having an if_fcslen option could mean "ignore the FCS  
+length in the per-packet options", although some applications will be  
+looking at the flags anyway; we should probably say that the behavior  
+of a program reading a pcap-NG file is undefined if a packet has a per- 
+packet FCS length that's not equal to the if_fcslen option's value, so  
+that an application can either ignore the epb_flags option, process it  
+fully, or process the FCS in it only if there's no if_fcslen option.
+From gianluca.varenni at cacetech.com  Tue Oct 23 16:30:55 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue Oct 23 16:31:22 2007
+Subject: [ntar-workers] Re: Major rework / review of pcapng
+	file	formatinCVS - please review
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2><470BD9F3.6070007@web.de>
+	<0f0801c80ab0$e2066190$c701a8c0@NELSON2><470BE66C.4020908@web.de>
+	<4715DFB5.7040800@web.de><036201c814dd$0541deb0$1a4da8c0@NELSON2><471D1405.3070205@alum.mit.edu><045501c814f4$bddcd080$1a4da8c0@NELSON2>
+	<98AB1FB3-CA41-473B-BF23-D0039A6F166A@alum.mit.edu>
+Message-ID: <087f01c81592$15f47550$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Guy Harris" <guy@alum.mit.edu>
+To: <ntar-workers@winpcap.org>
+Sent: Monday, October 22, 2007 6:11 PM
+Subject: Re: [ntar-workers] Re: Major rework / review of pcapng file 
+formatinCVS - please review
+
+
+>
+> On Oct 22, 2007, at 2:44 PM, Gianluca Varenni wrote:
+>
+>> My bad, I was not clear at all here. My point is that we should  probably 
+>> have a way in the fcslen option of the Interface  Description Block to 
+>> say that the fcslen is per-packet, and it's  saved as a per-packet option 
+>> (e.g. if_fcslen=0xFFFFFFF). Otherwise  the problem is that the if_fcslen 
+>> (in the IDB) specifies a "default"  FCS, but then you would need to scan 
+>> the per-packet options to know  if the effective FCS len for that packet 
+>> is the "default" one or a  specific per-packet one. What I want is a way 
+>> to say "ok, the FCS  len is fixed, 4 bytes. You will not find a 
+>> per-packet FCSLEN in the  packet options." or "the FCS is per-packet. You 
+>> need to read the per- packet options to know the effective FCS len. If 
+>> you don't find it,  then the FCS len is the one stored in the IDB".
+>
+> What if there is no if_fcslen option?  Does that mean "no FCS" or  "check 
+> the per-packet options to see what the FCS length is"?
+>
+> If so, then having an if_fcslen option could mean "ignore the FCS  length 
+> in the per-packet options", although some applications will be  looking at 
+> the flags anyway; we should probably say that the behavior  of a program 
+> reading a pcap-NG file is undefined if a packet has a per- packet FCS 
+> length that's not equal to the if_fcslen option's value, so  that an 
+> application can either ignore the epb_flags option, process it  fully, or 
+> process the FCS in it only if there's no if_fcslen option.
+
+I think this is the best approach: if if_fcslen is present, the per-packet 
+fcslen should not be written. If both are present, then the behavior of an 
+app reading such file is undefined. If everyone is ok with this, I will add 
+a note on this in the document.
+
+GV
+
+
+
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+
+From gianluca.varenni at cacetech.com  Wed Oct 24 16:20:09 2007
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed Oct 24 16:20:48 2007
+Subject: [ntar-workers] Major rework / review of pcapng file format inCVS-
+	please review 
+References: <71205801@web.de>
+	<0e7f01c80aa8$e095b430$c701a8c0@NELSON2><470BD9F3.6070007@web.de><0f0801c80ab0$e2066190$c701a8c0@NELSON2><470BE66C.4020908@web.de><4715DFB5.7040800@web.de>
+	<471CFDB4.9010908@alum.mit.edu><03f801c814e6$d65dbc40$1a4da8c0@NELSON2>
+	<15892.1193097292@marajade.sandelman.ca>
+Message-ID: <01dc01c81659$bf3cea80$1a4da8c0@NELSON2>
+
+
+----- Original Message ----- 
+From: "Michael Richardson" <mcr@sandelman.ottawa.on.ca>
+To: <ntar-workers@winpcap.org>
+Sent: Monday, October 22, 2007 4:54 PM
+Subject: Re: [ntar-workers] Major rework / review of pcapng file format 
+inCVS- please review
+
+
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+>
+>
+>>>>>> "Gianluca" == Gianluca Varenni <gianluca.varenni@cacetech.com> 
+>>>>>> writes:
+>    Gianluca> At the moment there's no anonymous login in place for the
+>    Gianluca> NTAR CVS (which is hosted on winpcap.org), mainly because
+>    Gianluca> noone needed to access it (up to a couple of weeks ago I
+>    Gianluca> was the only one working on it).
+>
+>    Gianluca> Please contact me offline if you want CVS access to ntar.
+>
+>  Do you want to just move it to tcpdump.org, where most of the relevant
+> people have keys already?
+>  Or do you want a tgz of /home/*/.ssh and /etc/passwd, so that you can
+> create all the accounts in winpcap.org?
+
+I was actually thinking of leaving it on the ntar CVS (or eventually 
+creating a separate module just for the document) on our server. Although 
+the pcap-ng file format is tightly related to tcpdump/libpcap (in the sense 
+that libpcap will certainly use it), I consider it a separate project 
+related to trace files, while libpcap is more related to capturing packets 
+(although it certainly needs to save packets to file!). There are people 
+that are or might be involved in the pcap-ng specification (or ntar 
+implementation) that are not directly involved in libpcap (ulf or gerald, 
+for example). Wrt mirroring the current libpcap CVS accounts to winpcap.org, 
+I would prefer to do that on a user-by-user basis. Just send me an email 
+(possibly with your SSH keys) and I will activate your account.
+I will also add a clear note on the ntar website specifying how to obtain 
+CVS access to it.
+
+Have a nice day
+GV
+
+
+>
+> - -- 
+> ]            Bear: "Me, I'm just the shape of a bear."          | 
+> firewalls  [
+> ]   Michael Richardson,    Xelerance Corporation, Ottawa, ON    |net 
+> architect[
+> ] mcr@xelerance.com      http://www.sandelman.ottawa.on.ca/mcr/ |device 
+> driver[
+> ] panic("Just another Debian GNU/Linux using, kernel hacking, security 
+> guy"); [
+>
+>
+>
+>
+> -----BEGIN PGP SIGNATURE-----
+> Version: GnuPG v1.4.6 (GNU/Linux)
+> Comment: Finger me for keys
+>
+> iQEVAwUBRx04S4CLcPvd0N1lAQLa7wf+LCGjngwZY1g/W5vgab5szWRSjKRA00lf
+> r+SXullvF3XnCUfDfMXzZ+p63ycXlnNMxZOTwXMjmAxveFygjd+unuCw7r3/+EQq
+> L0DZMqRYRGJKy2ZB4rdzyLgjLscVuolwuNL+h1gXUzQYuYZhhA4vQmyMy1CTzTiz
+> IeWqzuVmNxJPOKYcLinwyX1yeafFvONJIwtXwPLs0sdcVneWy5ULSzbLVb8XXlLC
+> /ZBEoIJFyEeXdEsF6Zg7CIUHx2Df7b/4LT2tml8shchZFrtC7PVqjui266uhh/SH
+> mwKSaI27pvO4MDGIy+aDz6z81OgU2qVRgd+oRXpDa1Fh4XGbGNIDTQ==
+> =nGfn
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> ntar-workers mailing list
+> ntar-workers@winpcap.org
+> https://www.winpcap.org/mailman/listinfo/ntar-workers 
+

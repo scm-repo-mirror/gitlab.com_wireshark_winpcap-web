@@ -1,0 +1,143 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] How to save packets to a file?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20to%20save%20packets%20to%20a%20file%3F&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000017.html">
+   <LINK REL="Next"  HREF="000023.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] How to save packets to a file?</H1>
+    <B>David Chang</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20How%20to%20save%20packets%20to%20a%20file%3F&In-Reply-To="
+       TITLE="[Winpcap-users] How to save packets to a file?">dchang at fsautomation.com
+       </A><BR>
+    <I>Wed May 18 15:57:52 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000017.html">[Winpcap-users] How to save packets to a file?
+</A></li>
+        <LI>Next message: <A HREF="000023.html">[Winpcap-users] Problem with pcap_sendpacket() for wpcap 3.1 beta ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#18">[ date ]</a>
+              <a href="thread.html#18">[ thread ]</a>
+              <a href="subject.html#18">[ subject ]</a>
+              <a href="author.html#18">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Alex,
+
+Are you saying that you wish to use a dump file because you don't have
+enough memory to buffer all the network packets?  Otherwise, I would just
+allocate enough memory to hold the packets for processing (still use 2
+threads).
+
+If you don't have enough RAM, create these two threads: (1) stores packets
+into a file and if told to close it, closes it and opens a new file, (2) one
+that reads from a closed file, processes the data, and from time to time
+tells the first thread to close the current file.
+
+DC
+
+----- Original Message ----- 
+From: &quot;Alex Narinsky&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">alex_narinsky at guardium.com</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Wednesday, May 18, 2005 7:16 AM
+Subject: RE: [Winpcap-users] How to save packets to a file?
+
+
+&gt;<i> Guy,
+</I>&gt;<i> Thank you for the help.  However, the problem can be much more
+</I>&gt;<i> complicated if we consider it in real time.
+</I>&gt;<i>
+</I>&gt;<i> For example we catch packets and at one moment need to dump packets
+</I>&gt;<i> instead of processing them.  Then at another moment we need to process
+</I>&gt;<i> the packets when the packets are still capturing and we cannot change
+</I>&gt;<i> the packets order.
+</I>&gt;<i>
+</I>&gt;<i> I see that it is much easier to deal with this scenario on UNIX.   One
+</I>&gt;<i> can open FIFO file to read and write at the same time.  I do not see
+</I>&gt;<i> this option on Windows.
+</I>&gt;<i>
+</I>&gt;<i> Does anyone have any idea?
+</I>&gt;<i>
+</I>&gt;<i> Thanks
+</I>&gt;<i>
+</I>&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;<i> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of Guy Harris
+</I>&gt;<i> Sent: Tuesday, May 17, 2005 3:26 AM
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: Re: [Winpcap-users] How to save packets to a file?
+</I>&gt;<i>
+</I>&gt;<i> He Zhiyu wrote:
+</I>&gt;<i>
+</I>&gt;<i> &gt; I'm writing a sniffer for my graduation project(protocol analyzer),I
+</I>&gt;<i> &gt; have finished most functions of it.I captured packets and created a
+</I>&gt;<i> &gt; dynamic list to save all the packets in the buffer.Every node of the
+</I>&gt;<i> &gt; list contains a struct pcap_pkthdr *header and a u_char *pkt_data.I
+</I>&gt;<i> have
+</I>&gt;<i> &gt; a problem.How to save the packets in the buffer to a file,and read
+</I>&gt;<i> &gt; packets from the dump file? (I'm not able to use pcap_dump to do
+</I>&gt;<i> &gt; this,because pcap_dump_open needs a parameter(pcap_t *p) from
+</I>&gt;<i> &gt; pcap_open,but I should save the packets from the buffer to the
+</I>&gt;<i> file,not
+</I>&gt;<i> &gt; from the adapter to the file!)
+</I>&gt;<i>
+</I>&gt;<i> If you're using WinPcap to capture packets into the buffer, use the
+</I>&gt;<i> pcap_t you got from pcap_open(); that doesn't mean you have to save them
+</I>&gt;<i>
+</I>&gt;<i> at the time you capture them.
+</I>&gt;<i>
+</I>&gt;<i> If you're not using WinPcap to capture packets into the buffer, use
+</I>&gt;<i> pcap_open_dead() to get a pcap_t * - the documentation says it's
+</I>&gt;<i> deprecated, but it doesn't belong in the list of deprecated functions
+</I>&gt;<i> because pcap_open() doesn't implement anything like it.
+</I>&gt;<i>
+</I>&gt;<i> Then, for each packet, call pcap_dump().  Call pcap_dump_close() when
+</I>&gt;<i> you've written all of the packets.
+</I>&gt;<i>
+</I>&gt;<i> To read packets from the dump file, use pcap_open() or
+</I>&gt;<i> pcap_open_offline() to open the dump file, and use pcap_loop() or
+</I>&gt;<i> pcap_next_ex() to read the packets.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>
+
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000017.html">[Winpcap-users] How to save packets to a file?
+</A></li>
+	<LI>Next message: <A HREF="000023.html">[Winpcap-users] Problem with pcap_sendpacket() for wpcap 3.1 beta ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#18">[ date ]</a>
+              <a href="thread.html#18">[ thread ]</a>
+              <a href="subject.html#18">[ subject ]</a>
+              <a href="author.html#18">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

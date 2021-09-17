@@ -1,0 +1,170 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] determinist / speed up the transmission
+	withwinpcap ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20determinist%20/%20speed%20up%20the%20transmission%0A%09withwinpcap%20%3F&In-Reply-To=43F20CB8.2050407%40gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000678.html">
+   <LINK REL="Next"  HREF="000686.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] determinist / speed up the transmission
+	withwinpcap ?</H1>
+    <B>Hadriel Kaplan</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20determinist%20/%20speed%20up%20the%20transmission%0A%09withwinpcap%20%3F&In-Reply-To=43F20CB8.2050407%40gmail.com"
+       TITLE="[Winpcap-users] determinist / speed up the transmission
+	withwinpcap ?">HKaplan at acmepacket.com
+       </A><BR>
+    <I>Tue Feb 14 17:55:59 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000678.html">[Winpcap-users] determinist / speed up the transmission with
+	winpcap ?
+</A></li>
+        <LI>Next message: <A HREF="000686.html">[Winpcap-users] determinist / speed up the transmission with
+	winpcap ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#679">[ date ]</a>
+              <a href="thread.html#679">[ thread ]</a>
+              <a href="subject.html#679">[ subject ]</a>
+              <a href="author.html#679">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>As Loris said the sendqueue function (with synchronization set) is highly
+accurate.  Note though it uses a huge chunk of the CPU to do this, so
+hopefully your app doesn't need to do much else when it's sending.  I have a
+separate thread for sendqueue, which I usually set at a higher priority, but
+if synch is set I make the sendqueue thread the same priority of the app, or
+else the app never gets time.
+
+Also, many NIC cards/drivers can't handle a very large sendqueue buffer
+(where large is more than around 3MB).  So if you want to send more than
+that you may have to break it up into smaller queues and send them one after
+another.
+
+-hadriel
+
+
+&gt;<i> -----Original Message-----
+</I>&gt;<i> From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:winpcap-users-
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">bounces at winpcap.org</A>] On Behalf Of Loris Degioanni
+</I>&gt;<i> Sent: Tuesday, February 14, 2006 12:01 PM
+</I>&gt;<i> To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">soft at prodel-techno.fr</A>; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i> Subject: Re: [Winpcap-users] determinist / speed up the transmission
+</I>&gt;<i> withwinpcap ?
+</I>&gt;<i> 
+</I>&gt;<i> WinPcap skips the protocol layer, but it still relies on the low part of
+</I>&gt;<i> the NDIS stack to transmit packets. In other words, it doesn't talk with
+</I>&gt;<i> the network card directly, but:
+</I>&gt;<i> 
+</I>&gt;<i> 1. performs a transition from user mode (packet.dll) to kernel mode
+</I>&gt;<i> (npf.sys). This is normally quite slow.
+</I>&gt;<i> 2. gives the packets to NDIS, which delivers it to the NIC driver for
+</I>&gt;<i> transmission. This is normally quite fast (microseconds), but the NIC
+</I>&gt;<i> driver may introduce arbitrary latencies that are not under the npf.sys
+</I>&gt;<i> control.
+</I>&gt;<i> 
+</I>&gt;<i> If you don't need to be interactive, you can buffer the packets during
+</I>&gt;<i> the transaction from user mode to kernel mode (pcap_sendqueue*
+</I>&gt;<i> functions). This improves things a lot.
+</I>&gt;<i> 
+</I>&gt;<i> Loris
+</I>&gt;<i> 
+</I>&gt;<i> 
+</I>&gt;<i> Soft Prodel wrote:
+</I>&gt;<i> &gt; Hello All developers,
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; - excuse first for my bad English...-
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; I would like to know if with winpcap used with windows XP (pro) ,i can
+</I>&gt;<i> &gt; be determinist for the timing.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; each milliseconde,(using the multimedia timer),i send a request to a
+</I>&gt;<i> &gt; server with UDP/IP protocol. at this moment i use traditional
+</I>&gt;<i> &gt; AsyncSocket windows API's.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; but all the layers, stacks of windows take time and is not determinist.
+</I>&gt;<i> &gt; when i decide to send a frame, the most of the time, the frame is
+</I>&gt;<i> &gt; emitted on the network 1, 5, 10, 50 ms after and sometimes, when i
+</I>&gt;<i> &gt; stress the PC, 250 ms later !!!.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; i know that XP is not a Real-Time operating system, but i try to speed
+</I>&gt;<i> &gt; up the transmission at least at 2 or 3 ms.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; is winpcap able to skip all the system latency ?
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; i think yes because it bypass all the layers but what with the HAL
+</I>&gt;<i> &gt; layer... ?
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; or any person have information about to how to make ?
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; The application is for fast communicate with I/O system. without real
+</I>&gt;<i> &gt; time system like RTX or others.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Thanks for attention.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Best Regards.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; Laurent.
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; ------------------------------------------------------------------------
+</I>&gt;<i> &gt;
+</I>&gt;<i> &gt; _______________________________________________
+</I>&gt;<i> &gt; Winpcap-users mailing list
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> &gt; <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000678.html">[Winpcap-users] determinist / speed up the transmission with
+	winpcap ?
+</A></li>
+	<LI>Next message: <A HREF="000686.html">[Winpcap-users] determinist / speed up the transmission with
+	winpcap ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#679">[ date ]</a>
+              <a href="thread.html#679">[ thread ]</a>
+              <a href="subject.html#679">[ subject ]</a>
+              <a href="author.html#679">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

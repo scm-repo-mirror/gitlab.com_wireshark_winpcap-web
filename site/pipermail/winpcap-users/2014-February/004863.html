@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_loop wait
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20pcap_loop%20wait&In-Reply-To=%3CB73BB151E5547F4583C4B017BAB57D332CF8694B3F%40MGLONEX01.eu.meggitt.net%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004862.html">
+   <LINK REL="Next"  HREF="004867.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_loop wait</H1>
+    <B>MARTIN, Jean-loic (FR - SX)</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=Re%3A%20%5BWinpcap-users%5D%20pcap_loop%20wait&In-Reply-To=%3CB73BB151E5547F4583C4B017BAB57D332CF8694B3F%40MGLONEX01.eu.meggitt.net%3E"
+       TITLE="[Winpcap-users] pcap_loop wait">jean-loic.martin at fr.meggitt.com
+       </A><BR>
+    <I>Fri Feb 14 12:42:06 UTC 2014</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004862.html">[Winpcap-users] Best approach for multithreaded read/write
+</A></li>
+        <LI>Next message: <A HREF="004867.html">[Winpcap-users] pcap_loop wait
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4863">[ date ]</a>
+              <a href="thread.html#4863">[ thread ]</a>
+              <a href="subject.html#4863">[ subject ]</a>
+              <a href="author.html#4863">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Good afternoon,
+
+I have write a code with WinPcap 4.1.3.
+The code is simple and uses :
+
+1.       pcap_open_live to open the device
+
+2.       a thread for calling pcap_loop with a packet handler
+
+3.       pcap_sendpacket to send packet to the network
+
+No problem to send the packet.
+The only problem is the time needed to read a packet. It takes 1ms each time, as the read timeout specified in pcap_open_live.
+I need to suppress this 1ms delay. Because I have a lot of packet to read. So this 1ms cause a large amount of time in final.
+
+Is there a special configuration to call the packet handler function directly when a packet is received without wait the timeout ?
+
+Below is the source code :
+        ...
+    /* Open the adapter */
+    d = alldevs;
+    if ((adhandle = pcap_open_live(d-&gt;name,         // name of the device
+                                   65536,                              // portion of the packet to capture.
+                                                                               // 65536 grants that the whole packet will be captured on all the MACs.
+                                   1,                                        // promiscuous mode (nonzero means promiscuous)
+                                   1,                                       // read timeout (1 ms)
+                                   errbuf                              // error buffer
+                                   )) == NULL)
+    {
+                /* error management */
+    }
+    /* Free the device list */
+    pcap_freealldevs(alldevs);
+
+    /* Create thread to capture the live packet */
+    hThread = CreateThread( NULL,                   // default security attributes
+                            0,                      // use default stack size
+                            pcapLoopThread,         // thread function name
+                            NULL,                   // argument to thread function
+                            0,                      // use default creation flags
+                            &amp;dwThreadId);           // returns the thread identifier
+                ...
+
+Below is the packet handler function :
+DWORD WINAPI pcapLoopThread( LPVOID lpParam )
+{
+    /* start the capture */
+    pcap_loop(adhandle, 0, packet_handler, NULL);
+    return 0;
+}
+
+/* Callback function invoked by libpcap for every incoming packet */
+void packet_handler(u_char *param, const struct pcap_pkthdr *header, const u_char *pkt_data)
+{
+    /* Filtrer les adresses MAC re&#231;ues = 0x32 0x31 0x30 0x33 0x34 0x35 */
+    if (memcmp((void*)&amp;pkt_data[6],(void*)&quot;210345&quot;,6)==0)
+    {
+        /* Sauvegarde du packet re&#231;u */
+        memcpy(DataPacket,pkt_data,header-&gt;len);
+        if (! SetEvent(packetReceived) )
+        {
+            return;
+        }
+        nbByteReceived = header-&gt;len;
+    }
+}
+
+
+Best regards / Cordialement,
+
+Jean-Lo&#239;c MARTIN
+Software engineer/ Ing&#233;nieur d&#233;veloppement logiciel
+
+Meggitt Sensing Systems &quot;MSS&quot;
+196 rue Louis Rustin
+BP63108
+Archamps Technopole
+74166 Archamps
+FRANCE
+
+(tel) +33 (0) 450 95 43 55 Poste : 519
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">jean-loic.martin at fr.meggitt.com</A>&lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">jean-loic.martin at fr.meggitt.com</A>&gt;
+
+www.meggitt.com&lt;<A HREF="http://www.meggitt.com">http://www.meggitt.com</A>&gt;
+www.sensorex.fr&lt;<A HREF="http://www.sensorex.fr">http://www.sensorex.fr</A>&gt;
+P N'imprimez que si necessaire / Print only if necessary
+
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20140214/de1c0849/attachment.html">http://www.winpcap.org/pipermail/winpcap-users/attachments/20140214/de1c0849/attachment.html</A>&gt;
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004862.html">[Winpcap-users] Best approach for multithreaded read/write
+</A></li>
+	<LI>Next message: <A HREF="004867.html">[Winpcap-users] pcap_loop wait
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4863">[ date ]</a>
+              <a href="thread.html#4863">[ thread ]</a>
+              <a href="subject.html#4863">[ subject ]</a>
+              <a href="author.html#4863">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

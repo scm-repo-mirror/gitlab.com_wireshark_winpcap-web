@@ -1,0 +1,90 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] &quot;Custom&quot; link-layer types for pcap and pcapng
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Custom%22%20link-layer%20types%20for%20pcap%20and%20pcapng&In-Reply-To=%3CF7160E3C-22D3-4F94-B725-84211FCF2D22%40sonic.net%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <LINK REL="Previous"  HREF="000439.html">
+   <LINK REL="Next"  HREF="000441.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] &quot;Custom&quot; link-layer types for pcap and pcapng</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20%22Custom%22%20link-layer%20types%20for%20pcap%20and%20pcapng&In-Reply-To=%3CF7160E3C-22D3-4F94-B725-84211FCF2D22%40sonic.net%3E"
+       TITLE="[pcap-ng-format] &quot;Custom&quot; link-layer types for pcap and pcapng">gharris at sonic.net
+       </A><BR>
+    <I>Fri Mar 27 02:43:11 UTC 2020</I>
+    <P><UL>
+        <LI>Previous message (by thread): <A HREF="000439.html">[pcap-ng-format] In need for some additional epb_ options
+</A></li>
+        <LI>Next message (by thread): <A HREF="000441.html">[pcap-ng-format] &quot;Custom&quot; link-layer types for pcap and pcapng
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#440">[ date ]</a>
+              <a href="thread.html#440">[ thread ]</a>
+              <a href="subject.html#440">[ subject ]</a>
+              <a href="author.html#440">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Here's the proposal for &quot;custom&quot; link-layer types I threatened^Wpromised in my earlier email.
+
+A link-layer type value of 0xFFFF will be reserved as LINKTYPE_CUSTOM, with libpcap offering a DLT_CUSTOM.
+
+A custom link-layer type has a 32-bit IANA-registered Private Enterprise Number (PEN):
+
+	<A HREF="https://en.wikipedia.org/wiki/Private_Enterprise_Number">https://en.wikipedia.org/wiki/Private_Enterprise_Number</A>
+
+	<A HREF="https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers">https://www.iana.org/assignments/enterprise-numbers/enterprise-numbers</A>
+
+as is used for custom pcapng blocks and options.
+
+We could either 1) also say it should have a 32-bit per-vendor link-layer type number or 2) say that if the vendor plans to use it for more than one type of link-layer header, they have to arrange that the link-layer header should begin with information necessary to determine what the *rest* of the link-layer header is.
+
+2) is more along the lines of the way custom block and options work.  However:
+
+	every non-custom block includes a block type, and every non-custom option has an option type, but not every *block* in a capture file has a link-layer header type - a pcap header has a link-layer type that applies to all packets in the file and a pcapng IDB has a link-layer type that applies to all packets on that interface;
+
+	knowing the link-layer type up front makes it easier to generate BPF filter code for an interface, if we support these types for live capture (or if the vendor's private capture mechanism supports it);
+
+so I'm inclined to go with 1).
+
+In that model:
+
+	in pcap files, if the lower 16 bits of the 32-bit link-layer type value is 0xFFFF, the two &quot;Reserved&quot; fields (which were formerly a rarely-if-ever-used and not-supported-by-libpcap-or-Wireshark time zone offset and time stamp resolution) MUST contain the PEN and vendor-specific link-layer type;
+
+	in pcapng file, if the link-layer type in an IDB is 0xFFFF, the IDB *MUST* contain a new option, containing the PEN and vendor-specific link-layer type.
+
+Given that it's for *two* capture file formats, these lists are probably better places for discussion than having two pull requests and discussing them in comments there.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message (by thread): <A HREF="000439.html">[pcap-ng-format] In need for some additional epb_ options
+</A></li>
+	<LI>Next message (by thread): <A HREF="000441.html">[pcap-ng-format] &quot;Custom&quot; link-layer types for pcap and pcapng
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#440">[ date ]</a>
+              <a href="thread.html#440">[ thread ]</a>
+              <a href="subject.html#440">[ subject ]</a>
+              <a href="author.html#440">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

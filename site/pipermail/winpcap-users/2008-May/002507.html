@@ -1,0 +1,129 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] adding an outstanding performance optimization to
+	the JIT filter
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20adding%20an%20outstanding%20performance%20optimization%20to%0A%09the%20JIT%20filter&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002515.html">
+   <LINK REL="Next"  HREF="002516.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] adding an outstanding performance optimization to
+	the JIT filter</H1>
+    <B>Sebastian Gottschalk</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20adding%20an%20outstanding%20performance%20optimization%20to%0A%09the%20JIT%20filter&In-Reply-To="
+       TITLE="[Winpcap-users] adding an outstanding performance optimization to
+	the JIT filter">seppig_relay at gmx.de
+       </A><BR>
+    <I>Sun May 25 07:26:43 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002515.html">[Winpcap-users] Several queries
+</A></li>
+        <LI>Next message: <A HREF="002516.html">[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2507">[ date ]</a>
+              <a href="thread.html#2507">[ thread ]</a>
+              <a href="subject.html#2507">[ subject ]</a>
+              <a href="author.html#2507">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hello there.
+
+In the JIT filter source it, it mentions that MOV reg,0 should be replaced
+with XOR reg,reg - so I simply implemented this. I also added the TEST
+instruction, which is much more efficient than CMP if one only wants to
+check for (in)equality, also a TEST against an immediate of zero can be
+replaced by a test against the register itself.
+
+Here's the diff:
+
+--- jitter.h ---
+/// xor dr32,sr32
+#define XORrd(dr32, sr32) \
+	emitm(&amp;stream, 0x33, 1); \
+	emitm(&amp;stream, 3 &lt;&lt; 6 | (dr32 &amp; 0x7) &lt;&lt; 3 | (sr32 &amp; 0x7), 1);
+
+/// test dr32, sr32
+#define TESTrd(dr32, sr32) \
+    emitm(&amp;stream, 0x85, 1); \
+    emitm(&amp;stream,  3 &lt;&lt; 6 | (dr32 &amp; 0x7) &lt;&lt; 3 | sr32 &amp; 0x7, 1);
+
+/// test dr32, i32
+
+#define TESTid(dr32, i32) \
+    if (dr32 == EAX){ \
+    emitm(&amp;stream, 0xa9, 1); \
+    emitm(&amp;stream,  i32, 4);} \
+    else{ \
+    emitm(&amp;stream, 0x85, 1); \
+    emitm(&amp;stream,  0x1c &lt;&lt; 3 | (dr32 &amp; 0x7), 1);\
+    emitm(&amp;stream,  i32, 4);}
+
+------
+
+jitter.c:
+
+@@ -389 +389 @@
+-				CMPid(EAX, ins-&gt;k)
++				TESTid(EAX, ins-&gt;k)
+@@ -421 +421 @@
+-				CMPrd(EAX, EDX)
++				TESTrd(EAX, EDX)
+@@ -457 +457 @@
+-				CMPid(EDX, 0)
++				TESTid(EDX, EDX)
+
+------
+
+jitter.c:
+
+s/MOVid\(EAX,0//XORrd(EAX,EAX/g
+s/MOVid\(EDX,0//XORrd(EDX,EDX/g
+
+Could someone verify this for correctness?
+
+
+I also have a question: Where does the filter execution routine check for
+DIVISION_THROUGH_ZERO exceptions, and how could we possibly help with
+non-conditional backward jumps? After all, a malicious filter program might
+crash the system!
+
+
+Greetings,
+Sebastian Gottschalk
+
+</PRE>
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002515.html">[Winpcap-users] Several queries
+</A></li>
+	<LI>Next message: <A HREF="002516.html">[Winpcap-users] adding an outstanding performance optimization
+	tothe JIT filter
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2507">[ date ]</a>
+              <a href="thread.html#2507">[ thread ]</a>
+              <a href="subject.html#2507">[ subject ]</a>
+              <a href="author.html#2507">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

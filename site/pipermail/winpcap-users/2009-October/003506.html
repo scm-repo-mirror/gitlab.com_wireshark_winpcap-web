@@ -1,0 +1,144 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Winpcap in Intanium machine
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003505.html">
+   <LINK REL="Next"  HREF="003507.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Winpcap in Intanium machine</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Winpcap%20in%20Intanium%20machine&In-Reply-To="
+       TITLE="[Winpcap-users] Winpcap in Intanium machine">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Sat Oct 10 09:11:29 PDT 2009</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003505.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+        <LI>Next message: <A HREF="003507.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3506">[ date ]</a>
+              <a href="thread.html#3506">[ thread ]</a>
+              <a href="subject.html#3506">[ subject ]</a>
+              <a href="author.html#3506">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Fish&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at infidels.org</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, October 09, 2009 7:17 PM
+Subject: Re: [Winpcap-users] Winpcap in Intanium machine
+
+
+&gt;<i> -----BEGIN PGP SIGNED MESSAGE-----
+</I>&gt;<i> Hash: SHA1
+</I>&gt;<i>
+</I>&gt;<i> Gianluca Varenni wrote:
+</I>&gt;<i>
+</I>&gt;<i> [...]
+</I>&gt;&gt;<i> The exception code 80000002 means
+</I>&gt;&gt;<i> a.. 0x80000002: STATUS_DATATYPE_MISALIGNMENT indicates that an
+</I>&gt;&gt;<i> unaligned data reference was encountered.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> and it's probably because the Itanium doesn't allow unaligned access
+</I>&gt;&gt;<i> to memory (i.e. if you try to access a 64bit integer, its address
+</I>&gt;&gt;<i> should be aligned to 64bit). x86 and x64 do not have such requirement,
+</I>&gt;&gt;<i> and the WinPcap driver relies on that.
+</I>&gt;<i>
+</I>&gt;<i> Forgive me for asking, but WHY does WinPcap *rely* on unaligned access?!
+</I>
+There are a number of reasons for that, but one of them is simply that 
+WinPcap was developed over the years by people (including myself) that were 
+still learning about problems like misaligned access.
+In general there are two reasons for misaligned access in the WinPcap 
+driver:
+1. due to an implementation choice, the packets are stored in the ring 
+buffer without any padding, so the header prepended to each packet can start 
+at a non-aligned address. This is what probably causes the crash that the OP 
+is experiencing. This can be changed (by putting padding bytes at the right 
+spots) but requires touching a very critical part of the capture engine (the 
+ring buffer code).
+2. when we access the packet contents for filtering, the header fields are 
+inevitably misaligned. In that case the only solution would be using macros 
+when reading the header fields from the packets to avoid misalignment errors 
+on architectures like Itanium (this is exactly what wireshark does). Since 
+we decided not to support Itanium, we relied on the fact that unaligned 
+accesses are supported on x86/x64 (the platforms that we support).
+
+I hope this answers your questions.
+
+Have a nice day
+GV
+
+
+&gt;<i>
+</I>&gt;<i> Just because a particular CPU architecture doesn't *require* operand 
+</I>&gt;<i> alignment for certain instructions doesn't mean that one doesn't need to 
+</I>&gt;<i> bother trying to ensure that ALL of its data fields are properly aligned!
+</I>&gt;<i>
+</I>&gt;<i> I mean, it may work on certain architectures (such as x86 and x64) but you 
+</I>&gt;<i> WILL pay a significant performance penalty.
+</I>&gt;<i>
+</I>&gt;<i> And as the OP is discovering, on certain architectures (such as the 
+</I>&gt;<i> Itanium) such programs will not even run.
+</I>&gt;<i>
+</I>&gt;<i> I would personally treat that as a BUG that needs to be fixed.
+</I>&gt;<i>
+</I>&gt;<i> - -- 
+</I>&gt;<i> &quot;Fish&quot; (David B. Trout) - <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+</I>&gt;<i> Fight Spam! Join CAUCE! &lt;<A HREF="http://www.cauce.org/">http://www.cauce.org/</A>&gt;
+</I>&gt;<i> 7 reasons why HTML email is a bad thing
+</I>&gt;<i> <A HREF="http://www.georgedillon.com/web/html_email_is_evil.shtml">http://www.georgedillon.com/web/html_email_is_evil.shtml</A>
+</I>&gt;<i> PGP key fingerprints:
+</I>&gt;<i> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+</I>&gt;<i> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> -----BEGIN PGP SIGNATURE-----
+</I>&gt;<i> Version: PGP Desktop 9.8.0 (Build 2158)
+</I>&gt;<i> Charset: utf-8
+</I>&gt;<i>
+</I>&gt;<i> wj8DBQFKz+7HSPXX9MTuPioRAiobAJ9NIIVSqrQyUw5RY8hiwYBc+Hu99ACfR5gL
+</I>&gt;<i> QHL3VOX5aY4NWoTpUHhuTJY=
+</I>&gt;<i> =gBx4
+</I>&gt;<i> -----END PGP SIGNATURE-----
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003505.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+	<LI>Next message: <A HREF="003507.html">[Winpcap-users] Winpcap in Intanium machine
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3506">[ date ]</a>
+              <a href="thread.html#3506">[ thread ]</a>
+              <a href="subject.html#3506">[ subject ]</a>
+              <a href="author.html#3506">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

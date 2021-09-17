@@ -1,0 +1,81 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] pcap_open_offline() vs pcap_fopen_offline()
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_open_offline%28%29%20vs%20pcap_fopen_offline%28%29&In-Reply-To=803a75c31003050510p1565969die51d727cf92c4e88%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="003690.html">
+   <LINK REL="Next"  HREF="003695.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] pcap_open_offline() vs pcap_fopen_offline()</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20pcap_open_offline%28%29%20vs%20pcap_fopen_offline%28%29&In-Reply-To=803a75c31003050510p1565969die51d727cf92c4e88%40mail.gmail.com"
+       TITLE="[Winpcap-users] pcap_open_offline() vs pcap_fopen_offline()">guy at alum.mit.edu
+       </A><BR>
+    <I>Fri Mar  5 11:55:34 PST 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="003690.html">[Winpcap-users] pcap_open_offline() vs pcap_fopen_offline()
+</A></li>
+        <LI>Next message: <A HREF="003695.html">[Winpcap-users] Packets capture latency
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3692">[ date ]</a>
+              <a href="thread.html#3692">[ thread ]</a>
+              <a href="subject.html#3692">[ subject ]</a>
+              <a href="author.html#3692">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+On Mar 5, 2010, at 5:10 AM, Sel&#231;uk Cevher wrote:
+
+&gt;<i> In my previous post, I reported a crash caused by pcap_next_ex().
+</I>&gt;<i> 
+</I>&gt;<i> Even though I haven't fully confirmed that yet, I suspect that the first argument passed to pcap_next_ex() (i.e. pcap_t *p) might be NULL.
+</I>
+If it is, there's a bug in your program.
+
+&gt;<i> Based on my readings so far, pcap_next_ex() does not return any error value or throws an exception when its first argument is NULL (Still, I need your confirmation).
+</I>
+Correct.  You're not supposed to pass it a null pointer.  When you call pcap_open_live(), or pcap_create(), or pcap_open_offline(), you're supposed to check whether you get a null pointer back, and report an error to the user (or log it to a log file, if your program isn't run by a user) if you get a null pointer back.
+
+&gt;<i> My question is: What happens if I call pcap_open_offline() sequentially for a certain number of times greater than the OS limit on simultaneously open file handles ?
+</I>&gt;<i> (I think that it will simply return NULL)
+</I>
+If you run out of open file handles, yes, it will return null, and the error buffer you passed it will get a string in it that says something such as &quot;{file name}: Too many open files&quot; (where {file name} is the file name you passed to pcap_open_offline()).
+
+&gt;<i> To realize such a scenario, pcap_fopen_offline() should be used instead, I think.
+</I>
+You will need one open file descriptor for each file you have open at the same time.  pcap_fopen_offline() just means you have to open the file before you call libpcap; it will *NOT* prevent you from running out of file descriptors.
+
+If you're trying to process all the files in parallel, so that they're all open at the same time, you're going to be constrained by the OS limitations on open files.  There's no way to work around that if you're running into the system's limit on open files; if you're running into the per-process limit on open files, you could try running multiple instances of the program.
+</PRE>
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="003690.html">[Winpcap-users] pcap_open_offline() vs pcap_fopen_offline()
+</A></li>
+	<LI>Next message: <A HREF="003695.html">[Winpcap-users] Packets capture latency
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#3692">[ date ]</a>
+              <a href="thread.html#3692">[ thread ]</a>
+              <a href="subject.html#3692">[ subject ]</a>
+              <a href="author.html#3692">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

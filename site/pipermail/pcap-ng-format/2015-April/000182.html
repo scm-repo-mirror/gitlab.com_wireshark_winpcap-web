@@ -1,0 +1,427 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%09%28UNCLASSIFIED%29&In-Reply-To=%3C66605310.20150401223336%40packet-foo.com%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000181.html">
+   <LINK REL="Next"  HREF="000184.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)</H1>
+    <B>Jasper Bongertz</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposing%20new%20block%20type%20for%20PCAP-NG%0A%09%28UNCLASSIFIED%29&In-Reply-To=%3C66605310.20150401223336%40packet-foo.com%3E"
+       TITLE="[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)">jasper at packet-foo.com
+       </A><BR>
+    <I>Wed Apr  1 20:33:36 UTC 2015</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000181.html">[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)
+</A></li>
+        <LI>Next message: <A HREF="000184.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#182">[ date ]</a>
+              <a href="thread.html#182">[ thread ]</a>
+              <a href="subject.html#182">[ subject ]</a>
+              <a href="author.html#182">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>&gt;<i> Classification: UNCLASSIFIED
+</I>&gt;<i> Caveats: NONE
+</I>
+&gt;&gt;<i> Wireshark, at least, allows multiple capture files to be merged into a
+</I>&gt;&gt;<i> single capture file.  What happens if you take two captures, perhaps
+</I>&gt;&gt;<i> from two different machines in different positions traveling over
+</I>&gt;&gt;<i> different paths, taken over the same time period, and merge them?
+</I>
+&gt;<i> I assume this means merge them into the same section?
+</I>
+If this hasn't changed in the meantime: no, merging files with
+multiple IDBs isn't possible at this time, at least not with
+mergecap/Wireshark. You get an error message if you try, and I guess
+it's because of the multiple IDBs. TraceWrangler can merge files with
+multiple IDBs and offers three modes of how to merge them. See
+<A HREF="https://www.tracewrangler.com/documentation/TraceWrangler.html?MergeSettings.html">https://www.tracewrangler.com/documentation/TraceWrangler.html?MergeSettings.html</A>
+
+The problem is that the merge process needs to determine if one or
+more of the IDBs are the same interface, which is hard if all of them
+are labeled &quot;eth0&quot; (unless their link type is different). If they are
+the same they should be reduced to a single IDB in the new file, if
+not, two IDBs need to be written.
+
+When you're going to add a new block type that has the same potential
+problem when merging files (like the new location provider block type
+you proposed) I can heavily recommend adding a unique identifier
+option to each block, like a GUID or something else. That way a merge
+process can tell that two captures are taken on the same device and
+the blocks can be merged into a single output block. This GUID should
+at least be kept consistent for a capture task for when it spans
+multiple files.
+
+&gt;&gt;<i> Perhaps, instead, we could treat position providers similarly to
+</I>&gt;&gt;<i> interfaces, and have a &quot;location provider information block&quot; that gives
+</I>&gt;&gt;<i> information such as time resolution - and perhaps other information,
+</I>&gt;&gt;<i> such as source (GPS, GLONASS, Galileo, etc.), resolution, etc.?  A
+</I>&gt;&gt;<i> Location Information Block would have, instead of an interface ID, a
+</I>&gt;&gt;<i> &quot;location provider&quot; ID, which would be the ordinal number of the
+</I>&gt;&gt;<i> &quot;location provider information block&quot; within the section.
+</I>
+&gt;<i> I like this idea a lot!  Put an optional origin reference in there, too.
+</I>
+It might be a good idea to keep the way the ID is assigned/used
+consistent with the Interface IDs, meaning that the first location
+provider block has the index of 0, the second is index 1, and so on.
+That way no ID needs to be written to the location provider block, as
+their order in the file IS the index.
+
+Also, we should allow for such location provider blocks to appear
+anywhere in the file as long as they're written before the first
+location block referencing them (same as IDBs). This may sound like
+making it more complex than necessary, but we had that problem before
+with IDBs, where a PCAPng file was created from a text stream and the
+interfaces would only be defined when first used (so you simply do not
+know at the beginning of the file which IDBs you'd end up with).
+
+&gt;&gt;<i> A machine could have multiple location providers, including one per
+</I>&gt;&gt;<i> interface, so that'd support both &quot;my mobile computer with its GPS, Wi-
+</I>&gt;&gt;<i> Fi, and mobile phone interface&quot; and &quot;my machine, gathering packets from
+</I>&gt;&gt;<i> multiple probes moving independently&quot;.
+</I>
+&gt;<i> Should there be a way to tie a location provider to an interface identifier?
+</I>&gt;<i> Maybe as an option?
+</I>
+That should be simple. Add an option field for this to the location
+provider block - maybe it comes in handy in some situations (e.g.
+after merging when there's multiple IDB/location blocks and you need
+to know which was originally used with which device and where)
+
+&gt;&gt;<i> Merging captures would mean assigning a new set of location provider
+</I>&gt;&gt;<i> IDs and updating LIBs to use the new IDs.
+</I>
+&gt;<i> Assuming they are in the same section, yes, you would have to merge and
+</I>&gt;<i> resolve IDs for both interfaces and location providers.
+</I>
+No, as I proposed above, the location provider ID is determined by the
+block order in the file, but you need to update the location blocks
+(that's the same challenge as with IDBs when merging)
+
+Merging requires:
+
+1) determine list of unique blocks (e.g. merge identical blocks into a
+single block)
+2) write them to file and create a mapping of Old Index -&gt; New Index
+3) write location blocks with the old index remapped to the new one
+
+&gt;&gt;<i> If we went for per-packet location information, the option to give a
+</I>&gt;&gt;<i> location report with a packet would include both a location provider ID
+</I>&gt;&gt;<i> and location information.
+</I>
+&gt;<i> I would hope that per-packet location information would only be used on
+</I>&gt;<i> low-rate captures.  If that's a safe assumption, then adding a full Location
+</I>&gt;<i> Block of 40-60 bytes isn't too much overhead.
+</I>
+
+&gt;&gt;<i> Or, instead, an Interface Description Block could include a location
+</I>&gt;&gt;<i> provider ID giving the location provider for that interface.
+</I>
+&gt;<i> See below.
+</I>
+
+&gt;<i> Here is a draft of how these blocks might look.  This is intended as a
+</I>&gt;<i> reference for discussion and still needs work.  Apologize for any line-wrap
+</I>&gt;<i> issues.
+</I>
+&gt;<i> -Ken 
+</I>&gt;<i> =====================================================
+</I>
+&gt;<i> Two New Block Types
+</I>
+&gt;<i> 1.  Location Provider Block [Optional]
+</I>
+&gt;<i> Establish information about the provider of location information.  This
+</I>&gt;<i> Could be something such as a specific technology that is used for location
+</I>&gt;<i> information (e.g. GPS, 3GPP, INS), some reference to an origin.  Zero or
+</I>&gt;<i> more LPBs are allowed per Section of a file.  Location Providers should
+</I>&gt;<i> be stored in a table and referenced by Location Blocks (similar to how
+</I>&gt;<i> packets
+</I>&gt;<i> reference interfaces).  Location Providers MUST be defined before they
+</I>&gt;<i> are referenced in Location Blocks.  
+</I>
+&gt;<i> Provider ID: Tools that write / read the capture file associate a
+</I>&gt;<i> progressive 32-bit number (starting from '0') to each Location
+</I>&gt;<i> Provider Block.  This number is unique within each Section and
+</I>&gt;<i> uniquely identifies the provider (inside the current section);
+</I>&gt;<i> therefore, two Sections can have providers identified by the same
+</I>&gt;<i> identifiers.  This unique identifier is referenced by other blocks
+</I>&gt;<i> (e.g.  Location Block) to point out the provider the block refers to
+</I>&gt;<i> (e.g. the source of the location information).
+</I>
+&gt;<i>        0                   1                   2                   3
+</I>&gt;<i>        0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>&gt;<i>     0 |                    Block Type = 0x00000009                 
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>&gt;<i>     4 |                      Block Total Length                    
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>     8 |                        Source Type                         
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>       /                                                            
+</I>&gt;<i>       /                      Options (variable)                    
+</I>&gt;<i>       /                                                            
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>       |                      Block Total Length                    
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>
+&gt;<i> o  Source Types are an enumerated type with a defined list such as:
+</I>
+&gt;<i>      0     Undefined source
+</I>&gt;<i>      1     GPS
+</I>&gt;<i>      2     3GPP
+</I>&gt;<i>      3     INS
+</I>&gt;<i>      [...]
+</I>
+
+&gt;<i> Option Name     Code     Length          Description
+</I>&gt;<i> Example
+</I>
+&gt;<i> lp_device       2        variable        A UTF-8 string containing
+</I>&gt;<i> &quot;Garmin 430&quot;
+</I>&gt;<i>                                          a description of the
+</I>&gt;<i>                                          measuring device.
+</I>
+&gt;<i> lp_origin       3        variable        A UTF-8 string representing
+</I>&gt;<i> &quot;Earth Center&quot;,
+</I>&gt;<i>                                          a reference to an origin   or
+</I>&gt;<i> some specific
+</I>&gt;<i>                                          for XYX location information
+</I>&gt;<i> lat/lon/alt
+</I>
+&gt;<i> lp_name         4        variable        A UTF-8 string containing
+</I>&gt;<i> &quot;Vehicle X&quot;,
+</I>&gt;<i>                                          a description of the      
+</I>&gt;<i>                                          location provider.
+</I>
+&gt;<i> lp_error_type   5        32-bit          An enumeration of the type
+</I>&gt;<i> NUMBER_OF_SATELLITES,
+</I>&gt;<i>                          unsigned int    of error described in location
+</I>&gt;<i> CONFIDENCE_PERCENTAGE,
+</I>&gt;<i>                                          information blocks that
+</I>&gt;<i> ACCURACY_IN_METERS
+</I>&gt;<i>                                          reference this location
+</I>&gt;<i>                                          provider.
+</I>
+&gt;<i> lp_tsresol      6        1 byte          Resolution of time stamps.
+</I>&gt;<i>                                          If the Most Significant 
+</I>&gt;<i>                                          Bit is equal to  zero, the 
+</I>&gt;<i>                                          remaining bits indicates 
+</I>&gt;<i>                                          the resolution of the       
+</I>&gt;<i>                                          timestamp as as a negative
+</I>&gt;<i>                                          power of  10 (e.g. 6 means 
+</I>&gt;<i>                                          microsecond resolution, 
+</I>&gt;<i>                                          time stamps are the number 
+</I>&gt;<i>                                          of microseconds since 
+</I>&gt;<i>                                          1/1/1970). If the Most 
+</I>&gt;<i>                                          Significant Bit is equal 
+</I>&gt;<i>                                          to one, the remaining  
+</I>&gt;<i>                                          bits indicates the 
+</I>&gt;<i>                                          resolution as a negative
+</I>&gt;<i>                                          power of 2 (e.g. 10 means
+</I>&gt;<i>                                          1/1024 of second).
+</I>
+
+&gt;<i> 2.  Location Block
+</I>
+&gt;<i> The Location Block provides some idea of where the capture is taking place.
+</I>&gt;<i> This could be a descriptive location such as &quot;DMZ&quot;, &quot;Server Room&quot;, or
+</I>&gt;<i> &quot;Starbucks&quot;.  It could also be a geographic location specified in some
+</I>&gt;<i> format.
+</I>&gt;<i> Examples of specific formats for geographic location are: &quot;Lattitude-
+</I>&gt;<i> Longitude-Altitude&quot;, &quot;Orientation&quot; (pitch, yaw, roll), or &quot;XYZ&quot; (meters).
+</I>&gt;<i> Location Blocks reference a location provider that help define how to
+</I>&gt;<i> interpret the location data.
+</I>
+&gt;<i>        0                   1                   2                   3
+</I>&gt;<i>        0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>&gt;<i>     0 |                    Block Type = 0x0000000A                 
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>&gt;<i>     4 |                      Block Total Length                    
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>     8 |                 Location Provider Identifier               
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>    12 |                        Timestamp High                      
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>    16 |                        Timestamp Low                       
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>       /                                                            
+</I>&gt;<i>       /                      Options (variable)                    
+</I>&gt;<i>       /                                                            
+</I>&gt;<i>      
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i>       |                      Block Total Length                    
+</I>&gt;<i>      
+</I>&gt;<i> +---------------------------------------------------------------+
+</I>
+&gt;<i> o  Location Provider ID: it specifies the location provider this location
+</I>&gt;<i>    information comes from; the correct location provider will be the
+</I>&gt;<i>    one whose Interface Description Block (within the current Section of
+</I>&gt;<i>    the file) is identified by the same number of this field.  The
+</I>&gt;<i>    Location Provider ID MUST be valid, which means that an matching
+</I>&gt;<i>    Location Provider Block MUST exist.
+</I>
+&gt;<i> o  Timestamp (High) and Timestamp (Low): high and low 32-bits of a
+</I>&gt;<i>    64-bit quantity representing the timestamp.  The timestamp is a
+</I>&gt;<i>    single 64-bit unsigned integer representing the number of units
+</I>&gt;<i>    since 1/1/1970 00:00:00 UTC.  The way to interpret this field is
+</I>&gt;<i>    specified by the 'lp_tsresol' option of the Location Provider
+</I>&gt;<i>    Block referenced by this packet.  Please note that differently
+</I>&gt;<i>    from the libpcap file format, timestamps are not saved as two
+</I>&gt;<i>    32-bit values accounting for the seconds and microseconds since
+</I>&gt;<i>    1/1/1970.  They are saved as a single 64-bit quantity saved as
+</I>&gt;<i>    two 32-bit words.
+</I>
+
+&gt;<i> Option Name     Code     Length          Description
+</I>&gt;<i> Example
+</I>
+&gt;<i> lb_lla          2        12 bytes        Three 32-bit signed integers
+</I>&gt;<i> 32786026, -96801908, 42
+</I>&gt;<i>                                          representing the Latitude,
+</I>&gt;<i> represents 32.786026 degrees
+</I>&gt;<i>                                          Longitude, and altitude of
+</I>&gt;<i> latitude, -96.801908 degrees
+</I>&gt;<i>                                          the location.  Latitude and
+</I>&gt;<i> longitude, and 42 meters
+</I>&gt;<i>                                          Longitude are expressed as
+</I>&gt;<i> above MSL
+</I>&gt;<i>                                          millionths of degrees
+</I>&gt;<i>                                          (10^-6 degrees) and altitude
+</I>&gt;<i>                                          is expressed as meters above
+</I>&gt;<i>                                          mean sea level (MSL)
+</I>
+&gt;<i> lb_orientation  3        12 bytes        Three 32-bit signed integers
+</I>&gt;<i> 45000000,115000000,-500000
+</I>&gt;<i>                                          representing the pitch, yaw,
+</I>&gt;<i> represents 45.0 degrees pitch,
+</I>&gt;<i>                                          and roll angles expressed in
+</I>&gt;<i> 114.0 degrees roll, and -0.5
+</I>&gt;<i>                                          millionths of degrees
+</I>&gt;<i> degrees yaw.
+</I>&gt;<i>                                          (10^-6 degrees).  The
+</I>&gt;<i>                                          reference plane for these
+</I>&gt;<i>                                          measurements should be a
+</I>&gt;<i>                                          tangent to the base surface,
+</I>&gt;<i>                                          or the Z=0 (altitude=0)
+</I>&gt;<i>                                          surface
+</I>
+&gt;<i> lb_xyz          4        12 bytes        Three 32-bit signed integers
+</I>&gt;<i> 42, -166, 0 represents 42 meters
+</I>&gt;<i>                                          representing the distance from
+</I>&gt;<i> from x=0 axis, -166 meters from
+</I>&gt;<i>                                          the X, Y, and Z axis in meters.
+</I>&gt;<i> y=0 axis, and 0 meters from the
+</I>&gt;<i>                                          A reference to the origin point
+</I>&gt;<i> z=0 axis.
+</I>&gt;<i>                                          may be found in the location
+</I>&gt;<i>                                          provider block.
+</I>
+&gt;<i> lb_description  5        variable        A UTF-8 string containing
+</I>&gt;<i> &quot;Server Room&quot;, &quot;DMZ&quot;
+</I>&gt;<i>                                          a description of the location.
+</I>&gt;<i>                                          Interpretation of this field
+</I>&gt;<i>                                          is up to the applications that
+</I>&gt;<i>                                          generates and use this field
+</I>
+&gt;<i> lb_hiprexyz     6        28 bytes        A high-precision offset along    3,
+</I>&gt;<i> 42, -166, 0 represents
+</I>&gt;<i>                                          the X, Y, and Z axis.  It is     a
+</I>&gt;<i> distance of 42km from the
+</I>&gt;<i>                                          made up of a 32-bit signed
+</I>&gt;<i> x=0 axis, -166km from the
+</I>&gt;<i>                                          value that represents a
+</I>&gt;<i> y=0 axis, and 0km from the
+</I>&gt;<i>                                          resolution, followed by three
+</I>&gt;<i> z=0 axis
+</I>&gt;<i>                                          64-bit signed values
+</I>&gt;<i>                                          representing the distance in
+</I>&gt;<i>                                          the X, Y, and Z directions
+</I>&gt;<i>                                          respectively.  The resolution
+</I>&gt;<i>                                          is a signed integer that
+</I>&gt;<i>                                          specifies the power of 10 for
+</I>&gt;<i>                                          the units of the X, Y, and Z
+</I>&gt;<i>                                          values in meters.  If the
+</I>&gt;<i>                                          resolution value is -6, then
+</I>&gt;<i>                                          the X, Y, and Z offsets are in
+</I>&gt;<i>                                          micrometers from the origin.
+</I>&gt;<i>                                          It the resolution value is 3,
+</I>&gt;<i>                                          the X, Y, and Z offsets are in
+</I>&gt;<i>                                          kilometers from the origin.  A
+</I>&gt;<i>                                          eeference to the origin point
+</I>&gt;<i>                                          may be found in the location
+</I>&gt;<i>                                          provider block.
+</I>
+&gt;<i> lb_error        7        variable        A UTF-8 string containing 
+</I>&gt;<i>                                          some indication of the error
+</I>&gt;<i>                                          tolerance expected from this
+</I>&gt;<i>                                          location measurement.
+</I>&gt;<i>                                          Interpretation of this field
+</I>&gt;<i>                                          is dependent on the lp_error_type
+</I>&gt;<i>                                          defined in the location provider
+</I>&gt;<i>                                          block.
+</I>
+&gt;<i> Classification: UNCLASSIFIED
+</I>&gt;<i> Caveats: NONE
+</I>
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: smime.p7s
+Type: application/pkcs7-signature
+Size: 3681 bytes
+Desc: S/MIME Cryptographic Signature
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150401/12bcbb5d/attachment.bin">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20150401/12bcbb5d/attachment.bin</A>&gt;
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000181.html">[pcap-ng-format] Proposing new block type for PCAP-NG (UNCLASSIFIED)
+</A></li>
+	<LI>Next message: <A HREF="000184.html">[pcap-ng-format] Proposing new block type for PCAP-NG	(UNCLASSIFIED)
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#182">[ date ]</a>
+              <a href="thread.html#182">[ thread ]</a>
+              <a href="subject.html#182">[ subject ]</a>
+              <a href="author.html#182">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

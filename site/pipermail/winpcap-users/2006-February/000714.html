@@ -1,0 +1,145 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Win32 gui programs
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Win32%20gui%20programs&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000708.html">
+   <LINK REL="Next"  HREF="000709.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Win32 gui programs</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Win32%20gui%20programs&In-Reply-To="
+       TITLE="[Winpcap-users] Win32 gui programs">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Feb 27 05:23:25 GMT 2006</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000708.html">[Winpcap-users] Win32 gui programs
+</A></li>
+        <LI>Next message: <A HREF="000709.html">[Winpcap-users] Windump problem - I don't see ANYTHING 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#714">[ date ]</a>
+              <a href="thread.html#714">[ thread ]</a>
+              <a href="subject.html#714">[ subject ]</a>
+              <a href="author.html#714">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Guy Harris&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">guy at alum.mit.edu</A>&gt;
+To: &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+Sent: Friday, February 24, 2006 1:58 PM
+Subject: Re: [Winpcap-users] Win32 gui programs
+
+
+&gt;<i>
+</I>&gt;<i> On Feb 24, 2006, at 11:16 AM, Ramiro Polla wrote:
+</I>&gt;<i>
+</I>&gt;&gt;<i> What is the best method to listen on interfaces on win32?
+</I>&gt;&gt;<i> Using threads for pcap_loop? Using pcap_next_ex in the main message 
+</I>&gt;&gt;<i> loop?
+</I>&gt;<i>
+</I>&gt;<i> ...or use whatever the API is for getting the handle for arriving 
+</I>&gt;<i> packets, and have the main message loop do MsgWaitForMultipleEvents()  (if 
+</I>&gt;<i> it doesn't do so already - I don't know how Windows message loops  tend to 
+</I>&gt;<i> be done on Windows) so that it waits for GUI messages *and*  arriving 
+</I>&gt;<i> packets and, when an event arrives on that handle, use  pcap_dispatch() to 
+</I>&gt;<i> process the packets that are available at the  time.  (I'm not a Windows 
+</I>&gt;<i> GUI programming expert - I'm not a UNIX+X  GUI programming expert, either, 
+</I>&gt;<i> but I know enough that a similar  technique would be used there, by adding 
+</I>&gt;<i> a selectable FD for the  pcap_t to the main GUI loop.)
+</I>
+Uhm, I wouldn't probably use this technique. The main problem is that 
+whenever MsgWaitFor....() returns telling that some packets are available, 
+how do you know when to call MsgWaitFor... and process WM messages, instead? 
+You will end up having problems balancing the processing of packets vs. WM 
+message processing. I would probably go with a worker thread receiving and 
+processing packets, notifying the UI thread of updates with a custom inter 
+thread WM message.
+
+&gt;<i>
+</I>&gt;<i> (I'd look up the name of the routine, but the links to the WinPcap 
+</I>&gt;<i> documentation appear no longer to be in an obvious place on the  WinPcap 
+</I>&gt;<i> Web site.)
+</I>
+Guy, I think you don't like too much the new layout of the WinPcap web-site, 
+right? ;-)
+
+ We tried to make it more coherent, putting the online documentation in the 
+developer's page (<A HREF="http://www.winpcap.org/devel.htm">http://www.winpcap.org/devel.htm</A>), but maybe the fact that 
+the links to the online docs are quite down in that page do not make it too 
+obvious to find...
+
+
+
+&gt;<i>
+</I>&gt;&gt;<i> I'm currently using pcap_next_ex in the main message loop, but on  heavy 
+</I>&gt;&gt;<i> loaded networks, it takes a really long time for the packets  to get 
+</I>&gt;&gt;<i> processed.
+</I>&gt;<i>
+</I>&gt;<i> &quot;Processed&quot; in what sense?  Does your application do a lot of work on 
+</I>&gt;<i> each packet?
+</I>
+In any case, it's usually quite risky to put such any processing code (and I 
+consider a call to pcap_next_ex() as processing, as well): as explained 
+before it's not trivial to balance the queue of WM messages with the queue 
+of incoming packets on the same thread...
+
+Have a nice day
+GV
+
+&gt;<i>
+</I>&gt;&gt;<i> Also, do packets get dropped if they take too long to be processed?
+</I>&gt;<i>
+</I>&gt;<i> Possibly - if packets arrive faster than the application using 
+</I>&gt;<i> libpcap/WinPcap can consume them, when the buffer being used for  packets 
+</I>&gt;<i> fills up, packets will be discarded.
+</I>&gt;<i>
+</I>&gt;&gt;<i> I want to be able to process all packets as soon as possible,  without 
+</I>&gt;&gt;<i> losing responsiveness in the gui.
+</I>&gt;<i>
+</I>&gt;<i> You *might* want to do all time-consuming (especially CPU-time- consuming) 
+</I>&gt;<i> packet processing in another thread, then - I presume  that, on a 
+</I>&gt;<i> single-processor machine, the thread with the main GUI  message loop would 
+</I>&gt;<i> probably end up running at a higher priority than  the thread doing the 
+</I>&gt;<i> CPU-time-consuming packet processing and, if  it's blocked waiting for a 
+</I>&gt;<i> message and one arrives, it will preempt  the packet processing thread, 
+</I>&gt;<i> and on a multiprocessor machine (a  machine with one hyperthreaded 
+</I>&gt;<i> processor is probably best thought of  as a uniprocessor machine in this 
+</I>&gt;<i> context, but a dual-core machine  would be dual-processor) the two threads 
+</I>&gt;<i> could run at the same time  with no preemption required.
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> 
+</I>
+</PRE>
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000708.html">[Winpcap-users] Win32 gui programs
+</A></li>
+	<LI>Next message: <A HREF="000709.html">[Winpcap-users] Windump problem - I don't see ANYTHING 
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#714">[ date ]</a>
+              <a href="thread.html#714">[ thread ]</a>
+              <a href="subject.html#714">[ subject ]</a>
+              <a href="author.html#714">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

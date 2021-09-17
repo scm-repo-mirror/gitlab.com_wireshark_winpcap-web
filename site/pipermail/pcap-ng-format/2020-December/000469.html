@@ -1,0 +1,145 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] draft-gharris-opsawg-pcap.txt --- FCS length	description
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20draft-gharris-opsawg-pcap.txt%20---%20FCS%20length%0A%09description&In-Reply-To=%3C12531.1608597102%40localhost%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=utf-8">
+   
+   <LINK REL="Next"  HREF="000470.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] draft-gharris-opsawg-pcap.txt --- FCS length	description</H1>
+    <B>Michael Richardson</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20draft-gharris-opsawg-pcap.txt%20---%20FCS%20length%0A%09description&In-Reply-To=%3C12531.1608597102%40localhost%3E"
+       TITLE="[pcap-ng-format] draft-gharris-opsawg-pcap.txt --- FCS length	description">mcr+ietf at sandelman.ca
+       </A><BR>
+    <I>Tue Dec 22 00:31:42 UTC 2020</I>
+    <P><UL>
+        
+        <LI>Next message (by thread): <A HREF="000470.html">[pcap-ng-format] draft-gharris-opsawg-pcap.txt --- FCS length	description
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#469">[ date ]</a>
+              <a href="thread.html#469">[ thread ]</a>
+              <a href="subject.html#469">[ subject ]</a>
+              <a href="author.html#469">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+Hi, I have reworked the document that Guy put into XML describing the *PCAP*
+(not NG) format.   I found the text for LinkType to be confusing, and
+frankly, I think wrong.
+
+   *  LinkType (32 bits): an unsigned value that defines, in the lower
+      16 bits, the link layer type of packets in the file, and
+      optionally indicates the length of the Frame Check Sequence (FCS)
+      of packets in the upper 16 bits.  The list of Standardized Link
+      Layer Type codes is available in [LINKTYPES].  If bit 5 is set,
+      bits 0 through 3 contain the length of the FCS field at the end of
+      all packets; if bit 5 is not set, the length of the FCS field at
+      the end of all packets is unknown.  Bit 4, and bits 6 through 15,
+      SHOULD be filled with 0 by pcap file writers, and MUST be ignored
+      by pcap file readers.
+
+The numbering is driven by how the IETF likes to number bits, which has
+always been a bit bizarre.
+
+You can see the document at:
+    <A HREF="https://datatracker.ietf.org/doc/draft-gharris-opsawg-pcap/">https://datatracker.ietf.org/doc/draft-gharris-opsawg-pcap/</A>
+and from the links at:
+    <A HREF="https://github.com/pcapng/pcapng">https://github.com/pcapng/pcapng</A>
+    which are fixed and updated thanks to circleci actions, I hope.
+
+Looking at libpcap's pcap/pcap.h:
+   <A HREF="https://github.com/the-tcpdump-group/libpcap/blob/master/pcap/pcap.h#L217">https://github.com/the-tcpdump-group/libpcap/blob/master/pcap/pcap.h#L217</A>
+
+we see:
+/*
+ * Macros for the value returned by pcap_datalink_ext().
+ *
+ * If LT_FCS_LENGTH_PRESENT(x) is true, the LT_FCS_LENGTH(x) macro
+ * gives the FCS length of packets in the capture.
+ */
+#define LT_FCS_LENGTH_PRESENT(x)	((x) &amp; 0x04000000)
+#define LT_FCS_LENGTH(x)		(((x) &amp; 0xF0000000) &gt;&gt; 28)
+#define LT_FCS_DATALINK_EXT(x)		((((x) &amp; 0xF) &lt;&lt; 28) | 0x04000000)
+
+this suggests that the FCS length is really only 3 bits (maximum FCS size of
+7 bytes?  Or does 0 indicate 8 bytes?  Ethernet is 4...).
+
+I see, however:
+   pcap-dag.c:
+        p-&gt;linktype_ext = LT_FCS_DATALINK_EXT(pd-&gt;dag_fcs_bits/16);
+
+I can find no other references.  So I guess Ethernet gets a value of 2 (*16 bits).
+I can't find any other uses.
+pcap_datalink_ext() is in pcap.c, but no the man page.
+
+The code does not ignore bits 28:16 of the linktype field (the bits numbered
+6:15 in the diagram).
+Since we are nowhere close to 64K link types, from looking at the pcap
+document only, we could make it 28-bits:
+         BUT: pcapng has a 16-bit LinkType only, so we really need to limit this to
+         16-bits.... OOPS.  I'll fix this in -01.
+
+What I'm looking for in this email is:
+1) confirmation that Linktype is 16-bits.
+2) some explanation of valid FCS values. Seems to be a multiple of 16-bits.
+   Is 0 valid?  Or would that be indicated by LENGTH_PRESENT(x)==0?
+   Or is 0 ==&gt; 8 * 16-bits =&gt; 128 bits of FCS.
+
+I'm going to propose IANA considerations in a followup email and in -01.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        |    IoT architect   [
+]     <A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr at sandelman.ca</A>  <A HREF="http://www.sandelman.ca/">http://www.sandelman.ca/</A>        |   ruby on rails    [
+
+
+
+--
+Michael Richardson &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">mcr+IETF at sandelman.ca</A>&gt;   . o O ( IPv6 IøT consulting )
+           Sandelman Software Works Inc, Ottawa and Worldwide
+
+
+
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 487 bytes
+Desc: not available
+URL: &lt;<A HREF="http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20201221/8345697c/attachment.sig">http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20201221/8345697c/attachment.sig</A>&gt;
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	
+	<LI>Next message (by thread): <A HREF="000470.html">[pcap-ng-format] draft-gharris-opsawg-pcap.txt --- FCS length	description
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#469">[ date ]</a>
+              <a href="thread.html#469">[ thread ]</a>
+              <a href="subject.html#469">[ subject ]</a>
+              <a href="author.html#469">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>

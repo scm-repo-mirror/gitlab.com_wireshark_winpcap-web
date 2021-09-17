@@ -1,0 +1,874 @@
+From serge at aleynikov.org  Sun Aug 14 01:43:39 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Sat, 13 Aug 2016 21:43:39 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+Message-ID: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+
+Hi,
+
+I would like to propose a couple of modifications to pcap-ng
+specification based on the rationale stated below.
+
+Regards,
+
+Serge
+
+
+*Rationale*
+   When working with very chatty protocols (e.g. financial market data)
+   it's important to reduce the overhead introduced by the file format
+   in order to conserve the overall file size (which for some financial
+   exchanges is measured in tens to hundreds of gigabytes per day).
+
+   This proposal introduces the format that extends the option
+   definition to be able to store values in place of the option length
+   field, therefore reducing the size of the option code/value pair to
+   four octets.
+
+   Additionally all values except for the timestamp are moved from the
+   fixed portion of the block into options.
+
+   The Options are placed before the packet data, so that some
+   characteristics of the packet's data can be learned from options
+   before reading the packet data (e.g. compression type, captured
+   length).  If there are no options defined, there will be just one
+   'opt_endofopt' option entry.
+
+*3.5 Options*
+   Proposed extention to Options includes a special option value setting
+   the highest bit of the "Option Code" to 1 and leaving remaining 7 bits
+   of space for 127 possible option codes.  The remaining 24 bits will be
+   used for storing the option's value:
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |1| Option Code |                  Option Value                 |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+   This layout saves 4 bytes for options with compact values, such as
+   the ones described in the following packet block.
+
+
+*5.1 Alternative Packet Block*
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+ 0 |                    Block Type = 0x00000010                    |
+   +---------------------------------------------------------------+
+ 4 |                      Block Total Length                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ 8 |                        Timestamp (High)                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+12 |                        Timestamp (Low)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+16 /                                                               /
+   /                      Options (variable)                       /
+   /                                                               /
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   /                                                               /
+   /                          Packet Data                          /
+   /              variable length, padded to 32 bits               /
+   /                                                               /
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   |                      Block Total Length                       |
+   +---------------------------------------------------------------+
+
+   Captured Packet Length  -  Length of the packet
+
+
+Options:
+   Name          Code  Length  Multiple?  Description
+   apb_opt_size  0x81  -       no         Total byte size of options
+   apb_capt_len  0x82  -       no         Packet's Captured Length
+   apb_orig_len  0x83  -       no         Packet's Original Length
+   apt_flags     0x84  -       no         Alternative Packet Block Flags
+
+Alternative Packet Block Flags:
+   Bits     Description
+   0-1      Direction
+                00 = unspecified
+                01 = inbound packet
+                10 = outbound packet
+   2-3    Reception type
+                00 = unspecified
+                01 = unicast
+                10 = multicast
+                11 = broadcast
+   4-11     Compression type
+                0  = uncompressed
+                1  = lzw
+                2  = gzip
+                3  = bzip2
+                4  = zip
+                5  = 7z
+                6  = lzo
+                7  = ucl
+                8  = snappy
+                ...
+   12-19    Reserved
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160813/8cb8904f/attachment.html>
+
+From guy at alum.mit.edu  Sun Aug 14 02:56:47 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 13 Aug 2016 19:56:47 -0700
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+Message-ID: <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+
+On Aug 13, 2016, at 6:43 PM, Serge Aleynikov <serge at aleynikov.org> wrote:
+
+> Rationale
+>    When working with very chatty protocols (e.g. financial market data)
+>    it's important to reduce the overhead introduced by the file format
+>    in order to conserve the overall file size (which for some financial
+>    exchanges is measured in tens to hundreds of gigabytes per day).
+>    
+>    This proposal introduces the format that extends the option
+>    definition to be able to store values in place of the option length
+>    field, therefore reducing the size of the option code/value pair to
+>    four octets.
+
+So this different option format would apply *only* to this block, and this block would *not* support "local use" options, as the pcapng spec already says, in section 3.5 "Options":
+
+	Option Type (2 octets): it contains the code that specifies the type of the current TLV record. Option types whose Most Significant Bit is equal to one are reserved for local use; therefore, there is no guarantee that the code used is unique among all capture files (generated by other applications), and is most certainly not portable.
+
+so
+
+	1) in other blocks, if the option type's high-order bit is set, it means "this is a local-use option", not "this is an option with a 24-bit value";
+
+	2) in a block that uses these alternative options, if the high-order bit is set, it's a "short" option with the value in the remaining 24 bits, not a "local-use" option.
+
+If you want to have a new option type that applies to *all* blocks, and to support local-use options in the Alternative Packet Block, you would have to pick another bit to indicate a "short" option.
+
+The bit below the high-order bit isn't available, unless you treat the "do not copy this to an output file" custom options as special cases, as the option codes for those are 19372 and 19373, which have the bit below the high-order bit set.  No option code currently has the bit below the bit below the high-order bit (the 0x2000 bit) set.
+      
+> 3.5 Options
+>    Proposed extention to Options includes a special option value setting
+>    the highest bit of the "Option Code" to 1 and leaving remaining 7 bits
+>    of space for 127 possible option codes.  The remaining 24 bits will be
+>    used for storing the option's value:
+> 
+>     0                   1                   2                   3
+>     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |1| Option Code |                  Option Value                 |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    
+>    This layout saves 4 bytes for options with compact values, such as
+>    the ones described in the following packet block.
+
+The following packet block would be the *only* one that can use it, unless you pick a different bit.
+> 
+> 
+> 5.1 Alternative Packet Block
+>     0                   1                   2                   3
+>     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+>    +---------------------------------------------------------------+
+>  0 |                    Block Type = 0x00000010                    |
+>    +---------------------------------------------------------------+
+>  4 |                      Block Total Length                       |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>  8 |                        Timestamp (High)                       |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> 12 |                        Timestamp (Low)                        |
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> 16 /                                                               /
+>    /                      Options (variable)                       /
+>    /                                                               /
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    /                                                               /
+>    /                          Packet Data                          /
+>    /              variable length, padded to 32 bits               /
+>    /                                                               /
+>    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+>    |                      Block Total Length                       |
+>    +---------------------------------------------------------------+
+>    
+>    Captured Packet Length  -  Length of the packet 
+>    
+>    
+> Options:
+>    Name          Code  Length  Multiple?  Description
+>    apb_opt_size  0x81  -       no         Total byte size of options
+
+If that field is present, does the option list need to end with an opt_endofopt option?  There *shouldn't* be a need for it (in fact, there isn't a need for an opt_endofopt option in the current pcapng spec, as, for all the other blocks, the number of bytes of option can be calculated from the size of the block and the size - no need for a redundant terminator).
+
+>    apb_capt_len  0x82  -       no         Packet's Captured Length
+
+Wouldn't that be redundant, just as it is for the Simple Packet Block?  You have to figure out how many bytes of option there are before you can find the beginning of the packet data and, at that point, the original size of the packet is min(snapshot length, bytes left in the block).
+
+BTW, presumably all these packets have arrived on interface 0, as there's no interface ID field.
+
+>    apt_flags     0x84  -       no         Alternative Packet Block Flags
+> 
+> Alternative Packet Block Flags:
+
+	...
+
+>    4-11     Compression type
+>                 0  = uncompressed
+>                 1  = lzw
+>                 2  = gzip
+>                 3  = bzip2
+>                 4  = zip
+>                 5  = 7z
+>                 6  = lzo
+>                 7  = ucl
+>                 8  = snappy
+>                 ...
+
+So that indicates the form of compression used on the packet data?
+
+There's no FCS length field; do these packets have an FCS iff the "FCS length" field for interface 0's IDB is non-zero (so that all packets for that interface, whether they were transmitted by this host or received by this host, either have an FCS or don't have an FCS)?
+
+From serge at aleynikov.org  Sun Aug 14 03:57:04 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Sat, 13 Aug 2016 23:57:04 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+Message-ID: <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+
+Thank you for your comments.
+
+First, I forgot to mention that the reason Timestamp is included in this
+proposed block type is that if an application is not interested in
+timestamps it would use Simple Block types, but very often timestamps are
+of great interest for the purpose of analysis and replay.  Moreover,
+obtaining timestamps is very fast (i.e. nanoseconds latency) on modern
+hardware, so it's worthwhile to have an "intermediate" block format between
+Simple and Enhanced Packet Block, that is timestamped, but doesn't have
+overhead of the enhanced packet.
+
+?See inline.?
+
+On Sat, Aug 13, 2016 at 10:56 PM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> >    This proposal introduces the format that extends the option
+> >    definition to be able to store values in place of the option length
+> >    field, therefore reducing the size of the option code/value pair to
+> >    four octets.
+>
+> So this different option format would apply *only* to this block, and this
+> block would *not* support "local use" options, as the pcapng spec already
+> says, in section 3.5 "Options":
+>
+>         Option Type (2 octets): it contains the code that specifies the
+> type of the current TLV record. Option types whose Most Significant Bit is
+> equal to one are reserved for local use; therefore, there is no guarantee
+> that the code used is unique among all capture files (generated by other
+> applications), and is most certainly not portable.
+>
+> so
+>
+>         1) in other blocks, if the option type's high-order bit is set, it
+> means "this is a local-use option", not "this is an option with a 24-bit
+> value";
+>
+>         2) in a block that uses these alternative options, if the
+> high-order bit is set, it's a "short" option with the value in the
+> remaining 24 bits, not a "local-use" option.
+>
+> If you want to have a new option type that applies to *all* blocks, and to
+> support local-use options in the Alternative Packet Block, you would have
+> to pick another bit to indicate a "short" option.
+>
+> The bit below the high-order bit isn't available, unless you treat the "do
+> not copy this to an output file" custom options as special cases, as the
+> option codes for those are 19372 and 19373, which have the bit below the
+> high-order bit set.  No option code currently has the bit below the bit
+> below the high-order bit (the
+> ??
+> 0x2000 bit) set.
+>
+
+You have a good suggestion and it would make sense to make this option type
+portable to other blocks?.
+
+
+> > 3.5 Options
+> >    Proposed extention to Options includes a special option value setting
+> >    the highest bit of the "Option Code" to 1 and leaving remaining 7 bits
+> >    of space for 127 possible option codes.  The remaining 24 bits will be
+> >    used for storing the option's value:
+> >
+> >     0                   1                   2                   3
+> >     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >    |1| Option Code |                  Option Value                 |
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >
+> >    This layout saves 4 bytes for options with compact values, such as
+> >    the ones described in the following packet block.
+>
+> The following packet block would be the *only* one that can use it, unless
+> you pick a different bit.
+>
+
+?So, with this revision, let's ?modify the layout of this option type, and
+also for the purpose of preserving alignment, let's keep the code/value 2
+octets each:
+
+? 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|0 0 1|      Option Code        |         Option Value          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+Hence, revised option codes become (with added apb_iface_id option):
+
+Options:
+   Name          Code    Length  Multiple?  Description
+   apb_opt_size  0x2001  -       no         Total byte size of options
+   apb_orig_len  0x2002  -       no         Packet's Original Length
+   apb_iface_id  0x2003  -       no         Interface ID
+   apt_flags     0x2004  -       no         Alternative Packet Block Flags
+
+?
+
+> > 5.1 Alternative Packet Block
+> >     0                   1                   2                   3
+> >     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+> >    +---------------------------------------------------------------+
+> >  0 |                    Block Type = 0x00000010                    |
+> >    +---------------------------------------------------------------+
+> >  4 |                      Block Total Length                       |
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >  8 |                        Timestamp (High)                       |
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> > 12 |                        Timestamp (Low)                        |
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> > 16 /                                                               /
+> >    /                      Options (variable)                       /
+> >    /                                                               /
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >    /                                                               /
+> >    /                          Packet Data                          /
+> >    /              variable length, padded to 32 bits               /
+> >    /                                                               /
+> >    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >    |                      Block Total Length                       |
+> >    +---------------------------------------------------------------+
+> >
+> >    Captured Packet Length  -  Length of the packet
+> >
+> >
+> > Options:
+> >    Name          Code  Length  Multiple?  Description
+> >    apb_opt_size  0x81  -       no         Total byte size of options
+>
+> If that field is present, does the option list need to end with an
+> opt_endofopt option?  There *shouldn't* be a need for it (in fact, there
+> isn't a need for an opt_endofopt option in the current pcapng spec, as, for
+> all the other blocks, the number of bytes of option can be calculated from
+> the size of the block and the size - no need for a redundant terminator).
+>
+
+?If this field is present there's no need for opt_endofopt.
+?
+
+
+>
+> >    apb_capt_len  0x82  -       no         Packet's Captured Length
+>
+> Wouldn't that be redundant, just as it is for the Simple Packet Block?
+> You have to figure out how many bytes of option there are before you can
+> find the beginning of the packet data and, at that point, the original size
+> of the packet is min(snapshot length, bytes left in the block).
+>
+
+?Fair point. This option can be dropped.
+?
+
+
+>
+> BTW, presumably all these packets have arrived on interface 0, as there's
+> no interface ID field.
+>
+
+?Added apb_iface_id option above to signify the interface.
+?
+
+
+> >    4-11     Compression type
+> >                 0  = uncompressed
+> >                 1  = lzw
+> >                 2  = gzip
+> >                 3  = bzip2
+> >                 4  = zip
+> >                 5  = 7z
+> >                 6  = lzo
+> >                 7  = ucl
+> >                 8  = snappy
+> >                 ...
+>
+> So that indicates the form of compression used on the packet data?
+>
+
+?Right, to conserve space, pcap-ng writing app?lication could choose to
+compress packets. One thought here is that perhaps that should be a
+file-level setting in the Interface Description Block rather than on the
+per-packet basis as proposed here?
+
+There's no
+> ??
+> FCS length field; do these packets have an FCS iff the "FCS length" field
+> for interface 0's IDB is non-zero (so that all packets for that interface,
+> whether they were transmitted by this host or received by this host, either
+> have an FCS or don't have an FCS)?
+>
+
+?Wouldn't that frame check sequence be part of the packet data?  ?
+
+
+?Regards,
+
+Serge?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160813/f397f3a1/attachment.html>
+
+From guy at alum.mit.edu  Sun Aug 14 04:25:52 2016
+From: guy at alum.mit.edu (Guy Harris)
+Date: Sat, 13 Aug 2016 21:25:52 -0700
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+Message-ID: <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+
+On Aug 13, 2016, at 8:57 PM, Serge Aleynikov <serge at aleynikov.org> wrote:
+
+> ?So, with this revision, let's ?modify the layout of this option type, and also for the purpose of preserving alignment, let's keep the code/value 2 octets each:
+> 
+> ? 0                   1                   2                   3
+>  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> |0 0 1|      Option Code        |         Option Value          |
+> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> 
+> Hence, revised option codes become (with added apb_iface_id option):
+> 
+> Options:
+>    Name          Code    Length  Multiple?  Description
+>    apb_opt_size  0x2001  -       no         Total byte size of options
+>    apb_orig_len  0x2002  -       no         Packet's Original Length
+
+That means that the APB can't be used if the original length was > 65535.
+
+Preserving alignment for short options might not be *that* important if supporting packets > 65535 bytes in length *is* important.
+
+>>>    4-11     Compression type
+>>>                 0  = uncompressed
+>>>                 1  = lzw
+>>>                 2  = gzip
+>>>                 3  = bzip2
+>>>                 4  = zip
+>>>                 5  = 7z
+>>>                 6  = lzo
+>>>                 7  = ucl
+>>>                 8  = snappy
+>>>                 ...
+>> 
+>> So that indicates the form of compression used on the packet data?
+> 
+> ?Right, to conserve space, pcap-ng writing app?lication could choose to compress packets. One thought here is that perhaps that should be a file-level setting in the Interface Description Block rather than on the per-packet basis as proposed here?
+
+If there's no need to compress different packets with different compression mechanisms (or to compress some but not all packets), putting it in the IDB would make sense.
+
+However, that wouldn't apply to other block types - a file has to be readable by programs that don't understand that option, so the other block types can't support compression. 
+
+>> There's no ??FCS length field; do these packets have an FCS iff the "FCS length" field for interface 0's IDB is non-zero (so that all packets for that interface, whether they were transmitted by this host or received by this host, either have an FCS or don't have an FCS)?
+> 
+> ?Wouldn't that frame check sequence be part of the packet data?
+
+Yes, but there needs to be a way to indicate whether it's present, as it's not *always* part of the packet data.  For the EPB, there's both the IDB indication and a per-frame indication, in case either
+
+	1) the FCS length changes over time (e.g., if the presence or size are changed by negotiation in the middle of a PPP connection)
+
+or
+
+	2) not all frames have an FCS (e.g., if received frames have one but transmitted frames don't).
+
+For the SPB, the FCS must be present, or absent, in all frames, and, if it's present, it must have the same length in all frames, as there's no per-frame indication.
+
+For the APB, if there's no per-frame FCS indication, it must be present, or absent, in all frames, and, if it's present, it must have the same length in all frames.
+
+From serge at aleynikov.org  Sun Aug 14 04:43:36 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Sun, 14 Aug 2016 00:43:36 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+ <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+Message-ID: <CANt451k-yjnADTNfb_augGgcb=4odPOEWWSVxfvDPexcG+X5Jg@mail.gmail.com>
+
+On Sun, Aug 14, 2016 at 12:25 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> On Aug 13, 2016, at 8:57 PM, Serge Aleynikov <serge at aleynikov.org> wrote:
+>
+> > ?So, with this revision, let's ?modify the layout of this option type,
+> and also for the purpose of preserving alignment, let's keep the code/value
+> 2 octets each:
+> >
+> > ? 0                   1                   2                   3
+> >  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+> > +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> > |0 0 1|      Option Code        |         Option Value          |
+> > +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >
+> > Hence, revised option codes become (with added apb_iface_id option):
+> >
+> > Options:
+> >    Name          Code    Length  Multiple?  Description
+> >    apb_opt_size  0x2001  -       no         Total byte size of options
+> >    apb_orig_len  0x2002  -       no         Packet's Original Length
+>
+> That means that the APB can't be used if the original length was > 65535.
+>
+> Preserving alignment for short options might not be *that* important if
+> supporting packets > 65535 bytes in length *is* important.
+>
+
+?
+?But how practical is it to have a packet whose size is > 64k?  TCP/UDP is
+limited to 64k.
+
+If we go with the unaligned option value (3 octets), and 1 octet for the
+option code, then given the loss of 3 highest bits, that leaves only 5 bits
+for option values, leaving only 32 possible choices, which is still plenty.
+
+So if unaligned layout is acceptable that would be preferable.
+
+>> There's no ??FCS length field; do these packets have an FCS iff the "FCS
+> length" field for interface 0's IDB is non-zero (so that all packets for
+> that interface, whether they were transmitted by this host or received by
+> this host, either have an FCS or don't have an FCS)?
+> >
+> > ?Wouldn't that frame check sequence be part of the packet data?
+>
+> Yes, but there needs to be a way to indicate whether it's present, as it's
+> not *always* part of the packet data.  For the EPB, there's both the IDB
+> indication and a per-frame indication, in case either
+>
+>         1) the FCS length changes over time (e.g., if the presence or size
+> are changed by negotiation in the middle of a PPP connection)
+>
+> or
+>
+>         2) not all frames have an FCS (e.g., if received frames have one
+> but transmitted frames don't).
+>
+> For the SPB, the FCS must be present, or absent, in all frames, and, if
+> it's present, it must have the same length in all frames, as there's no
+> per-frame indication.
+>
+> For the APB, if there's no per-frame FCS indication, it must be present,
+> or absent, in all frames, and, if it's present, it must have the same
+> length in all frames.
+>
+
+?So, introduce another short option code for presence of the FCS
+indication, or reserve a bit #12 in the apb_flags option?
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160814/75419cd3/attachment.html>
+
+From serge at aleynikov.org  Tue Aug 16 00:05:39 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Mon, 15 Aug 2016 20:05:39 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+ <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+Message-ID: <CANt451mheB83NOA6NAJ+=N=K27HNsaTXy9rUymgd-ngNrSQ7nw@mail.gmail.com>
+
+What is the process of getting new proposals merged with the
+https://github.com/pcapng/pcapng/blob/master/draft-tuexen-opsawg-pcapng.xml
+draft?
+
+Is that that the proposal is discussed on this list and then a PR is
+submitted to the https://github.com/pcapng/pcapng repository?
+
+On Sun, Aug 14, 2016 at 12:25 AM, Guy Harris <guy at alum.mit.edu> wrote:
+
+> On Aug 13, 2016, at 8:57 PM, Serge Aleynikov <serge at aleynikov.org> wrote:
+>
+> > ?So, with this revision, let's ?modify the layout of this option type,
+> and also for the purpose of preserving alignment, let's keep the code/value
+> 2 octets each:
+> >
+> > ? 0                   1                   2                   3
+> >  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+> > +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> > |0 0 1|      Option Code        |         Option Value          |
+> > +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+> >
+> > Hence, revised option codes become (with added apb_iface_id option):
+> >
+> > Options:
+> >    Name          Code    Length  Multiple?  Description
+> >    apb_opt_size  0x2001  -       no         Total byte size of options
+> >    apb_orig_len  0x2002  -       no         Packet's Original Length
+>
+> That means that the APB can't be used if the original length was > 65535.
+>
+> Preserving alignment for short options might not be *that* important if
+> supporting packets > 65535 bytes in length *is* important.
+>
+> >>>    4-11     Compression type
+> >>>                 0  = uncompressed
+> >>>                 1  = lzw
+> >>>                 2  = gzip
+> >>>                 3  = bzip2
+> >>>                 4  = zip
+> >>>                 5  = 7z
+> >>>                 6  = lzo
+> >>>                 7  = ucl
+> >>>                 8  = snappy
+> >>>                 ...
+> >>
+> >> So that indicates the form of compression used on the packet data?
+> >
+> > ?Right, to conserve space, pcap-ng writing app?lication could choose to
+> compress packets. One thought here is that perhaps that should be a
+> file-level setting in the Interface Description Block rather than on the
+> per-packet basis as proposed here?
+>
+> If there's no need to compress different packets with different
+> compression mechanisms (or to compress some but not all packets), putting
+> it in the IDB would make sense.
+>
+> However, that wouldn't apply to other block types - a file has to be
+> readable by programs that don't understand that option, so the other block
+> types can't support compression.
+>
+> >> There's no ??FCS length field; do these packets have an FCS iff the
+> "FCS length" field for interface 0's IDB is non-zero (so that all packets
+> for that interface, whether they were transmitted by this host or received
+> by this host, either have an FCS or don't have an FCS)?
+> >
+> > ?Wouldn't that frame check sequence be part of the packet data?
+>
+> Yes, but there needs to be a way to indicate whether it's present, as it's
+> not *always* part of the packet data.  For the EPB, there's both the IDB
+> indication and a per-frame indication, in case either
+>
+>         1) the FCS length changes over time (e.g., if the presence or size
+> are changed by negotiation in the middle of a PPP connection)
+>
+> or
+>
+>         2) not all frames have an FCS (e.g., if received frames have one
+> but transmitted frames don't).
+>
+> For the SPB, the FCS must be present, or absent, in all frames, and, if
+> it's present, it must have the same length in all frames, as there's no
+> per-frame indication.
+>
+> For the APB, if there's no per-frame FCS indication, it must be present,
+> or absent, in all frames, and, if it's present, it must have the same
+> length in all frames.
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160815/16284207/attachment.html>
+
+From mcr at sandelman.ca  Tue Aug 16 13:04:56 2016
+From: mcr at sandelman.ca (Michael Richardson)
+Date: Tue, 16 Aug 2016 09:04:56 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <CANt451mheB83NOA6NAJ+=N=K27HNsaTXy9rUymgd-ngNrSQ7nw@mail.gmail.com>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+ <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+ <CANt451mheB83NOA6NAJ+=N=K27HNsaTXy9rUymgd-ngNrSQ7nw@mail.gmail.com>
+Message-ID: <24348.1471352696@obiwan.sandelman.ca>
+
+
+Serge Aleynikov <serge at aleynikov.org> wrote:
+    > What is the process of getting new proposals merged with the
+    > https://github.com/pcapng/pcapng/blob/master/draft-tuexen-opsawg-pcapng.xml
+    > draft?
+
+    > Is that that the proposal is discussed on this list and then a PR is
+    > submitted to the https://github.com/pcapng/pcapng repository?
+
+Yes, (or vv: a discussion that points to specific text to change is easier to
+deal with) but I'd also suggest being on the opsarea WG list.
+
+I rather think we should CC some things there.
+
+--
+]               Never tell me the odds!                 | ipv6 mesh networks [
+]   Michael Richardson, Sandelman Software Works        | network architect  [
+]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on rails    [
+
+-------------- next part --------------
+A non-text attachment was scrubbed...
+Name: signature.asc
+Type: application/pgp-signature
+Size: 464 bytes
+Desc: not available
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160816/400b29a6/attachment.pgp>
+
+From serge at aleynikov.org  Tue Aug 16 13:30:24 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Tue, 16 Aug 2016 09:30:24 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <24348.1471352696@obiwan.sandelman.ca>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+ <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+ <CANt451mheB83NOA6NAJ+=N=K27HNsaTXy9rUymgd-ngNrSQ7nw@mail.gmail.com>
+ <24348.1471352696@obiwan.sandelman.ca>
+Message-ID: <CANt451=WQuMkbcs5K2aNO8oBwK0-Hcz4brP+h_S_-fNeVNMt4w@mail.gmail.com>
+
+See the pull request #40:
+
+https://github.com/pcapng/pcapng/pull/40
+
+Comments/suggestions are welcome.
+
+Concerning informing ops-area WG, I would appreciate if some member of both
+lists could CC it there.
+
+On Tue, Aug 16, 2016 at 9:04 AM, Michael Richardson <mcr at sandelman.ca>
+wrote:
+
+>
+> Serge Aleynikov <serge at aleynikov.org> wrote:
+>     > What is the process of getting new proposals merged with the
+>     > https://github.com/pcapng/pcapng/blob/master/draft-
+> tuexen-opsawg-pcapng.xml
+>     > draft?
+>
+>     > Is that that the proposal is discussed on this list and then a PR is
+>     > submitted to the https://github.com/pcapng/pcapng repository?
+>
+> Yes, (or vv: a discussion that points to specific text to change is easier
+> to
+> deal with) but I'd also suggest being on the opsarea WG list.
+>
+> I rather think we should CC some things there.
+>
+> --
+> ]               Never tell me the odds!                 | ipv6 mesh
+> networks [
+> ]   Michael Richardson, Sandelman Software Works        | network
+> architect  [
+> ]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on
+> rails    [
+>
+>
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160816/1c15c55c/attachment.html>
+
+From serge at aleynikov.org  Tue Aug 16 14:29:27 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Tue, 16 Aug 2016 10:29:27 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <24348.1471352696@obiwan.sandelman.ca>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+ <CANt451nYqAv8rO1iqTh3rgvrzf8BoxxKAnAhfz+q7uTEBpja-Q@mail.gmail.com>
+ <983E4C61-66B3-4F98-B296-9866A7C71D9F@alum.mit.edu>
+ <CANt451mheB83NOA6NAJ+=N=K27HNsaTXy9rUymgd-ngNrSQ7nw@mail.gmail.com>
+ <24348.1471352696@obiwan.sandelman.ca>
+Message-ID: <CANt451nK0hX7Nz+sG1SWpyz4+OBVV=qXxMn1WsCdpEn4dwz3HA@mail.gmail.com>
+
+The Alternative Packet Block proposal has been slightly modified to make
+Timestamp optional and compressible:
+
+http://xml2rfc.tools.ietf.org/cgi-bin/xml2rfc.cgi?url=https://raw.githubusercontent.com/saleyn/pcapng/apb/draft-tuexen-opsawg-pcapng.xml&modeAsFormat=html/ascii&type=ascii#section_apb
+
+https://github.com/pcapng/pcapng/pull/40
+
+On Tue, Aug 16, 2016 at 9:04 AM, Michael Richardson <mcr at sandelman.ca>
+wrote:
+
+>
+> Serge Aleynikov <serge at aleynikov.org> wrote:
+>     > What is the process of getting new proposals merged with the
+>     > https://github.com/pcapng/pcapng/blob/master/draft-
+> tuexen-opsawg-pcapng.xml
+>     > draft?
+>
+>     > Is that that the proposal is discussed on this list and then a PR is
+>     > submitted to the https://github.com/pcapng/pcapng repository?
+>
+> Yes, (or vv: a discussion that points to specific text to change is easier
+> to
+> deal with) but I'd also suggest being on the opsarea WG list.
+>
+> I rather think we should CC some things there.
+>
+> --
+> ]               Never tell me the odds!                 | ipv6 mesh
+> networks [
+> ]   Michael Richardson, Sandelman Software Works        | network
+> architect  [
+> ]     mcr at sandelman.ca  http://www.sandelman.ca/        |   ruby on
+> rails    [
+>
+>
+> _______________________________________________
+> pcap-ng-format mailing list
+> pcap-ng-format at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/pcap-ng-format
+>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160816/a28e0302/attachment.html>
+
+From serge at aleynikov.org  Tue Aug 16 17:03:57 2016
+From: serge at aleynikov.org (Serge Aleynikov)
+Date: Tue, 16 Aug 2016 13:03:57 -0400
+Subject: [pcap-ng-format] Proposed new Alternative Packet Block
+In-Reply-To: <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+References: <CANt451m2yqUHGEW9YvzNd9_A36i8V-8W05cX+QstHe8opJN_uQ@mail.gmail.com>
+ <D9FEBCFC-5A4F-4DE3-92D1-71129B2AF55E@alum.mit.edu>
+Message-ID: <CANt451k_FNJEZ=2EC57NM=HcPkTnAygwPne2A7Xwe9mpPHG1vg@mail.gmail.com>
+
+Guy,
+
+I have a question on your comment:
+
+>    apb_capt_len  0x82  -       no         Packet's Captured Length
+>
+> Wouldn't that be redundant, just as it is for the Simple Packet Block?
+> You have to figure out how many bytes of option there are before you can
+> find the beginning of the packet data and, at that point, the original size
+> of the packet is min(snapshot length, bytes left in the block).
+>
+
+?In the absence of this option, since the Packet Data may be padded to the
+32-bit ?boundary, how would one determine the actual packet size WITHOUT
+padding?
+
+Serge
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <http://www.winpcap.org/pipermail/pcap-ng-format/attachments/20160816/cad2a566/attachment.html>
+

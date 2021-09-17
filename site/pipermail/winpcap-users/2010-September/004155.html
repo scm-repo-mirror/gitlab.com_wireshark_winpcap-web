@@ -1,0 +1,228 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] About the packets loss , what is the bottleneck ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20packets%20loss%20%2C%0A%20what%20is%20the%20bottleneck%20%3F&In-Reply-To=7DBB8BF83E8C4EB597DEA456B79D94CD%40NELSON3">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004153.html">
+   <LINK REL="Next"  HREF="004156.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] About the packets loss , what is the bottleneck ?</H1>
+    <B>Helmut Vaupotitsch</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20packets%20loss%20%2C%0A%20what%20is%20the%20bottleneck%20%3F&In-Reply-To=7DBB8BF83E8C4EB597DEA456B79D94CD%40NELSON3"
+       TITLE="[Winpcap-users] About the packets loss , what is the bottleneck ?">hv at itec-audio.com
+       </A><BR>
+    <I>Tue Sep 28 04:22:02 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004153.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+        <LI>Next message: <A HREF="004156.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4155">[ date ]</a>
+              <a href="thread.html#4155">[ thread ]</a>
+              <a href="subject.html#4155">[ subject ]</a>
+              <a href="author.html#4155">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Hi Gianluca,
+
+1) According to Section 5.3 and Figures 6,9 in 
+<A HREF="http://www.winpcap.org/docs/WinPcap-SBAC03.pdf">http://www.winpcap.org/docs/WinPcap-SBAC03.pdf</A> (small packets),
+timestamp optimization is switched off in the standard distribution, 
+which costs *a lot* of cpu processing.
+Is it possible to turn on the &quot;rdtsc&quot; instruction on proper cpu&#180;s? (or 
+even turn off driver-timestamping for special purposes)
+
+2) To have a better understanding of the bound NIC and the driver in 
+oder to tune the driver settings (e.g. reduce context switches),
+it would be very nice to have some informations about:
+# usage of kernel buffer (max, average or anything like that)
+# no of frames copied to the kernel buffer during one DPC
+# no of frames served by one interrupt
+
+3) Regarding performance, what would you prefer,
+pcap_next_ex() or pcap_loop()?
+
+
+Best regards
+Helmut
+
+
+Gianluca Varenni schrieb:
+&gt;<i> The copies are the following ones:
+</I>&gt;<i>  
+</I>&gt;<i> 1. from the NIC driver buffers to the WinPcap kernel buffer (1st copy)
+</I>&gt;<i> 2. from the kernel buffer to the user buffer (buffer allocated inside 
+</I>&gt;<i> wpcap.dll) (2nd copy)
+</I>&gt;<i>  
+</I>&gt;<i> If you copy the packets received from pcap_next_ex (or any other pcap 
+</I>&gt;<i> receive function) to your own application buffer, that would be a 3rd 
+</I>&gt;<i> copy.
+</I>&gt;<i>  
+</I>&gt;<i> GV
+</I>&gt;<i>  
+</I>&gt;<i>  
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> *From:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">liu.yulou at zte.com.cn</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">liu.yulou at zte.com.cn</A>&gt;
+</I>&gt;<i> *Sent:* Sunday, September 26, 2010 10:49 PM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> *Subject:* Re: [Winpcap-users] About the packets loss ,what is the 
+</I>&gt;<i> bottleneck ?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> GV&gt; Not at the moment with WinPcap. Having said that, I've used this 
+</I>&gt;<i> double copy mechanism to bring several Gbps's to user mode without any 
+</I>&gt;<i> packet loss (not with WinPcap, with custom hardware. However the 
+</I>&gt;<i> buffering mechanism was the same).
+</I>&gt;<i>
+</I>&gt;<i> YL&gt; 'double copy mechanism'  ,  Data copy from the user buffer to 
+</I>&gt;<i> application(user mode) is the third copy ?  
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> GV&gt;Are you dumping the packets to disk? If so, have you measured the 
+</I>&gt;<i> dump-to-disk bandwidth?
+</I>&gt;<i>
+</I>&gt;<i> YL&gt; Yes,   Dumping packets to disk is my final goal.  But right now , 
+</I>&gt;<i>  To avoid the limitation of the disk write speed ,  I just count the 
+</I>&gt;<i> packets number in the receive  thread.   But  on the  rate of 614 
+</I>&gt;<i> Mbps,   sometimes  there are still packets loss.
+</I>&gt;<i>
+</I>&gt;<i> PS.     The route of packets transfer is :  FPGA BOARD sends data 
+</I>&gt;<i> through ether net --&gt;  PC'S  net card --&gt; winpcap  kernel buffer --&gt; 
+</I>&gt;<i> winpcap user buffer  --&gt;  receive thread count .   The FPGA's sending 
+</I>&gt;<i> packets rate is about 614 Mbps ,   the size of  each packet is 1460 
+</I>&gt;<i> bytes,   every packet has a sequence number  ,   the sending process's 
+</I>&gt;<i>  starting and stopping  can be controlled  .    
+</I>&gt;<i>
+</I>&gt;<i> The app that  I make only counts the packet's number when a packet 
+</I>&gt;<i> comes without saving .   While  the  last packet comes ,  the app will 
+</I>&gt;<i> compare the number (it counts by itself)  with the sequence number (of 
+</I>&gt;<i> the last packet).  Then I will know if there is packets loss.
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> *&quot;Gianluca Varenni&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">gianluca.varenni at cacetech.com</A>&gt;*
+</I>&gt;<i> &#21457;&#20214;&#20154;:  <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>
+</I>&gt;<i>
+</I>&gt;<i> 2010-09-21 07:41
+</I>&gt;<i> &#35831;&#31572;&#22797; &#32473;
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> 	
+</I>&gt;<i> &#25910;&#20214;&#20154;
+</I>&gt;<i> 	&lt;<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> &#25220;&#36865;
+</I>&gt;<i> 	
+</I>&gt;<i> &#20027;&#39064;
+</I>&gt;<i> 	Re: [Winpcap-users] About the packets loss ,        what is the 
+</I>&gt;<i> bottleneck ?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> 	
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i>  
+</I>&gt;<i>
+</I>&gt;<i> *From:* _yulou liu_ &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">lyulou at gmail.com</A>&gt;
+</I>&gt;<i> *Sent:* Sunday, September 19, 2010 12:50 AM
+</I>&gt;<i> *To:* <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">_winpcap-users at winpcap.org_</A> &lt;mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>&gt;
+</I>&gt;<i> *Subject:* [Winpcap-users] About the packets loss , what is the 
+</I>&gt;<i> bottleneck ?
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> There is still the question about packets loss.
+</I>&gt;<i> &#194; &#194;
+</I>&gt;<i> According to the essay&#194;  '&#194; Profiling and Optimization of 
+</I>&gt;<i> Software-Based Network-Analysis Applications' ,&#194; &#194; &#194;  every packet is 
+</I>&gt;<i> copied twice in the main memory before reaching the user.&#194;  In order 
+</I>&gt;<i> to reduce the cost of CPU and the bus occupying of the SDRAM of pc,&#194; &#194; 
+</I>&gt;<i>  is it possible to copy data directly from the kernel buffer to the 
+</I>&gt;<i> final buffer ,&#194;  which I want the date kept&#194;  in ?&#194; &#194; &#194;
+</I>&gt;<i>  
+</I>&gt;<i> GV&gt; Not at the moment with WinPcap. Having said that, I've used this 
+</I>&gt;<i> double copy mechanism to bring several Gbps's to user mode without any 
+</I>&gt;<i> packet loss (not with WinPcap, with custom hardware. However the 
+</I>&gt;<i> buffering mechanism was the same).
+</I>&gt;<i>
+</I>&gt;<i> &#194; &#194;
+</I>&gt;<i> Here is another idea ---&#194; &#194; allocate several different user buffers , 
+</I>&gt;<i> once&#194; a&#194; user buffer is fulled , then let the next user buffer to save 
+</I>&gt;<i> the&#194; new&#194; datas from kernel buffer.&#194;  Meanwhile copy datas from the 
+</I>&gt;<i> first user buffer to disk (assume that the hard disk write rate is 
+</I>&gt;<i> fast enough).&#194;  Is this idea work with the winpcap ?&#194;
+</I>&gt;<i>  
+</I>&gt;<i> GV&gt;Are you dumping the packets to disk? If so, have you measured the 
+</I>&gt;<i> dump-to-disk bandwidth?
+</I>&gt;<i>  
+</I>&gt;<i> GV
+</I>&gt;<i>  
+</I>&gt;<i>  
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> --------------------------------------------------------
+</I>&gt;<i> ZTE Information Security Notice: The information contained in this mail is solely property of the sender's organization. This mail communication is confidential. Recipients named above are obligated to maintain secrecy and are not permitted to disclose the contents of this communication to others.
+</I>&gt;<i> This email and any files transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed. If you have received this email in error please notify the originator of the message. Any views expressed in this message are those of the individual sender.
+</I>&gt;<i> This message has been scanned for viruses and Spam by ZTE Anti-Spam system.
+</I>&gt;<i>   
+</I>&gt;<i>
+</I>&gt;<i> ------------------------------------------------------------------------
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>&gt;<i> ------------------------------------------------------------------------
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> Winpcap-users mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+</I>-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100928/656ba66c/attachment.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100928/656ba66c/attachment.htm</A> 
+</PRE>
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004153.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+	<LI>Next message: <A HREF="004156.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4155">[ date ]</a>
+              <a href="thread.html#4155">[ thread ]</a>
+              <a href="subject.html#4155">[ subject ]</a>
+              <a href="author.html#4155">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

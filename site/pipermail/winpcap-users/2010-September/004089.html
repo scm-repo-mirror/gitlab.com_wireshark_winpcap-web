@@ -1,0 +1,185 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] About the packets loss ,	what is the bottleneck ?
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20packets%20loss%20%2C%0A%09what%20is%20the%20bottleneck%20%3F&In-Reply-To=007301cb57f0%2413a35570%243aea0050%24%40org">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="004081.html">
+   <LINK REL="Next"  HREF="004098.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] About the packets loss ,	what is the bottleneck ?</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20About%20the%20packets%20loss%20%2C%0A%09what%20is%20the%20bottleneck%20%3F&In-Reply-To=007301cb57f0%2413a35570%243aea0050%24%40org"
+       TITLE="[Winpcap-users] About the packets loss ,	what is the bottleneck ?">gianluca.varenni at cacetech.com
+       </A><BR>
+    <I>Mon Sep 20 16:45:32 PDT 2010</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="004081.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+        <LI>Next message: <A HREF="004098.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4089">[ date ]</a>
+              <a href="thread.html#4089">[ thread ]</a>
+              <a href="subject.html#4089">[ subject ]</a>
+              <a href="author.html#4089">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Two notes: 
+
+1. if the objective is dumping the packets to disk, then the bottleneck is mostly the disk. 
+2. checksum offloading does not play any role in packet capture. It plays a role when packets have to be processed by the TCP/IP stack (because the validation is done in hardware rather software). But when you do packet capture, you don't care about that. In fact I suggested to totally disable TCP/IP from the NIC where you capture the packets from.
+
+GV
+
+
+From: &quot;Fish&quot; (David B. Trout) 
+Sent: Sunday, September 19, 2010 4:44 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A> 
+Subject: Re: [Winpcap-users] About the packets loss ,what is the bottleneck ?
+
+
+There are other factors as well:
+
+ 
+
+1.       Number of processors and processor speed.
+
+2.       Amount of RAM
+
+3.       Operating system workload
+
+4.       Network Adapter Task Offloading capability (esp. checksum offloading)
+
+5.       Speed of disk subsystem
+
+ 
+
+On an modern fast quad-core system that is relatively idle (has no other work to do) with lots of RAM and a high performance multi-disk RAID-0 array and with checksum offloading enabled in the adapter, it should be entirely possible to capture a gigabit speed without packet loss.
+
+ 
+
+If your system is an overtaxed (busy) single processor system with only an average amount of RAM and an average speed non-RAID disk subsystem however, then you&#8217;re very likely going to experience significant packet loss beyond about 480 Mbps.
+
+-- 
+  &quot;Fish&quot;  (David B. Trout) 
+    <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">fish at softdevlabs.com</A>
+
+ 
+
+From: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A> [mailto:<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users-bounces at winpcap.org</A>] On Behalf Of yulou liu
+Sent: Sunday, September 19, 2010 12:50 AM
+To: <A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">winpcap-users at winpcap.org</A>
+Subject: [Winpcap-users] About the packets loss , what is the bottleneck ?
+Importance: High
+
+ 
+
+
+There is still the question about packets loss.
+  
+According to the essay  ' Profiling and Optimization of Software-Based Network-Analysis Applications' ,    every packet is copied twice in the main memory before reaching the user.  In order to reduce the cost of CPU and the bus occupying of the SDRAM of pc,   is it possible to copy data directly from the kernel buffer to the final buffer ,  which I want the date kept  in ?   
+  
+Here is another idea ---  allocate several different user buffers , once a user buffer is fulled , then let the next user buffer to save the new datas from kernel buffer.  Meanwhile copy datas from the first user buffer to disk (assume that the hard disk write rate is fast enough).  Is this idea work with the winpcap ? 
+  
+  
+Thank you! 
+  
+============================================================== 
+  
+Q1: tough question to answer, as it depends on a number of factors. What is the average packet size? Are you just counting the packets, or dumping them to disk/DB/...? Do you see packet drops in the pcap_stats?
+Q2: I will need to run some tests on this. Do you have some minimal sample code that shows the issue?
+Q3: Yes, *if* the NIC (and NIC driver) are not dropping packets themselves. 
+
+Did you disable any protocol bound to the NIC where you receive all these packets?
+
+Have a nice day
+GV
+
+
+
+
+From: yulou liu 
+Sent: Wednesday, August 25, 2010 11:08 AM
+To: winpcap 
+Subject: [Winpcap-users] About the packets loss , what is the bottleneck ?
+
+
+I'm using winpcap to capture datas from FPGA board via 1G Ethernet connection(directly connected).
+the FPGA is configed to send data at a special rate. With the fpga sending  rate increases,especially above 500Mbps, it sometimes loss packets. 
+
+Q1:  Is it possible to totally avoid packets loss by optimism the code?  I want to collect datas at speed 614Mbps without packet loss (collecting all datas 
+
+last about 1 minutes). My workstations features with 2 Xeon CPU (each has 4core), DDR3 SDRAM, 1 G onboard  netcard.  Which part is the most probably bottleneck ?
+
+Q2: As a test ,  I found the pcap_next_ex() can't get any packets  when the user buffer is set over 64 MB,  what does it happen ?
+
+Q3: if the Kernel buffer's size is 16MB , then the first 16Mb packets from fpga won't be lost,  so ,  if I set the kernel buffer as 128MB ,  then at least 
+
+the first coming 128MB data from FPGA won't be lost either ?  but I found When I set the kernel buffer bigger than 100 MB, the packets drops is getting 
+
+worse.  
+
+
+Thanks a lot!
+
+
+
+ 
+
+--------------------------------------------------------------------------------
+
+
+_______________________________________________
+Winpcap-users mailing list
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">Winpcap-users at winpcap.org</A>
+<A HREF="https://www.winpcap.org/mailman/listinfo/winpcap-users">https://www.winpcap.org/mailman/listinfo/winpcap-users</A>
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: <A HREF="http://www.winpcap.org/pipermail/winpcap-users/attachments/20100920/57a11bc7/attachment-0001.htm">http://www.winpcap.org/pipermail/winpcap-users/attachments/20100920/57a11bc7/attachment-0001.htm</A> 
+</PRE>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="004081.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+	<LI>Next message: <A HREF="004098.html">[Winpcap-users] About the packets loss ,	what is the bottleneck ?
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#4089">[ date ]</a>
+              <a href="thread.html#4089">[ thread ]</a>
+              <a href="subject.html#4089">[ subject ]</a>
+              <a href="author.html#4089">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

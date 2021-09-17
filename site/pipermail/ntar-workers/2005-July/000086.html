@@ -1,0 +1,150 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [ntar-workers] On Markers and Bookmarks
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To=">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000084.html">
+   <LINK REL="Next"  HREF="000092.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[ntar-workers] On Markers and Bookmarks</H1>
+    <B>Gianluca Varenni</B> 
+    <A HREF="mailto:ntar-workers%40winpcap.org?Subject=%5Bntar-workers%5D%20On%20Markers%20and%20Bookmarks&In-Reply-To="
+       TITLE="[ntar-workers] On Markers and Bookmarks">gianluca.varenni at gmail.com
+       </A><BR>
+    <I>Tue Jul 12 05:16:16 GMT 2005</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000084.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+        <LI>Next message: <A HREF="000092.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#86">[ date ]</a>
+              <a href="thread.html#86">[ thread ]</a>
+              <a href="subject.html#86">[ subject ]</a>
+              <a href="author.html#86">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>
+----- Original Message ----- 
+From: &quot;Christian Kreibich&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">christian at whoop.org</A>&gt;
+To: &quot;NTAR workers&quot; &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>&gt;
+Sent: Monday, July 11, 2005 6:14 PM
+Subject: Re: [ntar-workers] On Markers and Bookmarks
+
+
+&gt;<i> On Thu, 2005-07-07 at 22:42 -0700, Loris Degioanni wrote:
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> &gt; Isn't that just the indexing we're discussing here (including Chema's
+</I>&gt;&gt;<i> &gt; navigation blocks proposal)?
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> No, I think what Gianluca is talking about is really going back and
+</I>&gt;&gt;<i> forth in the file: fseek and friends. Implementing them in a portable
+</I>&gt;&gt;<i> and 64-bit-friendly way (since the specification requires 64-bit
+</I>&gt;&gt;<i> support) is really complicated. Moreover, fseek seems to be very slow
+</I>&gt;&gt;<i> (slower than reading everything) on several platforms.
+</I>&gt;<i>
+</I>&gt;<i> Ewww that sucks. :(
+</I>
+Yes, or better, I think that short seeks (&lt;100bytes) badly affect the 
+buffering mechanism of the &quot;FILE&quot; calls (fread/fwrite/fseek) that are 
+currently used in ntar. In particular, during the weekend I performed some 
+(incomplete) tests to see what happens with fast SCSI disks on windows and 
+linux, I plan to post the results in a day or so. It could be a good 
+starting point for future optimizations...
+
+&gt;<i>
+</I>&gt;&gt;<i> &gt; Imho, yes. If the trace gets big, time becomes the primary mechanism 
+</I>&gt;&gt;<i> &gt; for
+</I>&gt;&gt;<i> &gt; selections. Even if you're indexing semantically different items (say
+</I>&gt;&gt;<i> &gt; markers identifying the beginning of malicious flows, etc) you'll 
+</I>&gt;&gt;<i> &gt; likely
+</I>&gt;&gt;<i> &gt; still use time to navigate among multiple instances. I'd love to hear
+</I>&gt;&gt;<i> &gt; counterexamples though.
+</I>&gt;&gt;<i>
+</I>&gt;&gt;<i> I kind of like the idea of using time to navigate inside traces, it
+</I>&gt;&gt;<i> could have many cool applications. The other important indexing method
+</I>&gt;&gt;<i> in my opinion is the number of packets: you probably want to know how
+</I>&gt;&gt;<i> many packets you skip if you jump to the next GoPBlock.
+</I>&gt;<i>
+</I>&gt;<i> Yeah, that'd be nice, also for finding the total number of packets in a
+</I>&gt;<i> trace faster than by scanning all the packet blocks.
+</I>&gt;<i>
+</I>&gt;&gt;<i> I think for
+</I>&gt;&gt;<i> example about tools like Ethereal, which could reserve the right space
+</I>&gt;&gt;<i> in the list of packets with a quick scan, without even reading the 
+</I>&gt;&gt;<i> packets.
+</I>&gt;&gt;<i> By the way, would it make sense to report the number of packets of a
+</I>&gt;&gt;<i> GoPBlock in the following GoPBlock marker? This would prevent us from
+</I>&gt;&gt;<i> having to go back in the file.
+</I>&gt;<i>
+</I>&gt;<i> I like that. I think I have a preference for end-of-block blocks, just
+</I>&gt;<i> like with the Section End Block for sections that I proposed earlier.
+</I>&gt;<i> Just end the GoPBlock with a separate block that can contain stats etc.
+</I>&gt;<i>
+</I>&gt;&gt;<i> Christian, if you are still interested in working on this, we could come
+</I>&gt;&gt;<i> up with a more precise definition, and then write it down in the specs.
+</I>&gt;&gt;<i> At that point, we would be ready to start the implementation. What do
+</I>&gt;&gt;<i> you think?
+</I>&gt;<i>
+</I>&gt;<i> Sure, my offer of around 1 day/week stands. I've started to look at the
+</I>&gt;<i> ntar code.
+</I>
+That's really nice! I would really like to have someone reviewing that code 
+(and give me an opinion on the API and the general architecture, I'm not 
+sure of some architectural details in that library, especially the plugin 
+stuff).
+
+In any case, in order to implement the GoP stuff, we should definitely add a 
+spec for such blocks in the draft. Christian, would it be possible for you 
+to write down a sort of summary of the GoP block, so that we can discuss all 
+the details and refine it?
+
+Have a nice day
+GV
+
+
+
+&gt;<i>
+</I>&gt;<i> Best,
+</I>&gt;<i> Christian.
+</I>&gt;<i> -- 
+</I>&gt;<i> ________________________________________________________________________
+</I>&gt;<i>                                          <A HREF="http://www.cl.cam.ac.uk/~cpk25">http://www.cl.cam.ac.uk/~cpk25</A>
+</I>&gt;<i>                                                    <A HREF="http://www.whoop.org">http://www.whoop.org</A>
+</I>&gt;<i>
+</I>&gt;<i>
+</I>&gt;<i> _______________________________________________
+</I>&gt;<i> ntar-workers mailing list
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">ntar-workers at winpcap.org</A>
+</I>&gt;<i> <A HREF="https://www.winpcap.org/mailman/listinfo/ntar-workers">https://www.winpcap.org/mailman/listinfo/ntar-workers</A> 
+</I>
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000084.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+	<LI>Next message: <A HREF="000092.html">[ntar-workers] On Markers and Bookmarks
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#86">[ date ]</a>
+              <a href="thread.html#86">[ thread ]</a>
+              <a href="subject.html#86">[ subject ]</a>
+              <a href="author.html#86">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/ntar-workers">More information about the ntar-workers
+mailing list</a><br>
+</body></html>

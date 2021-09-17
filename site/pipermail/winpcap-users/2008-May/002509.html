@@ -1,0 +1,119 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [Winpcap-users] Reassemble fragmented packets
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Reassemble%20fragmented%20packets&In-Reply-To=56378e320805251000v7a1c3fffu22af0c11845a4dba%40mail.gmail.com">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="002508.html">
+   <LINK REL="Next"  HREF="002510.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[Winpcap-users] Reassemble fragmented packets</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:winpcap-users%40winpcap.org?Subject=%5BWinpcap-users%5D%20Reassemble%20fragmented%20packets&In-Reply-To=56378e320805251000v7a1c3fffu22af0c11845a4dba%40mail.gmail.com"
+       TITLE="[Winpcap-users] Reassemble fragmented packets">guy at alum.mit.edu
+       </A><BR>
+    <I>Sun May 25 21:20:22 GMT 2008</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="002508.html">[Winpcap-users] Reassemble fragmented packets
+</A></li>
+        <LI>Next message: <A HREF="002510.html">[Winpcap-users] Reassemble fragmented packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2509">[ date ]</a>
+              <a href="thread.html#2509">[ thread ]</a>
+              <a href="subject.html#2509">[ subject ]</a>
+              <a href="author.html#2509">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>Richard Horton wrote:
+
+&gt;<i> I'm currently developing an offline pcap reader to decode some TCP
+</I>&gt;<i> traces (the packet payload is a bespoke routing information packet
+</I>&gt;<i> used by some of our radios at work) - some of the traces may or may
+</I>&gt;<i> not be fragmented. Currently I've got two problems:
+</I>&gt;<i> 
+</I>&gt;<i> 1. Is there a library function that will do reasembly for me,
+</I>
+Not in libpcap/WinPcap.
+
+However, there is a library that can be used to do reassemble; it's 
+called &quot;libwireshark&quot;.
+
+No prizes for guessing from the name what application the library is 
+part of. :-)
+
+(I.e., the easiest thing to do might be to add your own dissector to 
+Wireshark/TShark.)
+
+&gt;<i> 2. A number of trace files I've got containing fragments (including
+</I>&gt;<i> some captured HTTP sessions) do not have the MF flag set in the IPv4
+</I>&gt;<i> header - without this how am I supposed to know what is/is not
+</I>&gt;<i> fragmented?
+</I>
+Fragmentation can occur at many layers.
+
+An IP datagram can be fragmented if it's sent (either by the source host 
+or by a router) on a network whose MTU is smaller than the size of the 
+datagram.  If so, then all fragments other than the last fragment have 
+the MF (More Fragments) bit set, indicating that there are more 
+fragments after that fragment.  The last fragment has a non-zero 
+fragment offset (because it's not the first fragment) but doesn't have 
+the MF bit set (because there are no more fragments after that fragment).
+
+An un-fragmented IP datagram has a fragment offset of 0 (because it's at 
+the beginning of the packet, given that it *is* the packet) and doesn't 
+have the MF bit set (because there are no fragments after it).
+
+(NOTE: there is no guarantee that the fragments of a fragmented IP 
+datagram are in order in a packet trace; you could, for example, have 
+the last fragment first in the trace - I think Linux sends packets in 
+that order, so that, if the receiver allocates a buffer for the 
+reassembled packet as soon as it sees how big the reassembled packet 
+will, i.e. when it sees the last fragment, it can allocate the buffer at 
+the beginning and not have to expand it as more fragments arrive.)
+
+Fragmentation at the IP layer is most commonly seen with UDP; it's 
+rarey, if ever, seen for TCP (TCP implementations attempt to set the TCP 
+maximum segment size for a connection so that it's &lt;= the smallest MTU 
+on the path between the two endpoints; see &quot;path MTU discovery&quot;).
+
+In addition, a packet for a protocol running on top of TCP might be 
+fragmented across multiple TCP segments; the service TCP offers is a 
+byte stream, so there's no guarantee that higher-level packet boundaries 
+correspond to TCP segment boundaries.
+
+Wireshark includes code to handle IPv4/IPv6 fragment reassembly *and* 
+reassembly of packets split across TCP segment boundaries.
+</PRE>
+
+
+
+
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="002508.html">[Winpcap-users] Reassemble fragmented packets
+</A></li>
+	<LI>Next message: <A HREF="002510.html">[Winpcap-users] Reassemble fragmented packets
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#2509">[ date ]</a>
+              <a href="thread.html#2509">[ thread ]</a>
+              <a href="subject.html#2509">[ subject ]</a>
+              <a href="author.html#2509">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/winpcap-users">More information about the Winpcap-users
+mailing list</a><br>
+</body></html>

@@ -1,0 +1,2475 @@
+From billy.volta at gmail.com  Wed Dec  2 03:50:48 2009
+From: billy.volta at gmail.com (Billy Volta)
+Date: Wed, 2 Dec 2009 06:50:48 -0500
+Subject: [Winpcap-users] Winpcap packet creation fails after Cisco VPN
+	connection
+Message-ID: <c7ccd3d50912020350q89b576djd617c66e741f736d@mail.gmail.com>
+
+Hi all. I've been using the code from this page in order to create custom
+packets.
+http://www.codeproject.com/KB/IP/UDPandWPCAP.aspx
+
+However, I recently found that when I VPN into my work, even once I
+disconnect from VPN, WinPcap refuses to send any subsequent packets. Before
+I use VPN the code sends packets just fine. This happens even though I'm
+VPNing in via a wireless interface, and injecting raw packets into a wired
+interface. This also happens whether I select a split tunnel or tunnel-all
+configuration in the VPN. Other packets like ping work fine, but when I run
+wireshark on the system, it shows that my code is not even putting my
+packets onto the wire after VPNing. The only way I have been able to restore
+the ability to send the packets is to restart the system.
+
+Does anyone have any thoughts on why this might be the case?
+
+Thanks
+
+B
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091202/3630dee9/attachment.htm 
+
+From soulstone at gmx.de  Thu Dec  3 08:49:04 2009
+From: soulstone at gmx.de (soulstone)
+Date: Thu, 03 Dec 2009 17:49:04 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+Message-ID: <4B17EC00.10001@gmx.de>
+
+Hi,
+
+I've tried to monitor multiple networ interfaces installed on
+a system.
+The reason is that I need to monitor network traffic to determine 
+whether a user navigates to a given url.
+
+I'd rather capture only packages from the interface which is connected 
+to the internet but I don't know how to find out which one I need.
+
+So I tried to monitor all interfaces.
+I did this by creating one thread per interface which calls pcap_loop.
+But this doesn't work.
+
+Specifying only one interface everything works fine.
+Can I only monitor one interface at once or do I miss something?
+
+Maybe someone can give me an advice.
+
+
+Kind regards,
+   dy	
+
+From gianluca.varenni at cacetech.com  Thu Dec  3 10:40:12 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 3 Dec 2009 10:40:12 -0800
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+References: <4B17EC00.10001@gmx.de>
+Message-ID: <DFB066DF60E3446EB270C1FC0B506D37@NELSON3>
+
+
+----- Original Message ----- 
+From: "soulstone" <soulstone at gmx.de>
+To: <winpcap-users at winpcap.org>
+Sent: Thursday, December 03, 2009 8:49 AM
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+
+
+> Hi,
+> 
+> I've tried to monitor multiple networ interfaces installed on
+> a system.
+> The reason is that I need to monitor network traffic to determine 
+> whether a user navigates to a given url.
+> 
+> I'd rather capture only packages from the interface which is connected 
+> to the internet but I don't know how to find out which one I need.
+> 
+> So I tried to monitor all interfaces.
+> I did this by creating one thread per interface which calls pcap_loop.
+> But this doesn't work.
+
+What do you mean by "it doesn't work"?
+
+GV
+
+> 
+> Specifying only one interface everything works fine.
+> Can I only monitor one interface at once or do I miss something?
+> 
+> Maybe someone can give me an advice.
+> 
+> 
+> Kind regards,
+>   dy 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+From soulstone at gmx.de  Fri Dec  4 07:02:57 2009
+From: soulstone at gmx.de (soulstone)
+Date: Fri, 04 Dec 2009 16:02:57 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <DFB066DF60E3446EB270C1FC0B506D37@NELSON3>
+References: <4B17EC00.10001@gmx.de> <DFB066DF60E3446EB270C1FC0B506D37@NELSON3>
+Message-ID: <4B1924A1.6070005@gmx.de>
+
+Gianluca Varenni wrote:
+> ----- Original Message ----- 
+> From: "soulstone" <soulstone at gmx.de>
+> To: <winpcap-users at winpcap.org>
+> Sent: Thursday, December 03, 2009 8:49 AM
+> Subject: [Winpcap-users] Monitoring multiple network interfaces
+> 
+> 
+>> Hi,
+>>
+>> I've tried to monitor multiple networ interfaces installed on
+>> a system.
+>> The reason is that I need to monitor network traffic to determine 
+>> whether a user navigates to a given url.
+>>
+>> I'd rather capture only packages from the interface which is connected 
+>> to the internet but I don't know how to find out which one I need.
+>>
+>> So I tried to monitor all interfaces.
+>> I did this by creating one thread per interface which calls pcap_loop.
+>> But this doesn't work.
+> 
+> What do you mean by "it doesn't work"?
+
+1. I use pcap_findalldevs to get all devices.
+2. I open every interface by pcap_open_live.
+3. I use a loop to itter through all interfaces and spawn
+a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler, Err).
+
+Usually after that the method PacketHandler would be called
+if I only invoke pcap_look for the correct interface with internet access.
+But if I try to monitor multiple interfaces the function PacketHandler 
+isn't called anymore.
+
+I also tried to reverse the loop (the first interface is coincidental 
+the one with internet access) it works.
+
+Example code:
+   // doesn't work
+   for i := 0 to Length(Interfaces) - 1 do
+   begin
+	// creates a thread which calls pcap_loop
+	SpawnMonitor(Interfaces[i];
+   end;
+
+   // works, because our (now last) item is the correct NIC
+   for i := Length(ValidP) - 1 downto 0 do
+   begin
+	SpawnMonitor(Interfaces[i];
+   end;
+
+So the problem is that PacketHandler isn't called for all devices.
+
+Kind regards,
+   dy
+
+> 
+> GV
+> 
+>> Specifying only one interface everything works fine.
+>> Can I only monitor one interface at once or do I miss something?
+>>
+>> Maybe someone can give me an advice.
+>>
+>>
+>> Kind regards,
+>>   dy 
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From fish at infidels.org  Fri Dec  4 16:22:37 2009
+From: fish at infidels.org (Fish)
+Date: Fri, 04 Dec 2009 16:22:37 -0800
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <4B1924A1.6070005@gmx.de>
+References: <4B17EC00.10001@gmx.de> <DFB066DF60E3446EB270C1FC0B506D37@NELSON3>
+	<4B1924A1.6070005@gmx.de>
+Message-ID: <000001ca7541$102366c0$306a3440$@org>
+
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA1
+
+soulstone wrote:
+
+[...]
+>    // doesn't work
+>    for i := 0 to Length(Interfaces) - 1 do
+
+[...]
+>    // works, because our (now last) item is the correct NIC
+>    for i := Length(ValidP) - 1 downto 0 do
+
+
+How do you have 'Interfaces' and 'ValidP' defined?
+
+
+- -- 
+"Fish" (David B. Trout) - fish at softdevlabs.com
+Fight Spam! Join CAUCE! <http://www.cauce.org/>
+7 reasons why HTML email is a bad thing
+http://www.georgedillon.com/web/html_email_is_evil.shtml
+PGP key fingerprints:
+DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+
+
+
+
+
+-----BEGIN PGP SIGNATURE-----
+Version: PGP Desktop 9.8.0 (Build 2158)
+Charset: us-ascii
+
+wj8DBQFLGafdSPXX9MTuPioRAm84AJ9zs3OWf35xy4ggbcfcOAOlbdLg+gCgmPbA
+iLdKvTKfNYwxF2rY5/tmq2A=
+=s3Hu
+-----END PGP SIGNATURE-----
+
+From gianluca.varenni at cacetech.com  Fri Dec  4 17:06:35 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 4 Dec 2009 17:06:35 -0800
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+References: <4B17EC00.10001@gmx.de> <DFB066DF60E3446EB270C1FC0B506D37@NELSON3>
+	<4B1924A1.6070005@gmx.de>
+Message-ID: <465F3F8514BA4AD3A91BE94F503907AB@NELSON3>
+
+
+----- Original Message ----- 
+From: "soulstone" <soulstone at gmx.de>
+To: <winpcap-users at winpcap.org>
+Sent: Friday, December 04, 2009 7:02 AM
+Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+
+
+> Gianluca Varenni wrote:
+>> ----- Original Message ----- 
+>> From: "soulstone" <soulstone at gmx.de>
+>> To: <winpcap-users at winpcap.org>
+>> Sent: Thursday, December 03, 2009 8:49 AM
+>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>
+>>
+>>> Hi,
+>>>
+>>> I've tried to monitor multiple networ interfaces installed on
+>>> a system.
+>>> The reason is that I need to monitor network traffic to determine
+>>> whether a user navigates to a given url.
+>>>
+>>> I'd rather capture only packages from the interface which is connected
+>>> to the internet but I don't know how to find out which one I need.
+>>>
+>>> So I tried to monitor all interfaces.
+>>> I did this by creating one thread per interface which calls pcap_loop.
+>>> But this doesn't work.
+>>
+>> What do you mean by "it doesn't work"?
+>
+> 1. I use pcap_findalldevs to get all devices.
+> 2. I open every interface by pcap_open_live.
+> 3. I use a loop to itter through all interfaces and spawn
+> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler, 
+> Err).
+>
+> Usually after that the method PacketHandler would be called
+> if I only invoke pcap_look for the correct interface with internet access.
+> But if I try to monitor multiple interfaces the function PacketHandler
+> isn't called anymore.
+>
+> I also tried to reverse the loop (the first interface is coincidental
+> the one with internet access) it works.
+
+What's the name of the interface with real traffic? What OS are you running 
+on?
+
+GV
+
+
+>
+> Example code:
+>   // doesn't work
+>   for i := 0 to Length(Interfaces) - 1 do
+>   begin
+> // creates a thread which calls pcap_loop
+> SpawnMonitor(Interfaces[i];
+>   end;
+>
+>   // works, because our (now last) item is the correct NIC
+>   for i := Length(ValidP) - 1 downto 0 do
+>   begin
+> SpawnMonitor(Interfaces[i];
+>   end;
+>
+> So the problem is that PacketHandler isn't called for all devices.
+>
+> Kind regards,
+>   dy
+>
+>>
+>> GV
+>>
+>>> Specifying only one interface everything works fine.
+>>> Can I only monitor one interface at once or do I miss something?
+>>>
+>>> Maybe someone can give me an advice.
+>>>
+>>>
+>>> Kind regards,
+>>>   dy
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From kathawate.sameer at gmail.com  Fri Dec  4 23:41:19 2009
+From: kathawate.sameer at gmail.com (sameer kathawate)
+Date: Sat, 5 Dec 2009 13:11:19 +0530
+Subject: [Winpcap-users] error in sample program "Obtaining the device list"
+Message-ID: <bc4d3da00912042341v3289ee1dm5e4103e11407554@mail.gmail.com>
+
+Hi Team,
+
+Recently i came across winpcap.org and I am learning winpcap programming
+through the tutorials you provided.
+I came across this linker problem. Can you please help me?
+
+*
+Compiling...
+open_adapter.c
+C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(47) : warning
+C4013: 'pcap_findalldevs_ex' undefined; assuming extern returning int
+C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(59) : warning
+C4013: 'pcap_freealldevs' undefined; assuming extern returning int
+C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(126) : warning
+C4013: '_snprintf_s' undefined; assuming extern returning int
+C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(141) : warning
+C4013: 'getnameinfo' undefined; assuming extern returning int
+Linking...
+open_adapter.obj : error LNK2001: unresolved external symbol
+_pcap_freealldevs
+open_adapter.obj : error LNK2001: unresolved external symbol
+_pcap_findalldevs_ex
+open_adapter.obj : error LNK2001: unresolved external symbol __snprintf_s
+open_adapter.obj : error LNK2001: unresolved external symbol _getnameinfo
+Debug/open_adapter.exe : fatal error LNK1120: 4 unresolved externals
+Error executing link.exe.*
+
+-- 
+Regards
+
+Sameer Kathawate
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091205/69e6b3fe/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Sat Dec  5 19:02:38 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sat, 5 Dec 2009 19:02:38 -0800
+Subject: [Winpcap-users] error in sample program "Obtaining the device
+	list"
+References: <bc4d3da00912042341v3289ee1dm5e4103e11407554@mail.gmail.com>
+Message-ID: <34C8204433794885A24F676DE12267A1@NELSON3>
+
+Did you add the wpdpack include and lib directory in your Visual studio project as explained here:
+
+http://www.winpcap.org/docs/docs_411/html/group__wpcapsamps.html
+
+?
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: sameer kathawate 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, December 04, 2009 11:41 PM
+  Subject: [Winpcap-users] error in sample program "Obtaining the device list"
+
+
+  Hi Team,
+
+  Recently i came across winpcap.org and I am learning winpcap programming through the tutorials you provided.
+  I came across this linker problem. Can you please help me?
+
+
+  Compiling...
+  open_adapter.c
+  C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(47) : warning C4013: 'pcap_findalldevs_ex' undefined; assuming extern returning int
+  C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(59) : warning C4013: 'pcap_freealldevs' undefined; assuming extern returning int
+  C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(126) : warning C4013: '_snprintf_s' undefined; assuming extern returning int
+  C:\Documents and Settings\sameer\Desktop\open\open_adapter.c(141) : warning C4013: 'getnameinfo' undefined; assuming extern returning int
+  Linking...
+  open_adapter.obj : error LNK2001: unresolved external symbol _pcap_freealldevs
+  open_adapter.obj : error LNK2001: unresolved external symbol _pcap_findalldevs_ex
+  open_adapter.obj : error LNK2001: unresolved external symbol __snprintf_s
+  open_adapter.obj : error LNK2001: unresolved external symbol _getnameinfo
+  Debug/open_adapter.exe : fatal error LNK1120: 4 unresolved externals
+  Error executing link.exe.
+
+  -- 
+  Regards
+
+  Sameer Kathawate
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091205/bfacf601/attachment.htm 
+
+From besi at nowitwiz.co.za  Sat Dec  5 20:39:34 2009
+From: besi at nowitwiz.co.za (besi at nowitwiz.co.za)
+Date: Sun, 06 Dec 2009 06:39:34 +0200
+Subject: [Winpcap-users] wincap to listen to all network cards
+Message-ID: <6414cf905943db66db03d6bd145ddc34@nowitwiz.co.za>
+
+wincap list all network devices and request one to select, how can i make
+it listen to all network devices?
+
+nowitwiz
+
+From gvanem at broadpark.no  Sun Dec  6 00:13:15 2009
+From: gvanem at broadpark.no (Gisle Vanem)
+Date: Sun, 06 Dec 2009 09:13:15 +0100
+Subject: [Winpcap-users] wincap to listen to all network cards
+References: <6414cf905943db66db03d6bd145ddc34@nowitwiz.co.za>
+Message-ID: <7496CE01B25B4F8799346CA7126312D8@broadpark.no>
+
+<besi at nowitwiz.co.za> said:
+
+> wincap list all network devices and request one to select, how can i make
+> it listen to all network devices?
+
+You cannot.
+
+--gv
+
+From soulstone at gmx.de  Sun Dec  6 12:55:52 2009
+From: soulstone at gmx.de (soulstone)
+Date: Sun, 06 Dec 2009 21:55:52 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <000001ca7541$102366c0$306a3440$@org>
+References: <4B17EC00.10001@gmx.de>
+	<DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de>
+	<000001ca7541$102366c0$306a3440$@org>
+Message-ID: <4B1C1A58.1020206@gmx.de>
+
+
+
+Fish wrote:
+> -----BEGIN PGP SIGNED MESSAGE-----
+> Hash: SHA1
+> 
+> soulstone wrote:
+> 
+> [...]
+>>    // doesn't work
+>>    for i := 0 to Length(Interfaces) - 1 do
+> 
+> [...]
+>>    // works, because our (now last) item is the correct NIC
+>>    for i := Length(ValidP) - 1 downto 0 do
+> 
+> 
+> How do you have 'Interfaces' and 'ValidP' defined?
+
+Sorry, this is a typing error. ValidP is Interfaces.
+Interfaces is a array of all found network interfaces.
+
+> 
+> - -- 
+> "Fish" (David B. Trout) - fish at softdevlabs.com
+> Fight Spam! Join CAUCE! <http://www.cauce.org/>
+> 7 reasons why HTML email is a bad thing
+> http://www.georgedillon.com/web/html_email_is_evil.shtml
+> PGP key fingerprints:
+> DH/DSS: 9F9B BAB0 BA7F C458 1A89 FE26 48F5 D7F4 C4EE 3E2A
+> RSA: 6B37 7110 7201 9917 9B0D 99E3 55DB 5D58 FADE 4A52
+> 
+> 
+> 
+> 
+> 
+> -----BEGIN PGP SIGNATURE-----
+> Version: PGP Desktop 9.8.0 (Build 2158)
+> Charset: us-ascii
+> 
+> wj8DBQFLGafdSPXX9MTuPioRAm84AJ9zs3OWf35xy4ggbcfcOAOlbdLg+gCgmPbA
+> iLdKvTKfNYwxF2rY5/tmq2A=
+> =s3Hu
+> -----END PGP SIGNATURE-----
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From soulstone at gmx.de  Sun Dec  6 12:59:12 2009
+From: soulstone at gmx.de (soulstone)
+Date: Sun, 06 Dec 2009 21:59:12 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <465F3F8514BA4AD3A91BE94F503907AB@NELSON3>
+References: <4B17EC00.10001@gmx.de>
+	<DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de>
+	<465F3F8514BA4AD3A91BE94F503907AB@NELSON3>
+Message-ID: <4B1C1B20.1030601@gmx.de>
+
+
+
+Gianluca Varenni wrote:
+> ----- Original Message ----- 
+> From: "soulstone" <soulstone at gmx.de>
+> To: <winpcap-users at winpcap.org>
+> Sent: Friday, December 04, 2009 7:02 AM
+> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+> 
+> 
+>> Gianluca Varenni wrote:
+>>> ----- Original Message ----- 
+>>> From: "soulstone" <soulstone at gmx.de>
+>>> To: <winpcap-users at winpcap.org>
+>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>
+>>>
+>>>> Hi,
+>>>>
+>>>> I've tried to monitor multiple networ interfaces installed on
+>>>> a system.
+>>>> The reason is that I need to monitor network traffic to determine
+>>>> whether a user navigates to a given url.
+>>>>
+>>>> I'd rather capture only packages from the interface which is connected
+>>>> to the internet but I don't know how to find out which one I need.
+>>>>
+>>>> So I tried to monitor all interfaces.
+>>>> I did this by creating one thread per interface which calls pcap_loop.
+>>>> But this doesn't work.
+>>> What do you mean by "it doesn't work"?
+>> 1. I use pcap_findalldevs to get all devices.
+>> 2. I open every interface by pcap_open_live.
+>> 3. I use a loop to itter through all interfaces and spawn
+>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler, 
+>> Err).
+>>
+>> Usually after that the method PacketHandler would be called
+>> if I only invoke pcap_look for the correct interface with internet access.
+>> But if I try to monitor multiple interfaces the function PacketHandler
+>> isn't called anymore.
+>>
+>> I also tried to reverse the loop (the first interface is coincidental
+>> the one with internet access) it works.
+> 
+> What's the name of the interface with real traffic? What OS are you running 
+> on?
+
+Why does the name of the interface matter? I know which one works on my 
+computer but I need a way to identify the one with real traffic also for 
+other users without user interaction.
+
+I used XP, Vista, Win7 for my tests.
+I've multiple network interfaces installed on these machines.
+
+Kind regards,
+   dy
+
+> GV
+> 
+> 
+>> Example code:
+>>   // doesn't work
+>>   for i := 0 to Length(Interfaces) - 1 do
+>>   begin
+>> // creates a thread which calls pcap_loop
+>> SpawnMonitor(Interfaces[i];
+>>   end;
+>>
+>>   // works, because our (now last) item is the correct NIC
+>>   for i := Length(ValidP) - 1 downto 0 do
+>>   begin
+>> SpawnMonitor(Interfaces[i];
+>>   end;
+>>
+>> So the problem is that PacketHandler isn't called for all devices.
+>>
+>> Kind regards,
+>>   dy
+>>
+>>> GV
+>>>
+>>>> Specifying only one interface everything works fine.
+>>>> Can I only monitor one interface at once or do I miss something?
+>>>>
+>>>> Maybe someone can give me an advice.
+>>>>
+>>>>
+>>>> Kind regards,
+>>>>   dy
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at cacetech.com  Mon Dec  7 16:57:19 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon, 7 Dec 2009 16:57:19 -0800
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+References: <4B17EC00.10001@gmx.de><DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de><465F3F8514BA4AD3A91BE94F503907AB@NELSON3>
+	<4B1C1B20.1030601@gmx.de>
+Message-ID: <CEE0A80A07174EC7A67C2F40097F0537@NELSON3>
+
+----- Original Message ----- 
+From: "soulstone" <soulstone at gmx.de>
+To: <winpcap-users at winpcap.org>
+Sent: Sunday, December 06, 2009 12:59 PM
+Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+
+
+>
+>
+> Gianluca Varenni wrote:
+>> ----- Original Message ----- 
+>> From: "soulstone" <soulstone at gmx.de>
+>> To: <winpcap-users at winpcap.org>
+>> Sent: Friday, December 04, 2009 7:02 AM
+>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>
+>>
+>>> Gianluca Varenni wrote:
+>>>> ----- Original Message ----- 
+>>>> From: "soulstone" <soulstone at gmx.de>
+>>>> To: <winpcap-users at winpcap.org>
+>>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>>
+>>>>
+>>>>> Hi,
+>>>>>
+>>>>> I've tried to monitor multiple networ interfaces installed on
+>>>>> a system.
+>>>>> The reason is that I need to monitor network traffic to determine
+>>>>> whether a user navigates to a given url.
+>>>>>
+>>>>> I'd rather capture only packages from the interface which is connected
+>>>>> to the internet but I don't know how to find out which one I need.
+>>>>>
+>>>>> So I tried to monitor all interfaces.
+>>>>> I did this by creating one thread per interface which calls pcap_loop.
+>>>>> But this doesn't work.
+>>>> What do you mean by "it doesn't work"?
+>>> 1. I use pcap_findalldevs to get all devices.
+>>> 2. I open every interface by pcap_open_live.
+>>> 3. I use a loop to itter through all interfaces and spawn
+>>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler,
+>>> Err).
+>>>
+>>> Usually after that the method PacketHandler would be called
+>>> if I only invoke pcap_look for the correct interface with internet 
+>>> access.
+>>> But if I try to monitor multiple interfaces the function PacketHandler
+>>> isn't called anymore.
+>>>
+>>> I also tried to reverse the loop (the first interface is coincidental
+>>> the one with internet access) it works.
+>>
+>> What's the name of the interface with real traffic? What OS are you 
+>> running
+>> on?
+>
+> Why does the name of the interface matter? I know which one works on my
+> computer but I need a way to identify the one with real traffic also for
+> other users without user interaction.
+>
+> I used XP, Vista, Win7 for my tests.
+> I've multiple network interfaces installed on these machines.
+>
+
+I want to know if you are capturing from the interface called "Generic 
+dialup/VPN interface" (or any VPN/dialup one)
+
+GV
+
+> Kind regards,
+>   dy
+>
+>> GV
+>>
+>>
+>>> Example code:
+>>>   // doesn't work
+>>>   for i := 0 to Length(Interfaces) - 1 do
+>>>   begin
+>>> // creates a thread which calls pcap_loop
+>>> SpawnMonitor(Interfaces[i];
+>>>   end;
+>>>
+>>>   // works, because our (now last) item is the correct NIC
+>>>   for i := Length(ValidP) - 1 downto 0 do
+>>>   begin
+>>> SpawnMonitor(Interfaces[i];
+>>>   end;
+>>>
+>>> So the problem is that PacketHandler isn't called for all devices.
+>>>
+>>> Kind regards,
+>>>   dy
+>>>
+>>>> GV
+>>>>
+>>>>> Specifying only one interface everything works fine.
+>>>>> Can I only monitor one interface at once or do I miss something?
+>>>>>
+>>>>> Maybe someone can give me an advice.
+>>>>>
+>>>>>
+>>>>> Kind regards,
+>>>>>   dy
+>>>>> _______________________________________________
+>>>>> Winpcap-users mailing list
+>>>>> Winpcap-users at winpcap.org
+>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From soulstone at gmx.de  Tue Dec  8 06:16:37 2009
+From: soulstone at gmx.de (soulstone)
+Date: Tue, 08 Dec 2009 15:16:37 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <CEE0A80A07174EC7A67C2F40097F0537@NELSON3>
+References: <4B17EC00.10001@gmx.de><DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de><465F3F8514BA4AD3A91BE94F503907AB@NELSON3>	<4B1C1B20.1030601@gmx.de>
+	<CEE0A80A07174EC7A67C2F40097F0537@NELSON3>
+Message-ID: <4B1E5FC5.4060303@gmx.de>
+
+
+
+Gianluca Varenni wrote:
+> ----- Original Message ----- 
+> From: "soulstone" <soulstone at gmx.de>
+> To: <winpcap-users at winpcap.org>
+> Sent: Sunday, December 06, 2009 12:59 PM
+> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+> 
+> 
+>>
+>> Gianluca Varenni wrote:
+>>> ----- Original Message ----- 
+>>> From: "soulstone" <soulstone at gmx.de>
+>>> To: <winpcap-users at winpcap.org>
+>>> Sent: Friday, December 04, 2009 7:02 AM
+>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>
+>>>
+>>>> Gianluca Varenni wrote:
+>>>>> ----- Original Message ----- 
+>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>> To: <winpcap-users at winpcap.org>
+>>>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>
+>>>>>
+>>>>>> Hi,
+>>>>>>
+>>>>>> I've tried to monitor multiple networ interfaces installed on
+>>>>>> a system.
+>>>>>> The reason is that I need to monitor network traffic to determine
+>>>>>> whether a user navigates to a given url.
+>>>>>>
+>>>>>> I'd rather capture only packages from the interface which is connected
+>>>>>> to the internet but I don't know how to find out which one I need.
+>>>>>>
+>>>>>> So I tried to monitor all interfaces.
+>>>>>> I did this by creating one thread per interface which calls pcap_loop.
+>>>>>> But this doesn't work.
+>>>>> What do you mean by "it doesn't work"?
+>>>> 1. I use pcap_findalldevs to get all devices.
+>>>> 2. I open every interface by pcap_open_live.
+>>>> 3. I use a loop to itter through all interfaces and spawn
+>>>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler,
+>>>> Err).
+>>>>
+>>>> Usually after that the method PacketHandler would be called
+>>>> if I only invoke pcap_look for the correct interface with internet 
+>>>> access.
+>>>> But if I try to monitor multiple interfaces the function PacketHandler
+>>>> isn't called anymore.
+>>>>
+>>>> I also tried to reverse the loop (the first interface is coincidental
+>>>> the one with internet access) it works.
+>>> What's the name of the interface with real traffic? What OS are you 
+>>> running
+>>> on?
+>> Why does the name of the interface matter? I know which one works on my
+>> computer but I need a way to identify the one with real traffic also for
+>> other users without user interaction.
+>>
+>> I used XP, Vista, Win7 for my tests.
+>> I've multiple network interfaces installed on these machines.
+>>
+> 
+> I want to know if you are capturing from the interface called "Generic 
+> dialup/VPN interface" (or any VPN/dialup one)
+> 
+
+I don't capture from a "Generic dialup/VPN interface".
+E.g. there are two normal network interfaces and 2 virtual interfaces 
+created by virtualpc on one machine.
+Maybe this could be a problem?
+
+> GV
+> 
+>> Kind regards,
+>>   dy
+>>
+>>> GV
+>>>
+>>>
+>>>> Example code:
+>>>>   // doesn't work
+>>>>   for i := 0 to Length(Interfaces) - 1 do
+>>>>   begin
+>>>> // creates a thread which calls pcap_loop
+>>>> SpawnMonitor(Interfaces[i];
+>>>>   end;
+>>>>
+>>>>   // works, because our (now last) item is the correct NIC
+>>>>   for i := Length(ValidP) - 1 downto 0 do
+>>>>   begin
+>>>> SpawnMonitor(Interfaces[i];
+>>>>   end;
+>>>>
+>>>> So the problem is that PacketHandler isn't called for all devices.
+>>>>
+>>>> Kind regards,
+>>>>   dy
+>>>>
+>>>>> GV
+>>>>>
+>>>>>> Specifying only one interface everything works fine.
+>>>>>> Can I only monitor one interface at once or do I miss something?
+>>>>>>
+>>>>>> Maybe someone can give me an advice.
+>>>>>>
+>>>>>>
+>>>>>> Kind regards,
+>>>>>>   dy
+>>>>>> _______________________________________________
+>>>>>> Winpcap-users mailing list
+>>>>>> Winpcap-users at winpcap.org
+>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>> _______________________________________________
+>>>>> Winpcap-users mailing list
+>>>>> Winpcap-users at winpcap.org
+>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From gianluca.varenni at cacetech.com  Tue Dec  8 07:00:03 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Tue, 8 Dec 2009 07:00:03 -0800
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+References: <4B17EC00.10001@gmx.de><DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de><465F3F8514BA4AD3A91BE94F503907AB@NELSON3>	<4B1C1B20.1030601@gmx.de><CEE0A80A07174EC7A67C2F40097F0537@NELSON3>
+	<4B1E5FC5.4060303@gmx.de>
+Message-ID: <0B8FDBA340E04E4AAA3B4CD05D74AE19@NELSON3>
+
+
+----- Original Message ----- 
+From: "soulstone" <soulstone at gmx.de>
+To: <winpcap-users at winpcap.org>
+Sent: Tuesday, December 08, 2009 6:16 AM
+Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+
+
+>
+>
+> Gianluca Varenni wrote:
+>> ----- Original Message ----- 
+>> From: "soulstone" <soulstone at gmx.de>
+>> To: <winpcap-users at winpcap.org>
+>> Sent: Sunday, December 06, 2009 12:59 PM
+>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>
+>>
+>>>
+>>> Gianluca Varenni wrote:
+>>>> ----- Original Message ----- 
+>>>> From: "soulstone" <soulstone at gmx.de>
+>>>> To: <winpcap-users at winpcap.org>
+>>>> Sent: Friday, December 04, 2009 7:02 AM
+>>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>>
+>>>>
+>>>>> Gianluca Varenni wrote:
+>>>>>> ----- Original Message ----- 
+>>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>>> To: <winpcap-users at winpcap.org>
+>>>>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>>>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>>
+>>>>>>
+>>>>>>> Hi,
+>>>>>>>
+>>>>>>> I've tried to monitor multiple networ interfaces installed on
+>>>>>>> a system.
+>>>>>>> The reason is that I need to monitor network traffic to determine
+>>>>>>> whether a user navigates to a given url.
+>>>>>>>
+>>>>>>> I'd rather capture only packages from the interface which is 
+>>>>>>> connected
+>>>>>>> to the internet but I don't know how to find out which one I need.
+>>>>>>>
+>>>>>>> So I tried to monitor all interfaces.
+>>>>>>> I did this by creating one thread per interface which calls 
+>>>>>>> pcap_loop.
+>>>>>>> But this doesn't work.
+>>>>>> What do you mean by "it doesn't work"?
+>>>>> 1. I use pcap_findalldevs to get all devices.
+>>>>> 2. I open every interface by pcap_open_live.
+>>>>> 3. I use a loop to itter through all interfaces and spawn
+>>>>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler,
+>>>>> Err).
+>>>>>
+>>>>> Usually after that the method PacketHandler would be called
+>>>>> if I only invoke pcap_look for the correct interface with internet
+>>>>> access.
+>>>>> But if I try to monitor multiple interfaces the function PacketHandler
+>>>>> isn't called anymore.
+>>>>>
+>>>>> I also tried to reverse the loop (the first interface is coincidental
+>>>>> the one with internet access) it works.
+>>>> What's the name of the interface with real traffic? What OS are you
+>>>> running
+>>>> on?
+>>> Why does the name of the interface matter? I know which one works on my
+>>> computer but I need a way to identify the one with real traffic also for
+>>> other users without user interaction.
+>>>
+>>> I used XP, Vista, Win7 for my tests.
+>>> I've multiple network interfaces installed on these machines.
+>>>
+>>
+>> I want to know if you are capturing from the interface called "Generic
+>> dialup/VPN interface" (or any VPN/dialup one)
+>>
+>
+> I don't capture from a "Generic dialup/VPN interface".
+> E.g. there are two normal network interfaces and 2 virtual interfaces
+> created by virtualpc on one machine.
+> Maybe this could be a problem?
+
+No.
+
+What are the parameters passed to pcap_open_live? In interested in the 
+timeout value.
+Does pcap_loop ever return (even if PacketHandler is not called)?
+Can you please try using pcap_next_ex in your code and see what is the error 
+code returned by it?
+
+
+Have a nice day
+GV
+
+
+
+>
+>> GV
+>>
+>>> Kind regards,
+>>>   dy
+>>>
+>>>> GV
+>>>>
+>>>>
+>>>>> Example code:
+>>>>>   // doesn't work
+>>>>>   for i := 0 to Length(Interfaces) - 1 do
+>>>>>   begin
+>>>>> // creates a thread which calls pcap_loop
+>>>>> SpawnMonitor(Interfaces[i];
+>>>>>   end;
+>>>>>
+>>>>>   // works, because our (now last) item is the correct NIC
+>>>>>   for i := Length(ValidP) - 1 downto 0 do
+>>>>>   begin
+>>>>> SpawnMonitor(Interfaces[i];
+>>>>>   end;
+>>>>>
+>>>>> So the problem is that PacketHandler isn't called for all devices.
+>>>>>
+>>>>> Kind regards,
+>>>>>   dy
+>>>>>
+>>>>>> GV
+>>>>>>
+>>>>>>> Specifying only one interface everything works fine.
+>>>>>>> Can I only monitor one interface at once or do I miss something?
+>>>>>>>
+>>>>>>> Maybe someone can give me an advice.
+>>>>>>>
+>>>>>>>
+>>>>>>> Kind regards,
+>>>>>>>   dy
+>>>>>>> _______________________________________________
+>>>>>>> Winpcap-users mailing list
+>>>>>>> Winpcap-users at winpcap.org
+>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>> _______________________________________________
+>>>>>> Winpcap-users mailing list
+>>>>>> Winpcap-users at winpcap.org
+>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>
+>>>>> _______________________________________________
+>>>>> Winpcap-users mailing list
+>>>>> Winpcap-users at winpcap.org
+>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From soulstone at gmx.de  Tue Dec  8 09:31:29 2009
+From: soulstone at gmx.de (soulstone)
+Date: Tue, 08 Dec 2009 18:31:29 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <0B8FDBA340E04E4AAA3B4CD05D74AE19@NELSON3>
+References: <4B17EC00.10001@gmx.de><DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de><465F3F8514BA4AD3A91BE94F503907AB@NELSON3>	<4B1C1B20.1030601@gmx.de><CEE0A80A07174EC7A67C2F40097F0537@NELSON3>	<4B1E5FC5.4060303@gmx.de>
+	<0B8FDBA340E04E4AAA3B4CD05D74AE19@NELSON3>
+Message-ID: <4B1E8D71.6040902@gmx.de>
+
+
+
+Gianluca Varenni wrote:
+> ----- Original Message ----- 
+> From: "soulstone" <soulstone at gmx.de>
+> To: <winpcap-users at winpcap.org>
+> Sent: Tuesday, December 08, 2009 6:16 AM
+> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+> 
+> 
+>>
+>> Gianluca Varenni wrote:
+>>> ----- Original Message ----- 
+>>> From: "soulstone" <soulstone at gmx.de>
+>>> To: <winpcap-users at winpcap.org>
+>>> Sent: Sunday, December 06, 2009 12:59 PM
+>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>
+>>>
+>>>> Gianluca Varenni wrote:
+>>>>> ----- Original Message ----- 
+>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>> To: <winpcap-users at winpcap.org>
+>>>>> Sent: Friday, December 04, 2009 7:02 AM
+>>>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>
+>>>>>
+>>>>>> Gianluca Varenni wrote:
+>>>>>>> ----- Original Message ----- 
+>>>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>>>> To: <winpcap-users at winpcap.org>
+>>>>>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>>>>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>>>
+>>>>>>>
+>>>>>>>> Hi,
+>>>>>>>>
+>>>>>>>> I've tried to monitor multiple networ interfaces installed on
+>>>>>>>> a system.
+>>>>>>>> The reason is that I need to monitor network traffic to determine
+>>>>>>>> whether a user navigates to a given url.
+>>>>>>>>
+>>>>>>>> I'd rather capture only packages from the interface which is 
+>>>>>>>> connected
+>>>>>>>> to the internet but I don't know how to find out which one I need.
+>>>>>>>>
+>>>>>>>> So I tried to monitor all interfaces.
+>>>>>>>> I did this by creating one thread per interface which calls 
+>>>>>>>> pcap_loop.
+>>>>>>>> But this doesn't work.
+>>>>>>> What do you mean by "it doesn't work"?
+>>>>>> 1. I use pcap_findalldevs to get all devices.
+>>>>>> 2. I open every interface by pcap_open_live.
+>>>>>> 3. I use a loop to itter through all interfaces and spawn
+>>>>>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler,
+>>>>>> Err).
+>>>>>>
+>>>>>> Usually after that the method PacketHandler would be called
+>>>>>> if I only invoke pcap_look for the correct interface with internet
+>>>>>> access.
+>>>>>> But if I try to monitor multiple interfaces the function PacketHandler
+>>>>>> isn't called anymore.
+>>>>>>
+>>>>>> I also tried to reverse the loop (the first interface is coincidental
+>>>>>> the one with internet access) it works.
+>>>>> What's the name of the interface with real traffic? What OS are you
+>>>>> running
+>>>>> on?
+>>>> Why does the name of the interface matter? I know which one works on my
+>>>> computer but I need a way to identify the one with real traffic also for
+>>>> other users without user interaction.
+>>>>
+>>>> I used XP, Vista, Win7 for my tests.
+>>>> I've multiple network interfaces installed on these machines.
+>>>>
+>>> I want to know if you are capturing from the interface called "Generic
+>>> dialup/VPN interface" (or any VPN/dialup one)
+>>>
+>> I don't capture from a "Generic dialup/VPN interface".
+>> E.g. there are two normal network interfaces and 2 virtual interfaces
+>> created by virtualpc on one machine.
+>> Maybe this could be a problem?
+> 
+> No.
+> 
+> What are the parameters passed to pcap_open_live? In interested in the 
+> timeout value.
+> Does pcap_loop ever return (even if PacketHandler is not called)?
+> Can you please try using pcap_next_ex in your code and see what is the error 
+> code returned by it?
+
+pcap_open_live is called with:
+
+P := _Pcap_Open_Live(IntfaceName
+	, 65536  { packed size to sniff }
+       	, 0     	
+       	, 1000   { timeout }
+       	, aErr);
+
+Soon I'll reply because of the return values of pcap_next_ex.
+
+> 
+> Have a nice day
+> GV
+> 
+> 
+> 
+>>> GV
+>>>
+>>>> Kind regards,
+>>>>   dy
+>>>>
+>>>>> GV
+>>>>>
+>>>>>
+>>>>>> Example code:
+>>>>>>   // doesn't work
+>>>>>>   for i := 0 to Length(Interfaces) - 1 do
+>>>>>>   begin
+>>>>>> // creates a thread which calls pcap_loop
+>>>>>> SpawnMonitor(Interfaces[i];
+>>>>>>   end;
+>>>>>>
+>>>>>>   // works, because our (now last) item is the correct NIC
+>>>>>>   for i := Length(ValidP) - 1 downto 0 do
+>>>>>>   begin
+>>>>>> SpawnMonitor(Interfaces[i];
+>>>>>>   end;
+>>>>>>
+>>>>>> So the problem is that PacketHandler isn't called for all devices.
+>>>>>>
+>>>>>> Kind regards,
+>>>>>>   dy
+>>>>>>
+>>>>>>> GV
+>>>>>>>
+>>>>>>>> Specifying only one interface everything works fine.
+>>>>>>>> Can I only monitor one interface at once or do I miss something?
+>>>>>>>>
+>>>>>>>> Maybe someone can give me an advice.
+>>>>>>>>
+>>>>>>>>
+>>>>>>>> Kind regards,
+>>>>>>>>   dy
+>>>>>>>> _______________________________________________
+>>>>>>>> Winpcap-users mailing list
+>>>>>>>> Winpcap-users at winpcap.org
+>>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>> _______________________________________________
+>>>>>>> Winpcap-users mailing list
+>>>>>>> Winpcap-users at winpcap.org
+>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>>
+>>>>>> _______________________________________________
+>>>>>> Winpcap-users mailing list
+>>>>>> Winpcap-users at winpcap.org
+>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>> _______________________________________________
+>>>>> Winpcap-users mailing list
+>>>>> Winpcap-users at winpcap.org
+>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+> 
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From soulstone at gmx.de  Tue Dec  8 10:29:48 2009
+From: soulstone at gmx.de (soulstone)
+Date: Tue, 08 Dec 2009 19:29:48 +0100
+Subject: [Winpcap-users] Monitoring multiple network interfaces
+In-Reply-To: <4B1E8D71.6040902@gmx.de>
+References: <4B17EC00.10001@gmx.de><DFB066DF60E3446EB270C1FC0B506D37@NELSON3>	<4B1924A1.6070005@gmx.de><465F3F8514BA4AD3A91BE94F503907AB@NELSON3>	<4B1C1B20.1030601@gmx.de><CEE0A80A07174EC7A67C2F40097F0537@NELSON3>	<4B1E5FC5.4060303@gmx.de>	<0B8FDBA340E04E4AAA3B4CD05D74AE19@NELSON3>
+	<4B1E8D71.6040902@gmx.de>
+Message-ID: <4B1E9B1C.3030504@gmx.de>
+
+
+
+soulstone wrote:
+> 
+> Gianluca Varenni wrote:
+>> ----- Original Message ----- 
+>> From: "soulstone" <soulstone at gmx.de>
+>> To: <winpcap-users at winpcap.org>
+>> Sent: Tuesday, December 08, 2009 6:16 AM
+>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>
+>>
+>>> Gianluca Varenni wrote:
+>>>> ----- Original Message ----- 
+>>>> From: "soulstone" <soulstone at gmx.de>
+>>>> To: <winpcap-users at winpcap.org>
+>>>> Sent: Sunday, December 06, 2009 12:59 PM
+>>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>>
+>>>>
+>>>>> Gianluca Varenni wrote:
+>>>>>> ----- Original Message ----- 
+>>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>>> To: <winpcap-users at winpcap.org>
+>>>>>> Sent: Friday, December 04, 2009 7:02 AM
+>>>>>> Subject: Re: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>>
+>>>>>>
+>>>>>>> Gianluca Varenni wrote:
+>>>>>>>> ----- Original Message ----- 
+>>>>>>>> From: "soulstone" <soulstone at gmx.de>
+>>>>>>>> To: <winpcap-users at winpcap.org>
+>>>>>>>> Sent: Thursday, December 03, 2009 8:49 AM
+>>>>>>>> Subject: [Winpcap-users] Monitoring multiple network interfaces
+>>>>>>>>
+>>>>>>>>
+>>>>>>>>> Hi,
+>>>>>>>>>
+>>>>>>>>> I've tried to monitor multiple networ interfaces installed on
+>>>>>>>>> a system.
+>>>>>>>>> The reason is that I need to monitor network traffic to determine
+>>>>>>>>> whether a user navigates to a given url.
+>>>>>>>>>
+>>>>>>>>> I'd rather capture only packages from the interface which is 
+>>>>>>>>> connected
+>>>>>>>>> to the internet but I don't know how to find out which one I need.
+>>>>>>>>>
+>>>>>>>>> So I tried to monitor all interfaces.
+>>>>>>>>> I did this by creating one thread per interface which calls 
+>>>>>>>>> pcap_loop.
+>>>>>>>>> But this doesn't work.
+>>>>>>>> What do you mean by "it doesn't work"?
+>>>>>>> 1. I use pcap_findalldevs to get all devices.
+>>>>>>> 2. I open every interface by pcap_open_live.
+>>>>>>> 3. I use a loop to itter through all interfaces and spawn
+>>>>>>> a seperated thread for each call of pcap_loop(Desc, 0, @PacketHandler,
+>>>>>>> Err).
+>>>>>>>
+>>>>>>> Usually after that the method PacketHandler would be called
+>>>>>>> if I only invoke pcap_look for the correct interface with internet
+>>>>>>> access.
+>>>>>>> But if I try to monitor multiple interfaces the function PacketHandler
+>>>>>>> isn't called anymore.
+>>>>>>>
+>>>>>>> I also tried to reverse the loop (the first interface is coincidental
+>>>>>>> the one with internet access) it works.
+>>>>>> What's the name of the interface with real traffic? What OS are you
+>>>>>> running
+>>>>>> on?
+>>>>> Why does the name of the interface matter? I know which one works on my
+>>>>> computer but I need a way to identify the one with real traffic also for
+>>>>> other users without user interaction.
+>>>>>
+>>>>> I used XP, Vista, Win7 for my tests.
+>>>>> I've multiple network interfaces installed on these machines.
+>>>>>
+>>>> I want to know if you are capturing from the interface called "Generic
+>>>> dialup/VPN interface" (or any VPN/dialup one)
+>>>>
+>>> I don't capture from a "Generic dialup/VPN interface".
+>>> E.g. there are two normal network interfaces and 2 virtual interfaces
+>>> created by virtualpc on one machine.
+>>> Maybe this could be a problem?
+>> No.
+>>
+>> What are the parameters passed to pcap_open_live? In interested in the 
+>> timeout value.
+>> Does pcap_loop ever return (even if PacketHandler is not called)?
+>> Can you please try using pcap_next_ex in your code and see what is the error 
+>> code returned by it?
+> 
+> pcap_open_live is called with:
+> 
+> P := _Pcap_Open_Live(IntfaceName
+> 	, 65536  { packed size to sniff }
+>        	, 0     	
+>        	, 1000   { timeout }
+>        	, aErr);
+> 
+> Soon I'll reply because of the return values of pcap_next_ex.
+
+I'm sorry. I figured my mistake out. v.v
+While changing my code to fit for pcap_next_ex I've checked
+every value.
+Than it occured to my. For each threadcall I've overwritten
+the parameters passed to that thread.
+So each created thread pointed to the same device.
+I'm sorry for that and thanks for all your help.
+
+Have a nice day and thanks alot.
+  dy
+
+
+>> Have a nice day
+>> GV
+>>
+>>
+>>
+>>>> GV
+>>>>
+>>>>> Kind regards,
+>>>>>   dy
+>>>>>
+>>>>>> GV
+>>>>>>
+>>>>>>
+>>>>>>> Example code:
+>>>>>>>   // doesn't work
+>>>>>>>   for i := 0 to Length(Interfaces) - 1 do
+>>>>>>>   begin
+>>>>>>> // creates a thread which calls pcap_loop
+>>>>>>> SpawnMonitor(Interfaces[i];
+>>>>>>>   end;
+>>>>>>>
+>>>>>>>   // works, because our (now last) item is the correct NIC
+>>>>>>>   for i := Length(ValidP) - 1 downto 0 do
+>>>>>>>   begin
+>>>>>>> SpawnMonitor(Interfaces[i];
+>>>>>>>   end;
+>>>>>>>
+>>>>>>> So the problem is that PacketHandler isn't called for all devices.
+>>>>>>>
+>>>>>>> Kind regards,
+>>>>>>>   dy
+>>>>>>>
+>>>>>>>> GV
+>>>>>>>>
+>>>>>>>>> Specifying only one interface everything works fine.
+>>>>>>>>> Can I only monitor one interface at once or do I miss something?
+>>>>>>>>>
+>>>>>>>>> Maybe someone can give me an advice.
+>>>>>>>>>
+>>>>>>>>>
+>>>>>>>>> Kind regards,
+>>>>>>>>>   dy
+>>>>>>>>> _______________________________________________
+>>>>>>>>> Winpcap-users mailing list
+>>>>>>>>> Winpcap-users at winpcap.org
+>>>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>>> _______________________________________________
+>>>>>>>> Winpcap-users mailing list
+>>>>>>>> Winpcap-users at winpcap.org
+>>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>>>
+>>>>>>> _______________________________________________
+>>>>>>> Winpcap-users mailing list
+>>>>>>> Winpcap-users at winpcap.org
+>>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>> _______________________________________________
+>>>>>> Winpcap-users mailing list
+>>>>>> Winpcap-users at winpcap.org
+>>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>>>
+>>>>> _______________________________________________
+>>>>> Winpcap-users mailing list
+>>>>> Winpcap-users at winpcap.org
+>>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>> _______________________________________________
+>>>> Winpcap-users mailing list
+>>>> Winpcap-users at winpcap.org
+>>>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>>>
+>>> _______________________________________________
+>>> Winpcap-users mailing list
+>>> Winpcap-users at winpcap.org
+>>> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+> 
+
+From jortizdurazo at gmail.com  Thu Dec 10 12:58:31 2009
+From: jortizdurazo at gmail.com (Jesus A. Ortiz Durazo)
+Date: Thu, 10 Dec 2009 12:58:31 -0800
+Subject: [Winpcap-users] Help please...
+Message-ID: <a7757f1e0912101258h5219e45er6e03ef9132b2325d@mail.gmail.com>
+
+URGENT!!!
+
+I am a new user on wpcap about,
+i am using  on wpcap.lib on C, any can
+help please...
+
+I need reject a page after detect the host from
+the page, actually i am getting the packets,
+filtering and parsing the packets obtain the
+host and retrive url, but i need send to browser
+that "Acess  Denied", or change the packet and
+reflect this change on browser, the case is to denied
+the acces to x url .
+
+I am changing the packet contents and i send tha packets
+using both examples from wpcap, the second using the packet.dll
+and the results are the same,  change the trafic on the packets
+sents watching  the statics card, but not recive anything,
+
+Other case was the send a packets with the HTTP header
+using winsock on the 80 port, but i get the same results, changing
+the bytes sents but not recive anything,
+
+Thanks by your atention,
+
+URGENT RESPONSE PLEASE!!!
+
+
+-- 
+Ama hasta que te duela. Si te duele es buena se?al
+                           Ma. Teresa de calcuta.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091210/4ffae8a9/attachment.htm 
+
+From jortizdurazo at gmail.com  Thu Dec 10 15:59:44 2009
+From: jortizdurazo at gmail.com (Jesus A. Ortiz Durazo)
+Date: Thu, 10 Dec 2009 15:59:44 -0800
+Subject: [Winpcap-users] Blocking a Web Page, Help please...
+Message-ID: <a7757f1e0912101559t6b875b50v2366a06bcf178f4f@mail.gmail.com>
+
+Hello...
+
+I am a new user on wpcap about,
+i am using  on wpcap.lib on C, any can
+help please...
+
+I need reject a page after detect the host from
+the page, actually i am getting the packets,
+filtering and parsing the packets obtain the
+host and retrive url, but i need send to browser
+that "Acess  Denied", or change the packet and
+reflect this change on browser, the case is to denied
+the acces to x url .
+
+I am changing the packet contents and i send tha packets
+using both examples from wpcap, the second using the packet.dll
+and the results are the same,  change the trafic on the packets
+sents watching  the statics card, but not recive anything,
+
+Other case was the send a packets with the HTTP header
+using winsock on the 80 port, but i get the same results, changing
+the bytes sents but not recive anything,
+
+Thanks by your attention,
+
+URGENT RESPONSE, PLEASE!!!
+
+
+
+-- 
+Ama hasta que te duela. Si te duele es buena se?al
+                           Ma. Teresa de calcuta.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091210/451650b7/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Thu Dec 10 16:13:21 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Thu, 10 Dec 2009 16:13:21 -0800
+Subject: [Winpcap-users] Help please...
+References: <a7757f1e0912101258h5219e45er6e03ef9132b2325d@mail.gmail.com>
+Message-ID: <04B30703D3D04DB9AAF24CFC2AB147DD@NELSON3>
+
+WinPcap cannot block the traffic received by the host. It can only receive the traffic and inject it out of the network card.
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: Jesus A. Ortiz Durazo 
+  To: winpcap-users at winpcap.org 
+  Sent: Thursday, December 10, 2009 12:58 PM
+  Subject: [Winpcap-users] Help please...
+
+
+  URGENT!!!
+
+  I am a new user on wpcap about,
+  i am using  on wpcap.lib on C, any can
+  help please...
+
+  I need reject a page after detect the host from
+  the page, actually i am getting the packets,
+  filtering and parsing the packets obtain the 
+  host and retrive url, but i need send to browser
+  that "Acess  Denied", or change the packet and
+  reflect this change on browser, the case is to denied
+  the acces to x url .
+
+  I am changing the packet contents and i send tha packets 
+  using both examples from wpcap, the second using the packet.dll
+  and the results are the same,  change the trafic on the packets 
+  sents watching  the statics card, but not recive anything,
+
+  Other case was the send a packets with the HTTP header
+  using winsock on the 80 port, but i get the same results, changing 
+  the bytes sents but not recive anything,
+
+  Thanks by your atention,
+
+  URGENT RESPONSE PLEASE!!!
+
+
+  -- 
+  Ama hasta que te duela. Si te duele es buena se?al
+                             Ma. Teresa de calcuta.
+
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091210/7a53f70b/attachment.htm 
+
+From jortizdurazo at gmail.com  Fri Dec 11 10:37:36 2009
+From: jortizdurazo at gmail.com (Jesus A. Ortiz Durazo)
+Date: Fri, 11 Dec 2009 10:37:36 -0800
+Subject: [Winpcap-users] Sending packets and blocking page...
+Message-ID: <a7757f1e0912111037p71b385dcubb98c0126d313bd0@mail.gmail.com>
+
+Dear GV:
+(Regarding your issue, are you planning to create your own HTTP packet or
+modify the existing ones that you capture?...)
+
+
+Hello to all,
+
+  I want to send  a packet HTTP to lan card and i wait show the localhost
+page ,
+in my browser. I am capturing the packets aplying TCP filter and parsing
+where obtain
+the host and retrive adress, after to compare the host with my black list
+and found the adress
+i need send other page to the browser and stop downloading,  i am sending
+the same packet to lan card to test and the lan car show 1 packet send and 1
+received, and
+don't show any change the browser, i think that i need send new packet to
+change the actual
+page or to do a something to redirection to my localhost where i have apache
+http server installed.
+
+  I probe the pcap_dump(file...), and i check the packet with the Etheral
+and show the
+complete information as valid packet (recommended  save the file with the
+.pcap extension),
+and I watch if you want change anything in the Packet in special the TCP
+header your need
+to do a new TCP header Chesum.
+
+   I send a HTTP header using a winsock to the 80 port but just sent packets
+and not recieve,
+
+   I accept any idea.
+
+
+Thank you for you attention.
+
+Have a nice day,
+Jesus.
+
+
+
+-- 
+Ama hasta que te duela. Si te duele es buena se?al
+                           Ma. Teresa de calcuta.
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091211/924388f0/attachment.htm 
+
+From swzhao at gmail.com  Mon Dec 14 11:30:42 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Mon, 14 Dec 2009 11:30:42 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+Message-ID: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+
+Hi there,
+I'm wondering whether win7 allows any 3rd party (except its Netmon
+software) to put a WiFi driver into promiscuous or monitor mode. Does
+latest winpcap 4.1.1 support that?
+Is there working wifi sniffer softwares on win7?  How is AirPcap? If
+so, anyone know how they make it pass win7's nativeWifi intermediate
+driver?
+
+Many thanks,
+Joshua
+
+From guy at alum.mit.edu  Mon Dec 14 15:23:20 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Mon, 14 Dec 2009 15:23:20 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+In-Reply-To: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+Message-ID: <01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu>
+
+(WinPcap issue, rather than Wireshark issue.  libpcap 1.0.0 and later have an API for going into monitor mode, and libpcap 0.4 and later - probably going all the way back to libpcap 0.1 - have an API for going into promiscuous mode; Wireshark currently doesn't support the monitor-mode API, and has supported the promiscuous-mode API since Day One.  Whether the promiscuous-mode API does what you want on a wireless adapter is another matter; it tends not to do so on Windows, thanks to driver problems, but that's not unique to Wireshark.)
+
+On Dec 14, 2009, at 11:30 AM, Joshua (Shiwei) Zhao wrote:
+
+> Hi there,
+> I'm wondering whether win7 allows any 3rd party (except its Netmon
+> software) to put a WiFi driver into promiscuous or monitor mode.
+
+If you're talking about user-mode 3rd-party software, that would depend on whether the driver that the 3rd-party software uses to talk to the adapter can use the appropriate APIs for turning on promiscuous mode:
+
+	http://msdn.microsoft.com/en-us/library/bb648512.aspx
+
+(setting the filter to NDIS_PACKET_TYPE_PROMISCUOUS) or monitor mode:
+
+	http://msdn.microsoft.com/en-us/library/aa503132.aspx
+
+and whether the driver properly handles those NDIS operations.
+
+> Does latest winpcap 4.1.1 support that?
+
+It supports NDIS_PACKET_TYPE_PROMISCUOUS.
+
+It does not support the monitor mode APIs.
+
+> Is there working wifi sniffer softwares on win7?
+
+Microsoft Network Monitor?
+
+> How is AirPcap?
+
+AirPcap is a device; it is *not* a normal Wi-Fi adapter (you can't use it to join a wireless network, as far as I know), it's a special device for use when capturing traffic, and it has its own API.  WinPcap uses that API to control AirPcap devices; I think those devices are, in effect, always in monitor mode.
+
+> If so, anyone know how they make it pass win7's nativeWifi intermediate driver?
+
+They do so by having it not be a normal Wi-Fi adapter, so none of Microsoft's code that handles Wi-Fi adapters is involved when capturing packets from it.
+
+From swzhao at gmail.com  Wed Dec 16 15:36:44 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Wed, 16 Dec 2009 15:36:44 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+In-Reply-To: <01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu>
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+	<01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu>
+Message-ID: <d521a2310912161536g6c18b598r2d58cea2aa7ad42c@mail.gmail.com>
+
+So although winpcap now supports win7, it's still based on ndis5.x and
+doesn't work on ndis6.0?
+
+Thanks,
+Joshua
+
+
+On Mon, Dec 14, 2009 at 3:23 PM, Guy Harris <guy at alum.mit.edu> wrote:
+> (WinPcap issue, rather than Wireshark issue. ?libpcap 1.0.0 and later have an API for going into monitor mode, and libpcap 0.4 and later - probably going all the way back to libpcap 0.1 - have an API for going into promiscuous mode; Wireshark currently doesn't support the monitor-mode API, and has supported the promiscuous-mode API since Day One. ?Whether the promiscuous-mode API does what you want on a wireless adapter is another matter; it tends not to do so on Windows, thanks to driver problems, but that's not unique to Wireshark.)
+>
+> On Dec 14, 2009, at 11:30 AM, Joshua (Shiwei) Zhao wrote:
+>
+>> Hi there,
+>> I'm wondering whether win7 allows any 3rd party (except its Netmon
+>> software) to put a WiFi driver into promiscuous or monitor mode.
+>
+> If you're talking about user-mode 3rd-party software, that would depend on whether the driver that the 3rd-party software uses to talk to the adapter can use the appropriate APIs for turning on promiscuous mode:
+>
+> ? ? ? ?http://msdn.microsoft.com/en-us/library/bb648512.aspx
+>
+> (setting the filter to NDIS_PACKET_TYPE_PROMISCUOUS) or monitor mode:
+>
+> ? ? ? ?http://msdn.microsoft.com/en-us/library/aa503132.aspx
+>
+> and whether the driver properly handles those NDIS operations.
+>
+>> Does latest winpcap 4.1.1 support that?
+>
+> It supports NDIS_PACKET_TYPE_PROMISCUOUS.
+>
+> It does not support the monitor mode APIs.
+>
+>> Is there working wifi sniffer softwares on win7?
+>
+> Microsoft Network Monitor?
+>
+>> How is AirPcap?
+>
+> AirPcap is a device; it is *not* a normal Wi-Fi adapter (you can't use it to join a wireless network, as far as I know), it's a special device for use when capturing traffic, and it has its own API. ?WinPcap uses that API to control AirPcap devices; I think those devices are, in effect, always in monitor mode.
+>
+>> If so, anyone know how they make it pass win7's nativeWifi intermediate driver?
+>
+> They do so by having it not be a normal Wi-Fi adapter, so none of Microsoft's code that handles Wi-Fi adapters is involved when capturing packets from it.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From guy at alum.mit.edu  Wed Dec 16 15:42:37 2009
+From: guy at alum.mit.edu (Guy Harris)
+Date: Wed, 16 Dec 2009 15:42:37 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+In-Reply-To: <d521a2310912161536g6c18b598r2d58cea2aa7ad42c@mail.gmail.com>
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+	<01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu>
+	<d521a2310912161536g6c18b598r2d58cea2aa7ad42c@mail.gmail.com>
+Message-ID: <7522CD56-9EAC-4A4D-9175-D081A034584B@alum.mit.edu>
+
+
+On Dec 16, 2009, at 3:36 PM, Joshua (Shiwei) Zhao wrote:
+
+> So although winpcap now supports win7, it's still based on ndis5.x
+
+As I understand it, yes.
+
+> and doesn't work on ndis6.0?
+
+Or, rather, it doesn't support the new NDIS 6.0 features, including Native Wi-Fi; it *does* work on systems that implement NDIS 6.0, such as the Windows NT 6.x systems - Vista, Server 2008, and 7 - but it does so by running as an NDIS 5.x driver.
+
+From swzhao at gmail.com  Wed Dec 16 15:47:08 2009
+From: swzhao at gmail.com (Joshua (Shiwei) Zhao)
+Date: Wed, 16 Dec 2009 15:47:08 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+In-Reply-To: <7522CD56-9EAC-4A4D-9175-D081A034584B@alum.mit.edu>
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+	<01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu>
+	<d521a2310912161536g6c18b598r2d58cea2aa7ad42c@mail.gmail.com>
+	<7522CD56-9EAC-4A4D-9175-D081A034584B@alum.mit.edu>
+Message-ID: <d521a2310912161547m436bb0e0ob6d131c0e2b9dc07@mail.gmail.com>
+
+I'm curious whether a WLAN device driver can work with wincap if the
+driver only runs in ndis6?
+
+
+
+On Wed, Dec 16, 2009 at 3:42 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>
+> On Dec 16, 2009, at 3:36 PM, Joshua (Shiwei) Zhao wrote:
+>
+>> So although winpcap now supports win7, it's still based on ndis5.x
+>
+> As I understand it, yes.
+>
+>> and doesn't work on ndis6.0?
+>
+> Or, rather, it doesn't support the new NDIS 6.0 features, including Native Wi-Fi; it *does* work on systems that implement NDIS 6.0, such as the Windows NT 6.x systems - Vista, Server 2008, and 7 - but it does so by running as an NDIS 5.x driver.
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+
+From gianluca.varenni at cacetech.com  Wed Dec 16 21:33:46 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 16 Dec 2009 21:33:46 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com><01855A8A-043B-4856-8E42-6EF14BCBB9F7@alum.mit.edu><d521a2310912161536g6c18b598r2d58cea2aa7ad42c@mail.gmail.com><7522CD56-9EAC-4A4D-9175-D081A034584B@alum.mit.edu>
+	<d521a2310912161547m436bb0e0ob6d131c0e2b9dc07@mail.gmail.com>
+Message-ID: <5ABB582534414E21A18A3A312514F388@NELSON3>
+
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, December 16, 2009 3:47 PM
+Subject: Re: [Winpcap-users] WiFi monitoring on win7
+
+
+> I'm curious whether a WLAN device driver can work with wincap if the
+> driver only runs in ndis6?
+
+Yes, NDIS provides a thunking layer between NDIS5 and NDIS6 drivers.
+
+GV
+
+>
+>
+>
+> On Wed, Dec 16, 2009 at 3:42 PM, Guy Harris <guy at alum.mit.edu> wrote:
+>>
+>> On Dec 16, 2009, at 3:36 PM, Joshua (Shiwei) Zhao wrote:
+>>
+>>> So although winpcap now supports win7, it's still based on ndis5.x
+>>
+>> As I understand it, yes.
+>>
+>>> and doesn't work on ndis6.0?
+>>
+>> Or, rather, it doesn't support the new NDIS 6.0 features, including 
+>> Native Wi-Fi; it *does* work on systems that implement NDIS 6.0, such as 
+>> the Windows NT 6.x systems - Vista, Server 2008, and 7 - but it does so 
+>> by running as an NDIS 5.x driver.
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From gianluca.varenni at cacetech.com  Wed Dec 16 21:38:05 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Wed, 16 Dec 2009 21:38:05 -0800
+Subject: [Winpcap-users] WiFi monitoring on win7
+References: <d521a2310912141130m61ac2d93p952d3ffe1a9fa19b@mail.gmail.com>
+Message-ID: <7862939937DF4D5DAF4CB2EC28E041FD@NELSON3>
+
+As far as I know NetMon uses an NDIS6 Native Wifi intermediate driver (I 
+don't remember the exact name of the technology, LWF?) to capture the 
+packets. WinPcap uses an NDIS5 protocol driver. I don't know if it's 
+possible to capture native 802.11 frames with an NDIS6 protocol driver, but 
+in any case it would require a major rewrite of the WinPcap driver. Even in 
+that case, I've seen NDIS6 wifi miniports that do not deliver the original 
+802.11 frames, they "massage" them by removing some headers. This is 
+expecially the case for 802.11n, some of the QoS headers are removed.
+
+GV
+
+
+
+----- Original Message ----- 
+From: "Joshua (Shiwei) Zhao" <swzhao at gmail.com>
+To: "Developer support list for Wireshark" <wireshark-dev at wireshark.org>; 
+<winpcap-users at winpcap.org>
+Sent: Monday, December 14, 2009 11:30 AM
+Subject: [Winpcap-users] WiFi monitoring on win7
+
+
+> Hi there,
+> I'm wondering whether win7 allows any 3rd party (except its Netmon
+> software) to put a WiFi driver into promiscuous or monitor mode. Does
+> latest winpcap 4.1.1 support that?
+> Is there working wifi sniffer softwares on win7?  How is AirPcap? If
+> so, anyone know how they make it pass win7's nativeWifi intermediate
+> driver?
+>
+> Many thanks,
+> Joshua
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From nico_de_moor at hotmail.com  Fri Dec 18 07:21:48 2009
+From: nico_de_moor at hotmail.com (nico de moor)
+Date: Fri, 18 Dec 2009 16:21:48 +0100
+Subject: [Winpcap-users] Dumpcap timestampdiscrepancy after extended period
+ of time
+Message-ID: <SNT124-W63BA7DD3CB45133EF9467BDA850@phx.gbl>
+
+
+Hi,
+
+We have several trace PC's (synchronized with NTP server) which are continuously capturing packets in our VOIP network, when we need to analyze a call we filter out these calls and want to merged them chronologically but the timestamps in the files do not match when the traces are running for an extended period of time due to the timestamp mode set to 'generated through KeQueryPerformanceCounter' - when we change the timestamp mode setting to 'generated through KeQuerySystemTime' the time is correct but due to the high amount of traffic in our network we have lots of packets with the same time stamp which is also not workable.
+
+Is it possible to have the timestamp generated through PerformanceCounter but periodically updated (e.g. with creation of new file or once every hour) with the system time?
+
+Br. Nico    
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+>From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni [gianluca.varenni at cacetech.com]
+>Sent: Thursday, April 16, 2009 15:03
+>To: winpcap-users at winpcap.org
+>Subject: Re: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcap  timestampdiscrepancy
+>
+>What happens is that the WinPcap driver synchronizes with the system clock
+>when you start the capture, and then uses the timestamps returned by
+>KeQueryPerformanceCounter, which represent the number of 100ns ticks since
+>boot time. Such clock doesn't get resynchronized when your machine
+>synchronizes its clock on the network with NTP or similar systems.
+>
+>If you accept a timestamp precision in the order of some milliseconds, the
+>workaround is to switch the timestamping mode to the system time, which has
+>a granularity in the order of 10-15milliseconds.
+>
+>This can be done by modifying a registry key:
+>       HKLM\System\CurrentControlSet\Services\NPF\TimestampMode
+>  Possible values are
+>   * 0 (default) -> Timestamps generated through KeQueryPerformanceCounter,
+>          less reliable on SMP/HyperThreading machines,
+>          precision = some microseconds
+>   * 2 -> Timestamps generated through KeQuerySystemTime,
+>   more reliable on SMP/HyperThreading machines,
+>          precision = scheduling quantum (10/15 ms)
+>   * 3 -> Timestamps generated through the i386 instruction RDTSC,
+>          less reliable on SMP/HyperThreading/SpeedStep machines,
+>          precision = some microseconds
+>
+>After that you need to restart the npf service (or reboot your machine).
+>
+>Have a nice day
+>GV
+
+
+----- Original Message -----
+From: "Phil Paradis" <Phil.Paradis at unitedtote.com>
+To: <winpcap-users at winpcap.org>
+Sent: Wednesday, April 15, 2009 11:58 PM
+Subject: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcap
+timestampdiscrepancy
+
+
+>I was referred here from the wireshark-users list; here's the original
+>post:
+>
+> Phil Paradis wrote:
+>> We have a sniffer running continuously in one of our facilities,
+>> capturing
+>> data to/from a specific system. The box is running Windows XP Pro (SP-3)
+>> and
+>> dumpcap is running as a service using srvany.exe. The clock on this
+>> system is
+>> synchronized with the rest of the hosts on this network.
+>>
+>> When left running for an extended period of time (weeks/months) it seems
+>> the
+>> timestamps recorded in our captures slowly drift backwards. The timestamp
+>> recorded in the filename as each new file is created matches the system
+>> time
+>> relatively well (from observation; i.e. when BAT_99717_20090415222212.cap
+>> was
+>> created, the system clock showed 10:22 PM.) however the packet timestamps
+>> within the file are off by a significant amount. (In this particular
+>> example,
+>> the first packet in the file has a timestamp of 22:16:18, nearly 6
+>> minutes
+>> earlier than when the file was opened.)
+>>
+>> Stopping and restarting the service seems to correct this; after a
+>> restart,
+>> the first packet in the new file had a timestamp closely matching the
+>> timestamp in the filename (and the system time.)
+>>
+>> What documentation I can find seems to indicate that WinPCap obtains the
+>> timestamp from the system as packets are received; since the system
+>> itself
+>> reflects the correct time, the discrepancy we are seeing strikes me as
+>> rather
+>> odd. Has anyone else seen this or know what could cause it?
+>>
+>> The command line used to start Dumpcap from SrvAny is:
+>>
+>> -i \Device\NPF_{ABF2B612-CEAA-46CE-BEEB-D401F37BAEFF} -B 8 -b
+>> filesize:5000
+>> -b files:5000 -w c:\sniff\BAT.cap
+>>
+>> The version of Wireshark we are using is 1.0.0, with WinPcap 4.0.2. (Yes,
+>> I
+>> know it's old. We can easily update to the latest version, but I figured
+>> I'd
+>> ask anyway in case anyone knows of a different cause for this issue.)
+>>
+>> Thanks,
+>>
+>> -- Phil
+ 		 	   		  
+_________________________________________________________________
+Express yourself instantly with MSN Messenger! Download today it's FREE!
+http://messenger.msn.click-url.com/go/onm00200471ave/direct/01/
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091218/fed42df5/attachment.htm 
+
+From gianluca.varenni at cacetech.com  Fri Dec 18 09:46:28 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Fri, 18 Dec 2009 09:46:28 -0800
+Subject: [Winpcap-users] Dumpcap timestampdiscrepancy after extended
+	period of time
+References: <SNT124-W63BA7DD3CB45133EF9467BDA850@phx.gbl>
+Message-ID: <59E9711A0D6C4556B9E1A7EE938C5B60@NELSON3>
+
+There is no way to do that directly. 
+
+A way to do that is to create some custom application that periodically takes the values for QueryPerformanceCounter and QuerySystemTime, and then massages the timestamps interpolating the values.
+
+Also, if you close the winpcap instance (pcap_close) and there are *no* other capture instances on the system, the QueryPerformanceCounter value is re-synchronized.
+
+Finally, you can create files every hour, and between each file close the winpcap instance, stop the winpcap driver and restart it (so that the value is latched again).
+
+Have a nice day
+GV
+  ----- Original Message ----- 
+  From: nico de moor 
+  To: winpcap-users at winpcap.org 
+  Sent: Friday, December 18, 2009 7:21 AM
+  Subject: [Winpcap-users] Dumpcap timestampdiscrepancy after extended period of time
+
+
+  Hi,
+
+  We have several trace PC's (synchronized with NTP server) which are continuously capturing packets in our VOIP network, when we need to analyze a call we filter out these calls and want to merged them chronologically but the timestamps in the files do not match when the traces are running for an extended period of time due to the timestamp mode set to 'generated through KeQueryPerformanceCounter' - when we change the timestamp mode setting to 'generated through KeQuerySystemTime' the time is correct but due to the high amount of traffic in our network we have lots of packets with the same time stamp which is also not workable.
+
+  Is it possible to have the timestamp generated through PerformanceCounter but periodically updated (e.g. with creation of new file or once every hour) with the system time?
+
+  Br. Nico    
+
+
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+>From: winpcap-users-bounces at winpcap.org [winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni [gianluca.varenni at cacetech.com]>Sent: Thursday, April 16, 2009 15:03>To: winpcap-users at winpcap.org>Subject: Re: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcap  timestampdiscrepancy>>What happens is that the WinPcap driver synchronizes with the system clock>when you start the capture, and then uses the timestamps returned by>KeQueryPerformanceCounter, which represent the number of 100ns ticks since>boot time. Such clock doesn't get resynchronized when your machine>synchronizes its clock on the network with NTP or similar systems.>>If you accept a timestamp precision in the order of some milliseconds, the>workaround is to switch the timestamping mode to the system time, which has>a granularity in the order of 10-15milliseconds.>>This can be done by modifying a registry key:>       HKLM\System\CurrentControlSet\Services\NPF\TimestampMode>  Possible values are>   * 0 (default) -> Timestamps generated through KeQueryPerformanceCounter,>          less reliable on SMP/HyperThreading machines,>          precision = some microseconds>   * 2 -> Timestamps generated through KeQuerySystemTime,>   more reliable on SMP/HyperThreading machines,>          precision = scheduling quantum (10/15 ms)>   * 3 -> Timestamps generated through the i386 instruction RDTSC,>          less reliable on SMP/HyperThreading/SpeedStep machines,>          precision = some microseconds>>After that you need to restart the npf service (or reboot your machine).>>Have a nice day>GV----- Original Message -----From: "Phil Paradis" <Phil.Paradis at unitedtote.com>To: <winpcap-users at winpcap.org>Sent: Wednesday, April 15, 2009 11:58 PMSubject: [Winpcap-users] FW: [Wireshark-users] FW: Dumpcaptimestampdiscrepancy>I was referred here from the wireshark-users list; here's the original>post:>> Phil Paradis wrote:>> We have a sniffer running continuously in one of our facilities,>> capturing>> data to/from a specific system. The box is running Windows XP Pro (SP-3)>> and>> dumpcap is running as a service using srvany.exe. The clock on this>> system is>> synchronized with the rest of the hosts on this network.>>>> When left running for an extended period of time (weeks/months) it seems>> the>> timestamps recorded in our captures slowly drift backwards. The timestamp>> recorded in the filename as each new file is created matches the system>> time>> relatively well (from observation; i.e. when BAT_99717_20090415222212.cap>> was>> created, the system clock showed 10:22 PM.) however the packet timestamps>> within the file are off by a significant amount. (In this particular>> example,>> the first packet in the file has a timestamp of 22:16:18, nearly 6>> minutes>> earlier than when the file was opened.)>>>> Stopping and restarting the service seems to correct this; after a>> restart,>> the first packet in the new file had a timestamp closely matching the>> timestamp in the filename (and the system time.)>>>> What documentation I can find seems to indicate that WinPCap obtains the>> timestamp from the system as packets are received; since the system>> itself>> reflects the correct time, the discrepancy we are seeing strikes me as>> rather>> odd. Has anyone else seen this or know what could cause it?>>>> The command line used to start Dumpcap from SrvAny is:>>>> -i \Device\NPF_{ABF2B612-CEAA-46CE-BEEB-D401F37BAEFF} -B 8 -b>> filesize:5000>> -b files:5000 -w c:\sniff\BAT.cap>>>> The version of Wireshark we are using is 1.0.0, with WinPcap 4.0.2. (Yes,>> I>> know it's old. We can easily update to the latest version, but I figured>> I'd>> ask anyway in case anyone knows of a different cause for this issue.)>>>> Thanks,>>>> -- Phil
+
+
+------------------------------------------------------------------------------
+  Express yourself instantly with MSN Messenger! MSN Messenger 
+
+
+------------------------------------------------------------------------------
+
+
+  _______________________________________________
+  Winpcap-users mailing list
+  Winpcap-users at winpcap.org
+  https://www.winpcap.org/mailman/listinfo/winpcap-users
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091218/b4c13c48/attachment-0001.htm 
+
+From richardbuk at sky.com  Sun Dec 20 09:05:33 2009
+From: richardbuk at sky.com (Richard Brooks)
+Date: Sun, 20 Dec 2009 17:05:33 -0000
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOmClAAAEAAAAPW83tmh5PxOr6LQBfsjnZwBAAAAAA==@Sky.com>
+
+How does WinCap resolve IP addresses? 
+
+I am writing an interface to Snort's MySQL database. The interface currently
+uses nslookup to try and resolve ip addresses to their human friendly names,
+but WinCap is doing a much better job than nslookup. For example using
+nslookup ip address '216.239.59.208' resolves to 'gv-in-f208.1e100.net',
+however WinCap correctly resolves this ip address to the much more
+meaningful 'bskyb-pop3-ssl.l.google.com', which is much more descriptive
+than the previous effort.
+
+The Snort interface I am writing relies on addresses that look out of place
+when resolved to their human friendly names. For example to help the user of
+the interface spot addresses that are non-commercial (i.e. a hacker/zombie
+machine rather than say 'www.amazon.com').
+
+What makes things even worst, is than many times nslookup returns the likes
+of 'The requested name is valid, but no data of the requested type was
+found'.
+
+If anyone has any ideas on what WinCap is using to resolve ip addresses, I'd
+be most grateful if they would let me in on it?
+
+Regards
+Richard
+<RichardBUK at Sky.com>
+
+
+
+
+From gianluca.varenni at cacetech.com  Sun Dec 20 12:36:35 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Sun, 20 Dec 2009 12:36:35 -0800
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOmClAAAEAAAAPW83tmh5PxOr6LQBfsjnZwBAAAAAA==@Sky.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOmClAAAEAAAAPW83tmh5PxOr6LQBfsjnZwBAAAAAA==@Sky.com>
+Message-ID: <94ED4033B000445C93B02A2997195DA7@NELSON3>
+
+Uhm, WinPcap doesn't perform any reverse resolution (IP-->hostname). Are you 
+talking about winpcap or wireshark?
+
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: "Richard Brooks" <richardbuk at sky.com>
+Sent: Sunday, December 20, 2009 9:05 AM
+To: <winpcap-users at winpcap.org>
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+
+> How does WinCap resolve IP addresses?
+>
+> I am writing an interface to Snort's MySQL database. The interface 
+> currently
+> uses nslookup to try and resolve ip addresses to their human friendly 
+> names,
+> but WinCap is doing a much better job than nslookup. For example using
+> nslookup ip address '216.239.59.208' resolves to 'gv-in-f208.1e100.net',
+> however WinCap correctly resolves this ip address to the much more
+> meaningful 'bskyb-pop3-ssl.l.google.com', which is much more descriptive
+> than the previous effort.
+>
+> The Snort interface I am writing relies on addresses that look out of 
+> place
+> when resolved to their human friendly names. For example to help the user 
+> of
+> the interface spot addresses that are non-commercial (i.e. a hacker/zombie
+> machine rather than say 'www.amazon.com').
+>
+> What makes things even worst, is than many times nslookup returns the 
+> likes
+> of 'The requested name is valid, but no data of the requested type was
+> found'.
+>
+> If anyone has any ideas on what WinCap is using to resolve ip addresses, 
+> I'd
+> be most grateful if they would let me in on it?
+>
+> Regards
+> Richard
+> <RichardBUK at Sky.com>
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From richardbuk at sky.com  Mon Dec 21 09:49:53 2009
+From: richardbuk at sky.com (Richard Brooks)
+Date: Mon, 21 Dec 2009 17:49:53 -0000
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+In-Reply-To: <94ED4033B000445C93B02A2997195DA7@NELSON3>
+References: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOmClAAAEAAAAPW83tmh5PxOr6LQBfsjnZwBAAAAAA==@Sky.com>
+	<94ED4033B000445C93B02A2997195DA7@NELSON3>
+Message-ID: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOniHgEAEAAAAMWHmkcj7nVBhRYeXyUMtpgBAAAAAA==@Sky.com>
+
+Hello Gianluca
+
+Not sure which is doing the DNS lookup. It may well be Wireshark.
+
+However looking at the traces, it looks like there is some kind of web
+service interaction going on that provides better name resolution than
+nslookup.
+
+Any ideas?
+
+Regards
+Richard
+<RichardBUK at Sky.com>
+?
+?
+
+-----Original Message-----
+From: winpcap-users-bounces at winpcap.org
+[mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+Sent: 20 December 2009 20:37
+To: winpcap-users at winpcap.org
+Subject: Re: [Winpcap-users] How does WinCap resolve IP addresses?
+
+Uhm, WinPcap doesn't perform any reverse resolution (IP-->hostname). Are you
+
+talking about winpcap or wireshark?
+
+
+Have a nice day
+GV
+
+--------------------------------------------------
+From: "Richard Brooks" <richardbuk at sky.com>
+Sent: Sunday, December 20, 2009 9:05 AM
+To: <winpcap-users at winpcap.org>
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+
+> How does WinCap resolve IP addresses?
+>
+> I am writing an interface to Snort's MySQL database. The interface 
+> currently
+> uses nslookup to try and resolve ip addresses to their human friendly 
+> names,
+> but WinCap is doing a much better job than nslookup. For example using
+> nslookup ip address '216.239.59.208' resolves to 'gv-in-f208.1e100.net',
+> however WinCap correctly resolves this ip address to the much more
+> meaningful 'bskyb-pop3-ssl.l.google.com', which is much more descriptive
+> than the previous effort.
+>
+> The Snort interface I am writing relies on addresses that look out of 
+> place
+> when resolved to their human friendly names. For example to help the user 
+> of
+> the interface spot addresses that are non-commercial (i.e. a hacker/zombie
+> machine rather than say 'www.amazon.com').
+>
+> What makes things even worst, is than many times nslookup returns the 
+> likes
+> of 'The requested name is valid, but no data of the requested type was
+> found'.
+>
+> If anyone has any ideas on what WinCap is using to resolve ip addresses, 
+> I'd
+> be most grateful if they would let me in on it?
+>
+> Regards
+> Richard
+> <RichardBUK at Sky.com>
+>
+>
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+_______________________________________________
+Winpcap-users mailing list
+Winpcap-users at winpcap.org
+https://www.winpcap.org/mailman/listinfo/winpcap-users
+
+
+From gianluca.varenni at cacetech.com  Mon Dec 21 10:03:19 2009
+From: gianluca.varenni at cacetech.com (Gianluca Varenni)
+Date: Mon, 21 Dec 2009 10:03:19 -0800
+Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+In-Reply-To: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOniHgEAEAAAAMWHmkcj7nVBhRYeXyUMtpgBAAAAAA==@Sky.com>
+References: <!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOmClAAAEAAAAPW83tmh5PxOr6LQBfsjnZwBAAAAAA==@Sky.com><94ED4033B000445C93B02A2997195DA7@NELSON3>
+	<!&!AAAAAAAAAAAYAAAAAAAAABrhht//TndJlINonuv7AOniHgEAEAAAAMWHmkcj7nVBhRYeXyUMtpgBAAAAAA==@Sky.com>
+Message-ID: <AD5B6305E32F450A8E33B9B114A0DC44@NELSON3>
+
+In any case you are looking at a trace file with wireshark, right?  If 
+that's the case, wireshark resolves the addresses.
+
+GV
+
+--------------------------------------------------
+From: "Richard Brooks" <richardbuk at sky.com>
+Sent: Monday, December 21, 2009 9:49 AM
+To: <winpcap-users at winpcap.org>
+Subject: Re: [Winpcap-users] How does WinCap resolve IP addresses?
+
+> Hello Gianluca
+>
+> Not sure which is doing the DNS lookup. It may well be Wireshark.
+>
+> However looking at the traces, it looks like there is some kind of web
+> service interaction going on that provides better name resolution than
+> nslookup.
+>
+> Any ideas?
+>
+> Regards
+> Richard
+> <RichardBUK at Sky.com>
+>
+>
+>
+> -----Original Message-----
+> From: winpcap-users-bounces at winpcap.org
+> [mailto:winpcap-users-bounces at winpcap.org] On Behalf Of Gianluca Varenni
+> Sent: 20 December 2009 20:37
+> To: winpcap-users at winpcap.org
+> Subject: Re: [Winpcap-users] How does WinCap resolve IP addresses?
+>
+> Uhm, WinPcap doesn't perform any reverse resolution (IP-->hostname). Are 
+> you
+>
+> talking about winpcap or wireshark?
+>
+>
+> Have a nice day
+> GV
+>
+> --------------------------------------------------
+> From: "Richard Brooks" <richardbuk at sky.com>
+> Sent: Sunday, December 20, 2009 9:05 AM
+> To: <winpcap-users at winpcap.org>
+> Subject: [Winpcap-users] How does WinCap resolve IP addresses?
+>
+>> How does WinCap resolve IP addresses?
+>>
+>> I am writing an interface to Snort's MySQL database. The interface
+>> currently
+>> uses nslookup to try and resolve ip addresses to their human friendly
+>> names,
+>> but WinCap is doing a much better job than nslookup. For example using
+>> nslookup ip address '216.239.59.208' resolves to 'gv-in-f208.1e100.net',
+>> however WinCap correctly resolves this ip address to the much more
+>> meaningful 'bskyb-pop3-ssl.l.google.com', which is much more descriptive
+>> than the previous effort.
+>>
+>> The Snort interface I am writing relies on addresses that look out of
+>> place
+>> when resolved to their human friendly names. For example to help the user
+>> of
+>> the interface spot addresses that are non-commercial (i.e. a 
+>> hacker/zombie
+>> machine rather than say 'www.amazon.com').
+>>
+>> What makes things even worst, is than many times nslookup returns the
+>> likes
+>> of 'The requested name is valid, but no data of the requested type was
+>> found'.
+>>
+>> If anyone has any ideas on what WinCap is using to resolve ip addresses,
+>> I'd
+>> be most grateful if they would let me in on it?
+>>
+>> Regards
+>> Richard
+>> <RichardBUK at Sky.com>
+>>
+>>
+>>
+>> _______________________________________________
+>> Winpcap-users mailing list
+>> Winpcap-users at winpcap.org
+>> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users
+>
+> _______________________________________________
+> Winpcap-users mailing list
+> Winpcap-users at winpcap.org
+> https://www.winpcap.org/mailman/listinfo/winpcap-users 
+
+
+From rouzbeh.khatibi at averna.com  Tue Dec 22 12:34:03 2009
+From: rouzbeh.khatibi at averna.com (Rouzbeh Khatibi)
+Date: Tue, 22 Dec 2009 15:34:03 -0500
+Subject: [Winpcap-users] Is send queue access thread safe?
+Message-ID: <83FA999B7169FB4BA0DC04D61DF188F30EB7577D38@exchsrv02.averna.com>
+
+I would like to know if pcap_sendqueue_queue() and pcap_sendqueue_transmit() are thread safe.
+In other words if I can enqueue packets and call the transmit function in different contexts.
+
+Thanks,
+Rouzbeh
+-------------- next part --------------
+An HTML attachment was scrubbed...
+URL: http://www.winpcap.org/pipermail/winpcap-users/attachments/20091222/46b03372/attachment.htm 
+

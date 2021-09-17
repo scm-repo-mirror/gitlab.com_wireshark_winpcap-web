@@ -1,0 +1,117 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+ <HEAD>
+   <TITLE> [pcap-ng-format] Proposed new Alternative Packet Block
+   </TITLE>
+   <LINK REL="Index" HREF="index.html" >
+   <LINK REL="made" HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposed%20new%20Alternative%20Packet%20Block&In-Reply-To=%3C983E4C61-66B3-4F98-B296-9866A7C71D9F%40alum.mit.edu%3E">
+   <META NAME="robots" CONTENT="index,nofollow">
+   <style type="text/css">
+       pre {
+           white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
+           }
+   </style>
+   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <LINK REL="Previous"  HREF="000367.html">
+   <LINK REL="Next"  HREF="000369.html">
+ </HEAD>
+ <BODY BGCOLOR="#ffffff">
+   <H1>[pcap-ng-format] Proposed new Alternative Packet Block</H1>
+    <B>Guy Harris</B> 
+    <A HREF="mailto:pcap-ng-format%40winpcap.org?Subject=Re%3A%20%5Bpcap-ng-format%5D%20Proposed%20new%20Alternative%20Packet%20Block&In-Reply-To=%3C983E4C61-66B3-4F98-B296-9866A7C71D9F%40alum.mit.edu%3E"
+       TITLE="[pcap-ng-format] Proposed new Alternative Packet Block">guy at alum.mit.edu
+       </A><BR>
+    <I>Sun Aug 14 04:25:52 UTC 2016</I>
+    <P><UL>
+        <LI>Previous message: <A HREF="000367.html">[pcap-ng-format] Proposed new Alternative Packet Block
+</A></li>
+        <LI>Next message: <A HREF="000369.html">[pcap-ng-format] Proposed new Alternative Packet Block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#368">[ date ]</a>
+              <a href="thread.html#368">[ thread ]</a>
+              <a href="subject.html#368">[ subject ]</a>
+              <a href="author.html#368">[ author ]</a>
+         </LI>
+       </UL>
+    <HR>  
+<!--beginarticle-->
+<PRE>On Aug 13, 2016, at 8:57 PM, Serge Aleynikov &lt;<A HREF="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">serge at aleynikov.org</A>&gt; wrote:
+
+&gt;<i> &#8203;So, with this revision, let's &#8203;modify the layout of this option type, and also for the purpose of preserving alignment, let's keep the code/value 2 octets each:
+</I>&gt;<i> 
+</I>&gt;<i> &#8203; 0                   1                   2                   3
+</I>&gt;<i>  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i> |0 0 1|      Option Code        |         Option Value          |
+</I>&gt;<i> +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</I>&gt;<i> 
+</I>&gt;<i> Hence, revised option codes become (with added apb_iface_id option):
+</I>&gt;<i> 
+</I>&gt;<i> Options:
+</I>&gt;<i>    Name          Code    Length  Multiple?  Description
+</I>&gt;<i>    apb_opt_size  0x2001  -       no         Total byte size of options
+</I>&gt;<i>    apb_orig_len  0x2002  -       no         Packet's Original Length
+</I>
+That means that the APB can't be used if the original length was &gt; 65535.
+
+Preserving alignment for short options might not be *that* important if supporting packets &gt; 65535 bytes in length *is* important.
+
+&gt;&gt;&gt;<i>    4-11     Compression type
+</I>&gt;&gt;&gt;<i>                 0  = uncompressed
+</I>&gt;&gt;&gt;<i>                 1  = lzw
+</I>&gt;&gt;&gt;<i>                 2  = gzip
+</I>&gt;&gt;&gt;<i>                 3  = bzip2
+</I>&gt;&gt;&gt;<i>                 4  = zip
+</I>&gt;&gt;&gt;<i>                 5  = 7z
+</I>&gt;&gt;&gt;<i>                 6  = lzo
+</I>&gt;&gt;&gt;<i>                 7  = ucl
+</I>&gt;&gt;&gt;<i>                 8  = snappy
+</I>&gt;&gt;&gt;<i>                 ...
+</I>&gt;&gt;<i> 
+</I>&gt;&gt;<i> So that indicates the form of compression used on the packet data?
+</I>&gt;<i> 
+</I>&gt;<i> &#8203;Right, to conserve space, pcap-ng writing app&#8203;lication could choose to compress packets. One thought here is that perhaps that should be a file-level setting in the Interface Description Block rather than on the per-packet basis as proposed here?
+</I>
+If there's no need to compress different packets with different compression mechanisms (or to compress some but not all packets), putting it in the IDB would make sense.
+
+However, that wouldn't apply to other block types - a file has to be readable by programs that don't understand that option, so the other block types can't support compression. 
+
+&gt;&gt;<i> There's no &#8203;&#8203;FCS length field; do these packets have an FCS iff the &quot;FCS length&quot; field for interface 0's IDB is non-zero (so that all packets for that interface, whether they were transmitted by this host or received by this host, either have an FCS or don't have an FCS)?
+</I>&gt;<i> 
+</I>&gt;<i> &#8203;Wouldn't that frame check sequence be part of the packet data?
+</I>
+Yes, but there needs to be a way to indicate whether it's present, as it's not *always* part of the packet data.  For the EPB, there's both the IDB indication and a per-frame indication, in case either
+
+	1) the FCS length changes over time (e.g., if the presence or size are changed by negotiation in the middle of a PPP connection)
+
+or
+
+	2) not all frames have an FCS (e.g., if received frames have one but transmitted frames don't).
+
+For the SPB, the FCS must be present, or absent, in all frames, and, if it's present, it must have the same length in all frames, as there's no per-frame indication.
+
+For the APB, if there's no per-frame FCS indication, it must be present, or absent, in all frames, and, if it's present, it must have the same length in all frames.
+</PRE>
+
+
+<!--endarticle-->
+    <HR>
+    <P><UL>
+        <!--threads-->
+	<LI>Previous message: <A HREF="000367.html">[pcap-ng-format] Proposed new Alternative Packet Block
+</A></li>
+	<LI>Next message: <A HREF="000369.html">[pcap-ng-format] Proposed new Alternative Packet Block
+</A></li>
+         <LI> <B>Messages sorted by:</B> 
+              <a href="date.html#368">[ date ]</a>
+              <a href="thread.html#368">[ thread ]</a>
+              <a href="subject.html#368">[ subject ]</a>
+              <a href="author.html#368">[ author ]</a>
+         </LI>
+       </UL>
+
+<hr>
+<a href="https://www.winpcap.org/mailman/listinfo/pcap-ng-format">More information about the pcap-ng-format
+mailing list</a><br>
+</body></html>
